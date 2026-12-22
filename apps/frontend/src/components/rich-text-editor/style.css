@@ -1,0 +1,258 @@
+/* 只作用于新编辑器；顶部控件沿用现有 36px 工具条、28px 按钮、14px 图标和分组间距。 */
+/* 详情描述容器沿用预览的 8px 缩进；仅在承载新编辑器时局部覆盖，不改共享 .detail-description-editor。 */
+.detail-description-editor:has(> .crte) { padding-inline-start:8px; }
+/* 上传用的隐藏文件框：antd 表单（创建页）的 input[type=file]{display:block} 会盖过 hidden 属性。 */
+.crte input[type=file][hidden] { display:none; }
+.crte { position:relative; min-width:0; border:1px solid var(--color-line-border-subtle); border-radius:8px; background:var(--color-bg-primary); color:var(--color-text-text-primary); font-size:14px; }
+.crte:hover,.crte:focus-within { border-color:var(--color-line-border-strong); }
+.crte .crte-toolbar { position:sticky; top:var(--rte-toolbar-sticky-top,0px); z-index:20; display:flex; flex-wrap:nowrap; align-items:center; gap:2px; box-sizing:border-box; min-height:36px; padding:4px 6px; border-bottom:1px solid var(--color-line-border-subtle); border-radius:8px 8px 0 0; background:var(--color-bg-primary); }
+.crte .crte-toolbar>button { display:inline-flex; flex-shrink:0; align-items:center; justify-content:center; gap:4px; height:28px; min-width:28px; padding:0 7px; border:0; border-radius:6px; background:transparent; color:var(--color-text-text-secondary); font-size:12px; cursor:pointer; }
+.crte button:disabled { color:var(--color-text-text-disabled); cursor:default; }
+.crte .crte-toolbar>button[data-group-start] { margin-inline-start:6px; }
+.crte .crte-toolbar>button.crte-heading-button { width:72px; justify-content:space-between; }
+.crte .crte-toolbar>button:hover:not(:disabled),.crte .crte-toolbar>button[aria-pressed=true],.crte .crte-toolbar>button[aria-expanded=true] { background:var(--color-cmpt-button-soft-active); color:var(--color-text-text-primary); }
+.crte button:focus-visible,.crte input:focus-visible { outline:2px solid var(--color-text-text-secondary); outline-offset:1px; }
+.crte .crte-panel { position:absolute; z-index:30; inset-inline-start:6px; top:100%; min-width:160px; max-width:min(360px,calc(100vw - 32px)); max-height:min(360px,50vh); overflow-y:auto; padding:4px; border:1px solid var(--color-line-border-subtle); border-radius:8px; background:var(--color-bg-primary); color:var(--color-text-text-primary); box-shadow:0 4px 16px color-mix(in srgb,var(--color-text-text-primary) 10%,transparent); font-size:13px; }
+.crte .crte-panel button { display:flex; align-items:center; gap:8px; width:100%; min-height:30px; padding:5px 8px; border:0; border-radius:6px; background:transparent; color:inherit; text-align:start; cursor:pointer; }
+.crte .crte-panel button:hover,.crte .crte-panel button[aria-selected=true] { background:var(--color-cmpt-input); }
+.crte .crte-more { inset-inline-start:auto; inset-inline-end:6px; min-width:180px; }
+.crte .crte-link,.crte .crte-colors { padding:12px; }
+.crte .crte-link input { display:block; width:240px; max-width:100%; margin-block:8px; padding:6px; border:1px solid var(--color-line-border-subtle); border-radius:6px; background:var(--color-bg-primary); color:inherit; }
+.crte .crte-content { min-height:var(--crte-min-height,280px); padding:7px 47px 7px 7px; outline:none; overflow-wrap:anywhere; white-space:pre-wrap; }
+
+/*
+ * 编辑态（.crte .tiptap）与试点只读预览（.rich-text-html-content.crte-preview）共用同一套排版，
+ * 进入/退出编辑时文字位置、字号和间距不变。预览修饰类只挂在接入新编辑器的页面上，
+ * 不改共享的 .rich-text-html-content 源头。
+ */
+:is(.crte .tiptap,.rich-text-html-content.crte-preview) { font-size:13px; line-height:1.6; color:var(--color-text-text-primary); }
+:is(.crte .tiptap,.rich-text-html-content.crte-preview) p { margin:8px 0; }
+/* 标题上间距统一 8px（与段落下间距折叠后即 8px），不随层级加大，避免标题上方显得空。 */
+:is(.crte .tiptap,.rich-text-html-content.crte-preview) :is(h1,h2,h3,h4,h5,h6) { font-weight:600; color:var(--color-text-text-primary); }
+:is(.crte .tiptap,.rich-text-html-content.crte-preview) h1 { margin:8px 0 4px; font-size:18px; line-height:26px; }
+:is(.crte .tiptap,.rich-text-html-content.crte-preview) h2 { margin:8px 0 4px; font-size:16px; line-height:24px; }
+:is(.crte .tiptap,.rich-text-html-content.crte-preview) h3 { margin:8px 0 4px; font-size:15px; line-height:22px; }
+:is(.crte .tiptap,.rich-text-html-content.crte-preview) h4 { margin:8px 0 2px; font-size:14px; line-height:20px; }
+:is(.crte .tiptap,.rich-text-html-content.crte-preview) h5 { margin:8px 0 2px; font-size:13px; line-height:20px; }
+:is(.crte .tiptap,.rich-text-html-content.crte-preview) h6 { margin:8px 0 2px; font-size:12px; line-height:18px; color:var(--color-text-text-secondary); }
+:is(.crte .tiptap,.rich-text-html-content.crte-preview) > :first-child { margin-top:0; }
+:is(.crte .tiptap,.rich-text-html-content.crte-preview) :is(h1,h2,h3,h4,h5,h6) + p { margin-top:0; }
+
+/* 列表：分级圆点、次级色序号、自定义待办复选框；li 内段落不再叠加段距。 */
+:is(.crte .tiptap,.rich-text-html-content.crte-preview) :is(ul,ol) { margin:6px 0; padding-inline-start:22px; }
+:is(.crte .tiptap,.rich-text-html-content.crte-preview) li { position:relative; margin:2px 0; }
+:is(.crte .tiptap,.rich-text-html-content.crte-preview) li > p,:is(.crte .tiptap,.rich-text-html-content.crte-preview) li > div > p { margin:0; }
+:is(.crte .tiptap,.rich-text-html-content.crte-preview) li > :is(ul,ol) { margin:2px 0; }
+:is(.crte .tiptap,.rich-text-html-content.crte-preview) ul { list-style:none; }
+:is(.crte .tiptap,.rich-text-html-content.crte-preview) ul > li:not([data-type=taskItem]):not([data-w-e-type=todo])::before { content:''; position:absolute; inset-inline-start:-13px; top:calc(0.8em - 2.5px); width:5px; height:5px; border-radius:50%; background:var(--color-text-text-tertiary); }
+:is(.crte .tiptap,.rich-text-html-content.crte-preview) ul ul > li:not([data-type=taskItem]):not([data-w-e-type=todo])::before { box-sizing:border-box; border:1.5px solid var(--color-text-text-tertiary); background:transparent; }
+:is(.crte .tiptap,.rich-text-html-content.crte-preview) ul ul ul > li:not([data-type=taskItem]):not([data-w-e-type=todo])::before { border:0; border-radius:1px; background:var(--color-text-text-tertiary); }
+:is(.crte .tiptap,.rich-text-html-content.crte-preview) ol { list-style:decimal; }
+:is(.crte .tiptap,.rich-text-html-content.crte-preview) ol ol { list-style:lower-alpha; }
+:is(.crte .tiptap,.rich-text-html-content.crte-preview) ol ol ol { list-style:lower-roman; }
+:is(.crte .tiptap,.rich-text-html-content.crte-preview) ol > li::marker { color:var(--color-text-text-tertiary); font-variant-numeric:tabular-nums; }
+:is(.crte .tiptap,.rich-text-html-content.crte-preview) :is(ul[data-type=taskList],ul:has(> li[data-w-e-type=todo])) { padding-inline-start:0; }
+:is(.crte .tiptap,.rich-text-html-content.crte-preview) :is(li[data-type=taskItem],li[data-w-e-type=todo]) { display:flex; align-items:flex-start; gap:8px; margin:2px 0; }
+:is(.crte .tiptap,.rich-text-html-content.crte-preview) :is(li[data-type=taskItem],li[data-w-e-type=todo]) > :is(label,span) { display:flex; flex-shrink:0; align-items:center; height:1.6em; margin:0; }
+:is(.crte .tiptap,.rich-text-html-content.crte-preview) :is(li[data-type=taskItem],li[data-w-e-type=todo]) > div { flex:1; min-width:0; }
+:is(.crte .tiptap,.rich-text-html-content.crte-preview) :is(li[data-type=taskItem],li[data-w-e-type=todo]) input[type=checkbox] { position:relative; display:inline-flex; flex-shrink:0; width:14px; height:14px; margin:0; border:1.5px solid var(--color-line-border-strong); border-radius:4px; background:var(--color-bg-primary); appearance:none; -webkit-appearance:none; cursor:pointer; transition:background-color 120ms ease,border-color 120ms ease; }
+.rich-text-html-content.crte-preview li[data-w-e-type=todo] input[type=checkbox] { cursor:inherit; }
+:is(.crte .tiptap,.rich-text-html-content.crte-preview) :is(li[data-type=taskItem],li[data-w-e-type=todo]) input[type=checkbox]:checked { border-color:var(--color-text-text-primary); background:var(--color-text-text-primary); }
+/* 对勾图标用遮罩绘制，取页面底色，与勾选底色在亮暗主题下都互为反色。 */
+:is(.crte .tiptap,.rich-text-html-content.crte-preview) :is(li[data-type=taskItem],li[data-w-e-type=todo]) input[type=checkbox]:checked::before { content:''; position:absolute; inset:0; background:var(--color-bg-primary); -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5l10 -10'/%3E%3C/svg%3E") center/10px 10px no-repeat; mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5l10 -10'/%3E%3C/svg%3E") center/10px 10px no-repeat; }
+:is(.crte .tiptap,.rich-text-html-content.crte-preview) :is(li[data-type=taskItem][data-checked=true],li[data-w-e-type=todo]:has(input:checked)) > div { color:var(--color-text-text-tertiary); text-decoration:line-through; }
+
+:is(.crte .tiptap,.rich-text-html-content.crte-preview) blockquote { margin:8px 0; padding:0 0 0 12px; border-inline-start:3px solid var(--color-line-divider-strong); color:var(--color-text-text-secondary); }
+:is(.crte .tiptap,.rich-text-html-content.crte-preview) hr { margin:12px 0; border:0; border-top:1px solid var(--color-line-border-subtle); }
+:is(.crte .tiptap,.rich-text-html-content.crte-preview) :not(pre) > code { padding:1px 4px; border-radius:4px; background:var(--color-bg-secondary); font-size:12px; }
+:is(.crte .tiptap,.rich-text-html-content.crte-preview) a { color:var(--color-link-default,var(--color-text-text-brand)); text-decoration:underline; }
+.crte .tiptap img,.crte .tiptap video { max-width:100%; height:auto; }
+/* 图片与预览一致：块级显示（无行内基线空隙），未手动缩放的图片同样限高 214px。 */
+.crte .tiptap img:not(.ProseMirror-separator) { display:block; }
+.crte .tiptap img:not(.ProseMirror-separator):not([width]):not([height]) { max-height:214px; width:auto; }
+.crte .tiptap .tableWrapper { overflow-x:auto; margin:8px 0; }
+/* 表格外层滚动容器阻断外边距折叠：间距放在容器上，表格本身不再叠加。 */
+.crte .tiptap .tableWrapper > table { margin-block:0; }
+/* 预览与编辑一致：表格占满宽度、固定布局；单元格内段落不再叠加段距。 */
+.rich-text-html-content.crte-preview table { width:100%; table-layout:fixed; }
+:is(.crte .tiptap,.rich-text-html-content.crte-preview) :is(td,th) > p { margin:0; }
+.rich-text-html-content.crte-preview table { margin-block:8px; border-collapse:collapse; }
+.rich-text-html-content.crte-preview :is(td,th) { min-width:50px; }
+.rich-text-html-content.crte-preview :is(td,th) { padding:6px 8px; border:1px solid var(--color-line-border-strong); vertical-align:top; }
+.rich-text-html-content.crte-preview th { background:var(--color-bg-secondary); font-weight:600; text-align:start; }
+.crte .tiptap table { table-layout:fixed; border-collapse:collapse; width:100%; margin-block:8px; }
+.crte .tiptap td,.crte .tiptap th { position:relative; min-width:50px; padding:6px 8px; border:1px solid var(--color-line-border-strong); vertical-align:top; }
+.crte .tiptap th { background:var(--color-bg-secondary); font-weight:600; text-align:start; }
+.crte .tiptap .selectedCell { background:var(--color-cmpt-button-soft-active); }
+.crte .tiptap .column-resize-handle { position:absolute; inset-inline-end:-2px; top:0; bottom:-2px; width:4px; background:var(--color-text-text-brand); pointer-events:none; }
+.crte .tiptap .resize-cursor { cursor:col-resize; }
+.crte .tiptap p.is-editor-empty:first-child:before { content:attr(data-placeholder); color:var(--color-text-text-tertiary); float:inline-start; height:0; pointer-events:none; }
+.crte .crte-slash { inset-inline-start:auto; right:auto; width:272px; max-height:360px; padding:6px; }
+.crte .crte-slash button { gap:10px; min-height:32px; padding:6px 8px; }
+.crte .crte-slash .crte-slash-icon { flex-shrink:0; color:var(--color-text-text-secondary); }
+.crte .crte-slash .crte-slash-label { flex:1; min-width:0; }
+.crte .crte-slash .crte-slash-shortcut { flex-shrink:0; font-family:inherit; font-size:12px; color:var(--color-text-text-tertiary); letter-spacing:.5px; }
+.crte .crte-slash-divider { height:1px; margin:6px 4px; background:var(--color-line-border-subtle); }
+.crte .crte-status { padding:6px 10px; color:var(--color-text-text-secondary); font-size:13px; }
+
+.crte [data-resize-handle] { width:8px; height:8px; border:1px solid var(--color-bg-primary); border-radius:2px; background:var(--color-text-text-secondary); opacity:0; }
+.crte [data-resize-container]:hover [data-resize-handle],.crte [data-resize-container]:focus-within [data-resize-handle] { opacity:1; }
+
+/* 代码块（编辑态 NodeView 与只读预览共用）：行号、语言切换、复制、删除；悬停或聚焦时显示操作条。 */
+.crte-code { position:relative; margin:8px 0; border:1px solid var(--color-line-border-subtle); border-radius:8px; background:var(--color-bg-secondary); color:var(--color-text-text-primary); white-space:normal; }
+.crte-code-body { display:flex; min-width:0; }
+.crte-code-gutter { display:flex; flex-direction:column; flex-shrink:0; min-width:36px; padding:10px 10px 10px 12px; box-sizing:border-box; color:var(--color-text-text-tertiary); text-align:end; user-select:none; }
+.crte-code-gutter,.crte-code .crte-code-body > pre.crte-code-pre { font-size:12.5px; line-height:20px; }
+/* 全局 * 规则用 !important 强制无衬线字体；代码块及行内代码需同等级覆盖为等宽字体。 */
+.crte-code :is(.crte-code-gutter,.crte-code-gutter *,.crte-code-pre,.crte-code-pre *),:is(.crte .tiptap,.rich-text-html-content.crte-preview) :not(pre) > code { font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono",monospace !important; }
+.crte-code .crte-code-body > pre.crte-code-pre { flex:1; min-width:0; margin:0; padding:10px 12px 10px 4px; overflow-x:auto; white-space:pre; background:transparent; border-radius:0; tab-size:4; }
+/* Tiptap 在 NodeViewContent 上写了行内 white-space:pre-wrap；与预览一致不折行，超宽横向滚动。 */
+.crte-code .crte-code-body > pre.crte-code-pre > code { display:block; padding:0; background:transparent; font:inherit; white-space:pre !important; }
+.crte-code-actions { position:absolute; z-index:2; top:6px; inset-inline-end:6px; display:flex; align-items:center; gap:2px; padding:2px; border:1px solid var(--color-line-border-subtle); border-radius:999px; background:var(--color-bg-primary); opacity:0; transition:opacity 120ms ease; }
+.crte-code:hover .crte-code-actions,.crte-code:focus-within .crte-code-actions,.crte-code-actions:has([aria-expanded=true]) { opacity:1; }
+.crte-code-action { display:inline-flex; align-items:center; justify-content:center; gap:4px; height:24px; min-width:24px; padding:0 6px; border:0; border-radius:999px; background:transparent; color:var(--color-text-text-secondary); font-size:12px; cursor:pointer; }
+.crte-code-action:hover,.crte-code-action[aria-expanded=true] { background:var(--color-cmpt-button-soft-active); color:var(--color-text-text-primary); }
+.crte-code-action:focus-visible { outline:2px solid var(--color-text-text-secondary); outline-offset:1px; }
+.crte-code-lang-label { padding:0 8px; color:var(--color-text-text-secondary); font-size:12px; }
+.crte-code-divider { width:1px; height:14px; margin:0 2px; background:var(--color-line-border-subtle); }
+.crte-code-lang { position:relative; }
+.crte-code-lang-list { position:absolute; z-index:30; top:calc(100% + 6px); inset-inline-end:0; width:180px; max-height:260px; overflow-y:auto; padding:4px; border:1px solid var(--color-line-border-subtle); border-radius:8px; background:var(--color-bg-primary); box-shadow:0 4px 16px color-mix(in srgb,var(--color-text-text-primary) 10%,transparent); }
+.crte-code-lang-list button { display:flex; align-items:center; justify-content:space-between; width:100%; min-height:30px; padding:5px 8px; border:0; border-radius:6px; background:transparent; color:var(--color-text-text-primary); font-size:13px; text-align:start; cursor:pointer; }
+.crte-code-lang-list button:hover,.crte-code-lang-list button[aria-selected=true] { background:var(--color-cmpt-input); }
+@media (prefers-reduced-motion: reduce) { .crte-code-actions { transition:none; } }
+
+/* 图片悬停操作条（放大、删除），参考 Linear：深色胶囊浮在图片右上角。 */
+.crte .crte-image-tools { position:absolute; z-index:25; display:flex; align-items:center; gap:2px; padding:3px; border-radius:999px; background:color-mix(in srgb,var(--color-text-text-primary) 82%,transparent); box-shadow:0 2px 8px color-mix(in srgb,var(--color-text-text-primary) 18%,transparent); }
+.crte .crte-image-tools button { display:inline-flex; align-items:center; justify-content:center; width:26px; height:26px; padding:0; border:0; border-radius:999px; background:transparent; color:var(--color-bg-primary); cursor:pointer; }
+.crte .crte-image-tools button:hover { background:color-mix(in srgb,var(--color-bg-primary) 18%,transparent); }
+.crte .crte-image-tools-divider { width:1px; height:14px; margin:0 2px; background:color-mix(in srgb,var(--color-bg-primary) 30%,transparent); }
+
+/* 表格浮动操作条：贴在当前表格上方，图标按钮按 行 / 列 / 单元格 / 删除 分组。 */
+.crte .crte-table-toolbar { position:absolute; z-index:24; display:flex; align-items:center; gap:2px; height:36px; box-sizing:border-box; padding:3px; border:1px solid var(--color-line-border-subtle); border-radius:10px; background:var(--color-bg-primary); box-shadow:0 4px 16px color-mix(in srgb,var(--color-text-text-primary) 10%,transparent); }
+.crte .crte-table-toolbar-group { display:flex; align-items:center; gap:2px; }
+.crte .crte-table-toolbar-group + .crte-table-toolbar-group { margin-inline-start:3px; padding-inline-start:5px; border-inline-start:1px solid var(--color-line-border-subtle); }
+.crte .crte-table-toolbar button { display:inline-flex; align-items:center; justify-content:center; width:28px; height:28px; padding:0; border:0; border-radius:6px; background:transparent; color:var(--color-text-text-secondary); cursor:pointer; }
+.crte .crte-table-toolbar button:hover:not(:disabled),.crte .crte-table-toolbar button[aria-pressed=true] { background:var(--color-cmpt-button-soft-active); color:var(--color-text-text-primary); }
+.crte .crte-table-toolbar button[data-danger]:hover:not(:disabled) { background:color-mix(in srgb,var(--app-danger) 12%,transparent); color:var(--app-danger); }
+.crte .crte-table-toolbar button:disabled { opacity:.4; cursor:default; }
+
+/* 悬停提示的触发包裹层，不改变按钮布局。 */
+.crte-tip { display:inline-flex; }
+
+/* 统一状态提示：编辑时位于工具栏右端，预览时位于区块标题右侧。 */
+.crte .crte-toolbar-trailing { display:flex; flex-shrink:1; align-items:center; gap:6px; min-width:0; margin-inline-start:auto; }
+.crte .crte-toolbar-trailing:empty { display:none; }
+.crte .crte-notices { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:6px; padding:6px 8px 0; }
+.crte .crte-notices:empty { display:none; }
+.crte .crte-notices-standalone { padding:8px; }
+.crte-status-chip { display:inline-flex; align-items:center; gap:6px; min-width:0; max-width:360px; height:24px; padding:0 4px 0 8px; border-radius:999px; font-size:12px; line-height:16px; color:var(--color-text-text-secondary); white-space:nowrap; }
+.crte-status-chip[data-tone=error] { background:color-mix(in srgb,var(--app-danger) 10%,transparent); color:var(--app-danger); }
+.crte-status-chip[data-tone=success] { color:var(--color-text-text-tertiary); }
+.crte-status-chip[data-tone=progress] .crte-status-chip-icon { animation:crte-spin 900ms linear infinite; }
+.crte-status-chip-icon { flex-shrink:0; }
+.crte-status-chip-text { min-width:0; overflow:hidden; text-overflow:ellipsis; }
+.crte-status-chip button { flex-shrink:0; height:20px; padding:0 6px; border:0; border-radius:999px; background:transparent; color:inherit; font-size:12px; font-weight:500; cursor:pointer; }
+.crte-status-chip button:hover:not(:disabled) { background:color-mix(in srgb,currentColor 12%,transparent); }
+.crte-status-chip button:disabled { opacity:.5; cursor:default; }
+@keyframes crte-spin { to { transform:rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .crte-status-chip[data-tone=progress] .crte-status-chip-icon { animation:none; } }
+
+/* 预览态保存状态：浮在描述内容区右上角，带底色避免与正文重叠难辨；出现时隐藏「编辑」悬停提示。 */
+.detail-description-preview > .crte-preview-status { position:absolute; z-index:2; top:6px; inset-inline-end:8px; max-width:calc(100% - 16px); }
+.detail-description-preview > .crte-preview-status .crte-status-chip { background:var(--color-bg-primary); box-shadow:0 1px 4px color-mix(in srgb,var(--color-text-text-primary) 10%,transparent); }
+.detail-description-preview > .crte-preview-status .crte-status-chip[data-tone=error] { background:color-mix(in srgb,var(--app-danger) 10%,var(--color-bg-primary)); }
+/* 行内图片的缩放容器为 inline-flex，按基线对齐会在下方留出文字空隙；顶对齐后与预览的块级图片高度一致。
+   右侧留 4px 内边距：图片后的光标画在容器边框盒右沿、与图片等高，紧贴图片时会被深色图片吞掉（外边距不生效）。 */
+.crte .tiptap [data-resize-container][data-node=image] { vertical-align:top; padding-inline-end:4px; }
+/* 预览里图片为块级，同段落后续的文字、链接另起一行。图片后仍有内容（段尾没有占位换行）时，缩放容器覆盖为块级，
+   否则进入编辑后文字会挤到图片右侧；图片在段尾时保持行内，避免占位换行另起一行使高度多出一行。 */
+.crte .tiptap [data-resize-container][data-node=image]:not(:has(~ br.ProseMirror-trailingBreak)) { display:flex !important; }
+/* ProseMirror 在段首图片前插入的零宽光标占位，图片为块级时会单独撑出一行；Tiptap 内置样式带 !important，需同样覆盖。 */
+.crte .tiptap img.ProseMirror-separator:has(+ [data-resize-container][data-node=image]) { display:none !important; }
+/* 图片加载失败：预览与编辑插入同一占位块（见 imageFallback.ts），两边等高，避免断图项塌成 0 高导致列表圆点重叠。 */
+/* 缩放外层带内联 display，隐藏其中的图片与手柄而非外层本身。 */
+.rich-text-html-content.crte-preview img[data-load-error],.crte .tiptap [data-resize-container][data-load-error] :is(img,[data-resize-handle]) { display:none; }
+:is(.crte .tiptap,.rich-text-html-content.crte-preview) .crte-image-fallback { display:inline-flex; align-items:center; gap:6px; box-sizing:border-box; height:40px; padding:0 12px; vertical-align:top; border:1px dashed var(--color-line-border-subtle); border-radius:6px; background:var(--color-bg-secondary); color:var(--color-text-text-tertiary); font-size:12px; line-height:1; white-space:nowrap; user-select:none; }
+:is(.crte .tiptap,.rich-text-html-content.crte-preview) .crte-image-fallback::before { content:''; width:16px; height:16px; flex-shrink:0; background:currentColor; -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 8h.01'/%3E%3Cpath d='M7 3h11a3 3 0 0 1 3 3v11m-.856 3.099a2.991 2.991 0 0 1 -2.144 .901h-12a3 3 0 0 1 -3 -3v-12c0 -.845 .349 -1.608 .91 -2.153'/%3E%3Cpath d='M3 16l5 -5c.928 -.893 2.072 -.893 3 0l5 5'/%3E%3Cpath d='M16.33 12.338c.574 -.054 1.155 .166 1.67 .662l3 3'/%3E%3Cpath d='M3 3l18 18'/%3E%3C/svg%3E") center/16px no-repeat; mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 8h.01'/%3E%3Cpath d='M7 3h11a3 3 0 0 1 3 3v11m-.856 3.099a2.991 2.991 0 0 1 -2.144 .901h-12a3 3 0 0 1 -3 -3v-12c0 -.845 .349 -1.608 .91 -2.153'/%3E%3Cpath d='M3 16l5 -5c.928 -.893 2.072 -.893 3 0l5 5'/%3E%3Cpath d='M16.33 12.338c.574 -.054 1.155 .166 1.67 .662l3 3'/%3E%3Cpath d='M3 3l18 18'/%3E%3C/svg%3E") center/16px no-repeat; }
+
+/* 选中文字浮动格式条（参考 Linear）：Aa 文本样式、标记、链接、引用/代码、列表。 */
+.crte-bubble { z-index:40; display:flex; align-items:center; gap:2px; height:36px; box-sizing:border-box; padding:3px; border:1px solid var(--color-line-border-subtle); border-radius:10px; background:var(--color-bg-primary); box-shadow:0 4px 16px color-mix(in srgb,var(--color-text-text-primary) 12%,transparent); }
+.crte-bubble button { display:inline-flex; align-items:center; justify-content:center; gap:2px; min-width:28px; height:28px; padding:0 4px; border:0; border-radius:6px; background:transparent; color:var(--color-text-text-secondary); font-size:13px; cursor:pointer; }
+.crte-bubble button:hover,.crte-bubble button[aria-pressed=true],.crte-bubble button[aria-expanded=true] { background:var(--color-cmpt-button-soft-active); color:var(--color-text-text-primary); }
+.crte-bubble .crte-bubble-text { padding:0 6px; font-weight:500; }
+.crte-bubble button:disabled { opacity:.4; cursor:default; background:transparent; }
+.crte-bubble-group { display:flex; align-items:center; gap:2px; margin-inline-start:3px; padding-inline-start:5px; border-inline-start:1px solid var(--color-line-border-subtle); }
+.crte-bubble-anchor { position:relative; display:flex; align-items:center; }
+.crte-bubble-panel { position:absolute; z-index:41; top:calc(100% + 6px); inset-inline-start:0; display:flex; flex-direction:column; min-width:140px; padding:4px; border:1px solid var(--color-line-border-subtle); border-radius:8px; background:var(--color-bg-primary); box-shadow:0 4px 16px color-mix(in srgb,var(--color-text-text-primary) 10%,transparent); }
+.crte-bubble-panel button { justify-content:flex-start; gap:8px; width:100%; height:30px; padding:0 8px; color:var(--color-text-text-primary); }
+.crte-bubble-panel button > span { flex:1; text-align:start; }
+.crte-bubble-panel button[data-style=h1] > span { font-size:16px; font-weight:600; }
+.crte-bubble-panel button[data-style=h2] > span { font-size:15px; font-weight:600; }
+.crte-bubble-panel button[data-style=h3] > span { font-size:14px; font-weight:600; }
+.crte-bubble-link { display:flex; align-items:center; gap:4px; padding-inline-start:4px; }
+.crte-bubble-link input { width:240px; height:26px; padding:0 8px; border:1px solid var(--color-line-border-subtle); border-radius:6px; background:var(--color-bg-primary); color:var(--color-text-text-primary); font-size:13px; outline:none; }
+.crte-bubble-link input:focus { border-color:var(--color-line-border-strong); }
+.crte-bubble-link button { padding:0 8px; font-size:12px; }
+/* 空段落（含空单元格）在编辑器里占一行；预览同样保留一行高度，避免切换时内容高度跳变。 */
+.rich-text-html-content.crte-preview p:empty { min-height:1.6em; }
+
+/* 无框模式（参考 Linear）：无边框、无固定工具栏，内容盒与 .detail-description-preview 的 8px 内边距对齐，进入编辑零位移。 */
+.crte.crte-seamless { border:0; border-radius:0; background:transparent; }
+.crte.crte-seamless .crte-content { padding:8px 48px 8px 8px; }
+/* 顶层空段落（含空文档）显示输入提示。 */
+.crte.crte-seamless .tiptap > p.is-empty[data-placeholder]::before { content:attr(data-placeholder); color:var(--color-text-text-tertiary); float:inline-start; height:0; pointer-events:none; }
+/* 可编辑的空描述在预览态就显示与编辑态相同的输入提示，点击进入编辑不位移。 */
+.rich-text-html-content.crte-preview .crte-preview-placeholder { margin:0; color:var(--color-text-text-tertiary); }
+.crte.crte-seamless > .crte-notices { position:absolute; z-index:21; top:6px; inset-inline-end:8px; max-width:calc(100% - 16px); padding:0; }
+.crte.crte-seamless > .crte-notices .crte-status-chip { background:var(--color-bg-primary); box-shadow:0 1px 4px color-mix(in srgb,var(--color-text-text-primary) 10%,transparent); }
+.crte.crte-seamless > .crte-notices .crte-status-chip[data-tone=error] { background:color-mix(in srgb,var(--app-danger) 10%,var(--color-bg-primary)); }
+/* 可编辑提示：预览态悬停沿用共享浅底（detailDescription.css）+ 文本光标；编辑中保留更淡的浅底，不加边框；键盘聚焦加 1px 内描边，不占布局、不位移。 */
+.detail-description-preview.crte-preview-host[data-editable='true']:focus-visible { outline:none; box-shadow:inset 0 0 0 1px var(--color-line-border-strong); }
+.detail-description-editor > .crte.crte-seamless { border-radius:8px; background:color-mix(in srgb,var(--color-text-text-primary) 2%,transparent); }
+/* 新详情布局里预览外框向两侧撑出 12px、再以 12px 内边距收回（detailLayout.css）；编辑器照搬同一盒子，
+   文字起点与可用宽度一致，进入编辑不位移、不改变折行。保存状态浮在右上角，与预览相同不额外留白。 */
+.detail-layout .detail-description-editor:has(> .crte.crte-seamless) { margin-inline:-12px; padding-inline-start:0; }
+.detail-layout .detail-description-editor > .crte.crte-seamless { border-radius:12px; }
+.detail-layout .detail-description-editor > .crte.crte-seamless .crte-content { padding:12px; }
+
+/*
+ * Markdown 模式（.md 文档编辑）：标题、段落、引用、行内代码、待办由 markdownTypography.css 统一定义；
+ * 以下把编辑器自有的列表、表格、代码块、链接、图片样式对齐 .md 文档只读预览（ArtifactPreviewBody），进入编辑不位移。
+ */
+.crte.crte-markdown .crte-content { padding:12px 16px; }
+.crte.crte-markdown .tiptap { font-size:14px; line-height:1.5; }
+.crte.crte-markdown .tiptap :is(ul,ol) { padding-inline-start:20px; }
+.crte.crte-markdown .tiptap ul:not([data-type=taskList]) { list-style:disc; }
+.crte.crte-markdown .tiptap ol { list-style:decimal; }
+.crte.crte-markdown .tiptap ul > li:not([data-type=taskItem]):not([data-w-e-type=todo])::before { content:none; }
+.crte.crte-markdown .tiptap ol > li::marker { color:inherit; }
+.crte.crte-markdown .tiptap li { margin:0; }
+.crte.crte-markdown .tiptap ul[data-type=taskList] { padding-inline-start:0; }
+.crte.crte-markdown .tiptap li[data-type=taskItem] input[type=checkbox]:checked::before { content:none; }
+.crte.crte-markdown .tiptap li[data-type=taskItem][data-checked=true] > div { color:inherit; text-decoration:none; }
+.crte.crte-markdown .tiptap a { color:var(--app-accent); text-underline-offset:2px; }
+.crte.crte-markdown .tiptap hr { border-top-color:var(--app-border); }
+.crte.crte-markdown .tiptap img:not(.ProseMirror-separator) { max-width:min(300px,100%); max-height:none; border-radius:4px; }
+/* 表格：外框圆角，单元格只画内部分隔线；表头 28px 次级色，单元格 40px。 */
+.crte.crte-markdown .tiptap .tableWrapper { border:1px solid var(--color-border-subtle,var(--app-border)); border-radius:8px; }
+.crte.crte-markdown .tiptap table { margin-block:0; font-size:13px; }
+.crte.crte-markdown .tiptap :is(td,th) { height:40px; padding:0 8px; border:0; border-bottom:1px solid var(--color-border-subtle,var(--app-border)); border-inline-start:1px solid var(--color-border-subtle,var(--app-border)); vertical-align:middle; }
+.crte.crte-markdown .tiptap th { height:28px; background:var(--color-bg-secondary,var(--app-surface-alt)); color:var(--color-text-text-secondary,var(--app-text-secondary)); font-size:12px; font-weight:400; }
+.crte.crte-markdown .tiptap :is(td,th):first-child { border-inline-start:0; }
+.crte.crte-markdown .tiptap tr:last-child > td { border-bottom:0; }
+.crte.crte-markdown .tiptap :is(td,th) p { font-size:inherit; line-height:inherit; color:inherit; }
+/* 代码块：与预览 MarkdownCodeBlock 同框，左上语言、右上复制，不显示行号；编辑态语言可切换。 */
+.crte.crte-markdown .crte-code { border:.5px solid var(--color-line-border-subtle,#f2f3f4); }
+.crte.crte-markdown .crte-code-gutter { display:none; }
+.crte.crte-markdown .crte-code .crte-code-body > pre.crte-code-pre { padding:32px 12px 12px; font-size:12px; line-height:1.5; }
+.crte.crte-markdown .crte-code-actions { top:0; inset-inline:0; justify-content:flex-end; padding:8px 8px 8px 12px; border:0; border-radius:0; background:transparent; opacity:1; }
+.crte.crte-markdown .crte-code-actions > :first-child { margin-inline-end:auto; }
+.crte.crte-markdown .crte-code-lang-trigger,.crte.crte-markdown .crte-code-lang-label { height:16px; padding:0; font-size:10px; line-height:1.5; color:var(--color-text-text-secondary); }
+.crte.crte-markdown .crte-code-action:not(.crte-code-lang-trigger) { width:16px; min-width:16px; height:16px; padding:0; }
+/* 代码块内的 pre 不叠加 markdownTypography 裸 pre 的外边距、边框和底色（外框已由 .crte-code 绘制）。 */
+.crte.crte-markdown .crte-code .crte-code-body > pre.crte-code-pre { margin:0; border:0; border-radius:0; background:transparent; }
+/* 预览中代码沿用全站字体（全局字体规则），编辑态同样不强制等宽，保证换行与预览一致。 */
+.crte.crte-markdown .crte-code :is(.crte-code-pre,.crte-code-pre *),.crte.crte-markdown .tiptap :not(pre) > code { font-family:inherit !important; }
+.crte.crte-markdown .crte-code { margin-bottom:12px; }
+/* 文档弹窗宽度充足：提示完整显示（如「请下载后修改再重新上传」），不截断。 */
+.crte.crte-markdown .crte-status-chip { max-width:none; }

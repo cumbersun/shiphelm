@@ -1,0 +1,8 @@
+/* App-owned modal markers apply across portals; only Abee chrome consumes this override. */
+body:has(
+    [data-agent-modal-priority="true"],
+    [data-command-palette-blocking="true"]:not([hidden], [aria-hidden="true"]),
+    [role="alertdialog"]:not([hidden], [aria-hidden="true"])
+) {
+    --agent-modal-z-index: 0;
+}

@@ -1,0 +1,30 @@
+Name: aicp-local-gateway
+
+# 本地网关 HTTP 服务监听地址
+Host: 127.0.0.1
+Port: 18082
+
+# GateAI AICP 后端地址（MCP server 会通过此地址调用内部 API）
+# BackendURL: http://gate-aicp.test.halftrust.xyz
+BackendURL: http://127.0.0.1:9580
+
+# 平台默认工作目录（用于 Claude/Codex 启动时定位项目文件）
+# 留空时使用当前进程工作目录
+WorkingDir: ""
+
+# 本机调试连接测试环境，仅授权测试前端。
+AllowedOrigins:
+  - "https://gate-codriver-test.gatexsecurity.com"
+  - "http://127.0.0.1:5713"
+  - "http://localhost:5173"
+  - "http://127.0.0.1:5173"
+ConversationAllowedOrigins:
+  - "https://gate-codriver-test.gatexsecurity.com"
+  - "http://127.0.0.1:5713"
+  - "http://localhost:5173"
+
+# MCP server npx 安装参数
+MCP:
+  Registry: ""                          # 私有 npm registry，空则使用默认源
+  PackageName: "@gateio/aicp-mcp-server"
+  BackendTimeoutMS: 10000               # MCP server 请求后端的超时时间（毫秒）

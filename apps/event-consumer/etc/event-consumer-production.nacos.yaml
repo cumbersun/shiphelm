@@ -1,0 +1,91 @@
+# Nacos DataId 建议：event-consumer-production.yaml
+# Group 建议：GATEAI_AICP
+# Namespace：使用生产环境独立 namespace。
+#
+# 上传前必须替换所有 CHANGE_ME_*。本文件是可提交的生产模板，不存放真实密钥。
+
+worker:
+  env: default
+  # 空数组表示消费全部资源；灰度发布时只填写需要启用的资源名。
+  enabledResources: []
+
+consumer:
+  pollIntervalMs: 500
+  batchSize: 100
+
+dispatcher:
+  enabled: true
+  webhookUrl: "CHANGE_ME_NEXUS_WEBHOOK_URL"
+  apiKey: "CHANGE_ME_NEXUS_API_KEY"
+  authorization: "Bearer CHANGE_ME_NEXUS_TOKEN"
+  timeoutSec: 10
+  maxConcurrency: 8
+  maxRetries: 5
+  backoffBaseSec: 10
+  # backfill lane 单实例最多约 1 条/秒；实时事件仍使用 maxConcurrency。
+  backfillIntervalMs: 1000
+
+Databases:
+  default:
+    Sources:
+      - Driver: postgres
+        Path: "CHANGE_ME_POSTGRES_HOST"
+        Port: 5432
+        Dbname: gateai_aicp
+        Username: gateai_aicp_rw
+        Password: "CHANGE_ME_POSTGRES_PASSWORD"
+        SslMode: disable
+    Replicas: []
+    MaxIdleConns: 50
+    MaxOpenConns: 50
+    ConnMaxIdleTime: "5m"
+    ConnMaxLifetime: "30m"
+    HostResolveInterval: "30s"
+    HealthCheckInterval: "30s"
+    HealthCheckTimeout: "5s"
+    DBStatusLogInterval: "60s"
+    SlowThreshold: "200ms"
+    MaxHealthCheckRetry: 3
+    Policy: "roundRobin"
+    TraceResolverMode: false
+    LogLevel: "info"
+    Role: "master"
+    ObserveInterval: "30s"
+
+topology:
+  # 资源定义随镜像发布；当前版本不支持从 Nacos 加载 topology。
+  resourceDir: /app/etc/resources
+  useNacos: false
+
+backfill:
+  # 生产首次上线建议保持关闭，需要补历史数据时再配置 since 并开启。
+  autoScan: false
+  since: ""
+  windowMinutes: 60
+  pollIntervalSec: 300
+
+# 专项权限全量同步。修改后需要滚动重启；同一 env + generation 只完成一次。
+permissionReconcile:
+  enabled: false
+  generation: ""
+  batchSize: 200
+
+server:
+  addr: ":18088"
+
+# REQ-3774 C-3：outbox 落库后多推一份"某对象变了"的信号到 Redis，
+# 由 backend 的 /api/realtime/stream 扇出给正在看页面的浏览器。
+# 只推信号不推数据；关闭或连不上时事件消费完全不受影响（浏览器还有 30 秒探针兜底）。
+realtime:
+  enabled: false
+  addr: ""
+  user: ""
+  pass: ""
+  db: 0
+  # type/tls 与该环境**既有 Redis 配置**取同一个值，别自己猜：
+  # pre 与 prod 是 AWS ElastiCache 集群（type: cluster、tls: true），
+  # test 与本地是单机无 TLS（留空即可，等同 node + 不启用 TLS）。
+  # 配错的后果：集群写成单机会收到 MOVED 重定向连不上；漏了 tls 会握手失败。
+  # 集群可以写多个种子节点，addr 用逗号分隔；集群下 db 必须是 0。
+  type: ""
+  tls: false

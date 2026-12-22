@@ -1,0 +1,3 @@
+import { defineConfig } from 'vitest/config';
+import base from './vitest.config';
+export default defineConfig({ ...base, test: { ...base.test, name: 'sidebar-consistency', include: ['src/views/project-space/project-manage/detail/sidebar/projectSingleSelection.test.tsx', 'src/views/project-space/project-manage/detail/sidebar/sidebarConsistency.test.tsx', 'src/views/project-space/project-manage/detail/sidebar/sidebarFieldSave.test.tsx', 'src/views/project-space/project-manage/detail/sidebar/projectSidebarCollaborationBusinessEditor.test.tsx', 'src/views/project-space/bugs/bugSidebarConsistency.test.tsx'] } });

@@ -1,0 +1,830 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Codrive internal notification request (executor-generated)",
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "monitor_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "run_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,127}$"
+    },
+    "monitor_task": {
+      "enum": [
+        "release_monitor",
+        "activity_monitor"
+      ]
+    },
+    "competitor_id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{0,63}$"
+    },
+    "competitor_name": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "previous_version": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "current_version": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "mapping_version": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 30
+    },
+    "run_state": {
+      "enum": [
+        "reported",
+        "baseline_established",
+        "unchanged",
+        "failed"
+      ]
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "$ref": "#/$defs/releaseItem"
+          },
+          {
+            "$ref": "#/$defs/activityItem"
+          }
+        ]
+      },
+      "minItems": 0,
+      "maxItems": 200
+    },
+    "summary": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2000
+    },
+    "report_url": {
+      "type": "string",
+      "format": "uri",
+      "pattern": "^https://"
+    },
+    "observed_at": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "Z$"
+    },
+    "unknowns": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 2000
+      },
+      "minItems": 0,
+      "maxItems": 200
+    },
+    "route_snapshot": {
+      "$ref": "#/$defs/routeSnapshot"
+    },
+    "original_title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    }
+  },
+  "required": [
+    "schema_version",
+    "monitor_id",
+    "run_id",
+    "monitor_task",
+    "competitor_id",
+    "mapping_version",
+    "run_state",
+    "items"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "taxonomyKey": {
+      "type": "string",
+      "enum": [
+        "trading.spot",
+        "trading.derivatives",
+        "trading.options",
+        "trading.market",
+        "trading.trading_tools",
+        "earn_and_launch.default",
+        "asset_management.default",
+        "social.default",
+        "affiliate.default",
+        "growth.traffic_distribution",
+        "growth.growth_tools",
+        "growth.activities",
+        "growth.vip",
+        "growth.seo_geo",
+        "growth.aso",
+        "seo_content.default",
+        "seo_content.user_journey",
+        "platform.kyc",
+        "platform.compliance",
+        "platform.wallet_assets",
+        "platform.user_center",
+        "platform.deposit_withdrawal",
+        "platform.platform_services",
+        "platform.security_center",
+        "platform.support_ticket",
+        "platform.help_center",
+        "platform.blog",
+        "platform.announcement",
+        "subsite.default",
+        "gate_pay.consumer",
+        "gate_pay.business",
+        "ai.gateclaw",
+        "ai.gate_ai",
+        "ai.gaterouter",
+        "ai.foundation",
+        "web3_app.wallet",
+        "web3_app.alpha",
+        "web3_app.polymarket",
+        "web3_app.trading_market",
+        "web3_app.earn_discovery",
+        "onchain_tokenized_staking.assets",
+        "onchain_tokenized_staking.default",
+        "gusd.default",
+        "dex_aggregator.default"
+      ]
+    },
+    "evidence": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://"
+        }
+      },
+      "required": [
+        "title",
+        "url"
+      ],
+      "additionalProperties": false
+    },
+    "releaseDetail": {
+      "type": "object",
+      "properties": {
+        "module": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "function_point": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "before_state": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "after_state": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "function_point_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "claim_level": {
+          "enum": [
+            "artifact",
+            "module",
+            "capability",
+            "function",
+            "behavior"
+          ]
+        },
+        "affected_layer": {
+          "enum": [
+            "mobile_client",
+            "web_frontend",
+            "backend_service",
+            "api_contract",
+            "remote_config",
+            "data_model",
+            "permission_infra",
+            "mixed",
+            "unknown"
+          ]
+        },
+        "user_visibility": {
+          "enum": [
+            "observed",
+            "inferred",
+            "unknown"
+          ]
+        },
+        "activation_state": {
+          "enum": [
+            "active",
+            "flag_gated",
+            "dormant",
+            "unknown"
+          ]
+        },
+        "evidence_independence": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "minItems": 0,
+          "maxItems": 200
+        },
+        "canonical_domain": {
+          "enum": [
+            "trading_and_market",
+            "copy_and_automation",
+            "earn_and_wealth",
+            "assets_and_funding",
+            "web3_and_onchain",
+            "account_security_compliance",
+            "growth_social_rewards",
+            "ai_and_assistant",
+            "api_and_institutional",
+            "platform_infrastructure",
+            "unknown"
+          ]
+        }
+      },
+      "required": [
+        "module",
+        "function_point",
+        "before_state",
+        "after_state",
+        "canonical_domain",
+        "function_point_id",
+        "claim_level",
+        "user_visibility",
+        "activation_state",
+        "evidence_independence"
+      ],
+      "additionalProperties": false
+    },
+    "activityDetail": {
+      "type": "object",
+      "properties": {
+        "product_surface": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "campaign_type": {
+          "enum": [
+            "launch",
+            "partnership",
+            "beta",
+            "promotion",
+            "incentive",
+            "ecosystem",
+            "policy",
+            "competition",
+            "unknown"
+          ]
+        },
+        "direct_facts": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "minItems": 1,
+          "maxItems": 200
+        },
+        "strategy_signal": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "claim_type": {
+          "enum": [
+            "direct_fact",
+            "explicit_strategy",
+            "inference",
+            "hypothesis"
+          ]
+        },
+        "user_action": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "eligibility_gate": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "incentive": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "anti_abuse_mechanism": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "alternatives": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "minItems": 0,
+          "maxItems": 200
+        }
+      },
+      "required": [
+        "product_surface",
+        "campaign_type",
+        "direct_facts",
+        "strategy_signal",
+        "claim_type",
+        "user_action",
+        "eligibility_gate",
+        "incentive",
+        "anti_abuse_mechanism",
+        "alternatives"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "claim_type": {
+                "enum": [
+                  "inference",
+                  "hypothesis"
+                ]
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "alternatives"
+            ],
+            "properties": {
+              "alternatives": {
+                "minItems": 1
+              }
+            }
+          }
+        }
+      ]
+    },
+    "releaseItem": {
+      "type": "object",
+      "properties": {
+        "item_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,127}$"
+        },
+        "gate_taxonomy_key": {
+          "anyOf": [
+            {"$ref": "#/$defs/taxonomyKey"},
+            {"type": "null"}
+          ]
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "confidence": {
+          "enum": [
+            "high",
+            "medium",
+            "low"
+          ]
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/evidence"
+          },
+          "minItems": 1,
+          "maxItems": 200
+        },
+        "unknowns": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "minItems": 0,
+          "maxItems": 200
+        },
+        "comparison_status": {
+          "enum": [
+            "compared",
+            "not_compared",
+            "not_comparable"
+          ]
+        },
+        "change_type": {
+          "enum": [
+            "candidate",
+            "new",
+            "modified",
+            "removed",
+            "optimization",
+            "configuration",
+            "unknown"
+          ]
+        },
+        "detail": {
+          "$ref": "#/$defs/releaseDetail"
+        },
+        "source": {
+          "$ref": "#/$defs/source"
+        },
+        "original": {
+          "$ref": "#/$defs/originalExcerpt"
+        }
+      },
+      "required": [
+        "item_id",
+        "gate_taxonomy_key",
+        "summary",
+        "confidence",
+        "evidence",
+        "detail",
+        "comparison_status",
+        "change_type",
+        "source",
+        "unknowns"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "comparison_status": {
+                "const": "not_compared"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "change_type": {
+                "enum": [
+                  "candidate",
+                  "unknown"
+                ]
+              },
+              "detail": {
+                "properties": {
+                  "before_state": {
+                    "const": "unknown"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "properties": {
+            "source": {
+              "properties": {
+                "type": {
+                  "enum": [
+                    "release_event",
+                    "artifact",
+                    "finding"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "activityItem": {
+      "type": "object",
+      "properties": {
+        "item_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,127}$"
+        },
+        "gate_taxonomy_key": {
+          "anyOf": [
+            {"$ref": "#/$defs/taxonomyKey"},
+            {"type": "null"}
+          ]
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "confidence": {
+          "enum": [
+            "high",
+            "medium",
+            "low"
+          ]
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/evidence"
+          },
+          "minItems": 1,
+          "maxItems": 200
+        },
+        "unknowns": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "minItems": 0,
+          "maxItems": 200
+        },
+        "detail": {
+          "$ref": "#/$defs/activityDetail"
+        },
+        "source": {
+          "$ref": "#/$defs/source"
+        },
+        "original": {
+          "$ref": "#/$defs/originalExcerpt"
+        }
+      },
+      "required": [
+        "item_id",
+        "gate_taxonomy_key",
+        "summary",
+        "confidence",
+        "evidence",
+        "detail",
+        "source",
+        "unknowns"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "properties": {
+            "source": {
+              "properties": {
+                "type": {
+                  "enum": [
+                    "campaign_event",
+                    "strategy_signal"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "source": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "enum": [
+            "release_event",
+            "artifact",
+            "finding",
+            "campaign_event",
+            "strategy_signal"
+          ]
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "url"
+      ],
+      "additionalProperties": false
+    },
+    "routeSnapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "business_routes"
+      ],
+      "properties": {
+        "space_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "frontend_url": {
+          "enum": [
+            "https://gate-codriver-test.gatexsecurity.com",
+            "https://gate-codriver.gatexsecurity.com"
+          ]
+        },
+        "research_url": {
+          "enum": [
+            "https://gate-codriver-test.gatexsecurity.com/open/cosignal",
+            "https://gate-codriver.gatexsecurity.com/open/cosignal"
+          ]
+        },
+        "business_routes": {
+          "type": "array",
+          "minItems": 0,
+          "maxItems": 44,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "business_id",
+              "chat_id",
+              "taxonomy_keys"
+            ],
+            "properties": {
+              "business_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "chat_id": {
+                "type": "string",
+                "pattern": "^oc_[A-Za-z0-9_-]{1,128}$"
+              },
+              "business_name": { "type": "string", "minLength": 1, "maxLength": 128 },
+              "lark_user_key": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_.-]{1,64}$",
+                "not": { "pattern": "^[aA][lL][lL]$" }
+              },
+              "taxonomy_keys": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 44,
+                "uniqueItems": true,
+                "items": {
+                  "$ref": "#/$defs/taxonomyKey"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "originalExcerpt": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1800
+        },
+        "confidence": {
+          "enum": [
+            "高",
+            "中高",
+            "中",
+            "低",
+            "未知"
+          ]
+        }
+      },
+      "required": [
+        "title",
+        "summary"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "monitor_task": {
+            "const": "release_monitor"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/releaseItem"
+            },
+            "minItems": 0,
+            "maxItems": 200
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "monitor_task": {
+            "const": "activity_monitor"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/activityItem"
+            },
+            "minItems": 0,
+            "maxItems": 200
+          },
+          "run_state": {
+            "enum": [
+              "reported",
+              "unchanged",
+              "failed"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "run_state": {
+            "enum": [
+              "baseline_established",
+              "unchanged",
+              "failed"
+            ]
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "items": {
+            "maxItems": 0
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "original_title"
+        ]
+      },
+      "then": {
+        "properties": {
+          "items": {
+            "items": {
+              "required": [
+                "original"
+              ]
+            }
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "items": {
+            "items": {
+              "not": {
+                "required": [
+                  "original"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "$comment": "Internal DTO generated by scripts/competitor_monitor/adapter.py from existing Skill records. This is not a second Agent output contract."
+}

@@ -1,0 +1,11 @@
+# Ordered schema-only bootstrap. Keep IDs stable and append new migrations.
+001 scripts/sql/V001__init_schema.sql
+002 scripts/sql/V002__skills_add_vibe_catalog_fields.sql
+003 scripts/sql/V004__requirement_templates.sql
+004 scripts/sql/V004__users_user_key_unique.sql
+005 scripts/sql/V005__user_roles.sql
+006 scripts/sql/V006__add_node_description.sql
+007 scripts/sql/V006__user_roles_ensure_partial_unique.sql
+008 scripts/sql/V014__project_knowledge.sql
+009 scripts/sql/V016__skill_management.sql
+010 scripts/sql/V023__activity_outbox.sql

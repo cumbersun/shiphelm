@@ -1,0 +1,32 @@
+{
+  "sourceCommit": "e1e39fea2da55ebdcf001ec823298f3c455aac63",
+  "source": "existing ISH authenticated Skill library and Limen native file-tree/preview mechanisms",
+  "protocol": "skills/* unchanged; original previewDigest,revision,confirm; immutable bindings; no execution permission added",
+  "adaptations": [
+    "Console-owned components/icons/theme/typography",
+    "Console route unsaved guard and explicit text search",
+    "fixed expert candidate bridge; no source application runtime import"
+  ],
+  "files": [
+    {
+      "source": "src/skills.tsx",
+      "target": "library.tsx",
+      "sourceSha256": "7858a55ec47daf0ebaa765efebc3d59c415c69496d3054e4b1c5d32117a90dce"
+    },
+    {
+      "source": "limen/components/skills/skill-file-explorer.tsx",
+      "target": "file-explorer.tsx",
+      "sourceSha256": "d31fd839b01ac7dbd87ef8ad8904199fa57ef6016685c5e4d7e42f6bc0c4ef96"
+    },
+    {
+      "source": "limen/core/skills/file-tree.ts",
+      "target": "file-tree.ts",
+      "sourceSha256": "23f0916954078f7dc7c8734a9025bb257307f9b38eb79d81832b847aa555e99c"
+    },
+    {
+      "source": "limen/core/skills/skill-md.ts",
+      "target": "skill-md.ts",
+      "sourceSha256": "5bd66705413b97404fe92d71abfc7c73cc96c8e7abd3f20c3772ba440ae84da7"
+    }
+  ]
+}

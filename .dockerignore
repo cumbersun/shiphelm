@@ -1,0 +1,48 @@
+# Git & IDE
+.idea
+.vscode
+.cursor
+*.swp
+
+# Node 构建产物与本地依赖
+**/node_modules
+**/dist
+node_modules
+dist
+**/release
+outputs
+apps/backend/backend
+
+# 文档 & 脚本（镜像内不需要）
+# 产品知识库会在前端构建阶段同步到 public，因此需要保留；其他文档仍不进入镜像。
+docs/*
+!docs/product-knowledge/
+!docs/product-knowledge/**
+deploy
+scripts
+*.md
+!apps/backend/**/*.md
+
+# 环境文件
+.env
+.env.*
+**/.env.*
+!apps/frontend/.env.*
+
+# macOS
+.DS_Store
+
+# Docker 自身
+docker-compose*.yml
+Makefile
+
+# Local backend service signing keys
+**/.local/
+# Never include developer credentials or repository history in the build context.
+.git
+**/.env
+**/.env.local
+**/.env.*.local
+**/*.pem
+**/*.key
+apps/backend/etc/aicp-local.yaml

@@ -1,0 +1,79 @@
+/* Console owns the surface; conversation folding/streaming remains the reused implementation. */
+.harness-chat { min-width: 0; --chat-sidebar-width: 216px; }
+.harness-chat .trial-shell { display: flex; height: max(520px, calc(100dvh - 140px)); min-width: 0; position: relative; gap: 16px; }
+.harness-chat .thread-sidebar { width: var(--chat-sidebar-width); flex-shrink: 0; display: flex; flex-direction: column; min-height: 0; background: hsl(var(--sidebar)); border-radius: var(--radius); padding: 12px; }
+.harness-chat .thread-heading, .harness-chat .chat-toolbar, .harness-chat .composer-actions { display: flex; align-items: center; gap: 8px; }
+.harness-chat .thread-heading { justify-content: space-between; font-weight: 600; margin-bottom: 12px; }
+.harness-chat button:not(.control-button) { border: 0; border-radius: calc(var(--radius) - 4px); padding: 6px 10px; min-height: var(--control-default); background: hsl(var(--control-bg)); color: hsl(var(--foreground)); cursor: pointer; transition: background-color var(--motion-control), color var(--motion-control); }
+.harness-chat button:not(.control-button):hover { background: hsl(var(--control-hover)); }
+.harness-chat button:not(.control-button):disabled { background: hsl(var(--control-disabled-bg)); color: hsl(var(--control-disabled-fg)); cursor: default; }
+/* Preserve Console button variants; choices need a visible state in both themes. */
+.harness-chat .clarification-option { height: auto; min-height: var(--control-form); white-space: normal; text-align: left; }
+.harness-chat .clarification-option[aria-pressed="true"]:not(:disabled) { background: hsl(var(--control-selected)); color: hsl(var(--foreground)); }
+.harness-chat svg { width: var(--icon-size); height: var(--icon-size); stroke-width: var(--icon-stroke); flex-shrink: 0; }
+.harness-chat .thread-search { display: flex; gap: 6px; align-items: center; background: hsl(var(--control-bg)); border-radius: calc(var(--radius) - 4px); padding: 6px 8px; }
+.harness-chat .thread-search input { min-width: 0; width: 100%; background: transparent; border: 0; color: inherit; }
+.harness-chat .thread-list { flex: 1; overflow: auto; margin-top: 8px; scrollbar-gutter: stable; }
+.harness-chat .thread-list button { display: flex; width: 100%; flex-direction: column; text-align: left; gap: 4px; margin-bottom: 4px; background: transparent; overflow-wrap: anywhere; }
+.harness-chat .thread-list .is-selected { background: hsl(var(--control-selected)); }
+.harness-chat time, .harness-chat .thread-account, .harness-chat .thread-list p { color: hsl(var(--muted-foreground)); font-size: var(--text-caption); line-height: var(--leading-caption); }
+.harness-chat .thread-account { padding-top: 12px; overflow-wrap: anywhere; }
+.harness-chat .chat-main { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; }
+.harness-chat .chat-toolbar { flex-wrap: wrap; padding-bottom: 12px; }
+.harness-chat .chat-toolbar label { display: flex; align-items: center; gap: 8px; color: hsl(var(--muted-foreground)); }
+.harness-chat .chat-toolbar .field { width: auto; min-width: 140px; max-width: 260px; }
+.harness-chat .new-chat { margin-left: auto; display: flex; align-items: center; gap: 6px; }
+.harness-chat .transcript-wrap { flex: 1; min-height: 0; position: relative; }
+.harness-chat .transcript-scroll { height: 100%; overflow-y: auto; scrollbar-gutter: stable; }
+.harness-chat .transcript-content { width: 100%; max-width: 860px; margin: 0 auto; padding: 12px 20px 28px; }
+.harness-chat .chat-welcome { color: hsl(var(--muted-foreground)); text-align: center; padding: 80px 16px; }
+.harness-chat .chat-welcome > svg { width: var(--icon-size-display); height: var(--icon-size-display); margin: 0 auto 12px; }
+.harness-chat .chat-welcome h2 { color: hsl(var(--foreground)); font-size: var(--text-title); line-height: var(--leading-title); margin-bottom: 8px; }
+.harness-chat .chat-welcome span { display: block; margin-top: 8px; font-size: var(--text-caption); }
+.harness-chat .chat-turn { margin-bottom: 28px; overflow-wrap: anywhere; }
+.harness-chat .human-bubble { margin: 0 0 20px auto; width: fit-content; max-width: 88%; background: hsl(var(--muted)); border-radius: var(--radius); padding: 12px 16px; white-space: pre-wrap; }
+.harness-chat .assistant-label { display: flex; align-items: center; gap: 8px; font-weight: 600; margin-bottom: 10px; }
+.harness-chat .assistant-avatar { color: hsl(var(--muted-foreground)); }
+.harness-chat .assistant-content { font-size: var(--text-reading); line-height: var(--leading-reading); }
+.harness-chat .assistant-content p { margin: 10px 0; }
+.harness-chat .assistant-content ul, .harness-chat .assistant-content ol { padding-left: 24px; margin: 10px 0; }
+.harness-chat .assistant-content ul { list-style: disc; }
+.harness-chat .assistant-content ol { list-style: decimal; }
+.harness-chat .assistant-content h1, .harness-chat .assistant-content h2, .harness-chat .assistant-content h3 { margin: 16px 0 8px; font-size: var(--text-title); font-weight: 600; }
+.harness-chat .assistant-content pre { overflow: auto; padding: 12px; border-radius: calc(var(--radius) - 4px); }
+.harness-chat .assistant-content table { text-align: left; }
+.harness-chat .process-capsule { margin-bottom: 12px; }
+.harness-chat .process-toggle { display: inline-flex; align-items: center; gap: 8px; font-size: var(--text-ui); color: hsl(var(--muted-foreground)); }
+.harness-chat .process-timeline { margin-top: 8px; padding: 8px 12px; background: hsl(var(--muted)); border-radius: calc(var(--radius) - 4px); }
+.harness-chat .composer-wrap { padding-top: 12px; }
+.harness-chat .composer { background: hsl(var(--muted)); padding: 12px; border-radius: var(--radius); }
+.harness-chat .composer textarea { display: block; width: 100%; resize: vertical; max-height: 200px; border: 0; background: transparent; color: inherit; padding: 4px; }
+.harness-chat .composer-actions { margin-top: 8px; }
+.harness-chat .composer-actions span { flex: 1; color: hsl(var(--muted-foreground)); font-size: var(--text-caption); }
+.harness-chat .composer-actions button, .harness-chat .artifact-button { display: inline-flex; align-items: center; gap: 6px; }
+.harness-chat .composer-error, .harness-chat .chat-error, .harness-chat .tool-error { color: hsl(var(--destructive)); margin: 8px 0; }
+.harness-chat .composer-error button { margin-left: 8px; }
+.harness-chat .scroll-bottom { position: absolute; right: 16px; bottom: 12px; }
+.harness-chat .copy-answer, .harness-chat .chat-loading { display: inline-flex; align-items: center; gap: 6px; color: hsl(var(--muted-foreground)); font-size: var(--text-caption); }
+.harness-chat .artifact-list, .harness-chat .clarification-history { margin-top: 12px; }
+.harness-chat .plan-card { padding: 12px; background: hsl(var(--muted)); border-radius: var(--radius); margin-bottom: 12px; }
+.harness-chat .plan-card li { display: flex; gap: 12px; justify-content: space-between; }
+.harness-chat .mobile-threads, .harness-chat .thread-close, .harness-chat .thread-scrim { display: none; }
+@media (max-width: 900px) {
+ .harness-chat .trial-shell { gap: 8px; }
+ .harness-chat .thread-sidebar { width: 180px; }
+ .harness-chat .chat-toolbar .field { min-width: 110px; max-width: 190px; }
+}
+@media (max-width: 767px) {
+ .harness-chat .trial-shell { height: max(480px, calc(100dvh - 170px)); }
+ .harness-chat .thread-sidebar { display: none; }
+ .harness-chat .mobile-threads, .harness-chat .thread-close { display: inline-flex; }
+ .harness-chat .thread-sidebar.is-open { display: flex; position: absolute; z-index: var(--z-menu); inset: 0 auto 0 0; width: min(280px, 85%); }
+ .harness-chat .thread-scrim { display: block; position: absolute; inset: 0; background: hsl(var(--overlay) / .35); border-radius: 0; z-index: calc(var(--z-menu) - 1); }
+ .harness-chat .transcript-content { padding: 8px 4px 20px; }
+ .harness-chat .chat-toolbar label { flex: 1; min-width: 0; }
+ .harness-chat .chat-toolbar .field { min-width: 0; max-width: 100%; }
+ .harness-chat .composer-actions span { font-size: var(--text-caption); }
+ .harness-chat button:not(.control-button) { min-height: var(--control-default); }
+}
+@media (prefers-reduced-motion: reduce) { .harness-chat *, .harness-chat *::before, .harness-chat *::after { animation: none !important; transition: none !important; } }

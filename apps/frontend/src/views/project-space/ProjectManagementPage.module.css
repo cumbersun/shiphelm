@@ -1,0 +1,130 @@
+.body {
+    --project-space-table-header-bg: color-mix(in srgb, var(--color-bg-primary) 96%, var(--color-text-text-primary));
+    --project-space-row-active-bg: color-mix(in srgb, var(--color-bg-primary) 96%, var(--color-text-text-primary));
+}
+
+.body > section {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+}
+
+.body > section,
+.body > section > div {
+    background: var(--project-space-content-bg);
+}
+
+.body :global(.advanced-entity-list-search),
+.body :global(.advanced-entity-list-search .mantine-Input-input) {
+    border-radius: 99px;
+}
+
+.body :global(.advanced-entity-list-search .mantine-Input-section[data-position='left']) {
+    color: var(--color-text-text-primary);
+}
+
+.body :global(.advanced-entity-column-config) {
+    margin-inline-start: auto;
+    order: 1;
+}
+
+.body :global(.project-list-table .ant-table-header) {
+    border-radius: 99px !important;
+}
+
+.body :global(.project-list-table .ant-table-thead > tr > th) {
+    height: 32px !important;
+    background: var(--project-space-table-header-bg) !important;
+}
+
+.body :global(.project-list-table .ant-table-thead > tr > th:first-child) {
+    border-radius: 99px 0 0 99px !important;
+}
+
+.body :global(.project-list-table .ant-table-thead > tr > th:last-child) {
+    border-radius: 0 99px 99px 0 !important;
+}
+
+.body :global(.project-list-table .ant-table-placeholder > td) {
+    border-bottom: 0 !important;
+}
+
+.body :global(.project-list-table .ant-table-tbody > tr > td.ant-table-cell-fix-start) {
+    background: var(--project-space-content-bg);
+}
+
+.body :global(.project-list-table .ant-table-tbody > tr.ant-table-row:hover > td),
+.body :global(.project-list-table .ant-table-tbody > tr.project-list-row-active > td) {
+    background: var(--project-space-row-active-bg) !important;
+}
+
+.body :global(.project-list-table .ant-table-tbody > tr.ant-table-row > td:first-child) {
+    border-start-start-radius: 8px;
+    border-end-start-radius: 8px;
+}
+
+.body :global(.project-list-table .ant-table-tbody > tr.ant-table-row > td:last-child) {
+    border-start-end-radius: 8px;
+    border-end-end-radius: 8px;
+}
+
+:global(.classic-dark) .body {
+    --project-space-table-header-bg: color-mix(in srgb, var(--color-bg-primary) 90%, var(--color-text-text-primary));
+    --project-space-row-active-bg: color-mix(in srgb, var(--color-bg-primary) 93%, var(--color-text-text-primary));
+}
+
+:global([data-node-id='277:23350']):has(.createContent[data-desktop='true']),
+:global([data-node-id='4488:416189']):has(.createContent[data-desktop='true']) {
+    --project-create-top-offset: 36px;
+}
+
+/* Scope the floating form shell to project creation; its fields stay unchanged. */
+:global([data-node-id='277:23350']),
+:global([data-node-id='4488:416189']) {
+    --project-create-bg: var(--color-bg-primary);
+    top: calc(var(--project-create-top-offset, 0px) + 10px) !important;
+    right: 10px !important;
+    height: calc(100dvh - var(--project-create-top-offset, 0px) - 20px) !important;
+    max-height: calc(100dvh - var(--project-create-top-offset, 0px) - 20px) !important;
+    border: 0 !important;
+    border-radius: 16px !important;
+    overflow: hidden;
+    background: var(--project-create-bg) !important;
+    box-shadow: -16px 0 40px var(--app-shadow-pop), -4px 0 12px var(--app-shadow-soft) !important;
+}
+
+:global(.classic-dark [data-node-id='277:23350']),
+:global(.classic-dark [data-node-id='4488:416189']) {
+    --project-create-bg: color-mix(in srgb, var(--color-bg-primary) 94%, var(--color-text-text-primary));
+}
+
+.createContent {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    background: var(--project-create-bg);
+}
+
+.createHeader {
+    box-sizing: border-box;
+    height: 48px;
+    border-bottom: 1px solid var(--color-line-border-subtle, var(--app-border));
+}
+
+.createTitle {
+    font-size: 16px;
+    line-height: 24px;
+}
+
+.createHeader button {
+    background: var(--color-cmpt-button-soft, var(--app-surface-alt));
+}
+
+.createHeader button:hover {
+    background: var(--color-cmpt-button-soft-active, var(--app-surface-alt));
+}
+
+.createFooter {
+    background: var(--project-create-bg);
+}

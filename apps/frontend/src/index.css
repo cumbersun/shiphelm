@@ -1,0 +1,3306 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Shared hover surface for requirement list rows and detail task rows. */
+body {
+  --entity-row-hover-bg: color-mix(in srgb, var(--color-bg-primary) 96%, var(--color-text-text-primary));
+}
+.classic-dark {
+  --entity-row-hover-bg: color-mix(in srgb, var(--color-bg-primary) 93%, var(--color-text-text-primary));
+}
+
+/* Gate Tooltip writes z-index inline and defaults to 300, under detail drawers.
+   Lift only that default so call sites do not repeat a z-index. Explicit values stay. */
+.gui-font-face[role="tooltip"][style*="z-index: 300;"],
+.gui-font-face[role="tooltip"][style*="z-index:300;"] {
+  z-index: 1600 !important;
+}
+
+/* Compact every Gate Tooltip. Size lives on these tokens, not the z-index rule,
+   so tooltips that pass their own z-index still pick it up. */
+body,
+body .theme-color-v5,
+body .classic-light,
+body .classic-dark {
+  --gui-tooltip-base-fz: 11px;
+  --gui-tooltip-base-px: 6px;
+  --gui-tooltip-base-py: 4px;
+  --gui-tooltip-base-r: 4px;
+  --gui-h5-tooltip-base-fz: 11px;
+  --gui-h5-tooltip-base-px: 6px;
+  --gui-h5-tooltip-base-py: 4px;
+  --gui-h5-tooltip-base-r: 4px;
+}
+
+.mindmap-v5-node {
+  --node-active: var(--requirement-flow-active, #8aaeff);
+  --node-done: var(--requirement-flow-done, #6fd58a);
+  --node-review-from: var(--requirement-flow-review-from, #c08ce8);
+  --node-review-to: var(--requirement-flow-review-to, #8aaeff);
+  --node-tone: var(--app-text-muted);
+  --node-text: var(--color-text-text-secondary, var(--app-text-muted));
+  --node-dot: var(--color-text-text-tertiary, var(--app-text-muted));
+  --node-fill: 10%;
+  box-sizing: border-box;
+  border: 0;
+  color: var(--node-text);
+  background: color-mix(in srgb, var(--node-tone) var(--node-fill), var(--app-surface));
+}
+[data-theme='light'] .mindmap-v5-node {
+  --node-active: var(--requirement-flow-active, #1c429e);
+  --node-done: var(--requirement-flow-done, #288f30);
+  --node-review-from: var(--requirement-flow-review-from, #901dc6);
+  --node-review-to: var(--requirement-flow-review-to, #1e5efe);
+}
+.mindmap-v5-node[data-node-tone='active'] { --node-tone: var(--node-active); --node-text: var(--node-tone); --node-dot: var(--node-tone); }
+.mindmap-v5-node[data-node-tone='done'] { --node-tone: var(--node-done); --node-text: var(--node-tone); --node-dot: var(--node-tone); }
+.mindmap-v5-node[data-node-tone='warning'] { --node-tone: var(--app-warning); --node-text: var(--node-tone); --node-dot: var(--node-tone); }
+.mindmap-v5-node[data-node-tone='skipped'] { --node-fill: 6%; }
+.mindmap-v5-node[data-node-tone='skipped'] .mindmap-v5-node-title { text-decoration: line-through; }
+.mindmap-v5-node[data-node-tone='review'] {
+  --node-dot: var(--node-review-from);
+  background: linear-gradient(90deg,
+    color-mix(in srgb, var(--node-review-from) var(--node-fill), var(--app-surface)),
+    color-mix(in srgb, var(--node-review-to) var(--node-fill), var(--app-surface)));
+}
+.mindmap-v5-node[data-node-tone='review'] .mindmap-v5-node-title {
+  background: linear-gradient(90deg, var(--node-review-from), var(--node-review-to));
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+}
+.mindmap-v5-node[role='button']:hover:not([aria-pressed='true']) { --node-fill: 15%; }
+.mindmap-v5-node[aria-pressed='true'] { --node-fill: 20%; }
+.mindmap-v5-node[role='button']:focus-visible { outline: 2px solid var(--app-accent); outline-offset: -2px; }
+.mindmap-v5-node-dot { background: var(--node-dot); }
+.mindmap-v5-node-stop { display: inline-flex; flex-shrink: 0; color: var(--node-dot); }
+@media (prefers-reduced-motion: reduce) { .mindmap-v5-node { transition: none; } }
+
+@font-face {
+  font-family: 'Gate_Sans';
+  src: url('/fonts/switzer/Switzer-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Gate_Sans';
+  src: url('/fonts/switzer/Switzer-Medium.woff2') format('woff2');
+  font-weight: 500;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Gate_Sans';
+  src: url('/fonts/switzer/Switzer-Semibold.woff2') format('woff2');
+  font-weight: 600;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Gate_Sans';
+  src: url('/fonts/switzer/Switzer-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+
+*,
+*::before,
+*::after {
+  font-family: 'Gate_Sans', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', Arial, sans-serif !important;
+}
+
+/* ── 全局滚动条：悬停在滚动条位置或滚动时显示 ───────────────────────── */
+* {
+  --scrollbar-thumb-visible: color-mix(in srgb, var(--app-text-muted) 38%, transparent);
+  --scrollbar-thumb: transparent;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
+}
+.is-scrolling,
+.is-scrollbar-hovered {
+  --scrollbar-thumb: var(--scrollbar-thumb-visible);
+}
+
+/* WebKit / Chromium（Electron 桌面端 + 浏览器） */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb);
+  border-radius: 3px;
+  transition: background 0.2s ease;
+}
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--app-text-muted) 60%, transparent);
+}
+
+.agent-floating-button {
+  background: #484b51;
+  border-color: #2a2f3c;
+}
+
+[data-theme='light'] .agent-floating-button {
+  background: #ffffff;
+  border-color: #f2f3f4;
+}
+
+/* Monday 素材内部留白较大，仅上移悬浮球入口中的动效图以完整露出触角和腹部条纹。 */
+[data-weekday='mon'] .agent-floating-button > .agent-bee-icon {
+  top: -8px;
+  width: 66px;
+  height: 66px;
+}
+
+/* Tuesday 单独控制裁切，保留腹部条纹但不露出腿部。 */
+[data-weekday='tue'] .agent-floating-button > .agent-bee-icon {
+  top: -7px;
+  width: 66px;
+  height: 66px;
+}
+
+/* Wednesday 与 Tuesday 使用相同裁切。 */
+[data-weekday='wed'] .agent-floating-button > .agent-bee-icon {
+  top: -7px;
+  width: 66px;
+  height: 66px;
+}
+
+/* Thursday 保持初始位置；Friday 单独上移以适配动作帧。 */
+[data-weekday='thu'] .agent-floating-button > .agent-bee-icon {
+  top: -1px;
+  width: 66px;
+  height: 66px;
+}
+
+[data-weekday='fri'] .agent-floating-button > .agent-bee-icon {
+  top: -5px;
+  width: 66px;
+  height: 66px;
+}
+
+.agent-floating-button-waiting {
+  box-shadow: 0 0 0 2px #484b51;
+}
+
+[data-theme='light'] .agent-floating-button-waiting {
+  box-shadow: 0 0 0 2px #ffffff;
+}
+
+/*
+ * T61：Abee 吉祥物图标——周一到周五各一套明暗动效动图，周末维持现状（图标本体
+ * 不分明暗，只有外层容器换色，见 .agent-floating-button 上面那两条规则）。
+ *
+ * 图标源不是 CSS background-image 选择器驱动的：真实 test 环境实测确认
+ * （2026-08-24，Jory 现场验证：周一打招呼图标静止不动）Chromium 对这批
+ * animated WebP 作为 background-image 使用时不会播放，只有 <img src> 能正常
+ * 循环播放。改用 useAbeeIconSrc 这个 hook 在 JS 侧算出 src——它订阅的仍然是
+ * data-weekday / data-theme 这两个 DOM 属性（跟 data-theme 驱动
+ * .agent-floating-button 背景色走的是同一份属性），只是消费方式从纯 CSS 选择器
+ * 变成 MutationObserver，跨窗口同步机制不受影响。.agent-bee-icon 这个
+ * className 同时作为工作日悬浮入口动效图的专用裁切钩子。
+ */
+
+/* ── AI 助手 HTML 消息渲染样式 ─────────────────────────────────────────────── */
+.ai-html-content { font-size: 13px; line-height: 1.6; color: var(--app-text); }
+.ai-html-content p { margin: 0 0 0.5em; }
+.ai-html-content p:last-child { margin-bottom: 0; }
+.ai-html-content ul, .ai-html-content ol { padding-left: 1.25em; margin: 0.3em 0 0.5em; }
+.ai-html-content li { margin-bottom: 0.2em; }
+.ai-html-content strong, .ai-html-content b { font-weight: 600; }
+.ai-html-content em, .ai-html-content i { font-style: italic; }
+.ai-html-content h1, .ai-html-content h2, .ai-html-content h3 {
+  font-weight: 600; margin: 0.6em 0 0.3em; line-height: 1.35;
+}
+.ai-html-content h1 { font-size: 15px; }
+.ai-html-content h2 { font-size: 13.5px; }
+.ai-html-content h3 { font-size: 13px; }
+.ai-html-content hr { border: none; border-top: 1px solid var(--app-border); margin: 0.5em 0; }
+.ai-html-content code {
+  background: var(--app-surface); border: 1px solid var(--app-border);
+  border-radius: 3px; padding: 0 4px; font-size: 12px; font-family: monospace;
+}
+.ai-html-content a { color: var(--app-accent); text-decoration: underline; }
+.ai-html-content .warn { color: var(--app-danger); }
+.ai-html-content .muted { color: var(--app-text-muted); }
+
+.ant-tabs-tab.ant-tabs-tab-active .ant-tabs-tab-btn {
+  font-weight: 700 !important;
+  color: var(--app-text) !important;
+}
+
+.app-sidebar :where(button, [role='button'], [tabindex], .ant-menu-item, .ant-menu-submenu-title):focus,
+.app-sidebar :where(button, [role='button'], [tabindex], .ant-menu-item, .ant-menu-submenu-title):focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+}
+html body .ant-drawer .ant-card {
+  box-shadow: none !important;
+}
+
+html body .ant-table-small .ant-table-thead > tr > th {
+  height: 36px;
+  padding: 7px 10px !important;
+  color: var(--app-text-muted);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+html body .ant-table-small .ant-table-tbody > tr:not(.ant-table-measure-row) > td {
+  min-height: 40px;
+  padding: 7px 10px !important;
+  font-size: 12px;
+}
+
+html body .ant-table-tbody > tr.ant-table-measure-row > td {
+  border-bottom-width: 0 !important;
+}
+
+html body .ant-drawer-content,
+html body .ant-modal-content {
+  box-shadow: none !important;
+}
+
+
+.ant-table-cell.ant-table-column-sort:not(.ant-table-cell-row-hover) {
+  background: transparent !important;
+}
+
+html body .advanced-entity-list-search,
+html body .advanced-entity-list-search .mantine-Input-input {
+  border-radius: 99px !important;
+}
+
+html body .advanced-entity-list-search .mantine-Input-section[data-position='left'] {
+  color: var(--color-text-text-primary, var(--app-text)) !important;
+}
+
+/* 管理列表筛选（Select / 筛选胶囊）：背景、暗色与悬停与 SearchInput 管理列表搜索框一致（ui/SearchInput.css）。 */
+.management-filter-control {
+  --management-filter-bg: color-mix(in srgb, var(--color-bg-primary) 96%, var(--color-text-text-primary));
+}
+
+.classic-dark .management-filter-control {
+  --management-filter-bg: color-mix(in srgb, var(--color-bg-primary) 90%, var(--color-text-text-primary));
+}
+
+html body .management-filter-control:is(button, [role='button']),
+html body .management-filter-control .mantine-Input-input {
+  background-color: var(--management-filter-bg) !important;
+  transition: background-color 140ms ease-out;
+}
+
+@media (hover: hover) {
+  html body .management-filter-control:is(button, [role='button']):not(:disabled):hover,
+  html body .management-filter-control:hover .mantine-Input-input:not(:disabled) {
+    background-color: color-mix(in srgb, var(--management-filter-bg) 96%, var(--color-text-text-primary)) !important;
+  }
+}
+
+html body .project-list-table.ant-table-wrapper,
+html body .project-list-table .ant-table,
+html body .project-list-table .ant-table-container,
+html body .project-list-table .ant-table-header,
+html body .project-list-table .ant-table-body,
+html body .project-list-table .ant-table-content,
+html body .project-list-table table,
+html body .project-list-table .ant-table-thead > tr > th {
+  border-radius: 0 !important;
+  border-start-start-radius: 0 !important;
+  border-start-end-radius: 0 !important;
+  border-end-start-radius: 0 !important;
+  border-end-end-radius: 0 !important;
+}
+
+html body .project-list-table .ant-table-thead > tr:first-child > th:first-child {
+  border-radius: 99px 0 0 99px !important;
+}
+
+html body .project-list-table .ant-table-thead > tr:first-child > th:last-child {
+  border-radius: 0 99px 99px 0 !important;
+}
+
+html body .project-list-table .ant-table-thead > tr > th,
+html body .advanced-entity-list-table .ant-table-thead > tr > th {
+  height: 32px !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+}
+
+html body .project-list-table .ant-table-thead > tr > th,
+html body .project-list-table .ant-table-tbody > tr > td {
+  border-bottom-style: solid !important;
+  border-bottom-color: var(--app-border) !important;
+}
+
+.bug-list-pagination button,
+.bug-list-pagination [role="button"] {
+  display: inline-flex;
+  width: 32px;
+  min-width: 32px;
+  height: 32px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  padding: 0;
+  line-height: 1;
+}
+
+.bug-list-pagination button[data-active],
+.bug-list-pagination [role="button"][data-active] {
+  background: var(--color-bg-secondary, var(--app-surface-alt));
+  color: var(--color-text-text-primary, var(--app-text));
+}
+
+
+html body .advanced-entity-list-table-spin,
+html body .advanced-entity-list-table-spin > .ant-spin-container,
+html body .advanced-entity-list-table.ant-table-wrapper,
+html body .advanced-entity-list-table.ant-table-wrapper > .ant-spin,
+html body .advanced-entity-list-table.ant-table-wrapper > .ant-spin > .ant-spin-container,
+html body .advanced-entity-list-table .ant-table,
+html body .advanced-entity-list-table .ant-table-container {
+  display: flex;
+  min-height: 0;
+  min-width: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+html body .advanced-entity-list-table .ant-table-body {
+  min-height: 0;
+  max-height: none !important;
+  flex: 1 1 auto;
+  width: 100%;
+  max-width: 100%;
+  overflow: auto !important;
+}
+
+html body .advanced-entity-list-table .ant-table-header {
+  flex: 0 0 auto;
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden !important;
+}
+
+/* 分组行会让首个 fixed 单元格 colSpan 整张表，单元格自身的 30px 阴影因此被推到
+   表格最右侧并计入 scrollWidth，造成表体比表头多滚 30px。移除这条错误阴影，再用
+   容器伪元素在真实 fixed 区边界补齐连续阴影。 */
+html body .advanced-entity-list-table .ant-table-tbody > tr > td[colspan].ant-table-cell-fix-start-shadow::after {
+  display: none !important;
+}
+
+html body .advanced-entity-list-table .ant-table.ant-table-fix-start-shadow-show > .ant-table-container::before {
+  display: block !important;
+  inset-inline-start: var(--advanced-entity-fixed-start-width) !important;
+  inset-inline-end: auto !important;
+  box-shadow: inset 10px 0 8px -8px var(--color-line-divider-strong, var(--app-border)) !important;
+}
+
+html body .ant-tooltip {
+  --ant-tooltip-arrow-background-color: var(--app-tooltip-bg) !important;
+  --ant-tooltip-overlay-color: var(--app-tooltip-text) !important;
+}
+
+/* Tooltip：所有可能的容器层都给实色背景 + 文本色；
+   只有 .ant-tooltip-inner 上画 border + shadow，子层透明边框避免双圈 */
+html body .ant-tooltip .ant-tooltip-inner,
+html body .ant-tooltip .ant-tooltip-content .ant-tooltip-inner,
+html body .ant-tooltip .ant-tooltip-content .ant-tooltip-container,
+html body .ant-tooltip .ant-tooltip-container {
+  min-height: 22px;
+  padding: 3px 6px !important;
+  border-radius: 6px !important;
+  background: var(--app-tooltip-bg) !important;
+  background-color: var(--app-tooltip-bg) !important;
+  color: var(--app-tooltip-text) !important;
+  font-size: 10px !important;
+  line-height: 1.35 !important;
+  border: 1px solid transparent !important;
+  box-shadow: none !important;
+}
+
+html body .ant-tooltip .ant-tooltip-inner {
+  border-color: var(--app-border) !important;
+  box-shadow: 0 8px 22px var(--app-shadow-pop) !important;
+}
+
+html body .ant-tooltip .ant-tooltip-inner :where(span, div, p, strong, em, code, svg),
+html body .ant-tooltip .ant-tooltip-container :where(span, div, p, strong, em, code, svg) {
+  color: var(--app-tooltip-text) !important;
+}
+
+/* Popconfirm 紧凑版式：通过 rootClassName=compact-popconfirm 精确定位 */
+html body .compact-popconfirm .ant-popover-container {
+  padding: 12px !important;
+}
+html body .compact-popconfirm.ant-popover .ant-popover-inner,
+html body .compact-popconfirm .ant-popover-inner {
+  padding: 12px !important;
+  border-radius: 10px !important;
+}
+html body .compact-popconfirm .ant-popconfirm-message,
+html body .compact-popconfirm .ant-popconfirm-message-title-only {
+  margin-bottom: 6px !important;
+}
+html body .compact-popconfirm .ant-popconfirm-title,
+html body .compact-popconfirm .ant-popconfirm-message-title {
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  line-height: 1.4 !important;
+}
+html body .compact-popconfirm .ant-popconfirm-description {
+  font-size: 12px !important;
+  margin-inline-start: 22px !important;
+  margin-top: 4px !important;
+  margin-bottom: 10px !important;
+  line-height: 1.5 !important;
+  color: var(--app-text-secondary) !important;
+}
+html body .compact-popconfirm .ant-popconfirm-buttons {
+  margin-top: 0 !important;
+}
+html body .compact-popconfirm .ant-popconfirm-buttons .ant-btn,
+html body .compact-popconfirm .ant-popconfirm-buttons .ant-btn.ant-btn-sm {
+  height: 26px !important;
+  min-width: 0 !important;
+  padding: 0 12px !important;
+  font-size: 12px !important;
+  border-radius: 6px !important;
+  line-height: 24px !important;
+}
+
+html body .ant-tooltip .ant-tooltip-arrow::before,
+html body .ant-tooltip .ant-tooltip-arrow::after {
+  background: var(--app-tooltip-bg) !important;
+}
+
+.agent-context-glass {
+  background-color: var(--color-function-trade-buy-soft, color-mix(in srgb, #22c55e 14%, var(--app-surface)));
+}
+
+[data-theme='light'] .agent-context-glass {
+  background-color: var(--color-function-trade-buy-soft, #eaf9eb);
+}
+
+@keyframes topicStreamDot {
+  0%, 80%, 100% {
+    transform: translateY(0) scale(0.72);
+    opacity: 0.32;
+  }
+  40% {
+    transform: translateY(-1px) scale(1);
+    opacity: 0.78;
+  }
+}
+
+@keyframes agentThinkingLabelShimmer {
+  from {
+    background-position: 130% 0;
+  }
+  to {
+    background-position: -30% 0;
+  }
+}
+
+.agent-thinking-shimmer-label {
+  color: var(--app-text-muted);
+  background-image: linear-gradient(
+    100deg,
+    color-mix(in srgb, var(--app-text-muted) 68%, transparent) 0%,
+    var(--app-text-secondary) 45%,
+    rgba(255, 255, 255, 0.98) 52%,
+    var(--app-text-secondary) 59%,
+    color-mix(in srgb, var(--app-text-muted) 68%, transparent) 100%
+  );
+  background-position: 130% 0;
+  background-size: 220% 100%;
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: agentThinkingLabelShimmer 1.45s linear infinite;
+}
+
+.agent-processing-shimmer-label {
+  color: var(--color-function-success, #2bc235);
+  background-image: linear-gradient(
+    100deg,
+    var(--color-function-success, #2bc235) 0%,
+    var(--color-function-success, #2bc235) 40%,
+    color-mix(in srgb, var(--color-function-success, #2bc235) 28%, white) 52%,
+    var(--color-function-success, #2bc235) 64%,
+    var(--color-function-success, #2bc235) 100%
+  );
+  background-position: 130% 0;
+  background-size: 220% 100%;
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: agentThinkingLabelShimmer 1.45s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .agent-thinking-shimmer-label,
+  .agent-processing-shimmer-label {
+    animation: none;
+    background-position: 50% 0;
+  }
+}
+
+@keyframes agentThinkingStepDot {
+  0%, 100% {
+    transform: scale(0.7);
+    opacity: 0.35;
+  }
+  50% {
+    transform: scale(1.18);
+    opacity: 0.92;
+  }
+}
+
+.agent-thinking-current-dot {
+  animation: agentThinkingStepDot 1.25s ease-in-out infinite;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--app-accent) 12%, transparent);
+}
+
+@layer base {
+  :root {
+    color-scheme: dark;
+    --app-color-scheme: dark;
+    --color-document-icon-teal: #2cb6cf;
+    --color-document-icon-green: #50b881;
+    --color-document-icon-orange: #f29b49;
+    --color-document-icon-red: #ec5959;
+    --color-document-icon-purple: #606cd0;
+    --color-document-icon-gray: #bfc3c6;
+    /*
+     * DataTable 等组件读的是 --color-border-subtle，设计稿用的是 --color-line-border-subtle，
+     * 两者兜底值差一档（#e5e7eb vs #f2f3f4）。这里把前者接到后者上，全局一次对齐，
+     * 免得每个消费方各写一遍 [--color-border-subtle:var(--color-line-border-subtle)]。
+     */
+    --color-border-subtle: var(--color-line-border-subtle, #1f2023);
+    --app-bg: #0f1217;
+    --app-surface: #121722;
+    --app-bg-container: #121722;
+    --app-surface-alt: #171b24;
+    --app-border: #2a2f3c;
+    --app-text: #f8fafc;
+    --app-text-secondary: #a7b0c0;
+    --app-text-muted: #8f97a5;
+    --agent-composer-secondary-text: var(--color-text-text-secondary, #84888c);
+    --agent-composer-send-bg: var(--color-cmpt-button-primary, #303236);
+    --agent-composer-send-fg: var(--color-text-inverse-primary, #ffffff);
+    --agent-composer-send-disabled-bg: #303236;
+    --agent-composer-send-disabled-fg: #484b51;
+    --agent-composer-stop-bg: #f74b60;
+    --agent-header-action-color: #84888c;
+    --agent-header-action-hover-color: #f8fafc;
+    --agent-message-primary-text: var(--color-text-text-primary, #070808);
+    --agent-user-message-bg: #232840;
+    --agent-user-message-text: var(--color-text-inverse-primary, #ffffff);
+    --app-tooltip-bg: #171b24;
+    --app-tooltip-text: #a7b0c0;
+    --app-accent: #247cff;
+    --app-accent-soft: rgba(36, 124, 255, 0.2);
+    --app-success: #36d399;
+    --app-success-soft: rgba(54, 211, 153, 0.12);
+    --app-warning: #f7b267;
+    --app-warning-soft: rgba(247, 178, 103, 0.12);
+    --app-danger: #ff7080;
+    --app-danger-soft: rgba(255, 112, 128, 0.12);
+    --app-info: #5eb8ff;
+    --app-field-hover: #1e2535;
+    --app-neutral-soft: rgba(255, 255, 255, 0.06);
+    --app-shadow-soft: rgba(0, 0, 0, 0.34);
+    --app-shadow-pop: rgba(0, 0, 0, 0.44);
+    --app-bg-overlay: radial-gradient(circle at top left, rgba(36, 124, 255, 0.16), transparent 28%);
+    --app-body-overlay: linear-gradient(180deg, #0d1016 0%, var(--app-bg) 100%);
+    --app-selection-bg: rgba(36, 124, 255, 0.28);
+    --app-selection-text: #f9fbff;
+    --app-status-inprogress-bg: rgba(36, 124, 255, 0.16);
+    --app-status-inprogress-text: #d3dcff;
+    --app-status-inprogress-border: rgba(36, 124, 255, 0.56);
+    --app-status-completed-bg: rgba(54, 211, 153, 0.16);
+    --app-status-completed-text: #8cf0c7;
+    --app-status-completed-border: rgba(54, 211, 153, 0.44);
+    --app-status-terminated-bg: rgba(255, 112, 128, 0.18);
+    --app-status-terminated-text: #ffc5ca;
+    --app-status-terminated-border: rgba(255, 112, 128, 0.46);
+    --app-priority-p0-bg: rgba(255, 122, 122, 0.2);
+    --app-priority-p0-text: #ffb0b0;
+    --app-priority-p0-border: rgba(255, 122, 122, 0.45);
+    --app-priority-p0-dot: #ff6d6d;
+    --app-priority-p1-bg: rgba(251, 191, 36, 0.18);
+    --app-priority-p1-text: #ffd27a;
+    --app-priority-p1-border: rgba(251, 191, 36, 0.45);
+    --app-priority-p1-dot: #fbbf24;
+    --app-priority-p2-bg: rgba(125, 211, 252, 0.18);
+    --app-priority-p2-text: #9fd6ff;
+    --app-priority-p2-border: rgba(125, 211, 252, 0.45);
+    --app-priority-p2-dot: #67e8f9;
+    --app-priority-p3-bg: rgba(74, 222, 128, 0.16);
+    --app-priority-p3-text: #9be8b3;
+    --app-priority-p3-border: rgba(74, 222, 128, 0.38);
+    --app-priority-p3-dot: #4ade80;
+    --app-priority-p4-bg: rgba(148, 163, 184, 0.16);
+    --app-priority-p4-text: #cbd4e3;
+    --app-priority-p4-border: rgba(148, 163, 184, 0.38);
+    --app-priority-p4-dot: #94a3b8;
+    --app-status-pending-bg: rgba(148, 163, 184, 0.2);
+    --app-status-pending-text: #cbd4e3;
+    --app-status-pending-dot: #94a3b8;
+    --app-status-active-bg: rgba(251, 191, 36, 0.2);
+    --app-status-active-text: #ffd17d;
+    --app-status-active-dot: #f59e0b;
+    --app-status-done-bg: rgba(16, 185, 129, 0.2);
+    --app-status-done-text: #78ffc4;
+    --app-status-done-dot: #22c55e;
+    --app-status-skipped-bg: rgba(148, 163, 184, 0.16);
+    --app-status-skipped-text: #9aa3b4;
+    --app-status-skipped-dot: #9ca3af;
+    --app-card-series-p-border: #5f6fff;
+    --app-card-series-p-border-hover: #7986ff;
+    --app-card-series-p-hover-bg: rgba(36, 124, 255, 0.11);
+    --app-card-series-p-owner: rgba(36, 124, 255, 0.18);
+    --app-card-series-p-owner-text: #bcc8ff;
+    --app-card-series-p-tag-bg: #2f3c7f;
+    --app-card-series-p-tag-text: #b5c0ff;
+    --app-card-series-d-border: #7c96ff;
+    --app-card-series-d-border-hover: #96a9ff;
+    --app-card-series-d-hover-bg: rgba(124, 150, 255, 0.11);
+    --app-card-series-d-owner: rgba(124, 149, 255, 0.2);
+    --app-card-series-d-owner-text: #b8c4ff;
+    --app-card-series-d-tag-bg: #332f63;
+    --app-card-series-d-tag-text: #c9d2ff;
+    --app-card-series-v-border: #44d1a6;
+    --app-card-series-v-border-hover: #6adfbb;
+    --app-card-series-v-hover-bg: rgba(68, 209, 166, 0.12);
+    --app-card-series-v-owner: rgba(53, 220, 176, 0.2);
+    --app-card-series-v-owner-text: #95f5d2;
+    --app-card-series-v-tag-bg: #224e45;
+    --app-card-series-v-tag-text: #9af2d7;
+    --app-card-series-t-border: #ffc16d;
+    --app-card-series-t-border-hover: #ffd89b;
+    --app-card-series-t-hover-bg: rgba(255, 193, 109, 0.12);
+    --app-card-series-t-owner: rgba(255, 193, 109, 0.2);
+    --app-card-series-t-owner-text: #ffd7aa;
+    --app-card-series-t-tag-bg: #4a3524;
+    --app-card-series-t-tag-text: #ffe2c1;
+    --app-card-series-m-border: #f28bbf;
+    --app-card-series-m-border-hover: #ffadd1;
+    --app-card-series-m-hover-bg: rgba(242, 139, 191, 0.14);
+    --app-card-series-m-owner: rgba(242, 139, 191, 0.24);
+    --app-card-series-m-owner-text: #ffcde3;
+    --app-card-series-m-tag-bg: #4b2e40;
+    --app-card-series-m-tag-text: #ffd7e7;
+    --app-phase-0: #6b7cff;
+    --app-phase-1: #8f6dff;
+    --app-phase-2: #5cd8a7;
+    --app-phase-3: #ffbd63;
+    --app-phase-4: #ff6f81;
+    /* Codrive V5 release chart palette confirmed from Figma node 5083:413365. */
+    --codrive-v5-release-chart-1: #0055ff;
+    --codrive-v5-release-chart-2: #16d9d9;
+    --codrive-v5-release-chart-3: #febe00;
+    --codrive-v5-release-chart-4: #fc5b6f;
+    --codrive-v5-release-chart-5: #57d4a0;
+    --codrive-v5-release-chart-6: #c53bdb;
+    --codrive-v5-release-chart-7: #6544f8;
+    /* Codrive V5 iteration calendar palette confirmed from Figma node 2337:297011. */
+    --codrive-v5-iteration-legend-bg: var(--app-surface-alt);
+    --codrive-v5-iteration-text: var(--app-text);
+    --codrive-v5-iteration-requirement-sort: #605739;
+    --codrive-v5-iteration-design: #593949;
+    --codrive-v5-iteration-review: #284C5A;
+    --codrive-v5-iteration-planning: #565B3F;
+    --codrive-v5-iteration-execution: #551144;
+    --codrive-v5-iteration-retrospective: #323B57;
+    --codrive-v5-iteration-app-release: #f7594b;
+    --codrive-v5-iteration-other-release: #febe00;
+    --app-vibe-agent-bg: rgba(53, 211, 166, 0.14);
+    --app-vibe-agent-text: #b3ffe3;
+    --app-vibe-agent-border: rgba(53, 211, 166, 0.28);
+    --app-vibe-skills-bg: rgba(36, 124, 255, 0.12);
+    --app-vibe-skills-text: #cad2ff;
+    --app-vibe-skills-border: rgba(36, 124, 255, 0.26);
+    --app-vibe-tool-bg: rgba(96, 165, 250, 0.16);
+    --app-vibe-tool-text: #9dbbff;
+    --app-vibe-tool-border: rgba(96, 165, 250, 0.22);
+    --app-vibe-platform-bg: rgba(36, 124, 255, 0.12);
+    --app-vibe-platform-text: #c8d0ff;
+    --app-vibe-platform-border: rgba(36, 124, 255, 0.24);
+    --app-vibe-rule-bg: rgba(130, 230, 170, 0.12);
+    --app-vibe-rule-text: #9ef2ca;
+    --app-vibe-rule-border: rgba(130, 230, 170, 0.2);
+    --app-mask: rgba(0, 0, 0, 0.46);
+    --app-glass-bg: rgba(12, 15, 20, 0.75);
+    --app-glass-gradient: linear-gradient(to bottom, transparent 0%, rgba(15, 18, 23, 0.84) 52%);
+    /* Codrive V5 tag swatches from Figma nodes 857:60981 / 857:60983. */
+    --codrive-v5-tag-status-success: #288F30;
+    --codrive-v5-tag-status-warning: #DF7920;
+    --codrive-v5-tag-status-muted: #AAAAAA;
+    /* Requirement lifecycle groups; independent of global brand/priority colors. */
+    --requirement-status-neutral: #A5A9B0;
+    --requirement-status-waiting: #FF9447;
+    --requirement-status-active: #2BC235;
+    --requirement-status-completed: #2BC235;
+    --codrive-v5-tag-priority-p0: #DB3D2F;
+    --codrive-v5-tag-priority-p1: #D9931A;
+    --codrive-v5-tag-priority-p2: #217CD7;
+    --codrive-v5-tag-priority-p3: #AAAAAA;
+    --codrive-v5-tag-category-cyan-bg: #284C5A;
+    --codrive-v5-tag-category-teal-bg: #426B66;
+    --codrive-v5-tag-category-green-bg: #456943;
+    --codrive-v5-tag-category-purple-bg: #551144;
+    --codrive-v5-tag-category-indigo-bg: #3B475F;
+    --codrive-v5-tag-category-olive-bg: #565B3F;
+    --codrive-v5-tag-category-amber-bg: #605739;
+    --codrive-v5-tag-category-pink-bg: #593949;
+    --codrive-v5-tag-category-slate-bg: #323B57;
+    --codrive-v5-tag-mono-brand: #2E9CC8;
+    --codrive-v5-tag-mono-space: #9FB523;
+    --codrive-v5-tag-mono-endpoint: #D6388D;
+    --codrive-v5-tag-icon-department: #C1736A;
+    --codrive-v5-tag-icon-organization: #9D78DC;
+    --codrive-v5-tag-icon-personal: #B8C9CA;
+    --codrive-v5-tag-icon-context: #479BBD;
+    --codrive-v5-tag-icon-project: #D68F3C;
+    --codrive-v5-tag-icon-task: #DF9E15;
+    --codrive-v5-tag-icon-requirement: #557BD3;
+    --codrive-v5-tag-icon-success: #5C9F50;
+    --codrive-v5-tag-solid-peach: #FDD8A4;
+    --codrive-v5-tag-solid-coral: #FBC2C0;
+    --codrive-v5-tag-solid-mint: #6CE8D3;
+    --codrive-v5-tag-solid-sky: #85DDF4;
+    --codrive-v5-tag-solid-green: #93E187;
+    --codrive-v5-tag-solid-lime: #C6DF48;
+    --codrive-v5-tag-solid-yellow: #FAD654;
+    --tag-status-success-bg: color-mix(in srgb, var(--codrive-v5-tag-status-success) 10%, transparent);
+    --tag-status-success-fg: var(--codrive-v5-tag-status-success);
+    --tag-status-success-border: color-mix(in srgb, var(--codrive-v5-tag-status-success) 10%, transparent);
+    --multica-credential-valid-bg: #EAF9EB;
+    --multica-credential-valid-dot: #2BC235;
+    --tag-status-warning-bg: color-mix(in srgb, var(--codrive-v5-tag-status-warning) 10%, transparent);
+    --tag-status-warning-fg: var(--codrive-v5-tag-status-warning);
+    --tag-status-warning-border: color-mix(in srgb, var(--codrive-v5-tag-status-warning) 10%, transparent);
+    --bug-management-header-icon-bg: rgba(222, 157, 18, 0.15);
+    --bug-management-header-icon-fg: #DE9D12;
+    --tag-status-muted-bg: color-mix(in srgb, var(--codrive-v5-tag-priority-p3) 10%, transparent);
+    --tag-status-muted-fg: var(--codrive-v5-tag-status-muted);
+    --tag-status-muted-border: color-mix(in srgb, var(--codrive-v5-tag-priority-p3) 10%, transparent);
+    --tag-priority-p0-bg: color-mix(in srgb, var(--codrive-v5-tag-priority-p0) 10%, transparent);
+    --tag-priority-p0-fg: var(--codrive-v5-tag-priority-p0);
+    --tag-priority-p1-bg: color-mix(in srgb, var(--codrive-v5-tag-priority-p1) 10%, transparent);
+    --tag-priority-p1-fg: var(--codrive-v5-tag-priority-p1);
+    --tag-priority-p2-bg: color-mix(in srgb, var(--codrive-v5-tag-priority-p2) 10%, transparent);
+    --tag-priority-p2-fg: var(--codrive-v5-tag-priority-p2);
+    --tag-priority-p3-bg: color-mix(in srgb, var(--codrive-v5-tag-priority-p3) 10%, transparent);
+    --tag-priority-p3-fg: var(--codrive-v5-tag-priority-p3);
+    --tag-category-cyan-bg: var(--codrive-v5-tag-category-cyan-bg);
+    --tag-category-cyan-fg: #FFFFFF;
+    --tag-category-teal-bg: var(--codrive-v5-tag-category-teal-bg);
+    --tag-category-teal-fg: #FFFFFF;
+    --tag-category-green-bg: var(--codrive-v5-tag-category-green-bg);
+    --tag-category-green-fg: #FFFFFF;
+    --tag-category-purple-bg: var(--codrive-v5-tag-category-purple-bg);
+    --tag-category-purple-fg: #FFFFFF;
+    --conversation-document-bg: #303236;
+    --conversation-document-icon: #B4B8BF;
+    --conversation-agent-bg: #30213F;
+    --conversation-agent-fg: #C9A5FF;
+    --conversation-agent-icon: #A7A8FF;
+    --conversation-agent-label: #A6A1BE;
+    --tag-category-indigo-bg: var(--codrive-v5-tag-category-indigo-bg);
+    --tag-category-indigo-fg: #FFFFFF;
+    --tag-category-olive-bg: var(--codrive-v5-tag-category-olive-bg);
+    --tag-category-olive-fg: #FFFFFF;
+    --tag-category-amber-bg: var(--codrive-v5-tag-category-amber-bg);
+    --tag-category-amber-fg: #FFFFFF;
+    --tag-category-pink-bg: var(--codrive-v5-tag-category-pink-bg);
+    --tag-category-pink-fg: #FFFFFF;
+    --tag-category-slate-bg: var(--codrive-v5-tag-category-slate-bg);
+    --tag-category-slate-fg: #FFFFFF;
+    --tag-mono-brand-bg: color-mix(in srgb, #136786 15%, transparent);
+    --tag-mono-brand-fg: var(--codrive-v5-tag-mono-brand);
+    --tag-mono-space-bg: color-mix(in srgb, #6B7D07 5%, transparent);
+    --tag-mono-space-fg: #6B7D07;
+    --tag-mono-endpoint-bg: color-mix(in srgb, #A31F66 15%, transparent);
+    --tag-mono-endpoint-fg: var(--codrive-v5-tag-mono-endpoint);
+    --tag-icon-department-bg: color-mix(in srgb, #69251D 15%, transparent);
+    --tag-icon-department-fg: var(--codrive-v5-tag-icon-department);
+    --tag-icon-organization-bg: color-mix(in srgb, #411784 15%, transparent);
+    --tag-icon-organization-fg: var(--codrive-v5-tag-icon-organization);
+    --space-switcher-trigger-bg: #9C76DB26;
+    --space-switcher-trigger-fg: #3E1482;
+    --tag-icon-personal-bg: color-mix(in srgb, #282C2A 15%, transparent);
+    --tag-icon-personal-fg: var(--codrive-v5-tag-icon-personal);
+    --hub-scope-personal-fg: var(--tag-icon-personal-fg);
+    --hub-detail-tool-fg: var(--color-icon-icon-primary);
+    --hub-scope-personal-bg: var(--tag-icon-personal-bg);
+    --hub-scope-organization-fg: var(--tag-icon-organization-fg);
+    --hub-scope-organization-bg: var(--tag-icon-organization-bg);
+    --tag-icon-context-bg: color-mix(in srgb, #136789 15%, transparent);
+    --tag-icon-context-fg: var(--codrive-v5-tag-icon-context);
+    /* Hub 分类「图标 + 文字」的图标色，按 Tag category tone 区分（无底色场景）。 */
+    --hub-category-icon-cyan: #4FC3E8;
+    --hub-category-icon-teal: #4CC9B9;
+    --hub-category-icon-green: #6CCB66;
+    --hub-category-icon-purple: #B18AF0;
+    --hub-category-icon-indigo: #7E9CF0;
+    --hub-category-icon-olive: #B5C94A;
+    --hub-category-icon-amber: #E3B04B;
+    --hub-category-icon-pink: #EE86B8;
+    --hub-category-icon-slate: #A0A6B2;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+  }
+
+  html {
+    background: var(--app-bg);
+    color: var(--app-text);
+    font-size: 13px;
+    scrollbar-gutter: stable;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* App routes scroll within the viewport shell, not the document. This also
+     applies while authentication or route content is showing a skeleton. */
+  html:has(.app-layout-shell) {
+    scrollbar-gutter: auto;
+  }
+
+  body {
+    min-width: 320px;
+    font-size: 13px;
+    background:
+      var(--app-bg-overlay),
+      var(--app-body-overlay);
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  button {
+    appearance: none;
+    -webkit-appearance: none;
+    border: 0;
+    background: transparent;
+    padding: 0;
+    color: inherit;
+    font: inherit;
+    line-height: inherit;
+    text-align: inherit;
+    outline: none;
+  }
+
+  button:focus,
+  button:focus-visible {
+    outline: none;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  ::selection {
+    background: var(--app-selection-bg);
+    color: var(--app-selection-text);
+  }
+
+  [data-theme='light'] {
+    color-scheme: light;
+    --app-color-scheme: light;
+    --color-document-icon-gray: #97a4b4;
+    --color-border-subtle: var(--color-line-border-subtle, #f2f3f4);
+    --app-bg: #f7f8fa;
+    --app-surface: #ffffff;
+    --app-bg-container: #ffffff;
+    --app-surface-alt: #f2f4f7;
+    --app-border: #e4e7ec;
+    --app-text: #101828;
+    --app-text-secondary: #667085;
+    --app-text-muted: #98a2b3;
+    --agent-composer-send-disabled-bg: var(--color-cmpt-button-soft, #f5f6f7);
+    --agent-composer-send-disabled-fg: var(--color-text-text-disabled, #c4c7ca);
+    --agent-header-action-color: #84888c;
+    --agent-header-action-hover-color: #070808;
+    --agent-user-message-bg: var(--color-cmpt-bluefunct-bg, #ebf6ff);
+    --agent-user-message-text: var(--color-text-text-primary, #070808);
+    --app-tooltip-bg: #1f2937;
+    --app-tooltip-text: #f9fafb;
+    --app-accent: #0068ff;
+    --app-accent-soft: #ebf6ff;
+    --app-success: #12b76a;
+    --app-success-soft: rgba(18, 183, 106, 0.10);
+    --app-warning: #f79009;
+    --app-warning-soft: rgba(247, 144, 9, 0.10);
+    --app-danger: #f04438;
+    --app-danger-soft: rgba(240, 68, 56, 0.10);
+    --app-info: #2e90fa;
+    --app-field-hover: #eaecf0;
+    --app-neutral-soft: rgba(15, 23, 42, 0.05);
+    --app-shadow-soft: rgba(16, 24, 40, 0.05);
+    --app-shadow-pop: rgba(16, 24, 40, 0.08);
+    --app-bg-overlay: radial-gradient(circle at top left, rgba(0, 104, 255, 0.08), transparent 28%);
+    --app-body-overlay: linear-gradient(180deg, #fbfbfd 0%, var(--app-bg) 100%);
+    --app-selection-bg: rgba(0, 104, 255, 0.16);
+    --app-selection-text: #101828;
+    --app-status-inprogress-bg: #eff6ff;
+    --app-status-inprogress-text: #1e40af;
+    --app-status-inprogress-border: #bfdbfe;
+    --app-status-completed-bg: #d1fbe9;
+    --app-status-completed-text: #065f46;
+    --app-status-completed-border: #6ee7b7;
+    --app-status-terminated-bg: #ffe4e6;
+    --app-status-terminated-text: #991b1b;
+    --app-status-terminated-border: #fca5a5;
+    --app-priority-p0-bg: #ffe4e6;
+    --app-priority-p0-text: #be123c;
+    --app-priority-p0-border: #fca5a5;
+    --app-priority-p0-dot: #ef4444;
+    --app-priority-p1-bg: #ffedd5;
+    --app-priority-p1-text: #c2410c;
+    --app-priority-p1-border: #fdba74;
+    --app-priority-p1-dot: #f59e0b;
+    --app-priority-p2-bg: #dbeafe;
+    --app-priority-p2-text: #1d4ed8;
+    --app-priority-p2-border: #93c5fd;
+    --app-priority-p2-dot: #38bdf8;
+    --app-priority-p3-bg: #dcfce7;
+    --app-priority-p3-text: #166534;
+    --app-priority-p3-border: #86efac;
+    --app-priority-p3-dot: #22c55e;
+    --app-priority-p4-bg: #e2e8f0;
+    --app-priority-p4-text: #475569;
+    --app-priority-p4-border: #cbd5e1;
+    --app-priority-p4-dot: #94a3b8;
+    --app-status-pending-bg: #f1f5f9;
+    --app-status-pending-text: #475569;
+    --app-status-pending-dot: #cbd5e1;
+    --app-status-active-bg: #ffedd5;
+    --app-status-active-text: #c2410c;
+    --app-status-active-dot: #f59e0b;
+    --app-status-done-bg: #d1fae5;
+    --app-status-done-text: #047857;
+    --app-status-done-dot: #22c55e;
+    --app-status-skipped-bg: #f1f5f9;
+    --app-status-skipped-text: #64748b;
+    --app-status-skipped-dot: #cbd5e1;
+    --app-card-series-p-border: #93c5fd;
+    --app-card-series-p-border-hover: #60a5fa;
+    --app-card-series-p-hover-bg: rgba(191, 219, 254, 0.7);
+    --app-card-series-p-owner: #dbeafe;
+    --app-card-series-p-owner-text: #1e3a8a;
+    --app-card-series-p-tag-bg: #eff6ff;
+    --app-card-series-p-tag-text: #1e40af;
+    --app-card-series-d-border: #c4b5fd;
+    --app-card-series-d-border-hover: #a78bfa;
+    --app-card-series-d-hover-bg: rgba(237, 233, 254, 0.7);
+    --app-card-series-d-owner: #f5f3ff;
+    --app-card-series-d-owner-text: #5b21b6;
+    --app-card-series-d-tag-bg: #f5f3ff;
+    --app-card-series-d-tag-text: #5b21b6;
+    --app-card-series-v-border: #86efac;
+    --app-card-series-v-border-hover: #4ade80;
+    --app-card-series-v-hover-bg: rgba(220, 252, 231, 0.75);
+    --app-card-series-v-owner: #ecfdf5;
+    --app-card-series-v-owner-text: #065f46;
+    --app-card-series-v-tag-bg: #ecfdf5;
+    --app-card-series-v-tag-text: #065f46;
+    --app-card-series-t-border: #fdba74;
+    --app-card-series-t-border-hover: #fb923c;
+    --app-card-series-t-hover-bg: rgba(255, 237, 213, 0.75);
+    --app-card-series-t-owner: #fff7ed;
+    --app-card-series-t-owner-text: #9a3412;
+    --app-card-series-t-tag-bg: #ffedd5;
+    --app-card-series-t-tag-text: #9a3412;
+    --app-card-series-m-border: #f9a8d4;
+    --app-card-series-m-border-hover: #f472b6;
+    --app-card-series-m-hover-bg: rgba(252, 231, 243, 0.8);
+    --app-card-series-m-owner: #fdf2f8;
+    --app-card-series-m-owner-text: #9d174d;
+    --app-card-series-m-tag-bg: #fdf2f8;
+    --app-card-series-m-tag-text: #9d174d;
+    --app-phase-0: #3b82f6;
+    --app-phase-1: #8b5cf6;
+    --app-phase-2: #22c55e;
+    --app-phase-3: #f97316;
+    --app-phase-4: #ef4444;
+    --codrive-v5-iteration-legend-bg: #fafafa;
+    --codrive-v5-iteration-text: var(--color-text-text-primary, #070808);
+    --codrive-v5-iteration-requirement-sort: #faf1d3;
+    --codrive-v5-iteration-design: #fddeed;
+    --codrive-v5-iteration-review: #d9f1fb;
+    --codrive-v5-iteration-planning: #edf6c9;
+    --codrive-v5-iteration-execution: #ece2fa;
+    --codrive-v5-iteration-retrospective: #dfe0e3;
+    --codrive-v5-iteration-app-release: #f7594b;
+    --codrive-v5-iteration-other-release: #febe00;
+    --app-vibe-agent-bg: rgba(16, 185, 129, 0.11);
+    --app-vibe-agent-text: #0a8040;
+    --app-vibe-agent-border: rgba(16, 185, 129, 0.26);
+    --app-vibe-skills-bg: rgba(22, 119, 255, 0.1);
+    --app-vibe-skills-text: #1677ff;
+    --app-vibe-skills-border: rgba(22, 119, 255, 0.24);
+    --app-vibe-tool-bg: rgba(20, 30, 60, 0.06);
+    --app-vibe-tool-text: #3a4a6a;
+    --app-vibe-tool-border: rgba(20, 30, 60, 0.16);
+    --app-vibe-platform-bg: rgba(22, 119, 255, 0.09);
+    --app-vibe-platform-text: #1677ff;
+    --app-vibe-platform-border: rgba(22, 119, 255, 0.2);
+    --app-vibe-rule-bg: rgba(16, 185, 129, 0.09);
+    --app-vibe-rule-text: #0a6030;
+    --app-vibe-rule-border: rgba(16, 185, 129, 0.2);
+    --app-mask: rgba(0, 0, 0, 0.35);
+    --app-glass-bg: rgba(255, 255, 255, 0.82);
+    --app-glass-gradient: linear-gradient(to bottom, transparent 0%, rgba(247, 248, 250, 0.91) 52%);
+    /* Codrive V5 tag swatches from Figma nodes 857:60981 / 857:60983. */
+    --codrive-v5-tag-status-success: #288F30;
+    --codrive-v5-tag-status-warning: #DF7920;
+    --codrive-v5-tag-status-muted: #666666;
+    /* Requirement lifecycle groups; independent of global brand/priority colors. */
+    --requirement-status-neutral: #7B8088;
+    --requirement-status-waiting: #FF9447;
+    --requirement-status-active: #2BC235;
+    --requirement-status-completed: #2BC235;
+    --codrive-v5-tag-priority-p0: #CC1808;
+    --codrive-v5-tag-priority-p1: #CC8710;
+    --codrive-v5-tag-priority-p2: #217CD7;
+    --codrive-v5-tag-priority-p3: #666666;
+    --codrive-v5-tag-category-cyan-bg: #D9F1FB;
+    --codrive-v5-tag-category-teal-bg: #D7F6F2;
+    --codrive-v5-tag-category-green-bg: #DAF5D8;
+    --codrive-v5-tag-category-purple-bg: #ECE2FA;
+    --codrive-v5-tag-category-indigo-bg: #E1EAFD;
+    --codrive-v5-tag-category-olive-bg: #EDF6C9;
+    --codrive-v5-tag-category-amber-bg: #FAF1D3;
+    --codrive-v5-tag-category-pink-bg: #FDDEED;
+    --codrive-v5-tag-category-slate-bg: #DFE0E3;
+    --codrive-v5-tag-mono-brand: #136786;
+    --codrive-v5-tag-mono-space: #6D7F0B;
+    --codrive-v5-tag-mono-endpoint: #A31F66;
+    --codrive-v5-tag-icon-department: #69251D;
+    --codrive-v5-tag-icon-organization: #411784;
+    --codrive-v5-tag-icon-personal: #282C2A;
+    /* SkillHub / AgentHub Tag-Icon06, Figma 5488:675404. */
+    --hub-scope-personal-fg: #1C429E;
+    --hub-detail-tool-fg: #484B51;
+    --hub-scope-personal-bg: color-mix(in srgb, var(--hub-scope-personal-fg) 15%, transparent);
+    --hub-scope-organization-fg: #3E1482;
+    --hub-scope-organization-bg: color-mix(in srgb, var(--hub-scope-organization-fg) 15%, transparent);
+    --codrive-v5-tag-icon-context: #136789;
+    --codrive-v5-tag-icon-project: #95560D;
+    --codrive-v5-tag-icon-task: #DF9E15;
+    --codrive-v5-tag-icon-requirement: #1F459C;
+    --codrive-v5-tag-icon-success: #256617;
+    --codrive-v5-tag-solid-peach: #FDD8A4;
+    --codrive-v5-tag-solid-coral: #FBC2C0;
+    --codrive-v5-tag-solid-mint: #6CE8D3;
+    --codrive-v5-tag-solid-sky: #85DDF4;
+    --codrive-v5-tag-solid-green: #93E187;
+    --codrive-v5-tag-solid-lime: #C6DF48;
+    --codrive-v5-tag-solid-yellow: #FAD654;
+    --tag-status-success-bg: color-mix(in srgb, var(--codrive-v5-tag-status-success) 10%, transparent);
+    --tag-status-success-fg: var(--codrive-v5-tag-status-success);
+    --tag-status-success-border: color-mix(in srgb, var(--codrive-v5-tag-status-success) 10%, transparent);
+    --multica-credential-valid-bg: #EAF9EB;
+    --multica-credential-valid-dot: #2BC235;
+    --tag-status-warning-bg: color-mix(in srgb, var(--codrive-v5-tag-status-warning) 10%, transparent);
+    --tag-status-warning-fg: var(--codrive-v5-tag-status-warning);
+    --tag-status-warning-border: color-mix(in srgb, var(--codrive-v5-tag-status-warning) 10%, transparent);
+    --bug-management-header-icon-bg: rgba(222, 157, 18, 0.15);
+    --bug-management-header-icon-fg: #DE9D12;
+    --skillhub-header-icon-fg: #A21C64;
+    --tag-status-muted-bg: color-mix(in srgb, var(--codrive-v5-tag-status-muted) 10%, transparent);
+    --tag-status-muted-fg: var(--codrive-v5-tag-status-muted);
+    --tag-status-muted-border: color-mix(in srgb, var(--codrive-v5-tag-status-muted) 10%, transparent);
+    --tag-priority-p0-bg: color-mix(in srgb, var(--codrive-v5-tag-priority-p0) 10%, transparent);
+    --tag-priority-p0-fg: var(--codrive-v5-tag-priority-p0);
+    --tag-priority-p1-bg: color-mix(in srgb, var(--codrive-v5-tag-priority-p1) 10%, transparent);
+    --tag-priority-p1-fg: var(--codrive-v5-tag-priority-p1);
+    --tag-priority-p2-bg: color-mix(in srgb, var(--codrive-v5-tag-priority-p2) 10%, transparent);
+    --tag-priority-p2-fg: var(--codrive-v5-tag-priority-p2);
+    --tag-priority-p3-bg: color-mix(in srgb, var(--codrive-v5-tag-priority-p3) 10%, transparent);
+    --tag-priority-p3-fg: var(--codrive-v5-tag-priority-p3);
+    --tag-category-cyan-bg: var(--codrive-v5-tag-category-cyan-bg);
+    --tag-category-cyan-fg: #070808;
+    --tag-category-teal-bg: var(--codrive-v5-tag-category-teal-bg);
+    --tag-category-teal-fg: #070808;
+    --tag-category-green-bg: var(--codrive-v5-tag-category-green-bg);
+    --tag-category-green-fg: #070808;
+    --tag-category-purple-bg: var(--codrive-v5-tag-category-purple-bg);
+    --tag-category-purple-fg: #070808;
+    --conversation-document-bg: #F3F4F5;
+    --conversation-document-icon: #737A80;
+    --conversation-agent-bg: #F5F4FA;
+    --conversation-agent-fg: #362D87;
+    --conversation-agent-icon: #3E40DA;
+    --conversation-agent-label: #9E9CCB;
+    --tag-category-indigo-bg: var(--codrive-v5-tag-category-indigo-bg);
+    --tag-category-indigo-fg: #070808;
+    --tag-category-olive-bg: var(--codrive-v5-tag-category-olive-bg);
+    --tag-category-olive-fg: #070808;
+    --tag-category-amber-bg: var(--codrive-v5-tag-category-amber-bg);
+    --tag-category-amber-fg: #070808;
+    --tag-category-pink-bg: var(--codrive-v5-tag-category-pink-bg);
+    --tag-category-pink-fg: #070808;
+    --tag-category-slate-bg: var(--codrive-v5-tag-category-slate-bg);
+    --tag-category-slate-fg: #070808;
+    --tag-mono-brand-bg: color-mix(in srgb, var(--codrive-v5-tag-mono-brand) 15%, transparent);
+    --tag-mono-brand-fg: var(--codrive-v5-tag-mono-brand);
+    --tag-mono-space-bg: color-mix(in srgb, #6B7D07 5%, transparent);
+    --tag-mono-space-fg: #6B7D07;
+    --tag-mono-endpoint-bg: color-mix(in srgb, var(--codrive-v5-tag-mono-endpoint) 15%, transparent);
+    --tag-mono-endpoint-fg: var(--codrive-v5-tag-mono-endpoint);
+    --tag-icon-department-bg: color-mix(in srgb, var(--codrive-v5-tag-icon-department) 15%, transparent);
+    --tag-icon-department-fg: var(--codrive-v5-tag-icon-department);
+    --tag-icon-organization-bg: color-mix(in srgb, var(--codrive-v5-tag-icon-organization) 15%, transparent);
+    --tag-icon-organization-fg: var(--codrive-v5-tag-icon-organization);
+    --space-switcher-trigger-bg: rgba(62, 20, 130, 0.1);
+    --space-switcher-trigger-fg: #3E1482;
+    --tag-icon-personal-bg: color-mix(in srgb, var(--codrive-v5-tag-icon-personal) 15%, transparent);
+    --tag-icon-personal-fg: var(--codrive-v5-tag-icon-personal);
+    --tag-icon-context-bg: color-mix(in srgb, var(--codrive-v5-tag-icon-context) 15%, transparent);
+    --tag-icon-context-fg: var(--codrive-v5-tag-icon-context);
+    --hub-category-icon-cyan: #0E7FA6;
+    --hub-category-icon-teal: #138A7E;
+    --hub-category-icon-green: #2F8A2A;
+    --hub-category-icon-purple: #7A3FD1;
+    --hub-category-icon-indigo: #3A5FC8;
+    --hub-category-icon-olive: #6B7D07;
+    --hub-category-icon-amber: #B7791F;
+    --hub-category-icon-pink: #C2417F;
+    --hub-category-icon-slate: #6B7280;
+  }
+}
+
+/* ───── 协作对话 Markdown（Codex/Cursor 风格阅读流） ───── */
+.agent-markdown {
+  line-height: 1.68;
+  word-break: break-word;
+  color: var(--app-text);
+  font-family:
+    ui-sans-serif,
+    -apple-system,
+    BlinkMacSystemFont,
+    "SF Pro Text",
+    "Segoe UI",
+    "PingFang SC",
+    "Microsoft YaHei",
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  text-rendering: optimizeLegibility;
+}
+/* @角色/用户 提及：渲染成类似行内代码的高亮 chip（自由讨论里互相 @ 的视觉标识）。淡橘黄底色。 */
+.topic-mention {
+    margin: 0 0.1em;
+    padding: 0.05em 0.36em;
+    border-radius: 0.35em;
+    font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+    font-size: 0.92em;
+    font-weight: 500;
+    white-space: nowrap;
+    background: #fff3d6;
+    color: #b4690e;
+}
+.agent-markdown > :first-child { margin-top: 0; }
+.agent-markdown > :last-child { margin-bottom: 0; }
+.agent-markdown p {
+  max-width: 70ch;
+  margin: 6px 0;
+  text-wrap: pretty;
+}
+.agent-markdown p + p { margin-top: 10px; }
+.agent-markdown h1,
+.agent-markdown h2,
+.agent-markdown h3,
+.agent-markdown h4 {
+  max-width: 70ch;
+  margin: 16px 0 6px;
+  color: var(--app-text);
+  font-weight: 650;
+  line-height: 1.28;
+  letter-spacing: 0;
+  text-wrap: balance;
+}
+.agent-markdown h1:first-child,
+.agent-markdown h2:first-child,
+.agent-markdown h3:first-child,
+.agent-markdown h4:first-child {
+  margin-top: 0;
+}
+.agent-markdown ul,
+.agent-markdown ol {
+  max-width: 72ch;
+  margin: 8px 0;
+  padding-left: 20px;
+}
+.agent-markdown li { margin: 4px 0; padding-left: 2px; }
+.agent-markdown li > ul,
+.agent-markdown li > ol { margin: 5px 0; }
+.agent-markdown li > p { margin: 0; }
+.agent-markdown li > p + p { margin-top: 6px; }
+.agent-markdown blockquote {
+  max-width: 72ch;
+  margin: 10px 0;
+  padding: 7px 11px;
+  border-left: 2px solid color-mix(in srgb, var(--app-accent) 72%, var(--app-border));
+  background: color-mix(in srgb, var(--app-accent) 9%, transparent);
+  color: var(--app-text-secondary);
+  border-radius: 0 6px 6px 0;
+}
+.agent-markdown table {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  border: none;
+  border-collapse: collapse;
+  margin: 10px 0;
+}
+.agent-markdown th, .agent-markdown td { padding: 6px 8px; text-align: left; border: none; }
+.agent-markdown th { background: var(--app-surface-alt); color: var(--app-text-secondary); font-weight: 600; }
+.agent-markdown [data-streamdown="table-wrapper"] [class~="absolute"][class~="top-full"] {
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
+  border-radius: 8px;
+  box-shadow: 0 10px 28px var(--app-shadow-pop);
+  color: var(--app-text);
+}
+.agent-markdown [data-streamdown="table-wrapper"] [class~="absolute"][class~="top-full"] button {
+  color: var(--app-text-secondary);
+}
+.agent-markdown [data-streamdown="table-wrapper"] [class~="absolute"][class~="top-full"] button:hover {
+  background: var(--app-surface-alt);
+  color: var(--app-text);
+}
+.agent-markdown a { color: var(--app-accent); text-decoration: none; text-underline-offset: 2px; }
+.agent-markdown a:hover { text-decoration: underline; }
+.agent-markdown strong { color: var(--app-text); font-weight: 600; }
+.agent-markdown em { color: var(--app-text-secondary); }
+.agent-markdown img { max-width: 100%; border-radius: 8px; margin: 10px 0; }
+.agent-markdown hr { margin: 16px 0; border: none; border-top: 1px solid var(--app-border); }
+/* 行内 code（块级代码由 MarkdownCodeBlock 渲染，不受此影响） */
+.agent-markdown :not(pre) > code {
+  background: color-mix(in srgb, var(--app-surface-alt) 78%, var(--app-text) 4%);
+  border: 1px solid color-mix(in srgb, var(--app-border) 72%, transparent);
+  padding: 1px 5px;
+  border-radius: 5px;
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  color: color-mix(in srgb, var(--app-accent) 82%, var(--app-text));
+}
+
+.agent-markdown [data-streamdown="code-block-body"] {
+  border-style: solid;
+}
+
+/* Abee 内的可用操作项统一使用 pointer；输入、拖拽、缩放和禁用态保留各自光标。 */
+:is([data-agent-cursor-scope="true"], .codrive-agent-onboard) :where(
+  button:not(:disabled),
+  a[href],
+  [role="button"]:not([aria-disabled="true"]),
+  summary,
+  select:not(:disabled),
+  label[for],
+  input:is([type="checkbox"], [type="radio"], [type="file"]):not(:disabled)
+) {
+  cursor: pointer;
+}
+
+/* chat 变体：字号相对父级 fontSize（em），父级 fontSize 由 MessageItem 注入 */
+.agent-markdown-chat {
+  line-height: 1.72;
+  color: color-mix(in srgb, var(--app-text) 94%, var(--app-text-secondary));
+}
+.agent-markdown-chat p { margin: 1px 0; }
+.agent-markdown-chat p + p { margin-top: 3px; }
+/* 响应正文的顶层段落：强制覆盖 Streamdown 注入的 space-y-4。 */
+.agent-markdown-chat > p {
+  margin: 0 !important;
+}
+.agent-markdown-chat > p + p {
+  margin-top: 2px !important;
+}
+.agent-markdown.agent-markdown-chat h1,
+.agent-markdown.agent-markdown-chat h2,
+.agent-markdown.agent-markdown-chat h3,
+.agent-markdown.agent-markdown-chat h4 {
+  margin: 10px 0 3px;
+}
+.agent-markdown.agent-markdown-chat h1 + p,
+.agent-markdown.agent-markdown-chat h2 + p,
+.agent-markdown.agent-markdown-chat h3 + p,
+.agent-markdown.agent-markdown-chat h4 + p {
+  margin-top: 0;
+}
+.agent-markdown.agent-markdown-chat ul,
+.agent-markdown.agent-markdown-chat ol {
+  margin: 5px 0;
+}
+.agent-markdown.agent-markdown-chat li { margin: 2px 0; }
+.agent-markdown.agent-markdown-chat li > ul,
+.agent-markdown.agent-markdown-chat li > ol { margin: 3px 0; }
+.agent-markdown.agent-markdown-chat blockquote {
+  margin: 6px 0;
+  font-size: 0.92em;
+}
+.agent-markdown-chat h1 { font-size: 1.38em; }
+.agent-markdown-chat h2 { font-size: 1.24em; }
+.agent-markdown-chat h3 { font-size: 1.13em; }
+.agent-markdown-chat h4 { font-size: 1.04em; }
+.agent-markdown-chat :not(pre) > code { font-size: 0.88em; }
+.agent-markdown-chat table { font-size: 0.92em; }
+
+/* Codrive Agent 回复：充分利用消息栏宽度，不继承文档阅读态的字符宽度限制。 */
+.agent-markdown.agent-codrive-response {
+  line-height: 1.55;
+}
+.agent-markdown.agent-codrive-response ul,
+.agent-markdown.agent-codrive-response ol {
+  margin: 2px 0;
+}
+.agent-markdown.agent-codrive-response li {
+  margin: 0;
+}
+.agent-markdown.agent-codrive-response li > ul,
+.agent-markdown.agent-codrive-response li > ol {
+  margin: 2px 0;
+}
+.agent-markdown.agent-codrive-response blockquote {
+  margin: 3px 0;
+}
+.agent-markdown.agent-codrive-response :where(p, h1, h2, h3, h4, ul, ol, blockquote) {
+  max-width: 100%;
+}
+.agent-codrive-response p {
+  text-wrap: wrap;
+}
+
+/* Codrive Agent 回复表格：独立作用域，不影响 Topic 对话与文档阅读区。 */
+.agent-codrive-response [data-streamdown="table-header-cell"],
+.agent-codrive-response [data-streamdown="table-cell"] {
+  padding: 4px 6px;
+  font-size: 12px;
+  background-color: transparent;
+}
+.agent-codrive-response [data-streamdown="table-header"] {
+  background-color: transparent;
+}
+.agent-codrive-response [data-streamdown="table-wrapper"] {
+  --agent-table-grid: var(--color-line-border-subtle, var(--app-border));
+  position: relative;
+  gap: 0;
+  margin: 4px 0;
+  padding: 0;
+  border: 0;
+  background-color: transparent;
+}
+.agent-codrive-response [data-streamdown="table-wrapper"] > :first-child:not(:last-child) {
+  position: absolute;
+  top: 3px;
+  right: 6px;
+  z-index: 1;
+  height: 20px;
+}
+.agent-codrive-response [data-streamdown="table-wrapper"] table {
+  margin: 0;
+}
+.agent-codrive-response [data-streamdown="table-wrapper"] + p {
+  margin-top: 12px !important;
+}
+.agent-codrive-response [data-streamdown="table-wrapper"] table thead th:last-child {
+  padding-right: 56px;
+}
+.agent-codrive-response [data-streamdown="table-wrapper"] table thead th,
+.agent-codrive-response [data-streamdown="table-wrapper"] table tbody tr:not(:last-child) td {
+  border-bottom: 1px solid var(--agent-table-grid);
+}
+.agent-codrive-response [data-streamdown="table-wrapper"] > :first-child:not(:last-child) button svg {
+  width: 12px;
+  height: 12px;
+}
+
+/* 文件 tab 文档阅读态：复用 Topic Markdown renderer，但比聊天更像小型文档阅读器。 */
+.agent-markdown-doc {
+  line-height: 1.68;
+  overflow-wrap: break-word;
+  word-break: normal;
+  color: var(--app-text-secondary);
+}
+.agent-markdown-doc :where(h1, h2, h3, h4, p, ul, ol, blockquote) {
+  max-width: 100%;
+}
+.agent-markdown-doc h1 {
+  font-size: 1.35em;
+  margin: 0 0 8px;
+}
+.agent-markdown-doc h2 {
+  font-size: 1.18em;
+  margin: 14px 0 6px;
+  padding-bottom: 3px;
+  border-bottom: 1px solid var(--app-border);
+}
+.agent-markdown-doc h3 {
+  font-size: 1.08em;
+  margin: 12px 0 5px;
+}
+.agent-markdown-doc p {
+  margin: 5px 0;
+  text-wrap: wrap;
+}
+.agent-markdown-doc p + p {
+  margin-top: 8px;
+}
+.agent-markdown-doc :where(li, blockquote, th, td) {
+  overflow-wrap: break-word;
+  word-break: normal;
+  text-wrap: wrap;
+}
+.agent-markdown-doc :where(a, :not(pre) > code) {
+  overflow-wrap: anywhere;
+}
+.agent-markdown-doc ul,
+.agent-markdown-doc ol {
+  margin: 5px 0;
+  padding-left: 16px;
+}
+.agent-markdown-doc blockquote {
+  margin: 8px 0;
+  padding: 5px 10px;
+  background: color-mix(in srgb, var(--app-accent) 8%, transparent);
+}
+.agent-markdown-doc table {
+  font-size: 0.96em;
+  margin: 8px 0;
+}
+.agent-markdown-doc th,
+.agent-markdown-doc td {
+  padding: 4px 7px;
+}
+
+.topic-streaming-text {
+  contain: paint;
+  transform: translateZ(0);
+}
+
+.topic-stream-tail {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: 5px;
+  min-width: 17px;
+  height: 1em;
+  vertical-align: -0.08em;
+}
+
+.topic-stream-tail span {
+  width: 4px;
+  height: 4px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ant-color-primary) 72%, var(--app-text-muted));
+  animation: topicStreamDot 1.2s ease-in-out infinite;
+}
+
+.topic-stream-tail span:nth-child(2) {
+  animation-delay: 140ms;
+}
+
+.topic-stream-tail span:nth-child(3) {
+  animation-delay: 280ms;
+}
+
+/* 协作头像：方形圆角 + 低饱和半透明底（对齐 Pilot rounded-xl + foreground/skill 半透明） */
+.topic-avatar { display: flex; align-items: center; justify-content: center; border-radius: 8px; flex-shrink: 0; font-weight: 600; color: var(--app-text); }
+.topic-avatar-user { background: color-mix(in srgb, var(--app-text) 10%, transparent); }
+.topic-avatar-agent { background: color-mix(in srgb, var(--app-accent) 16%, transparent); }
+.topic-role-avatar {
+  background: color-mix(in srgb, var(--app-text) 8%, transparent);
+  color: var(--app-text-muted);
+  line-height: 1;
+}
+
+/* Topic 操作按钮：对齐 Pilot 的小尺寸 muted 工具按钮。 */
+.topic-shell .ant-btn-sm {
+  font-size: 11px;
+  height: 22px;
+  padding-inline: 6px;
+  border-radius: 6px;
+}
+.topic-shell .ant-btn-sm.ant-btn-icon-only {
+  width: 22px;
+  min-width: 22px;
+  padding-inline: 0;
+}
+.topic-shell .ant-btn-sm .ant-btn-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: inherit;
+}
+.topic-shell .ant-btn-sm .ant-btn-icon svg,
+.topic-shell .ant-btn-sm > svg {
+  width: 12px;
+  height: 12px;
+}
+.topic-shell .ant-btn-text:not(.ant-btn-dangerous),
+.topic-shell .ant-btn-default:not(.ant-btn-dangerous) {
+  color: var(--app-text-muted);
+}
+.topic-shell .ant-btn-text:not(.ant-btn-dangerous):hover,
+.topic-shell .ant-btn-default:not(.ant-btn-dangerous):hover {
+  color: var(--app-text);
+  background: var(--app-hover, rgba(0,0,0,0.04));
+}
+.topic-shell .ant-btn-primary .ant-btn-icon,
+.topic-shell .ant-btn-primary svg {
+  color: currentColor;
+}
+
+/* Bug 详情页字段编辑态：覆盖 AntD Select 默认圆角与焦点态圆角。 */
+.bug-detail-field-editor,
+.bug-detail-field-editor .ant-select-selector,
+.bug-detail-field-editor.ant-select-focused .ant-select-selector,
+.bug-detail-field-editor.ant-select-open .ant-select-selector {
+  align-items: center !important;
+  display: flex !important;
+  border-radius: 6px !important;
+}
+
+.bug-detail-field-editor.ant-select-multiple .ant-select-selection-overflow {
+  align-items: center;
+  flex-wrap: nowrap;
+  height: 30px;
+  overflow: hidden;
+}
+
+.bug-detail-field-editor.ant-select-multiple .ant-select-selection-overflow-item {
+  align-self: center;
+  max-width: 100%;
+}
+
+.bug-detail-field-editor.ant-select-multiple .ant-select-selection-item {
+  align-items: center;
+  box-sizing: border-box;
+  display: inline-flex;
+  height: 24px;
+  line-height: 22px !important;
+  margin-block: 0 !important;
+  max-width: 100%;
+}
+
+.bug-detail-field-editor.ant-select-multiple .ant-select-selection-item-content {
+  line-height: 22px;
+}
+
+.bug-detail-person-field-editor,
+.bug-detail-person-field-editor .ant-select-selector,
+.bug-detail-person-field-editor.ant-select-focused .ant-select-selector,
+.bug-detail-person-field-editor.ant-select-open .ant-select-selector {
+  height: auto !important;
+  min-height: 32px !important;
+}
+
+.bug-detail-person-field-editor .ant-select-selector {
+  align-items: flex-start !important;
+  overflow: visible !important;
+  padding-bottom: 3px !important;
+  padding-top: 3px !important;
+}
+
+.bug-detail-person-field-editor.ant-select-multiple .ant-select-selection-wrap,
+.bug-detail-person-field-editor.ant-select-multiple .ant-select-selection-overflow {
+  height: auto !important;
+  min-height: 24px !important;
+}
+
+.bug-detail-person-field-editor.ant-select-multiple .ant-select-selection-overflow {
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  overflow: visible;
+}
+
+.bug-detail-person-field-editor.ant-select-multiple .ant-select-selection-overflow-item {
+  align-self: center;
+  max-width: calc(100% - 8px);
+}
+
+.bug-detail-person-field-editor.ant-select-multiple .ant-select-selection-item {
+  margin-block: 0 !important;
+}
+
+.bug-detail-person-field-editor.ant-select-multiple .ant-select-selection-search {
+  margin-inline-start: 0;
+}
+
+/* 新建 BUG 抽屉：保留 Form/Upload 的业务能力，视觉对齐 Codrive V5 表单。 */
+.bug-create-form .ant-form-item {
+  margin-bottom: 0;
+}
+
+.bug-create-form .ant-form-item-label {
+  padding-bottom: 4px;
+}
+
+.bug-create-form .ant-form-item-label > label {
+  color: var(--color-text-text-primary, var(--app-text));
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.3;
+}
+
+.bug-create-form .ant-form-item-required::before {
+  color: var(--function-error, var(--app-danger)) !important;
+}
+
+.bug-create-form .ant-form-item-explain-error {
+  color: var(--function-error, var(--app-danger));
+  font-size: 12px;
+  line-height: 1.4;
+  margin-top: 4px;
+}
+
+.bug-create-form .ant-form-item-control-input {
+  min-height: 0;
+}
+
+.bug-create-form .rte-autogrow {
+  border-color: var(--color-line-border-strong, var(--app-border)) !important;
+  border-radius: 8px !important;
+}
+
+/* Column configuration must remain above the page chrome when its Radix portal overlaps it. */
+body [data-radix-popper-content-wrapper]:has(.column-config-popup-menu) {
+  z-index: 300 !important;
+}
+
+.resource-calendar-view-table thead th {
+  border-bottom: 0 !important;
+}
+
+.resource-calendar-detail-card {
+  min-height: 0;
+  padding-bottom: 0 !important;
+  border-radius: 12px 12px 0 0 !important;
+}
+
+.resource-calendar-detail-body {
+  padding: 12px 32px 10px;
+}
+
+.resource-calendar-board-titlebar {
+  box-sizing: border-box;
+  min-height: 44px;
+  border-bottom: 0;
+  background: transparent;
+  padding: 12px 32px 0;
+}
+
+.resource-calendar-board-breadcrumb-parent {
+  min-width: auto !important;
+  height: 28px !important;
+  color: var(--color-text-text-secondary, var(--app-text-secondary)) !important;
+  padding: 0 !important;
+  font-size: 16px !important;
+  font-weight: 500 !important;
+  line-height: 24px !important;
+}
+
+.resource-calendar-board-breadcrumb-parent:hover {
+  color: var(--color-text-text-primary, var(--app-text)) !important;
+}
+
+.resource-calendar-board-breadcrumb-separator {
+  display: inline-flex;
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
+  align-items: center;
+  justify-content: center;
+  line-height: 0;
+}
+
+.resource-calendar-board-breadcrumb-separator svg {
+  display: block;
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+}
+
+.resource-calendar-board-title {
+  color: var(--color-text-text-primary, var(--app-text));
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+}
+
+.resource-calendar-board-checkbox {
+  display: inline-flex;
+  height: 36px;
+  align-items: center;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding: 0 4px;
+  color: var(--color-text-text-secondary, var(--app-text-secondary));
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: none;
+  --gui-checkbox-icon-transform: none;
+}
+
+.resource-calendar-board-titlebar-actions {
+  display: flex;
+  height: 36px;
+  align-items: center;
+  gap: 8px;
+}
+
+.resource-calendar-board-checkbox > div {
+  align-items: center;
+}
+
+.resource-calendar-board-checkbox > div > div:first-child {
+  margin-top: -2px;
+}
+
+.resource-calendar-board-checkbox label {
+  line-height: 20px;
+  padding-top: 0;
+}
+
+.resource-calendar-board-density-tabs {
+  display: inline-flex;
+  height: 36px;
+  align-items: center;
+  border: 0;
+  border-radius: 6px;
+  background: var(--color-bg-secondary, var(--app-surface-alt));
+  padding: 3px;
+  box-shadow: none;
+}
+
+.resource-calendar-board-density-tab {
+  height: 28px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-text-text-secondary, var(--app-text-secondary));
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 0 16px;
+}
+
+.resource-calendar-board-density-tab-active {
+  background: var(--color-bg-primary, var(--app-surface));
+  color: var(--color-text-text-primary, var(--app-text));
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.06);
+}
+
+.resource-calendar-board {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.resource-calendar-board-toolbar {
+  display: flex;
+  flex: 0 0 auto;
+  min-height: 44px;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  border-bottom: 1px solid var(--color-line-border-subtle, var(--app-border));
+  background: var(--color-bg-primary, var(--app-surface));
+  padding: 0 0 12px;
+}
+
+.resource-calendar-board-toolbar-controls {
+  display: flex;
+  min-width: 0;
+  max-width: 100%;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.resource-calendar-board-filter {
+  display: inline-flex;
+  height: 34px;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid #bfd2ff;
+  border-radius: 0;
+  background: #eef4ff;
+  color: #2f63e7;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 0 12px;
+}
+
+.resource-calendar-board-people-filter {
+  width: auto;
+}
+
+.resource-calendar-filter-tag {
+  display: inline-flex;
+  height: 32px;
+  max-width: 100%;
+  align-items: center;
+  border: 1px solid transparent;
+  cursor: pointer;
+  padding: 0 8px;
+  transition: background 0.18s ease;
+}
+
+.resource-calendar-filter-tag-open {
+  border-color: var(--color-line-border-primary);
+}
+
+.resource-calendar-filter-tag > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.resource-calendar-filter-tag-wide {
+  width: 380px;
+  justify-content: flex-start;
+}
+
+.resource-calendar-board-date-filter {
+  display: inline-flex;
+  width: 272px;
+  max-width: 100%;
+  height: 32px;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid transparent !important;
+  border-radius: 99px !important;
+  background: transparent !important;
+  color: var(--color-text-text-secondary);
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 20px;
+  padding: 0 8px !important;
+  text-align: left;
+}
+
+.resource-calendar-board-date-filter > span:last-child {
+  flex: 1 1 auto;
+}
+
+.resource-calendar-board-date-filter:hover,
+.resource-calendar-board-date-filter[data-dropdown-open="true"] {
+  background: var(--gui-button-secondary-bg) !important;
+  color: var(--color-text-text-primary);
+}
+
+.resource-calendar-board-date-filter:focus-visible,
+.resource-calendar-filter-tag:focus-visible {
+  outline: 2px solid var(--color-text-text-brand);
+  outline-offset: 2px;
+}
+
+/* Keep the existing two-month calendar reachable inside small viewports. */
+[role="dialog"]:has(> div > .resource-calendar-board-date-shortcuts) {
+  max-width: calc(100vw - 32px);
+  max-height: min(calc(100vh - 32px), var(--radix-popover-content-available-height));
+  overflow: auto;
+  overscroll-behavior-x: contain;
+}
+
+.resource-calendar-board-date-shortcuts {
+  display: grid;
+  width: 100%;
+  box-sizing: border-box;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  padding: 16px 9px 24px;
+}
+
+.resource-calendar-board-date-shortcut {
+  display: inline-flex;
+  height: 26px;
+  min-height: 26px;
+  min-width: 0;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 4px;
+  background: var(--color-bg-secondary, var(--app-surface-alt));
+  color: var(--color-text-text-primary, var(--app-text));
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 18px;
+  padding: 0 4px;
+  white-space: nowrap;
+}
+
+.resource-calendar-board-date-shortcut:hover {
+  background: var(--color-bg-tertiary);
+}
+
+@media (max-width: 768px) {
+  .resource-calendar-board-date-shortcuts {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.resource-calendar-board-dirty-banner {
+  display: flex;
+  min-height: 36px;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  background: var(--app-accent-soft);
+  color: var(--color-text-text-primary, var(--app-text));
+  font-size: 13px;
+  font-weight: 700;
+  padding: 0 20px;
+}
+
+.resource-calendar-board-dirty-link {
+  border: 0;
+  background: transparent;
+  color: var(--color-text-text-primary, var(--app-text));
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 800;
+  padding: 0;
+}
+
+.resource-calendar-board-dirty-icon {
+  color: var(--color-icon-icon-primary, var(--color-text-text-primary, var(--app-text)));
+}
+
+.resource-calendar-board-dirty-link:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.resource-calendar-board-dirty-save {
+  height: 26px !important;
+  border-radius: 7px !important;
+  background: #070808 !important;
+  color: var(--color-text-text-inverse, #ffffff) !important;
+  box-shadow: none !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  padding: 0 12px !important;
+}
+
+.resource-calendar-board-search {
+  width: 200px !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  flex: 0 0 200px;
+  border: 0 !important;
+  border-radius: 99px !important;
+  background: var(--color-cmpt-input, var(--app-surface-alt)) !important;
+  font-size: 14px !important;
+  font-weight: 500 !important;
+}
+
+.resource-calendar-board-search:hover,
+.resource-calendar-board-search:focus,
+.resource-calendar-board-search:focus-within {
+  border: 0 !important;
+  outline: none !important;
+  background: var(--color-cmpt-input, var(--app-surface-alt)) !important;
+  box-shadow: none !important;
+}
+
+.resource-calendar-board-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  /* 看板是横向长表，滚到最左继续左滑会把 overscroll 传给浏览器，
+     在 macOS 触控板上就是双指左滑后退，正在看排期的人会直接被弹走。
+     只挡横向：纵向仍允许滚动链传给外层。 */
+  overscroll-behavior-x: contain;
+}
+
+.resource-calendar-board-scroll-right {
+  position: absolute;
+  z-index: 21;
+  top: 50%;
+  right: 16px;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--color-line-border-subtle, var(--app-border));
+  border-radius: 50%;
+  background: var(--color-bg-primary, var(--app-surface));
+  color: var(--color-text-text-primary, var(--app-text));
+  box-shadow: 0 2px 8px rgb(0 0 0 / 12%);
+  cursor: pointer;
+}
+
+.resource-calendar-board-scroll-right:hover {
+  background: var(--color-bg-secondary, var(--app-surface-alt));
+}
+
+.resource-calendar-board-scroll-right:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.resource-calendar-board-grid {
+  --resource-calendar-today-color: #0068FF;
+  display: grid;
+  min-width: max-content;
+}
+
+.resource-calendar-board-head {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  height: 28px;
+  border-bottom: 1px solid var(--color-line-border-subtle, var(--app-border));
+  background: var(--color-bg-primary, var(--app-surface));
+  color: var(--color-text-text-secondary, var(--app-text-secondary));
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 28px;
+  text-align: center;
+}
+
+.resource-calendar-board-person-head {
+  left: 0;
+  z-index: 22;
+  border-right: 1px solid var(--color-line-border-primary, var(--app-border));
+  padding-left: 16px;
+  text-align: left;
+}
+
+.resource-calendar-board-day-head {
+  border-right: 1px solid var(--color-line-border-subtle, var(--app-border));
+}
+
+.resource-calendar-board-day-active {
+  background: var(--color-bg-primary, var(--app-surface));
+  color: var(--resource-calendar-today-color);
+}
+
+.resource-calendar-board-day-today {
+  position: sticky;
+}
+
+.resource-calendar-board-day-today::after {
+  content: '';
+  position: absolute;
+  bottom: -4px;
+  left: 50%;
+  z-index: 2;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--resource-calendar-today-color);
+  transform: translateX(-50%);
+}
+
+.resource-calendar-board-person-cell {
+  position: sticky;
+  left: 0;
+  /* 要高于今日指示条（z-index: 10），否则横向滚到左侧时今日线会透过人员列 */
+  z-index: 21;
+  min-height: 124px;
+  border-bottom: 1px solid var(--color-line-border-subtle, var(--app-border));
+  border-right: 1px solid var(--color-line-border-primary, var(--app-border));
+  background: var(--color-bg-primary, var(--app-surface));
+  padding: 12px 16px;
+}
+
+.resource-calendar-board-person-header,
+.resource-calendar-board-person-meta {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.resource-calendar-board-person-identity {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.resource-calendar-board-person-name {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--color-text-text-primary, var(--app-text));
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.resource-calendar-board-person-meta {
+  margin-top: 8px;
+}
+
+.resource-calendar-board-person-stats {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 4px;
+}
+
+.resource-calendar-board-person-stats > span,
+.resource-calendar-board-person-stat-button {
+  height: 16px;
+  border-radius: 3px;
+  background: var(--color-cmpt-button-soft, #f5f6f7);
+  color: var(--color-text-text-secondary, var(--app-text-secondary));
+  font-size: 12px;
+  line-height: 16px;
+  padding: 0 4px;
+  white-space: nowrap;
+}
+
+.resource-calendar-board-person-stat-button {
+  border: 0;
+  cursor: pointer;
+}
+
+.resource-calendar-board-person-stat-button:hover {
+  background: color-mix(in srgb, var(--color-cmpt-button-soft, #f5f6f7) 70%, var(--color-text-text-secondary, #84888c));
+  color: var(--color-text-text-primary, var(--app-text));
+}
+
+.resource-calendar-board-avatar,
+.resource-calendar-board-avatar > img {
+  width: 24px !important;
+  height: 24px !important;
+  min-width: 24px;
+  flex: 0 0 24px;
+  border-radius: 50% !important;
+}
+
+.resource-calendar-board-avatar {
+  overflow: hidden;
+}
+
+.resource-calendar-board-avatar > img {
+  display: block;
+  object-fit: cover;
+}
+
+.resource-calendar-bug-tag {
+  display: inline-flex;
+  height: 24px;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid color-mix(in srgb, var(--tag-priority-p0-fg) 20%, transparent);
+  border-radius: 999px;
+  background: var(--tag-priority-p0-bg);
+  color: var(--tag-priority-p0-fg);
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 24px;
+  padding: 0 9px;
+}
+
+.resource-calendar-bug-tag:hover {
+  border-color: var(--tag-priority-p0-fg);
+  background: var(--tag-priority-p0-bg);
+}
+
+.resource-calendar-board-role {
+  flex: 0 0 auto;
+  height: 16px;
+  border-radius: 2px;
+  background: var(--color-cmpt-bluefunct-bg, #ebf6ff);
+  color: var(--color-text-text-brand, #0068ff);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 16px;
+  padding: 0 6px;
+}
+
+[data-theme='dark'] .resource-calendar-board-person-stats > span,
+[data-theme='dark'] .resource-calendar-board-person-stat-button {
+  background: color-mix(in srgb, var(--color-cmpt-button-soft, #f5f6f7) 28%, transparent);
+  color: var(--color-text-text-tertiary, #a0a3a7);
+}
+
+[data-theme='dark'] .resource-calendar-board-person-stat-button:hover {
+  background: color-mix(in srgb, var(--color-cmpt-button-soft, #f5f6f7) 42%, transparent);
+  color: var(--color-text-text-secondary, #c4c7ca);
+}
+
+.resource-calendar-unscheduled-status-dot {
+  width: 6px;
+  height: 6px;
+  flex: 0 0 6px;
+  border-radius: 50%;
+}
+
+.resource-calendar-unscheduled-status-dot-pending {
+  background: var(--color-text-text-tertiary, #a0a3a7);
+}
+
+.resource-calendar-unscheduled-status-dot-in_progress {
+  background: var(--color-text-text-brand, #0068ff);
+}
+
+.resource-calendar-unscheduled-status-dot-completed {
+  background: var(--color-function-green, #00b42a);
+}
+
+[data-theme='dark'] .resource-calendar-board-role {
+  background: color-mix(in srgb, var(--color-cmpt-bluefunct-bg, #ebf6ff) 24%, transparent);
+  color: var(--color-text-text-brand, #0068ff);
+}
+
+.resource-calendar-board-track {
+  position: relative;
+  overflow: visible;
+  border-bottom: 1px solid var(--color-line-border-subtle, var(--app-border));
+  background-color: var(--color-bg-primary, var(--app-surface));
+  background-image: repeating-linear-gradient(
+    to right,
+    transparent 0,
+    transparent calc(var(--resource-calendar-date-column-width, 200px) - 1px),
+    var(--color-line-border-subtle, var(--app-border)) calc(var(--resource-calendar-date-column-width, 200px) - 1px),
+    var(--color-line-border-subtle, var(--app-border)) var(--resource-calendar-date-column-width, 200px)
+  );
+}
+
+.resource-calendar-board-bars {
+  position: relative;
+  z-index: 2;
+  padding: 8px 0;
+}
+
+.resource-calendar-board-weekend-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.resource-calendar-board-weekend-column {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: var(--color-bg-secondary, var(--app-surface-alt));
+  border-right: 1px solid var(--color-line-border-subtle, var(--app-border));
+}
+
+.resource-calendar-board-today-line {
+  position: absolute;
+  top: 0;
+  bottom: -1px;
+  z-index: 10;
+  width: 1px;
+  background: var(--resource-calendar-today-color);
+  pointer-events: none;
+  transform: translateX(-0.5px);
+}
+
+.resource-calendar-demand-lane {
+  position: relative;
+  margin-bottom: 8px;
+  z-index: 1;
+}
+
+.resource-calendar-demand-lane:last-child {
+  margin-bottom: 0;
+}
+
+.resource-calendar-demand-wrap {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.resource-calendar-demand-row {
+  position: relative;
+  height: 24px;
+}
+
+.resource-calendar-demand-pos,
+.resource-calendar-task-detail-pos {
+  position: absolute;
+  top: 0;
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  pointer-events: auto;
+  container-type: inline-size;
+  container-name: schedule-bar;
+}
+
+.resource-calendar-task-toggle {
+  display: inline-flex;
+  width: 25px;
+  height: 16px;
+  flex: 0 0 25px;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  border: 0;
+  border-radius: 2px;
+  background: var(--color-bg-secondary, var(--app-surface-alt));
+  color: var(--color-text-text-secondary, var(--app-text-secondary));
+  cursor: pointer;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 16px;
+  padding: 0 2px 0 0;
+}
+
+.resource-calendar-task-toggle:hover {
+  background: var(--color-bg-secondary, var(--app-surface-alt));
+  color: var(--color-text-text-primary, var(--app-text));
+}
+
+.resource-calendar-task-toggle > span {
+  margin-left: -2px;
+}
+
+.resource-calendar-task-toggle-icon {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 14px;
+  transition: transform 0.16s ease;
+}
+
+.resource-calendar-task-toggle-expanded .resource-calendar-task-toggle-icon {
+  transform: rotate(90deg);
+}
+
+.resource-calendar-demand-bar {
+  display: flex;
+  position: relative;
+  min-width: 0;
+  width: 100%;
+  height: 24px;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 4px;
+  overflow: hidden;
+  border: 1px solid var(--color-line-border-subtle, var(--app-border));
+  border-left-width: 1px;
+  border-right-width: 1px;
+  border-radius: 4px;
+  background: var(--color-bg-primary, var(--app-surface));
+  color: var(--color-text-text-primary, var(--app-text));
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 0 5px;
+  text-align: left;
+  box-shadow: none;
+}
+
+.resource-calendar-mission-lane {
+  position: relative;
+  width: 100%;
+  flex: 0 0 auto;
+}
+
+.resource-calendar-mission-bar {
+  box-sizing: border-box;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.resource-calendar-demand-bar:not(.resource-calendar-demand-bar-hidden):hover {
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+}
+
+.resource-calendar-demand-bar:focus-visible {
+  outline: 2px solid var(--app-accent);
+  outline-offset: 2px;
+}
+
+.resource-calendar-demand-bar-hidden {
+  cursor: default;
+}
+
+.resource-calendar-demand-bar-hidden .resource-calendar-demand-title {
+  letter-spacing: 1px;
+}
+
+.resource-calendar-demand-bar-in_progress {
+  border-color: #288f3026;
+  background: #288f301a;
+}
+
+.resource-calendar-demand-bar-pending {
+  border-color: #de9d1226;
+  background: #de9d121a;
+}
+
+.resource-calendar-demand-bar-completed {
+  border-color: #99999926;
+  background: #9999991a;
+  color: #999999;
+}
+
+.resource-calendar-demand-bar-in_progress:hover {
+  border-color: #288f30;
+}
+
+.resource-calendar-demand-bar-pending:hover {
+  border-color: #de9d12;
+}
+
+.resource-calendar-demand-bar-completed:hover {
+  border-color: #999999;
+}
+
+.resource-calendar-demand-title,
+.resource-calendar-task-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.resource-calendar-demand-title {
+  flex: 1 1 auto;
+  font-weight: 500;
+}
+
+.resource-calendar-task-title {
+  flex: 1 1 auto;
+  font-weight: 500;
+}
+
+/* 估点不参与收缩：否则长标题会把「0.4」裁成「0」，或整块缩到看不见。 */
+.resource-calendar-estimate {
+  flex: 0 0 auto;
+  color: var(--color-text-text-secondary, var(--app-text-muted));
+  font-size: inherit;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* 窄需求条：优先完整显示估点，再降级隐藏标题 / 状态，避免 overflow 裁成半截。 */
+@container schedule-bar (max-width: 168px) {
+  .resource-calendar-demand-title {
+    display: none;
+  }
+
+  .resource-calendar-demand-status {
+    max-width: 40px;
+  }
+}
+
+@container schedule-bar (max-width: 118px) {
+  .resource-calendar-demand-status {
+    display: none;
+  }
+}
+
+@container schedule-bar (max-width: 140px) {
+  .resource-calendar-task-title {
+    display: none;
+  }
+}
+
+@container schedule-bar (max-width: 96px) {
+  .resource-calendar-task-status {
+    display: none;
+  }
+}
+
+.resource-calendar-demand-status {
+  display: inline-flex;
+  /* 胶囊里现在是节点名（「UI 设计」「需求开发」），长度不固定，38px 定宽会截断 */
+  height: 16px;
+  flex: 0 0 auto;
+  max-width: 96px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: center;
+  border-radius: 2px;
+  background: #288f30;
+  color: var(--color-text-text-inverse, #fff);
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 16px;
+  padding: 0 5px;
+}
+
+.resource-calendar-demand-bar-pending .resource-calendar-demand-status {
+  background: #de9d12;
+}
+
+.resource-calendar-demand-bar-completed .resource-calendar-demand-status {
+  background: #999999;
+  color: var(--color-text-text-inverse, #fff);
+}
+
+.resource-calendar-demand-hover-popover .ant-popover-inner {
+  border-radius: 8px;
+  border: 1px solid var(--color-line-divider-strong, #f2f3f4);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+}
+
+.resource-calendar-demand-hover-popover .ant-popover-inner-content {
+  padding: 14px 16px;
+}
+
+.resource-calendar-demand-hover-floating {
+  position: fixed;
+  z-index: 1080;
+  width: 280px;
+  box-sizing: border-box;
+  pointer-events: none;
+  border-radius: 8px;
+  border: 1px solid var(--color-line-divider-strong, #f2f3f4);
+  background: var(--color-bg-primary, var(--app-surface));
+  padding: 12px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+}
+
+.resource-calendar-demand-hover-card {
+  display: flex;
+  width: 100%;
+  max-width: 72vw;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  color: var(--color-text-text-primary, var(--app-text));
+}
+
+.resource-calendar-demand-hover-title,
+.resource-calendar-demand-hover-meta {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  align-items: center;
+}
+
+.resource-calendar-demand-hover-status-pill {
+  display: inline-flex;
+  height: 24px;
+  align-items: center;
+  gap: 4px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 24px;
+  padding: 0 9px;
+}
+
+.resource-calendar-demand-hover-status-icon {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 14px;
+}
+
+.resource-calendar-demand-hover-status-pill-in_progress {
+  background: #288f301a;
+  color: #288f30;
+}
+
+.resource-calendar-demand-hover-status-pill-pending {
+  background: #de9d121a;
+  color: #de9d12;
+}
+
+.resource-calendar-demand-hover-status-pill-pending .resource-calendar-demand-hover-status-icon {
+  color: #df7920;
+}
+
+.resource-calendar-demand-hover-status-pill-completed {
+  background: #9999991a;
+  color: #999999;
+}
+
+.resource-calendar-demand-hover-status-pill-completed .resource-calendar-demand-hover-status-icon {
+  color: var(--color-icon-icon-secondary, #666666);
+}
+
+.resource-calendar-demand-hover-title {
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 22px;
+}
+
+.resource-calendar-demand-hover-title > span:nth-child(2) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.resource-calendar-demand-hover-icon {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+  color: var(--color-icon-icon-primary, var(--color-text-text-primary, var(--app-text)));
+}
+
+.resource-calendar-demand-hover-time-icon {
+  width: 12px;
+  height: 12px;
+  flex: 0 0 12px;
+  color: var(--color-icon-icon-primary, var(--color-text-text-primary, var(--app-text)));
+}
+
+.resource-calendar-demand-hover-meta {
+  gap: 8px;
+  color: var(--color-text-text-secondary, var(--app-text-secondary));
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.resource-calendar-demand-hover-meta > span {
+  width: 48px;
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.resource-calendar-demand-hover-owner,
+.resource-calendar-demand-hover-task-value,
+.resource-calendar-demand-hover-time {
+  display: inline-flex;
+  width: auto !important;
+  min-width: 0;
+  flex: 1 1 auto !important;
+  align-items: center;
+  gap: 4px;
+  overflow: hidden;
+  color: var(--color-text-text-primary, var(--app-text));
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.resource-calendar-demand-hover-owner > span:last-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.resource-calendar-demand-hover-avatar,
+.resource-calendar-demand-hover-avatar img {
+  width: 14px !important;
+  height: 14px !important;
+  flex: 0 0 14px;
+  border-radius: 999px !important;
+  object-fit: cover;
+}
+
+.resource-calendar-demand-hover-task-count {
+  border-radius: 2px;
+  background: var(--color-bg-secondary, var(--app-surface-alt));
+  color: var(--color-text-text-secondary, var(--app-text-secondary));
+  line-height: 18px;
+  padding: 0 5px;
+}
+
+.resource-calendar-demand-hover-role {
+  border-radius: 2px;
+  background: var(--color-bg-info-subtle, #0068ff14);
+  color: #0068ff;
+  line-height: 18px;
+  padding: 0 5px;
+}
+
+.resource-calendar-task-details {
+  margin-top: 4px;
+}
+
+.resource-calendar-task-detail-row {
+  position: relative;
+  height: 24px;
+}
+
+.resource-calendar-task-bar {
+  display: flex;
+  width: 100%;
+  position: relative;
+  min-width: 0;
+  height: 20px;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 4px;
+  overflow: hidden;
+  border: 1px solid transparent;
+  border-left-width: 0;
+  border-radius: 4px;
+  background: #f2f3f4;
+  color: var(--color-text-text-primary, var(--app-text));
+  cursor: pointer;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 0 5px;
+  text-align: left;
+}
+
+.resource-calendar-task-bar::before {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  left: -1px;
+  width: 4px;
+  background: var(--resource-calendar-task-accent, transparent);
+  content: '';
+  pointer-events: none;
+}
+
+.resource-calendar-task-bar-completed {
+  --resource-calendar-task-accent: #999999;
+  background: #f2f3f4;
+  color: #999999;
+}
+
+.resource-calendar-task-bar-pending {
+  --resource-calendar-task-accent: #de9d12;
+  background: #f2f3f4;
+}
+
+.resource-calendar-task-bar-in_progress {
+  --resource-calendar-task-accent: #288f30;
+  background: #f2f3f4;
+}
+
+.resource-calendar-task-bar-in_progress:hover {
+  border-color: #288f30;
+}
+
+.resource-calendar-task-bar-pending:hover {
+  border-color: #de9d12;
+}
+
+.resource-calendar-task-bar-completed:hover {
+  border-color: #999999;
+}
+
+[data-theme='dark'] .resource-calendar-task-bar {
+  background: color-mix(in srgb, #f2f3f4 10%, transparent);
+}
+
+[data-theme='dark'] .resource-calendar-task-bar-completed .resource-calendar-task-status {
+  background: color-mix(in srgb, var(--color-cmpt-button-soft-active, #dfe0e2) 24%, transparent);
+  color: var(--color-text-text-tertiary, #a0a3a7);
+}
+
+[data-theme='dark'] .resource-calendar-demand-bar-in_progress {
+  border-color: color-mix(in srgb, #288f30 50%, transparent);
+  background: color-mix(in srgb, #288f30 30%, transparent);
+}
+
+[data-theme='dark'] .resource-calendar-demand-bar-pending {
+  border-color: color-mix(in srgb, #de9d12 50%, transparent);
+  background: color-mix(in srgb, #de9d12 30%, transparent);
+}
+
+[data-theme='dark'] .resource-calendar-demand-bar-completed {
+  border-color: color-mix(in srgb, #999999 50%, transparent);
+  background: color-mix(in srgb, #999999 30%, transparent);
+}
+
+[data-theme='dark'] .resource-calendar-demand-bar-in_progress:hover {
+  border-color: #288f30;
+}
+
+[data-theme='dark'] .resource-calendar-demand-bar-pending:hover {
+  border-color: #de9d12;
+}
+
+[data-theme='dark'] .resource-calendar-demand-bar-completed:hover {
+  border-color: #999999;
+}
+
+.resource-calendar-task-status {
+  flex: 0 0 auto;
+  height: 16px;
+  border-radius: 2px;
+  background: var(--tag-status-muted-bg);
+  color: var(--tag-status-muted-fg);
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 16px;
+  padding: 0 5px;
+}
+
+.resource-calendar-task-bar-in_progress .resource-calendar-task-status {
+  background: var(--color-bg-primary, var(--app-surface));
+  color: #288f30;
+}
+
+.resource-calendar-task-bar-pending .resource-calendar-task-status {
+  background: var(--color-bg-primary, var(--app-surface));
+  color: #de9d12;
+}
+
+.resource-calendar-task-bar-completed .resource-calendar-task-status {
+  background: var(--color-cmpt-button-soft-active, #dfe0e2);
+  color: var(--color-text-text-tertiary, #a0a3a7);
+}
+
+.resource-calendar-board-grid > .contents:last-of-type .resource-calendar-board-person-cell,
+.resource-calendar-board-grid > .contents:last-of-type .resource-calendar-board-track {
+  border-bottom-width: 1px;
+}
+
+.resource-calendar-board-floating-actions {
+  position: absolute;
+  z-index: 20;
+  right: 16px;
+  bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.resource-calendar-board-today-shortcut {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid #e4e9f2;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #2f63e7;
+  cursor: pointer;
+  font-size: 16px;
+  box-shadow: 0 12px 34px rgba(16, 24, 40, 0.14);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.resource-calendar-board-today-shortcut:hover {
+  border-color: #b8c8ff;
+  box-shadow: 0 14px 36px rgba(47, 99, 231, 0.18);
+  transform: translateY(-1px);
+}
+
+.resource-calendar-board-count {
+  border-radius: 8px;
+  background: #ffffff;
+  color: #667085;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 12px 16px;
+  box-shadow: 0 12px 34px rgba(16, 24, 40, 0.14);
+}
+
+.resource-calendar-people-trigger {
+  display: flex;
+  min-height: 40px;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--color-cmpt-input, var(--app-surface-alt));
+  border-radius: 6px;
+  background: var(--color-cmpt-input, var(--app-surface-alt));
+  padding: 5px 8px;
+  text-align: left;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.resource-calendar-people-trigger:hover,
+.resource-calendar-people-trigger-open {
+  border-color: var(--color-line-border-primary, var(--app-text));
+  background: var(--color-bg-primary, var(--app-surface));
+}
+
+.resource-calendar-people-trigger-content {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 4px;
+  overflow: hidden;
+}
+
+.resource-calendar-people-placeholder {
+  color: var(--color-text-text-secondary, var(--app-text-secondary));
+  font-size: 14px;
+}
+
+.resource-calendar-people-trigger-arrow {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 14px;
+  align-self: center;
+  color: var(--color-text-text-secondary, var(--app-text-secondary));
+  font-size: 12px;
+}
+
+.resource-calendar-people-option-group-title {
+  padding: 0 16px 8px;
+  color: var(--color-text-text-secondary, var(--app-text-secondary));
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.resource-calendar-people-option {
+  width: calc(100% - 16px);
+  min-height: 48px;
+  margin-inline: 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  padding: 5px 8px;
+}
+
+.resource-calendar-people-option + .resource-calendar-people-option {
+  margin-top: 4px;
+}
+
+.resource-calendar-people-option:hover {
+  background: var(--color-cmpt-input, var(--app-surface-alt));
+}
+
+.project-member-picker-dropdown {
+  --project-member-picker-option-checked-bg: var(--color-cmpt-bluefunct-bg, #ebf6ff);
+}
+
+[data-theme='dark'] .project-member-picker-dropdown {
+  --project-member-picker-option-checked-bg: #232840;
+}
+
+.resource-calendar-people-option-selected {
+  background: #ebf6ff;
+}
+
+.resource-calendar-people-option-selected:hover {
+  background: color-mix(
+    in srgb,
+    var(--color-text-text-brand, #0068ff) 10%,
+    #ebf6ff
+  );
+}
+
+[data-theme='dark'] .resource-calendar-people-option-selected {
+  background: #232840;
+}
+
+[data-theme='dark'] .resource-calendar-people-option-selected:hover {
+  background: color-mix(
+    in srgb,
+    var(--color-text-text-brand, #0068ff) 30%,
+    var(--color-bg-primary, var(--app-surface))
+  );
+}
+
+.resource-calendar-people-option-check {
+  width: 16px;
+  height: 20px;
+  flex: 0 0 16px;
+  color: var(--color-text-text-primary, var(--app-text));
+}
+
+.resource-calendar-people-popup-shell {
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--color-bg-primary, var(--app-surface));
+  padding: 8px 8px 0;
+}
+
+.resource-calendar-people-search-wrap {
+  padding: 0;
+}
+
+.resource-calendar-people-tabs {
+  display: flex;
+  height: 28px;
+  align-items: center;
+  padding: 0 8px;
+}
+
+.resource-calendar-people-options {
+  max-height: 220px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  margin: 0 -8px;
+  padding-bottom: 16px;
+  scrollbar-gutter: stable;
+}
+
+.resource-calendar-people-options-body {
+  padding-top: 16px;
+}
+
+.resource-calendar-people-option-group + .resource-calendar-people-option-group {
+  margin-top: 12px;
+  border-top: 0;
+  padding-top: 0;
+}
+
+body .resource-calendar-people-popup .resource-calendar-people-search-input.ant-input-affix-wrapper {
+  height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background-color: var(--app-surface-alt, #f2f4f7) !important;
+  color: var(--color-text-text-primary, var(--app-text));
+  box-shadow: none;
+}
+
+body .resource-calendar-people-popup .resource-calendar-people-search-input.ant-input-affix-wrapper:hover,
+body .resource-calendar-people-popup .resource-calendar-people-search-input.ant-input-affix-wrapper-focused,
+body .resource-calendar-people-popup .resource-calendar-people-search-input.ant-input-affix-wrapper:focus-within {
+  border: 0 !important;
+  background-color: var(--color-bg-secondary, var(--app-surface-alt, #f2f4f7)) !important;
+  box-shadow: none !important;
+}
+
+.resource-calendar-people-search-input .ant-input {
+  background: transparent;
+  color: var(--color-text-text-primary, var(--app-text));
+}
+
+.resource-calendar-people-search-input .ant-input::placeholder {
+  color: var(--color-text-text-secondary, var(--app-text-secondary));
+}
+
+.resource-calendar-people-tag {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  min-height: 24px;
+  height: auto;
+  gap: 5px;
+  margin-inline-end: 4px;
+  padding: 2px 6px 2px 3px;
+  border: 1px solid var(--color-line-border-subtle, var(--app-border));
+  border-radius: 12px;
+  background: var(--color-bg-primary, var(--app-surface));
+  color: var(--color-text-text-primary, var(--app-text));
+  font-size: 12px;
+  line-height: 1.3;
+}
+
+.resource-calendar-people-tag .resource-calendar-people-avatar,
+.resource-calendar-people-tag .resource-calendar-people-avatar img {
+  flex: 0 0 auto;
+  width: 18px !important;
+  height: 18px !important;
+  border-radius: 50% !important;
+  overflow: hidden;
+  object-fit: cover;
+}
+
+.resource-calendar-people-tag-label {
+  min-width: 0;
+  overflow: hidden;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.resource-calendar-people-tag-overflow {
+  display: inline-flex;
+  min-width: 24px;
+  height: 24px;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  background: var(--color-bg-secondary, var(--app-surface-alt));
+  color: var(--color-text-text-secondary, var(--app-text-secondary));
+  font-size: 12px;
+  line-height: 24px;
+  padding: 0 6px;
+  white-space: nowrap;
+}
+
+.resource-calendar-people-tag-measure {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  height: 0;
+  align-items: center;
+  gap: 4px;
+  overflow: hidden;
+  pointer-events: none;
+  visibility: hidden;
+  white-space: nowrap;
+}
+
+.resource-calendar-people-tag-close {
+  flex: 0 0 auto;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-text-secondary, var(--app-text-secondary));
+  cursor: pointer;
+  font-size: 13px;
+  line-height: 1;
+  padding: 0;
+}
+
+.resource-calendar-people-tag-close:hover {
+  color: var(--color-text-text-primary, var(--app-text));
+}
+
+.resource-calendar-people-tag-close svg {
+  display: block;
+  width: 12px;
+  height: 12px;
+  flex: 0 0 12px;
+}
+
+.ant-popover.resource-calendar-people-popup,
+.resource-calendar-people-popup.ant-popover {
+  overflow: visible;
+  filter: none !important;
+}
+
+.resource-calendar-people-popup .ant-popover-content {
+  overflow: visible;
+  box-shadow: none !important;
+  filter: none !important;
+}
+
+.resource-calendar-people-popup .ant-popover-container {
+  padding: 0 !important;
+  border-radius: 8px;
+  border: 1px solid var(--color-line-divider-strong, #f2f3f4);
+  background: var(--color-bg-primary, var(--app-surface));
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08) !important;
+  filter: none !important;
+}
+
+.resource-calendar-filter-dropdown {
+  border-radius: 12px;
+  box-shadow: 0 14px 34px rgba(16, 24, 40, 0.12), 0 0 0 1px rgba(16, 24, 40, 0.06);
+  overflow: hidden;
+}
+
+.resource-calendar-filter-dropdown .ant-popover-inner {
+  border-radius: 12px;
+  box-shadow: none;
+}
+
+.resource-calendar-filter-dropdown-content {
+  padding: 8px;
+}
+
+
+.activity-timeline__item--focused {
+  animation: activity-timeline-item-focus 2.5s ease-out;
+}
+
+@keyframes activity-timeline-item-focus {
+  0%,
+  15% {
+    background-color: color-mix(in srgb, var(--color-cmpt-button-soft, #f5f6f7) 80%, var(--color-link-default, #2e6cf6) 20%);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-link-default, #2e6cf6) 35%, transparent);
+  }
+  100% {
+    background-color: transparent;
+    box-shadow: none;
+  }
+}
+
+.activity-timeline__photo-view .PhotoView-Slider__BannerWrap {
+  background: transparent;
+}
+
+.activity-timeline__photo-view .PhotoView-Slider__Counter {
+  display: none;
+}
+/* Figma REQ-1490 token dialog: Gate Modal's responsive size rules are intentionally overridden. */
+.mantine-Modal-content.mantine-Paper-root.multica-token-dialog {
+  width: 402px !important;
+  max-width: min(402px, calc(100vw - 32px)) !important;
+}
+
+
+/* Figma REQ-1490 token dialog: Gate Modal's responsive size rules are intentionally overridden. */
+.mantine-Modal-content.mantine-Paper-root.multica-token-dialog {
+  width: 402px !important;
+  max-width: min(402px, calc(100vw - 32px)) !important;
+}
+
+.resource-calendar-detail .resource-calendar-detail-card,
+.resource-calendar-detail .resource-calendar-board-toolbar,
+.resource-calendar-detail .resource-calendar-board-head,
+.resource-calendar-detail .resource-calendar-board-track,
+.resource-calendar-detail .resource-calendar-board-person-cell,
+.resource-calendar-detail .resource-calendar-board-day-active {
+  background: var(--project-space-content-bg);
+}
+.resource-calendar-detail .resource-calendar-board-toolbar { border-bottom: 0; }
+.resource-calendar-detail .resource-calendar-bug-tag,
+.resource-calendar-detail .resource-calendar-demand-bar,
+.resource-calendar-detail .resource-calendar-task-bar {
+  border: 0;
+}
+.resource-calendar-detail .resource-calendar-filter-tag,
+.resource-calendar-detail .resource-calendar-board-date-filter { border-radius: 99px !important; }
+.resource-calendar-detail .resource-calendar-board-count {
+  border-radius: 99px;
+  background: var(--color-cmpt-input);
+  color: var(--color-text-text-secondary);
+  box-shadow: none;
+  padding: 8px 12px;
+}
+@media (max-width: 768px) {
+  .resource-calendar-detail-body,
+  .resource-calendar-board-titlebar { padding-inline: 16px; }
+}
+
+/* 临时任务使用独立的紫色语义，状态由条内标签表达。 */
+.resource-calendar-demand-bar.resource-calendar-mission-bar {
+  border-color: #9254de;
+  background: color-mix(in srgb, #9254de 10%, var(--app-surface, #fff));
+}
+.resource-calendar-demand-bar.resource-calendar-mission-bar:hover {
+  background: color-mix(in srgb, #9254de 16%, var(--app-surface, #fff));
+}
+.resource-calendar-mission-bar .resource-calendar-demand-status {
+  background: #9254de;
+  color: #fff;
+}
+.resource-calendar-mission-status-pill {
+  background: #9254de14;
+  color: #9254de;
+}

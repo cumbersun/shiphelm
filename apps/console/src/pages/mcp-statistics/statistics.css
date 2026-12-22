@@ -1,0 +1,178 @@
+.stat-page {
+    display: grid;
+    gap: 1rem;
+    min-width: 0;
+}
+.stat-bar,
+.stat-controls,
+.stat-heading,
+.stat-kpi > div {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+.stat-bar {
+    justify-content: space-between;
+}
+.stat-controls input {
+    width: 12rem;
+}
+.stat-grid,
+.stat-kpis {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+}
+.stat-kpis {
+    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+}
+.stat-panel,
+.stat-kpi {
+    border: 1px solid hsl(var(--border));
+    border-radius: 10px;
+    padding: 1rem;
+    min-width: 0;
+}
+.stat-heading {
+    margin-bottom: 0.75rem;
+}
+.stat-heading h2 {
+    font-weight: 600;
+}
+.stat-metric-value {
+    display: inline-flex;
+    text-align: left;
+    align-items: baseline;
+    gap: 5px;
+    padding: 0;
+    margin: 0;
+    font-size: 1.75rem;
+    line-height: 1.25;
+    font-weight: 600;
+    letter-spacing: -0.04em;
+    font-variant-numeric: tabular-nums;
+    border-radius: 4px;
+    color: inherit;
+}
+.stat-metric-value:hover {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+}
+.stat-metric-value small {
+    font-size: var(--text-caption);
+    color: hsl(var(--muted-foreground));
+    font-weight: 400;
+    letter-spacing: normal;
+}
+.stat-kpi .stat-metric-value {
+    margin-top: 4px;
+}
+.stat-panel:has(> .stat-metric-value) .stat-heading {
+    margin-bottom: 0;
+}
+.stat-daily {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    min-height: var(--control-compact);
+    padding: 0 4px;
+    border-radius: 5px;
+    font-size: var(--text-caption);
+    color: hsl(var(--muted-foreground));
+}
+.stat-daily:hover {
+    background: hsl(var(--control-hover));
+    color: hsl(var(--foreground));
+}
+.stat-metric-value:focus-visible,
+.stat-daily:focus-visible,
+.stat-info:focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+}
+.stat-info {
+    display: inline-flex;
+    vertical-align: middle;
+    border: 0;
+    background: none;
+    color: inherit;
+    opacity: 0.7;
+    min-width: 20px;
+    min-height: 20px;
+    align-items: center;
+    justify-content: center;
+    cursor: help;
+    border-radius: 4px;
+}
+.stat-info:hover {
+    opacity: 1;
+    background: hsl(var(--control-hover));
+}
+.stat-meta {
+    font-size: 0.85rem;
+    color: hsl(var(--muted-foreground));
+    margin: 0.4rem 0;
+}
+@media (max-width: 850px) {
+    .stat-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (pointer: coarse) {
+    .stat-info {
+        min-width: 28px;
+        min-height: 28px;
+    }
+}
+
+/* Keep long identifiers on one line inside DataTable's horizontal viewport. */
+.data-table.stat-report-table {
+    table-layout: auto;
+    width: 100%;
+    min-width: 100%;
+}
+.stat-report-table :is(th, td, .control-button) {
+    white-space: nowrap;
+    overflow-wrap: normal;
+}
+.stat-report-table .control-button {
+    font-size: inherit;
+    font-weight: normal;
+}
+.stat-detail-body .stat-report-table td {
+    font-size: var(--text-caption);
+    line-height: var(--leading-caption);
+}
+.stat-client-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+}
+.stat-error-reason code {
+    margin-inline-start: 0.25rem;
+    color: hsl(var(--muted-foreground));
+    font-size: var(--text-caption);
+}
+
+.stat-report-table .stat-number-button {
+    background: transparent;
+    padding-inline: 0;
+    font-variant-numeric: tabular-nums;
+}
+.stat-report-table .stat-number-button:hover,
+.stat-report-table .stat-number-button:focus-visible {
+    background: transparent;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+}
+.stat-range-popover .console-calendar {
+    --rdp-accent-color: hsl(var(--primary));
+    --rdp-range_middle-background-color: hsl(var(--muted));
+}
+.stat-range-popover .rdp-range_middle .rdp-day_button {
+    background: transparent;
+    color: hsl(var(--foreground));
+}

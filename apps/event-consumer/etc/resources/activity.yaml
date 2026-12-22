@@ -1,0 +1,142 @@
+activityComment:
+  table: request_events
+  entityType: activity_comment
+  aggregateType: activity_comment
+  objectType: activity_comment
+  group: nexus
+  extractor:
+    rules:
+      - from: response
+        path: $.data.item.id
+      - from: path
+        param: commentId
+    target: aggregateId
+  routes:
+    - pattern: POST /api/activity/comments
+      event: activity.comment.created
+    - pattern: PATCH /api/activity/comments/{commentId}
+      event: activity.comment.updated
+    - pattern: DELETE /api/activity/comments/{commentId}
+      event: activity.comment.deleted
+  events:
+    created: activity.comment.created
+    updated: activity.comment.updated
+    deleted: activity.comment.deleted
+  backfill:
+    enabled: false
+    updatedAt: updated_at
+  payload:
+    builder: activity
+    columns:
+      - {name: id, from: id}
+      - {name: itemType, from: itemType}
+      - {name: objectType, from: objectType}
+      - {name: objectId, from: objectId}
+      - {name: title, from: title}
+      - {name: content, from: content, type: json}
+      - {name: mentionedUsers, from: mentionedUsers, type: json}
+      - {name: attachments, from: attachments, type: json}
+      - {name: occurredAt, from: occurredAt}
+      - {name: createdAt, from: createdAt}
+      - {name: updatedAt, from: updatedAt}
+      - {name: deletedAt, from: deletedAt}
+      - {name: deleted, from: deleted}
+
+activityTopic:
+  table: request_events
+  entityType: activity_topic
+  aggregateType: activity_topic
+  objectType: activity_topic
+  group: nexus
+  extractor:
+    rules:
+      - from: response
+        path: $.data.item.id
+      - from: path
+        param: topicId
+    target: aggregateId
+  routes:
+    - pattern: POST /api/activity/topics
+      event: activity.topic.created
+    - pattern: PATCH /api/activity/topics/{topicId}
+      eventSelector:
+        field: status
+        source: request
+        values:
+          resolved: resolved
+        default: updated
+    - pattern: DELETE /api/activity/topics/{topicId}
+      event: activity.topic.deleted
+  events:
+    created: activity.topic.created
+    updated: activity.topic.updated
+    resolved: activity.topic.resolved
+    deleted: activity.topic.deleted
+  backfill:
+    enabled: false
+    updatedAt: updated_at
+  payload:
+    builder: activity
+    columns:
+      - {name: id, from: id}
+      - {name: itemType, from: itemType}
+      - {name: objectType, from: objectType}
+      - {name: objectId, from: objectId}
+      - {name: title, from: title}
+      - {name: content, from: content, type: json}
+      - {name: mentionedUsers, from: mentionedUsers, type: json}
+      - {name: attachments, from: attachments, type: json}
+      - {name: status, from: status}
+      - {name: occurredAt, from: occurredAt}
+      - {name: createdAt, from: createdAt}
+      - {name: updatedAt, from: updatedAt}
+      - {name: deletedAt, from: deletedAt}
+      - {name: deleted, from: deleted}
+
+activityReply:
+  table: request_events
+  entityType: activity_reply
+  aggregateType: activity_reply
+  objectType: activity_reply
+  group: nexus
+  extractor:
+    rules:
+      - from: response
+        path: $.data.reply.id
+      - from: path
+        param: replyId
+      - from: response
+        path: $.data.id
+    target: aggregateId
+  routes:
+    - pattern: POST /api/activity/items/{parentItemType}/{itemId}/replies
+      event: activity.reply.created
+    - pattern: PATCH /api/activity/replies/{replyId}
+      event: activity.reply.updated
+    - pattern: DELETE /api/activity/replies/{replyId}
+      event: activity.reply.deleted
+  events:
+    created: activity.reply.created
+    updated: activity.reply.updated
+    deleted: activity.reply.deleted
+  backfill:
+    enabled: false
+    updatedAt: updated_at
+  payload:
+    builder: activity
+    columns:
+      - {name: id, from: id}
+      - {name: itemType, from: itemType}
+      - {name: objectType, from: objectType}
+      - {name: objectId, from: objectId}
+      - {name: parentItemType, from: parentItemType}
+      - {name: parentItemId, from: parentItemId}
+      - {name: replyTo, from: replyTo, type: json}
+      - {name: content, from: content, type: json}
+      - {name: mentionedUsers, from: mentionedUsers, type: json}
+      - {name: attachments, from: attachments, type: json}
+      - {name: occurredAt, from: occurredAt}
+      - {name: createdAt, from: createdAt}
+      - {name: updatedAt, from: updatedAt}
+      - {name: deletedAt, from: deletedAt}
+      - {name: deleted, from: deleted}

@@ -1,0 +1,294 @@
+.md-preview-editor {
+    position: relative;
+    height: 100%;
+    min-height: var(--md-preview-editor-min-height);
+    overflow: auto;
+    border: 1px solid var(--app-border);
+    border-radius: 6px;
+    background: var(--app-surface);
+}
+
+.md-preview-editor .milkdown {
+    min-height: 100%;
+    --crepe-color-background: var(--app-surface);
+    --crepe-color-on-background: var(--app-text);
+    --crepe-color-surface: var(--app-surface-alt);
+    --crepe-color-surface-low: var(--app-surface-alt);
+    --crepe-color-on-surface: var(--app-text);
+    --crepe-color-on-surface-variant: var(--app-text-secondary);
+    --crepe-color-outline: var(--app-border);
+    --crepe-color-primary: var(--app-accent);
+    --crepe-color-secondary: var(--app-accent-soft);
+    --crepe-color-on-secondary: var(--app-accent);
+    --crepe-color-inverse: var(--app-text);
+    --crepe-color-on-inverse: var(--app-surface);
+    --crepe-color-inline-code: var(--app-accent);
+    --crepe-color-error: var(--app-danger);
+    --crepe-color-hover: var(--app-surface-alt);
+    --crepe-color-selected: color-mix(in srgb, var(--app-accent) 16%, transparent);
+    --crepe-color-inline-area: var(--app-surface-alt);
+    --crepe-font-title: inherit;
+    --crepe-font-default: inherit;
+    --crepe-font-code: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    --crepe-shadow-1: 0 4px 14px rgba(15, 23, 42, 0.08);
+    --crepe-shadow-2: 0 12px 28px rgba(15, 23, 42, 0.12);
+}
+
+.md-preview-editor .milkdown .milkdown-toolbar {
+    z-index: 40;
+    align-items: center;
+    gap: 2px;
+    overflow: visible;
+    border: 1px solid color-mix(in srgb, var(--app-border) 82%, var(--app-text) 18%);
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--app-surface) 96%, var(--app-accent) 4%);
+    padding: 4px;
+    box-shadow:
+        0 14px 32px rgba(15, 23, 42, 0.18),
+        0 2px 8px rgba(15, 23, 42, 0.10);
+    backdrop-filter: blur(12px);
+}
+
+.md-preview-editor .milkdown .milkdown-toolbar .divider {
+    height: 22px;
+    margin: 4px 3px;
+    background: color-mix(in srgb, var(--app-border) 78%, var(--app-text) 22%);
+}
+
+.md-preview-editor .milkdown .milkdown-toolbar .toolbar-item {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    margin: 0;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    padding: 5px;
+    color: var(--app-text-secondary);
+    opacity: 0.92;
+    transition:
+        background-color 120ms ease,
+        border-color 120ms ease,
+        color 120ms ease,
+        opacity 120ms ease;
+}
+
+.md-preview-editor .milkdown .milkdown-toolbar .toolbar-item:hover {
+    border-color: color-mix(in srgb, var(--app-accent) 26%, var(--app-border));
+    background: color-mix(in srgb, var(--app-accent) 12%, var(--app-surface));
+    color: var(--app-accent);
+    opacity: 1;
+}
+
+.md-preview-editor .milkdown .milkdown-toolbar .toolbar-item:active,
+.md-preview-editor .milkdown .milkdown-toolbar .toolbar-item.active {
+    border-color: color-mix(in srgb, var(--app-accent) 40%, var(--app-border));
+    background: var(--app-accent-soft);
+    color: var(--app-accent);
+    opacity: 1;
+}
+
+.md-preview-editor .milkdown .milkdown-toolbar .toolbar-item svg {
+    width: 20px;
+    height: 20px;
+    color: currentColor;
+    fill: currentColor;
+    stroke: currentColor;
+}
+
+.md-preview-editor .ProseMirror {
+    min-height: var(--md-preview-editor-min-height);
+    padding: 14px 16px;
+    outline: none;
+    caret-color: var(--app-accent);
+    font-family: inherit;
+    /* 字号/行高/颜色由 markdown/markdownTypography.css 统一 */
+}
+
+.md-preview-editor .ProseMirror-focused {
+    box-shadow: inset 2px 0 0 var(--app-accent);
+}
+
+.md-preview-editor .ProseMirror .md-preview-editor__located-block {
+    border-radius: 4px;
+    background-color: rgba(255, 202, 40, 0.2);
+}
+
+.md-preview-editor .ProseMirror .md-preview-editor__located-block--active {
+    box-shadow: 0 0 0 3px rgba(255, 174, 0, 0.42);
+}
+
+.md-preview-editor .ProseMirror tr.md-preview-editor__located-block > th,
+.md-preview-editor .ProseMirror tr.md-preview-editor__located-block > td {
+    background-color: rgba(255, 202, 40, 0.2);
+}
+
+.md-preview-editor .ProseMirror tr.md-preview-editor__located-block--active > th,
+.md-preview-editor .ProseMirror tr.md-preview-editor__located-block--active > td {
+    box-shadow: inset 0 2px rgba(255, 174, 0, 0.72), inset 0 -2px rgba(255, 174, 0, 0.72);
+}
+
+.md-preview-editor .ProseMirror tr.md-preview-editor__located-block--active > :first-child {
+    border-left-color: rgba(255, 174, 0, 0.72);
+}
+
+.md-preview-editor .ProseMirror tr.md-preview-editor__located-block--active > :last-child {
+    border-right-color: rgba(255, 174, 0, 0.72);
+}
+
+.md-preview-editor .ProseMirror ul,
+.md-preview-editor .ProseMirror ol {
+    margin: 0 0 10px;
+    padding-left: 22px;
+}
+
+.md-preview-editor .ProseMirror li {
+    margin: 3px 0;
+}
+
+.md-preview-editor .ProseMirror code {
+    border-radius: 4px;
+    background: var(--app-surface-alt);
+    padding: 1px 5px;
+    color: var(--app-accent);
+    font-family: var(--crepe-font-code);
+    font-size: 13px;
+}
+
+.md-preview-editor .ProseMirror pre {
+    margin: 0 0 12px;
+    overflow-x: auto;
+    border: 1px solid var(--app-border);
+    border-radius: 6px;
+    background: var(--app-surface-alt);
+    padding: 12px;
+}
+
+.md-preview-editor .ProseMirror pre code {
+    display: block;
+    background: transparent;
+    padding: 0;
+    color: var(--app-text-secondary);
+    line-height: 1.65;
+}
+
+.md-preview-editor .ProseMirror table {
+    width: 100%;
+    margin: 0 0 12px;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+.md-preview-editor .ProseMirror th,
+.md-preview-editor .ProseMirror td {
+    border: 1px solid var(--app-border);
+    padding: 6px 10px;
+    text-align: left;
+}
+
+.md-preview-editor .ProseMirror th {
+    background: var(--app-surface-alt);
+    color: var(--app-text);
+    font-weight: 600;
+}
+
+.md-preview-editor .ProseMirror a {
+    color: var(--app-accent);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+.md-preview-editor .ProseMirror-selectednode {
+    outline: 2px solid var(--app-accent);
+}
+
+.md-preview-editor.is-disabled .ProseMirror {
+    cursor: wait;
+    opacity: 0.72;
+}
+
+.md-preview-editor__loading {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    background: color-mix(in srgb, var(--app-surface) 78%, transparent);
+    color: var(--app-text-muted);
+    font-size: 13px;
+}
+
+/* 原始 HTML 块（htmlBlockNodeView）：编辑态渲染成真实内容而不是源码。
+   节点在 schema 里是 inline atom，会被 PM 包进 <p>，所以块级内容要自己撑开。 */
+.md-preview-editor .md-html-block {
+    position: relative;
+    display: inline;
+}
+
+.md-preview-editor .md-html-block--block {
+    display: block;
+    margin: 12px 0;
+    padding: 8px;
+    border: 1px solid var(--app-border, #dfe0e2);
+    border-radius: 6px;
+    background: var(--app-surface, #fff);
+}
+
+.md-preview-editor .md-html-block__content {
+    display: inline;
+}
+
+.md-preview-editor .md-html-block--block .md-html-block__content {
+    display: block;
+    overflow-x: auto;
+}
+
+.md-preview-editor .md-html-block__edit {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    z-index: 2;
+    display: none;
+    padding: 2px 8px;
+    border: 1px solid var(--app-border, #dfe0e2);
+    border-radius: 4px;
+    background: var(--app-surface, #fff);
+    color: var(--app-text-secondary, #484b51);
+    font-size: 12px;
+    line-height: 18px;
+    cursor: pointer;
+}
+
+.md-preview-editor .md-html-block--block:hover .md-html-block__edit {
+    display: block;
+}
+
+.md-preview-editor .md-html-block__edit:hover {
+    border-color: var(--app-accent, #0068ff);
+    color: var(--app-accent, #0068ff);
+}
+
+/* 渲染出来的表格跟只读预览保持同一套观感 */
+.md-preview-editor .md-html-block table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+.md-preview-editor .md-html-block th,
+.md-preview-editor .md-html-block td {
+    border: 1px solid var(--app-border, #dfe0e2);
+    padding: 6px 10px;
+    text-align: left;
+    vertical-align: top;
+}
+
+.md-preview-editor .md-html-block thead {
+    background: var(--app-surface-alt, #f7f8f9);
+}
+
+.md-preview-editor .md-html-block th {
+    font-weight: 600;
+}

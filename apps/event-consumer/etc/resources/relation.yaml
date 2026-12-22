@@ -1,0 +1,104 @@
+# terminate-and-create emits a relation plus the old/new requirement lifecycle
+# events after the transaction has committed.
+requirementRelation:
+  table: requirements
+  entityType: requirement_relation
+  aggregateType: requirement
+  objectType: requirement_relation
+  objectIdField: id
+  scopeFields: [relationId, relatedRequirementId, businessId, businessIds, businessLineId, relatedBusinessId, relatedBusinessIds]
+  links:
+    - name: requirement
+      type: ticket
+      idField: requirementId
+    - name: relatedRequirement
+      type: ticket
+      idField: relatedRequirementId
+  group: nexus
+  extractor:
+    rules:
+      - from: response
+        path: $.data.newRequirementId
+    target: aggregateId
+  routes:
+    - pattern: PUT /api/requirements/{oldRequirementId}/terminate-and-create
+      event: requirement.relation_changed
+      emitChildren: [requirement, requirementNode]
+  children:
+    - entityType: requirement
+      table: requirements
+      where: id = @aggregateId
+      event: created
+    - entityType: requirement
+      table: requirements
+      where: id = $.relatedRequirementId
+      event: statusChanged
+    - entityType: requirementNode
+      table: requirement_nodes
+      where: requirement_id = @aggregateId
+      event: created
+  events:
+    changed: requirement.relation_changed
+  backfill:
+    enabled: false
+    updatedAt: updated_at
+  payload:
+    columns:
+      - name: requirementId
+        from: newRequirementId
+      - name: relatedRequirementId
+        from: oldRequirementId
+      - name: projectId
+        from: project_id
+      - name: businessId
+        from: business_id
+    lookups:
+      - table: projects
+        where: id = $.projectId
+        select:
+          - name: spaceId
+            from: space_id
+      - table: spaces
+        where: id = $.spaceId
+        select:
+          - name: spaceName
+            from: name
+      - table: requirement_business
+        where: requirement_id = $.requirementId
+        asArray: true
+        select:
+          - name: businessIds
+            from: business_id
+    fields:
+      - name: relationId
+        template: "${relatedRequirementId}:${requirementId}:replaces"
+      - name: id
+        from: relationId
+      - name: relationType
+        value: replaces
+      - name: status
+        value: active
+      - name: businessId
+        default: ""
+      - name: businessIds
+        default: []
+      - name: businessLineId
+        from: businessId
+      - name: relatedBusinessId
+        from: businessId
+      - name: relatedBusinessIds
+        from: businessIds
+    objects:
+      - name: metadata
+        fields:
+          - {name: codriveProjectId, from: projectId}
+          - {name: codriveRequirementId, from: requirementId}
+          - {name: codriveRelatedRequirementId, from: relatedRequirementId}
+          - {name: codriveSpaceId, from: spaceId}
+          - {name: codriveSpaceName, from: spaceName}
+          - {name: codriveRequirementRelationKey, from: relationId}
+          - {name: codriveBusinessId, from: businessId}
+          - {name: codriveBusinessIds, from: businessIds}
+          - {name: codriveRelatedBusinessId, from: relatedBusinessId}
+          - {name: codriveRelatedBusinessIds, from: relatedBusinessIds}
+          - {name: businessLineId, from: businessId}

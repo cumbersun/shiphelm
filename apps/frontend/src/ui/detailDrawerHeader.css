@@ -1,0 +1,39 @@
+/* Opt in on drawer headers; standalone pages and popup menu items keep their sizes. */
+.detail-header-compact :is(.requirement-detail-toolbar, .bug-detail-toolbar, .task-detail-toolbar, .task-detail-actions, .kb-detail-toolbar) {
+    gap: 8px;
+}
+.detail-header-compact :is(.requirement-detail-actions, .task-detail-action-group, .kb-detail-action-group) {
+    height: 28px;
+}
+.detail-header-compact :is(.requirement-detail-actions, .task-detail-action-group, .kb-detail-action-group) button {
+    box-sizing: border-box;
+    flex: 0 0 32px;
+    width: 32px;
+    min-width: 32px;
+    height: 28px;
+    padding: 0;
+}
+.detail-header-compact :is(.requirement-detail-close, .task-detail-icon-button, .bug-detail-icon-button, .project-properties-toggle, .detail-header-close) {
+    box-sizing: border-box;
+    flex: 0 0 28px;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+}
+.detail-header-compact .task-detail-action-group .task-detail-icon-button {
+    flex-basis: 32px;
+    width: 32px;
+}
+.detail-header-compact :is(.requirement-detail-toolbar, .bug-detail-toolbar, .task-detail-toolbar, .kb-detail-toolbar) button svg,
+.detail-header-compact > .task-detail-icon-button svg {
+    width: 14px;
+    height: 14px;
+}
+.detail-header-compact .requirement-detail-action-separator {
+    height: 14px;
+}
+/* Gate text buttons carry an inline height; keep their menus and permission behavior. */
+.detail-header-compact :is(.local-tools-header-trigger, button[aria-label='Multica']) {
+    height: 28px !important;
+    min-height: 28px;
+}

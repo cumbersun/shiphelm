@@ -1,0 +1,11 @@
+/* A single surface level for details, including standalone and loading states. */
+:is(.detail-surface-theme, .requirement-detail-surface, .project-detail-surface, .project-detail-drawer, .bug-detail-surface, .task-detail-view, .detail-load-state, .hub-detail) {
+    --detail-drawer-bg: var(--color-bg-primary);
+}
+.classic-dark :is(.detail-surface-theme, .requirement-detail-surface, .project-detail-surface, .project-detail-drawer, .bug-detail-surface, .task-detail-view, .detail-load-state, .hub-detail) {
+    --detail-drawer-bg: color-mix(in srgb, var(--color-bg-primary) 94%, var(--color-text-text-primary));
+}
+.classic-dark :is(.requirement-detail-surface, .project-detail-surface, .bug-detail-surface, .task-detail-view, .detail-load-state) {
+    background-color: var(--detail-drawer-bg);
+    color: var(--color-text-text-primary);
+}

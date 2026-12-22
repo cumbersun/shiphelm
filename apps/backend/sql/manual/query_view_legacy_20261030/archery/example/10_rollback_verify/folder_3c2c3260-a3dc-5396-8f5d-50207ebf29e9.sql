@@ -1,0 +1,1 @@
+SELECT '3c2c3260-a3dc-5396-8f5d-50207ebf29e9'::uuid AS folder_id,CASE WHEN (SELECT to_jsonb(x) FROM public.query_view_folders x WHERE x.id='3c2c3260-a3dc-5396-8f5d-50207ebf29e9'::uuid) IS NULL THEN 'restored' ELSE 'folder_retained_or_conflict' END AS state;

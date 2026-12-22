@@ -1,0 +1,14 @@
+/* Keep toolbar summaries themed below 768px too: the app does not supply
+   Gate UI's H5 tooltip tokens. Scope this fallback to these summary surfaces. */
+.requirement-toolbar-summary-tooltip[role='tooltip'] {
+    --gui-tooltip-bg: var(--gui-tooltip-base-bg);
+    --gui-tooltip-c: var(--gui-tooltip-base-c);
+    --gui-tooltip-shadow: var(--gui-tooltip-base-shadow);
+    --gui-tooltip-r: var(--gui-tooltip-base-r);
+    --gui-tooltip-px: var(--gui-tooltip-base-px);
+    --gui-tooltip-py: var(--gui-tooltip-base-py);
+    --gui-tooltip-fz: 12px;
+    --gui-tooltip-fw: 400;
+    max-width: min(344px, calc(100vw - 32px));
+    overflow-wrap: anywhere;
+}

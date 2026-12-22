@@ -1,0 +1,149 @@
+server:
+  addr: 127.0.0.1:18089
+  # 仅用于 local/dev/test 手工构造 Delivery 并直接调用 Context Consumer 入口。
+  # 它绕过主 Kafka 读取，但 Consumer 的 Decoder、Pipeline、Retry/DLQ 均不绕过。
+  manualConsume:
+    enabled: false
+    path: /internal/dev/context/consume
+    maxBodyBytes: 1048576
+    timeout: 3m
+    token: ${DATA_PLATFORM_MANUAL_CONSUME_TOKEN}
+  # 内部管理接口创建/查询 MongoDB 持久化任务；启用后由当前 Data 进程内嵌 Worker 异步执行。
+  backfillJobs:
+    enabled: false
+    path: /internal/admin/data/backfill-jobs
+    token: ${DATA_PLATFORM_BACKFILL_JOBS_TOKEN}
+    collection: ctx_backfill_jobs
+    pollInterval: 2s
+    leaseDuration: 2m
+    heartbeatInterval: 20s
+
+runtime:
+  env: local
+  shutdownTimeout: 15s
+
+platform:
+  postgres:
+    sourceDsn: ${DATA_PLATFORM_SOURCE_POSTGRES_DSN}
+    maxOpenConns: 30
+    maxIdleConns: 10
+    connMaxLifetime: 1h
+
+  mongo:
+    enabled: false
+    uri: ${MONGODB_URI}
+    database: ai_product
+
+  redis:
+    enabled: false
+    type: node
+    tls: false
+    addr: 127.0.0.1:6379
+    username: ""
+    password: ""
+    db: 0
+
+  kafka:
+    enabled: false
+    brokers: []
+
+  objectStorage:
+    enabled: false
+    region: ${S3_REGION}
+    endpoint: ${S3_ENDPOINT}
+    accessKey: ${S3_ACCESS_KEY}
+    secretKey: ${S3_SECRET_KEY}
+    forcePathStyle: false
+
+  parser:
+    maxFileBytes: 52428800
+    timeout: 2m
+    tempDir: ""
+    chunkMaxRunes: 2000
+    chunkMaxLines: 80
+    legacyOffice:
+      libreOfficePath: soffice
+    ocr:
+      enabled: false
+      tesseractPath: tesseract
+      pdfToPpmPath: pdftoppm
+      rsvgConvertPath: rsvg-convert
+      avifDecPath: avifdec
+      languages: chi_sim+eng
+      pageSegMode: 6
+      maxPages: 100
+      dpi: 200
+      maxOutputBytes: 20971520
+
+  observability:
+    metricsPath: /metrics
+
+  defaultWorkers:
+    concurrency: 4
+    queueSize: 64
+
+modules:
+  context:
+    enabled: true
+    namespaceId: default
+
+    consumer:
+      enabled: false
+      driver: mock
+      fileTopic: gateai-aicp-data-context-file
+      fileRetryTopic: gateai-aicp-data-context-file-retry
+      dlqTopic: gateai-aicp-data-context-dlq
+      fileGroup: gateai-aicp-data-context-file
+      retryGroup: gateai-aicp-data-context-file-retry
+      retryMax: 16
+      retryBackoff: 5s
+      retryBackoffMax: 5m
+
+    workers:
+      fileConcurrency: 2
+      retryConcurrency: 4
+
+    features:
+      fileConsumer: false
+      reconcile: false
+      historicalWorker: false
+
+  # 独立任务推进引擎；不复用或修改 Context 模块。
+  taskEngine:
+    enabled: true
+    backend:
+      baseUrl: "http://127.0.0.1:9580/"
+      timeout: 15s
+      headers:
+        X-Service-Token: "test-data"
+    openai:
+      apiKey: ${DATA_PLATFORM_TASK_ENGINE_OPENAI_API_KEY}
+      baseUrl: ${DATA_PLATFORM_TASK_ENGINE_OPENAI_BASE_URL}
+      model: ${DATA_PLATFORM_TASK_ENGINE_OPENAI_MODEL}
+      useResponseApi: false
+      responseFormat: json_schema
+      timeout: 60s
+      maxOutputTokens: 0
+      headers:
+        Rule: mg-gate-codrive-deepseek-deepseek-v4-flash
+        app-id: gate-codrive
+    consumer:
+      enabled: true
+      driver: kafka
+      topic: gateai-aicp-task-progress
+      group: gateai-aicp-task-engine
+      dlqTopic: gateai-aicp-task-progress-dlq
+    workers:
+      concurrency: 2
+    aiCooldown: 30m
+    schedule:
+      timezone: Asia/Shanghai
+      hour: 8
+      minute: 0
+      pageSize: 100
+      # HTTP/Cron 只触发异步 Worker；Worker 超时会取消并保留 PostgreSQL 游标供补偿续扫。
+      executionTimeout: 30m
+      # Redis 锁跨 Pod 防止重复全量扫描；仅锁持有者可以续约和释放。
+      lockKey: gateai-aicp:task-engine:daily-scan-lock
+      lockLeaseDuration: 2m
+      lockRenewInterval: 30s

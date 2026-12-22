@@ -1,0 +1,18 @@
+.menu {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.header:hover .menu,
+.header:focus-within .menu,
+.menu[data-open='true'] {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+@media (hover: none) {
+    .menu {
+        opacity: 1;
+        pointer-events: auto;
+    }
+}

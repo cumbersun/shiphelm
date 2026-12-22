@@ -1,0 +1,56 @@
+.requirement-status-preview-trigger { display: inline-flex; align-items: center; border: 0; background: transparent; padding: 0; border-radius: 4px; cursor: pointer; font: inherit; color: inherit; }
+.requirement-status-preview-trigger:focus-visible, .requirement-status-preview button:focus-visible, .status-preview-person:focus-visible, .status-preview-people:focus-visible { outline: 2px solid var(--color-text-text-primary); outline-offset: 2px; }
+.requirement-status-preview { --status-preview-date-width: 88px; --status-preview-avatar-space: 26px; --status-preview-plot-gap: 12px; width: min(340px, calc(100vw - 32px)); max-height: min(440px, calc(100dvh - 32px)); padding: 14px 12px 8px; box-sizing: border-box; font-size: 13px; gap: 12px; overflow: auto; }
+.status-preview-nodes { display: flex; flex-shrink: 0; gap: 0; }
+.status-preview-nodes button { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 7px; border: 0; padding: 4px 3px 7px; border-radius: 4px; background: transparent; color: var(--color-text-text-secondary); font: inherit; cursor: pointer; }
+.status-preview-nodes button + button::before { content: ''; position: absolute; top: 12px; right: calc(50% + 12px); width: calc(100% - 24px); height: 1px; background: var(--color-line-divider-strong); pointer-events: none; }
+.status-preview-nodes button[data-peer='true']::before { background: none; border-top: 1px dashed var(--color-line-divider-strong); }
+.status-preview-nodes button > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+.status-preview-nodes button svg { flex-shrink: 0; color: var(--color-text-text-tertiary); }
+.status-preview-nodes button[data-status='done'] svg { color: var(--requirement-status-completed); }
+.status-preview-nodes button[data-current='true'] svg, .status-preview-nodes button[data-status='active'] svg { color: var(--requirement-status-active); }
+.status-preview-nodes button[aria-selected='true'] { color: var(--color-text-text-primary); }
+.status-preview-nodes button[aria-selected='true']::after { content: ''; position: absolute; bottom: 0; height: 2px; width: 16px; border-radius: 2px; background: var(--color-text-text-secondary); }
+.status-preview-nodes button:hover, .status-preview-footer button:hover { background: var(--color-cmpt-component-hover); color: var(--color-text-text-primary); }
+.status-preview-panel { min-height: 52px; min-width: 0; }
+.status-preview-axis { position: relative; display: flex; justify-content: space-between; margin: 0 3px 0 calc(3px + var(--status-preview-avatar-space) + var(--status-preview-date-width) + var(--status-preview-plot-gap)); padding-bottom: 21px; color: var(--color-text-text-secondary); font-size: 11px; font-variant-numeric: tabular-nums; }
+.status-preview-today-label { position: absolute; top: 15px; transform: translateX(-50%); white-space: nowrap; }
+.status-preview-today-label[data-side='before'] { transform: none; }
+.status-preview-today-label[data-side='after'] { transform: translateX(-100%); }
+.status-preview-people { max-height: 224px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.status-preview-person { display: grid; grid-template-columns: var(--status-preview-avatar-space) var(--status-preview-date-width) minmax(0, 1fr); grid-template-rows: 20px 16px; row-gap: 2px; align-content: center; min-height: 56px; padding: 3px; box-sizing: border-box; border-radius: 4px; font-weight: 400; }
+.status-preview-person:hover, .status-preview-person:focus-visible { background: var(--color-cmpt-component-hover); }
+.status-preview-person-avatar { grid-column: 1; grid-row: 1 / 3; align-self: center; display: flex; align-items: center; }
+.status-preview-person-heading { grid-column: 2 / -1; grid-row: 1; display: flex; align-items: center; gap: 6px; min-width: 0; height: 20px; }
+.status-preview-person-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.status-preview-person-state { display: inline-flex; align-items: center; gap: 3px; flex-shrink: 0; white-space: nowrap; color: var(--color-text-text-secondary); font-size: 11px; }
+.status-preview-person-state[data-tone='overdue'], .status-preview-person-state[data-tone='invalid'] { color: var(--color-function-error, var(--app-danger)); }
+.status-preview-person-date { grid-column: 2; align-self: center; min-width: 0; margin: 0; color: var(--color-text-text-secondary); font-size: 11px; font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.status-preview-bars { grid-column: 3; min-width: 0; margin-left: var(--status-preview-plot-gap); position: relative; height: 16px; }
+.status-preview-bar, .status-preview-point { position: absolute; top: 6px; height: 4px; min-width: 4px; border-radius: 4px; box-sizing: border-box; background: transparent; border: 1px solid var(--color-text-text-tertiary); }
+.status-preview-bar[data-tone='active'], .status-preview-point[data-tone='active'] { background: var(--requirement-status-active); border-color: var(--requirement-status-active); }
+.status-preview-bar[data-tone='completed'], .status-preview-point[data-tone='completed'] { background: var(--requirement-status-completed); border-color: var(--requirement-status-completed); opacity: .5; }
+.status-preview-bar[data-tone='overdue'], .status-preview-point[data-tone='overdue'] { background: var(--color-function-error, var(--app-danger)); border-color: var(--color-function-error, var(--app-danger)); }
+.status-preview-bar[data-tone='muted'], .status-preview-point[data-tone='muted'] { background: var(--color-text-text-tertiary); opacity: .5; }
+.status-preview-bar[data-tone='unknown'], .status-preview-point[data-tone='unknown'] { border-style: dashed; }
+.status-preview-point { width: 5px; height: 5px; transform: translateX(-50%); }
+.status-preview-point[data-outside] { border-radius: 50%; }
+.status-preview-bar[data-clipped-start='true'] { border-top-left-radius: 0; border-bottom-left-radius: 0; }
+.status-preview-bar[data-clipped-end='true'] { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.status-preview-bar[data-clipped-start='true']::before, .status-preview-bar[data-clipped-end='true']::after { content: ''; position: absolute; top: -3px; height: 8px; border-left: 1px solid var(--color-text-text-secondary); transform: rotate(20deg); }
+.status-preview-bar[data-clipped-start='true']::before { left: 1px; }
+.status-preview-bar[data-clipped-end='true']::after { right: 1px; }
+.status-preview-today { position: absolute; height: 100%; top: 0; border-left: 1px dashed var(--color-text-text-tertiary); z-index: 1; pointer-events: none; }
+.status-preview-hint { max-width: min(360px, calc(100vw - 48px)); overflow-wrap: anywhere; font-weight: 400; }
+.status-preview-node-date { color: var(--color-text-text-secondary); font-size: 12px; margin-top: 8px; }
+.status-preview-footer { display: flex; justify-content: flex-end; flex-shrink: 0; }
+.status-preview-footer button { height: 28px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 0 6px; border: 0; border-radius: 4px; background: transparent; color: var(--color-text-text-secondary); font: inherit; font-size: 12px; cursor: pointer; }
+.status-preview-feedback { min-height: 72px; display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--color-text-text-secondary); }
+.status-preview-feedback button { border: 0; background: transparent; color: var(--color-text-text-primary); font: inherit; text-decoration: underline; cursor: pointer; }
+.status-preview-skeleton-nodes { display: flex; gap: 0; margin-bottom: 12px; }
+.status-preview-skeleton-nodes > div { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 4px 3px 9px; }
+.status-preview-skeleton .status-preview-person:hover { background: transparent; }
+.status-preview-skeleton > div > .status-preview-footer { margin-top: 12px; }
+@media (prefers-reduced-motion: reduce) {
+    .status-preview-skeleton *, .status-preview-skeleton *::before, .status-preview-skeleton *::after { animation: none !important; }
+}

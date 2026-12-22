@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="url(#codrive-gradient)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Tabler Icons: inner-shadow-top-right (MIT) -->
+    <defs>
+        <linearGradient id="codrive-gradient" x1="4" y1="7" x2="20" y2="17" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#00D3C1"/>
+            <stop offset="1" stop-color="#00A2FD"/>
+        </linearGradient>
+    </defs>
+    <path d="M12 3a9 9 0 1 0 0 18a9 9 0 0 0 0 -18"/>
+    <path d="M18 12a6 6 0 0 0 -6 -6"/>
+</svg>

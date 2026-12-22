@@ -1,0 +1,102 @@
+syntax = "v1"
+
+// REQ-5908. X-Service-Token; independent from work-item TaskProgress.
+// Successful responses are direct objects (not the outer API envelope).
+// All timestamps are RFC3339. Runtime wire types: packages/data-platform-contract/bugprogress/v1.
+type BugProgressPath {
+    BugID string `path:"bugId"`
+}
+type BugProgressContext {
+    BugID string `json:"bugId"`
+    BugNo string `json:"bugNo"`
+    WorkItemType string `json:"workItemType"`
+    WorkspaceID string `json:"workspaceId"`
+    Status string `json:"status"`
+    Severity string `json:"severity"`
+    Priority string `json:"priority"`
+    DiscoveryPhase string `json:"discoveryPhase"`
+    IsOnline bool `json:"isOnline"`
+    CreatedAt string `json:"createdAt"`
+    LastSuspendedAt *string `json:"lastSuspendedAt,optional"`
+    AssigneeUserIDs []string `json:"assigneeUserIds"`
+    ProgressRevision int64 `json:"progressRevision"`
+    Timezone string `json:"timezone"`
+    FetchedAt string `json:"fetchedAt"`
+    RequirementID string `json:"requirementId,optional"`
+    ProjectID string `json:"projectId,optional"`
+    DeletedAt *string `json:"deletedAt,optional"`
+}
+type BugProgressActionParams {
+    VerifyRelease bool `json:"verifyRelease,optional"`
+    RecordVerifiedVersion bool `json:"recordVerifiedVersion,optional"`
+    ReopenOnFailure bool `json:"reopenOnFailure,optional"`
+}
+type BugProgressResult {
+    RuleID string `json:"ruleId"`
+    RuleVersion string `json:"ruleVersion"`
+    ResultType string `json:"resultType"`
+    Urgency string `json:"urgency"`
+    ActionRequired bool `json:"actionRequired"`
+    NextHandlerUserIDs []string `json:"nextHandlerUserIds"`
+    ActionCode string `json:"actionCode"`
+    ActionText string `json:"actionText"`
+    ActionParams BugProgressActionParams `json:"actionParams"`
+    ReasonText string `json:"reasonText"`
+    Sources map[string]string `json:"sources"`
+    EvaluatedAt string `json:"evaluatedAt"`
+    DeadlineAt *string `json:"deadlineAt,optional"`
+    NextEvaluationAt *string `json:"nextEvaluationAt,optional"`
+    SourceRevision int64 `json:"sourceRevision"`
+    CalculationState string `json:"calculationState"`
+    ErrorCode string `json:"errorCode,optional"`
+}
+type PutBugProgressResultReq {
+    PathBugID string `path:"bugId"`
+    BugID string `json:"bugId"`
+    WorkspaceID string `json:"workspaceId"`
+    SourceRevision int64 `json:"sourceRevision"`
+    EngineGeneration int64 `json:"engineGeneration"`
+    CalculationID string `json:"calculationId"`
+    ContextFetchedAt string `json:"contextFetchedAt"`
+    TriggerCause string `json:"triggerCause"`
+    Result BugProgressResult `json:"result"`
+}
+type PutBugProgressResultResp {
+    ResultID string `json:"resultId"`
+    EngineGeneration int64 `json:"engineGeneration"`
+    Replayed bool `json:"replayed"`
+    AbeeProjectionStatus string `json:"abeeProjectionStatus"`
+    AbeeCommentID string `json:"abeeCommentId,optional"`
+}
+type BugProgressScanReq {
+    WorkspaceID string `json:"workspaceId,optional"`
+    ScanAt string `json:"scanAt"`
+    UpperBound string `json:"upperBound,optional"`
+    Cursor string `json:"cursor,optional"`
+    Limit int `json:"limit"`
+}
+type BugProgressScanCandidate {
+    BugID string `json:"bugId"`
+    WorkspaceID string `json:"workspaceId"`
+    ProgressRevision int64 `json:"progressRevision"`
+    NextEvaluationAt *string `json:"nextEvaluationAt,optional"`
+}
+type BugProgressScanResp {
+    ScanAt string `json:"scanAt"`
+    UpperBound string `json:"upperBound"`
+    NextCursor string `json:"nextCursor,optional"`
+    Items []BugProgressScanCandidate `json:"items"`
+}
+
+@server (
+    prefix: /internal/v1
+    group: bug-progress
+)
+service gateai-aicp-inner {
+    @handler GetBugProgressContextHandler
+    get /task-progress/bugs/:bugId/context (BugProgressPath) returns (BugProgressContext)
+    @handler PutBugProgressResultHandler
+    put /task-progress/bugs/:bugId/result (PutBugProgressResultReq) returns (PutBugProgressResultResp)
+    @handler PostBugProgressScanHandler
+    post /task-progress/bugs/scan (BugProgressScanReq) returns (BugProgressScanResp)
+}

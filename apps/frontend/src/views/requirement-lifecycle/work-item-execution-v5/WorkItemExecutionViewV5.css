@@ -1,0 +1,151 @@
+.task-detail-view {
+    container: task-detail / inline-size;
+    background: var(--detail-drawer-bg, var(--color-bg-primary));
+}
+.task-detail-view > .task-detail-header {
+    height: var(--detail-drawer-header-height, 48px);
+}
+.task-detail-actions, .task-detail-action-group {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+}
+.task-detail-toolbar, .task-detail-actions { gap: 12px; }
+.task-detail-action-group, .task-detail-close {
+    border-radius: 99px;
+    background: var(--color-cmpt-button-soft);
+}
+.task-detail-icon-button {
+    display: inline-flex;
+    flex: 0 0 30px;
+    width: 30px;
+    height: 30px;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 0;
+    border-radius: 99px;
+    background: var(--color-cmpt-button-soft);
+    color: var(--color-icon-icon-secondary);
+    cursor: pointer;
+    transition: background-color 120ms ease-out, color 120ms ease-out;
+}
+.task-detail-action-group { overflow: hidden; }
+.task-detail-action-group .task-detail-icon-button {
+    border-radius: 0;
+    background: transparent;
+}
+.task-detail-icon-button svg { width: 16px; height: 16px; }
+.task-detail-icon-button:hover {
+    background: var(--color-cmpt-button-soft-active);
+    color: var(--color-text-text-primary);
+}
+.task-detail-icon-button:focus-visible {
+    outline: 2px solid var(--color-text-text-secondary);
+    outline-offset: 2px;
+}
+.task-detail-action-group .task-detail-icon-button:focus-visible { outline-offset: -2px; }
+/* 返回按钮与右侧关闭按钮一致：可见圆 24px，热区仍为 28px。 */
+.task-detail-view > .task-detail-header > .task-detail-icon-button {
+    background: radial-gradient(circle, var(--color-cmpt-button-soft) 12px, transparent 12px);
+}
+.task-detail-view > .task-detail-header > .task-detail-icon-button:hover {
+    background: radial-gradient(circle, var(--color-cmpt-button-soft-active) 12px, transparent 12px);
+}
+/* 本地工具与 Multica 与右侧操作组同高（24px），只作用于任务执行页头部。 */
+.task-detail-view > .task-detail-header .task-detail-local-tools :is(.local-tools-header-trigger, button[aria-label='Multica']) {
+    height: 24px !important;
+    min-height: 24px;
+}
+.task-detail-properties-toggle, .task-detail-properties-dismiss, .task-detail-properties-backdrop { display: none; }
+.task-detail-properties { background: var(--detail-drawer-bg, var(--color-bg-primary)); }
+
+.task-detail-loading main {
+    padding-inline: 40px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+}
+.task-detail-loading aside {
+    padding-block: 16px;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+}
+
+@container task-detail (max-width: 760px) {
+    .task-detail-loading main { padding-inline: 16px; }
+    .task-detail-loading aside { display: none; }
+    .task-detail-header { padding-inline: 16px; gap: 8px; }
+    .task-detail-properties-toggle, .task-detail-properties-dismiss { display: inline-flex; }
+    .task-detail-properties {
+        position: absolute;
+        inset-block: 0;
+        inset-inline-end: 0;
+        z-index: 3;
+        width: min(284px, 100%);
+        box-shadow: -8px 0 24px var(--app-shadow-soft);
+        visibility: hidden;
+        opacity: 0;
+        transform: translateX(100%);
+        pointer-events: none;
+        transition: transform 160ms ease-out, opacity 120ms ease-out, visibility 160ms;
+    }
+    .task-detail-properties[data-open='true'] {
+        visibility: visible;
+        opacity: 1;
+        transform: translateX(0);
+        pointer-events: auto;
+    }
+    .task-detail-properties-backdrop {
+        display: block;
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+        border: 0;
+        background: color-mix(in srgb, var(--color-text-text-primary) 8%, transparent);
+    }
+    .task-detail-main, .task-detail-composer { padding-inline: 16px; }
+    .task-detail-breadcrumb-parent, .task-detail-breadcrumb-arrow { display: none; }
+}
+@container task-detail (max-width: 520px) {
+    .task-detail-badge { display: none; }
+    .task-detail-local-tools button { width: 30px; height: 30px; padding: 0; justify-content: center; }
+    .task-detail-local-tools button > span:last-child { display: none; }
+    .task-detail-composer { padding-bottom: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .task-detail-icon-button, .task-detail-properties { transition: none; }
+}
+
+.task-detail-return { animation: task-detail-return 120ms ease-out; }
+@keyframes task-detail-return { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .task-detail-return { animation: none; } }
+
+/* Scope the execution header: task-management has older classes with these names. */
+.task-detail-header .task-detail-action-group {
+    height:28px;
+    padding:0;
+    gap:0;
+    border:0;
+    background:var(--color-cmpt-button-soft);
+}
+.task-detail-header .task-detail-action-group button {
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    width:32px;
+    min-width:32px;
+    height:28px;
+    padding:0;
+    border:0;
+    border-radius:0;
+    background:transparent;
+    color:var(--color-icon-icon-secondary);
+}
+.task-detail-header .task-detail-action-group button:hover {
+    background:var(--color-cmpt-button-soft-active);
+    color:var(--color-text-text-primary);
+}
+.task-detail-header .task-detail-action-group button:focus-visible { outline:2px solid var(--color-text-text-secondary); outline-offset:-2px; }
+.task-detail-header .task-detail-close { background:var(--color-cmpt-button-soft); }
+.task-detail-header .task-detail-close:hover { background:var(--color-cmpt-button-soft-active); }

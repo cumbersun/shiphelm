@@ -1,0 +1,38 @@
+[data-right-drawer-content][data-node-id='bug-create-drawer'] {
+    --bug-create-bg: var(--color-bg-primary);
+    top: calc(var(--right-drawer-top-offset, 0px) + 10px) !important;
+    right: 10px !important;
+    height: calc(100dvh - var(--right-drawer-top-offset, 0px) - 20px) !important;
+    max-height: calc(100dvh - var(--right-drawer-top-offset, 0px) - 20px) !important;
+    border: 0 !important;
+    outline: 0 !important;
+    border-radius: 16px !important;
+    overflow: hidden;
+    background: var(--bug-create-bg) !important;
+    box-shadow: -16px 0 40px var(--app-shadow-pop), -4px 0 12px var(--app-shadow-soft) !important;
+}
+
+.classic-dark [data-right-drawer-content][data-node-id='bug-create-drawer'] {
+    --bug-create-bg: color-mix(in srgb, var(--color-bg-primary) 94%, var(--color-text-text-primary));
+}
+
+[data-node-id='bug-create-drawer'] > *,
+[data-node-id='bug-create-drawer'] .bug-create-form > header,
+[data-node-id='bug-create-drawer'] .bug-create-form > div,
+[data-node-id='bug-create-drawer'] .bug-create-form > footer {
+    background: var(--bug-create-bg);
+}
+
+[data-node-id='bug-create-drawer'] .bug-create-form > header {
+    height: 48px;
+    border-bottom: 1px solid var(--color-line-border-subtle, var(--app-border));
+}
+
+[data-node-id='bug-create-drawer'] button[aria-label='关闭新建 BUG'] {
+    background: var(--color-cmpt-button-soft, var(--app-surface-alt));
+}
+
+[data-node-id='bug-create-drawer'] button[aria-label='关闭新建 BUG']:hover,
+[data-node-id='bug-create-drawer'] button[aria-label='关闭新建 BUG']:focus-visible {
+    background: var(--color-cmpt-button-soft-active, var(--app-surface-alt));
+}

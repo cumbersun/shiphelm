@@ -1,0 +1,387 @@
+[
+  {
+    "entity": "project",
+    "filter": {
+      "logic": "or",
+      "children": [
+        {
+          "logic": "and",
+          "children": [
+            {
+              "field": "name",
+              "operator": "contains",
+              "value": "理财_100%"
+            },
+            {
+              "field": "created_at",
+              "operator": "between",
+              "value": [
+                "2026-10-01T00:00:00+08:00",
+                "2026-10-26T23:59:59+08:00"
+              ]
+            }
+          ]
+        },
+        {
+          "logic": "and",
+          "children": [
+            {
+              "field": "name",
+              "operator": "is_empty"
+            },
+            {
+              "field": "updated_at",
+              "operator": "gte",
+              "value": "2026-10-01T00:00:00+08:00"
+            }
+          ]
+        },
+        {
+          "field": "project_cycle_days",
+          "operator": "between",
+          "value": [
+            0,
+            30
+          ]
+        },
+        {
+          "field": "related_projects",
+          "operator": "all",
+          "value": {
+            "logic": "and",
+            "children": [
+              {
+                "field": "status",
+                "operator": "equals",
+                "value": "closed"
+              },
+              {
+                "field": "priority",
+                "operator": "in",
+                "value": [
+                  "P1",
+                  "P2"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "field": "related_requirements",
+          "operator": "none",
+          "value": {
+            "field": "status",
+            "operator": "equals",
+            "value": "terminated"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "entity": "requirement",
+    "filter": {
+      "logic": "or",
+      "children": [
+        {
+          "logic": "and",
+          "children": [
+            {
+              "field": "title",
+              "operator": "contains",
+              "value": "理财_100%"
+            },
+            {
+              "field": "created_at",
+              "operator": "between",
+              "value": [
+                "2026-10-01T00:00:00+08:00",
+                "2026-10-26T23:59:59+08:00"
+              ]
+            }
+          ]
+        },
+        {
+          "logic": "and",
+          "children": [
+            {
+              "field": "title",
+              "operator": "is_empty"
+            },
+            {
+              "field": "updated_at",
+              "operator": "gte",
+              "value": "2026-10-01T00:00:00+08:00"
+            }
+          ]
+        },
+        {
+          "field": "user",
+          "operator": "contains_all",
+          "value": [
+            "00000000-0000-4000-8000-000000000001"
+          ]
+        },
+        {
+          "field": "related_bugs",
+          "operator": "any",
+          "value": {
+            "logic": "and",
+            "children": [
+              {
+                "field": "status",
+                "operator": "equals",
+                "value": "closed"
+              },
+              {
+                "field": "severity",
+                "operator": "equals",
+                "value": "P0"
+              }
+            ]
+          }
+        },
+        {
+          "field": "workflow_tasks",
+          "operator": "all",
+          "value": {
+            "field": "estimate_days",
+            "operator": "between",
+            "value": [
+              0,
+              5
+            ]
+          }
+        },
+        {
+          "field": "related_nodes",
+          "operator": "any",
+          "value": {
+            "logic": "and",
+            "children": [
+              {
+                "field": "status",
+                "operator": "in",
+                "value": [
+                  "done",
+                  "skipped"
+                ]
+              },
+              {
+                "field": "schedule_end_at",
+                "operator": "is_empty"
+              }
+            ]
+          }
+        },
+        {
+          "field": "related_requirements",
+          "operator": "is_not_empty"
+        }
+      ]
+    }
+  },
+  {
+    "entity": "mission",
+    "filter": {
+      "logic": "or",
+      "children": [
+        {
+          "logic": "and",
+          "children": [
+            {
+              "field": "title",
+              "operator": "contains",
+              "value": "理财_100%"
+            },
+            {
+              "field": "created_at",
+              "operator": "between",
+              "value": [
+                "2026-10-01T00:00:00+08:00",
+                "2026-10-26T23:59:59+08:00"
+              ]
+            }
+          ]
+        },
+        {
+          "logic": "and",
+          "children": [
+            {
+              "field": "title",
+              "operator": "is_empty"
+            },
+            {
+              "field": "updated_at",
+              "operator": "gte",
+              "value": "2026-10-01T00:00:00+08:00"
+            }
+          ]
+        },
+        {
+          "field": "estimate_days",
+          "operator": "between",
+          "value": [
+            0,
+            8
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "entity": "bug",
+    "filter": {
+      "logic": "or",
+      "children": [
+        {
+          "logic": "and",
+          "children": [
+            {
+              "field": "title",
+              "operator": "contains",
+              "value": "理财_100%"
+            },
+            {
+              "field": "created_at",
+              "operator": "between",
+              "value": [
+                "2026-10-01T00:00:00+08:00",
+                "2026-10-26T23:59:59+08:00"
+              ]
+            }
+          ]
+        },
+        {
+          "logic": "and",
+          "children": [
+            {
+              "field": "title",
+              "operator": "is_empty"
+            },
+            {
+              "field": "updated_at",
+              "operator": "gte",
+              "value": "2026-10-01T00:00:00+08:00"
+            }
+          ]
+        },
+        {
+          "field": "tags",
+          "operator": "set_equals",
+          "value": [
+            "a",
+            "b"
+          ]
+        },
+        {
+          "field": "client_type",
+          "operator": "not_contains_all",
+          "value": [
+            "web",
+            "ios"
+          ]
+        },
+        {
+          "field": "repair_tasks",
+          "operator": "none",
+          "value": {
+            "field": "status",
+            "operator": "equals",
+            "value": "pending"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "entity": "feedback",
+    "filter": {
+      "logic": "or",
+      "children": [
+        {
+          "logic": "and",
+          "children": [
+            {
+              "field": "title",
+              "operator": "contains",
+              "value": "理财_100%"
+            },
+            {
+              "field": "created_at",
+              "operator": "between",
+              "value": [
+                "2026-10-01T00:00:00+08:00",
+                "2026-10-26T23:59:59+08:00"
+              ]
+            }
+          ]
+        },
+        {
+          "logic": "and",
+          "children": [
+            {
+              "field": "title",
+              "operator": "is_empty"
+            },
+            {
+              "field": "updated_at",
+              "operator": "gte",
+              "value": "2026-10-01T00:00:00+08:00"
+            }
+          ]
+        },
+        {
+          "field": "linked_requirements",
+          "operator": "any",
+          "value": {
+            "logic": "or",
+            "children": [
+              {
+                "field": "priority",
+                "operator": "equals",
+                "value": "P1"
+              },
+              {
+                "field": "completed_at",
+                "operator": "is_empty"
+              }
+            ]
+          }
+        },
+        {
+          "field": "linked_bugs",
+          "operator": "none",
+          "value": {
+            "field": "severity",
+            "operator": "equals",
+            "value": "P0"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "entity": "requirement",
+    "filter": {
+      "logic": "and",
+      "children": [
+        {
+          "field": "created_at",
+          "operator": "equals",
+          "value": {
+            "relative": "this_week"
+          }
+        },
+        {
+          "field": "updated_at",
+          "operator": "gte",
+          "value": {
+            "relative": "past_days",
+            "days": 14
+          }
+        }
+      ]
+    }
+  }
+]

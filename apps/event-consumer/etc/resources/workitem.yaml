@@ -1,0 +1,238 @@
+# ============================================================
+# work_item — 工作项
+# 现有事件: work_item.created, work_item.updated, work_item.status_changed, work_item.deleted
+# 表: work_items (id, requirement_id, requirement_node_id, work_item_type, title,
+#        assignee_user_id, status, planned_start_at, planned_end_at, estimate_days,
+#        started_at, completed_at, created_at, updated_at)
+# ============================================================
+workItem:
+  table: work_items
+  entityType: work_item
+  scopeFields: [businessId, businessIds, businessLineId, primaryBusinessId]
+  links:
+    - name: workItem
+      type: work_item
+      idField: id
+    - name: node
+      type: requirement_node
+      idField: nodeId
+    - name: requirement
+      type: ticket
+      idField: requirementId
+    - name: bug
+      type: bug
+      idField: bugId
+  group: nexus
+  extractor:
+    rules:
+      - from: path
+        param: id
+      - from: response
+        path: $.data.id
+      - from: response
+        path: $.id
+      # Agent（MCP）响应是统一信封：{code, data:{ok, status, action_id, result:{...}}}，
+      # 业务对象 id 在 data.result 里，人工路径的 $.data.id / $.id 都取不到。
+      # 放在既有规则之后，人工路径的抽取顺序完全不变。
+      - from: response
+        path: $.data.result.id
+      # 审查处理的 result 用 work_item_id 指认它作用在哪个工作项上。
+      - from: response
+        path: $.data.result.work_item_id
+    target: aggregateId
+  routes:
+    - pattern: POST /api/work-items
+    - pattern: PATCH /api/work-items/{id}
+      eventSelector:
+        field: status
+        source: request
+        whenPresent: statusChanged
+        default: updated
+      emitChildren: [requirementNode, requirement]
+    - pattern: POST /api/workbench/work-items/{id}/transition
+      event: statusChanged
+      emitProfile: workbenchStatusChanged
+      emitChildren: [requirementNode, requirement]
+    - pattern: DELETE /api/work-items/{id}
+      payloadProfile: deleted
+    # ===== Agent（MCP）写入，与上面的人工路由发同名事件 =====
+    # 路径参数刻意不叫 {id}：Agent 侧工作项引用允许传编号，抽取器要落到响应体的
+    # data.result.id 上；删除的 result 是删除前的快照，同样带 id。
+    - pattern: POST /api/agent/work-items
+    - pattern: PATCH /api/agent/work-items/{workItemRef}
+      eventSelector:
+        field: status
+        source: request
+        whenPresent: statusChanged
+        default: updated
+      emitChildren: [requirementNode, requirement]
+    - pattern: DELETE /api/agent/work-items/{workItemRef}
+      payloadProfile: deleted
+    # REQ-3774 E：处理需求质量审查的问题项。它改的是审查工作项的执行状态与
+    # 需求的最终产物，对工作项本身是一次 updated；聚合根取响应体里的 work_item_id。
+    - pattern: POST /api/agent/reviews/{workItemRef}:act
+      event: updated
+      emitChildren: [requirementNode, requirement]
+  events:
+    created: work_item.created
+    updated: work_item.updated
+    statusChanged: work_item.status_changed
+    deleted: work_item.deleted
+  children:
+    # 只有工作项状态确实联动改写节点/需求时，这两行的 updated_at
+    # 才会落在当前 request_event 的执行时间窗内，因此不会误发。
+    - entityType: requirementNode
+      table: requirement_nodes
+      where: id = $.nodeId
+      changedAt: updated_at
+      event: statusChanged
+      whenRequestField: status
+    - entityType: requirement
+      table: requirements
+      where: id = $.requirementId
+      changedAt: updated_at
+      event: updated
+      whenRequestField: status
+    # 工作台流转接口的请求字段是 targetStatus，不是标准 PATCH 的 status。
+    # 用 route profile 隔离，避免普通非状态 PATCH 误发节点/需求事件。
+    - entityType: requirementNode
+      table: requirement_nodes
+      where: id = $.nodeId
+      changedAt: updated_at
+      event: statusChanged
+      whenProfile: workbenchStatusChanged
+    - entityType: requirement
+      table: requirements
+      where: id = $.requirementId
+      changedAt: updated_at
+      event: updated
+      whenProfile: workbenchStatusChanged
+  backfill:
+    updatedAt: updated_at
+  payload:
+    builder: workitem
+    columns:
+      - name: id
+      - name: workItemId
+        from: id
+      - name: title
+      - name: description
+      - name: workItemType
+        from: work_item_type
+      - name: status
+      - name: requirementId
+        from: requirement_id
+      - name: requirementNodeId
+        from: requirement_node_id
+      - name: nodeId
+        from: requirement_node_id
+      - name: assigneeUserId
+        from: assignee_user_id
+      - name: estimateDays
+        from: estimate_days
+      - name: plannedStartAt
+        from: planned_start_at
+      - name: plannedEndAt
+        from: planned_end_at
+      - name: startedAt
+        from: started_at
+      - name: completedAt
+        from: completed_at
+      - name: createdAt
+        from: created_at
+      - name: updatedAt
+        from: updated_at
+    lookups:
+      - table: users
+        where: id = $.assigneeUserId
+        select:
+          - name: assigneeName
+            from: username
+      # Bug 创建的工作项不直接保存 requirement_id/project_id，需要先从
+      # bug_work_items 找到所属 Bug，再由 Bug 补齐投影上下文。
+      - table: bug_work_items
+        where: work_item_id = $.id
+        limit: 1
+        select:
+          - name: bugId
+            from: bug_id
+      - table: bugs
+        where: id = $.bugId
+        select:
+          - name: requirementId
+            from: requirement_id
+          - name: projectId
+            from: project_id
+          - name: primaryBusinessId
+            from: primary_business_id
+      - table: requirements
+        where: id = $.requirementId
+        select:
+          - name: requirementTitle
+            from: title
+          - name: projectId
+            from: project_id
+          - name: businessId
+            from: business_id
+      - table: projects
+        where: id = $.projectId
+        select:
+          - name: spaceId
+            from: space_id
+      - table: spaces
+        where: id = $.spaceId
+        select:
+          - name: spaceName
+            from: name
+      - table: requirement_business
+        where: requirement_id = $.requirementId
+        asArray: true
+        select:
+          - name: businessIds
+            from: business_id
+    fields:
+      - {name: externalType, value: workItem}
+      - {name: codriveExternalTypeExplicit, value: true}
+      - name: bugId
+        default: ""
+      - name: primaryBusinessId
+        default: ""
+      - name: businessId
+        default: ""
+      - name: businessIds
+        default: []
+      - name: businessLineId
+        from: businessId
+      - name: projectId
+        default: ""
+      - name: spaceId
+        default: ""
+      - name: spaceName
+        default: ""
+      - name: assigneeName
+        default: ""
+    objects:
+      - name: metadata
+        fields:
+          - {name: codriveWorkItemId, from: id}
+          - {name: codriveNodeId, from: nodeId}
+          - {name: codriveRequirementId, from: requirementId}
+          - {name: codriveProjectId, from: projectId}
+          - {name: codriveSpaceId, from: spaceId}
+          - {name: codriveSpaceName, from: spaceName}
+          - {name: codriveBugId, from: bugId}
+          - {name: codriveBusinessId, from: businessId}
+          - {name: codriveBusinessIds, from: businessIds}
+          - {name: codrivePrimaryBusinessId, from: primaryBusinessId}
+          - {name: businessLineId, from: businessId}
+          - {name: assigneeUserId, from: assigneeUserId}
+          - {name: assigneeName, from: assigneeName}
+  payloadProfiles:
+    deleted:
+      static:
+        - name: status
+          value: deleted
+        - name: deleted
+          value: true
+        - name: archived
+          value: true

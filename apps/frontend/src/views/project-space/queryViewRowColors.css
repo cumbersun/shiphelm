@@ -1,0 +1,15 @@
+:root {
+    --query-view-row-planning: #7b2ce0;
+    --query-view-row-testing: #109d9e;
+}
+
+:root[data-theme='dark'], .dark {
+    --query-view-row-planning: #aa7af0;
+    --query-view-row-testing: #36bfc0;
+}
+
+.query-view-color-radio {
+    --gui-radio-base-checked-border-c: var(--color-promotion-blue, var(--tag-priority-p2-fg));
+    --gui-radio-base-checked-hover-border-c: var(--color-promotion-blue, var(--tag-priority-p2-fg));
+    --gui-radio-base-checked-c: var(--color-promotion-blue, var(--tag-priority-p2-fg));
+}

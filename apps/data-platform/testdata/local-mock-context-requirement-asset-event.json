@@ -1,0 +1,14 @@
+{
+  "event_id": "local-docker-requirement-asset-001",
+  "module": "context",
+  "event_type": "sync_file",
+  "namespace_id": "default",
+  "occurred_at": "2026-08-21T07:00:00Z",
+  "schema_version": 1,
+  "trace_id": "local-docker-requirement-asset-trace-001",
+  "payload": {
+    "sync_mode": "OBJECT_DIRTY",
+    "object_type": "requirement_asset",
+    "object_id": "00000000-0000-4000-8000-000000000302"
+  }
+}

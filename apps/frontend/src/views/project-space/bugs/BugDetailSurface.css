@@ -1,0 +1,123 @@
+.bug-detail-surface {
+    --detail-drawer-header-height: 49px;
+    container: bug-detail / inline-size;
+    position: relative;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    height: 100%;
+    overflow: hidden;
+    background: var(--detail-drawer-bg, var(--color-bg-primary, var(--app-surface)));
+}
+.bug-detail-header {
+    box-sizing: border-box;
+    display: flex;
+    flex: 0 0 var(--detail-drawer-header-height);
+    min-height: var(--detail-drawer-header-height);
+    height: var(--detail-drawer-header-height);
+    align-items: center;
+    gap: 12px;
+    padding: 0 32px;
+    border-bottom: 1px solid var(--color-line-divider-strong, var(--app-border));
+    background: inherit;
+}
+.bug-detail-body { position: relative; display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden; }
+.bug-detail-columns { display: grid; grid-template-columns: minmax(0, 1fr) var(--detail-properties-width, 284px); flex: 1; min-width: 0; min-height: 0; overflow: hidden; }
+.bug-detail-surface[data-embedded='false'] { --detail-drawer-header-height: 61px; }
+.bug-detail-header .bug-detail-title { font-size: 20px; padding-inline: 0; }
+.bug-detail-header .requirement-detail-actions,
+.bug-detail-header .requirement-detail-close,
+.bug-detail-header .requirement-detail-actions button { border: 0; }
+.bug-detail-header .requirement-detail-actions button { background: transparent; padding-block: 0; }
+.bug-detail-header .requirement-detail-actions button:hover,
+.bug-detail-header .requirement-detail-close:hover { background: var(--color-cmpt-button-soft-active); }
+.bug-detail-header .requirement-detail-close { padding: 0; }
+.bug-detail-header .requirement-detail-action-separator { height: 16px; }
+.bug-detail-toolbar, .bug-detail-action-group { display: flex; flex-shrink: 0; align-items: center; }
+.bug-detail-toolbar { gap: 12px; }
+.bug-detail-local-tools { display: flex; align-items: center; }
+/* Match the action group beside the shared Gate button, which sets its size inline. */
+.bug-detail-toolbar .bug-detail-local-tools .local-tools-header-trigger {
+    height: 24px !important;
+    min-height: 24px;
+    padding-inline: 8px !important;
+    font-size: 12px !important;
+}
+.bug-detail-action-group { overflow: hidden; border-radius: 99px; background: var(--color-cmpt-button-soft); }
+.bug-detail-icon-button {
+    display: inline-flex;
+    flex: 0 0 30px;
+    width: 30px;
+    height: 30px;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 0;
+    border-radius: 99px;
+    color: var(--color-icon-icon-secondary);
+    background: var(--color-cmpt-button-soft);
+    cursor: pointer;
+    transition: background-color 120ms ease-out, color 120ms ease-out;
+}
+.bug-detail-action-group .bug-detail-icon-button { border-radius: 0; background: transparent; }
+.bug-detail-icon-button svg { width: 16px; height: 16px; }
+.bug-detail-icon-button:hover { background: var(--color-cmpt-button-soft-active); color: var(--color-text-text-primary); }
+.bug-detail-icon-button:focus-visible { outline: 2px solid var(--color-text-text-secondary); outline-offset: 2px; }
+.bug-detail-action-group .bug-detail-icon-button:focus-visible { outline-offset: -2px; }
+.bug-detail-properties { background: var(--detail-drawer-bg, var(--color-bg-primary)); }
+.bug-detail-properties-toggle, .bug-detail-properties-backdrop { display: none; }
+.bug-detail-loading { display: flex; flex: 1; min-width: 0; min-height: 0; }
+.bug-detail-error { display: flex; flex: 1; align-items: center; justify-content: center; flex-direction: column; gap: 12px; }
+.bug-detail-retry { padding: 6px 16px; border: 0; border-radius: 99px; background: var(--color-cmpt-button-soft); cursor: pointer; }
+.bug-detail-retry:hover { background: var(--color-cmpt-button-soft-active); }
+.bug-detail-retry:disabled { opacity: .5; cursor: wait; }
+
+@container bug-detail (max-width: 760px) {
+    .bug-detail-header { padding-inline: 16px; }
+    .bug-detail-columns { grid-template-columns: minmax(0, 1fr); }
+    .bug-detail-properties-toggle { display: inline-flex; }
+    .bug-detail-properties {
+        position: absolute;
+        inset-block: 0;
+        inset-inline-end: 0;
+        z-index: 3;
+        width: min(284px, 100%);
+        box-shadow: -8px 0 24px var(--app-shadow-soft);
+        visibility: hidden;
+        opacity: 0;
+        transform: translateX(100%);
+        pointer-events: none;
+        transition: transform 160ms ease-out, opacity 120ms ease-out, visibility 160ms;
+    }
+    [dir='rtl'] .bug-detail-properties { transform: translateX(-100%); }
+    .bug-detail-properties[data-open='true'] { visibility: visible; opacity: 1; transform: translateX(0); pointer-events: auto; }
+    .bug-detail-properties-backdrop { display: block; position: absolute; inset: 0; z-index: 2; border: 0; background: color-mix(in srgb, var(--color-text-text-primary) 8%, transparent); cursor: pointer; }
+    .bug-detail-main, .bug-detail-composer { padding-inline: 16px; }
+    .bug-detail-loading aside { display: none; }
+}
+@container bug-detail (max-width: 520px) {
+    .bug-detail-header, .bug-detail-toolbar { gap: 8px; }
+    .bug-detail-id { display: none; }
+    .bug-detail-toolbar .bug-detail-local-tools .local-tools-header-trigger { width: 28px; min-width: 28px; padding: 0 !important; justify-content: center; }
+    .bug-detail-local-tools .local-tools-header-trigger .mantine-Button-label { display: none; }
+    .bug-detail-local-tools .local-tools-header-trigger .mantine-Button-section { margin-inline: 0 !important; }
+}
+.bug-detail-surface .bug-detail-document-card { border-radius: 12px; border: 0; padding-inline-end: 14px; text-align: start; font: inherit; }
+.bug-detail-surface .bug-detail-document-card .requirement-document-title { padding-inline-end: 0; }
+.bug-detail-attachment { display: inline-flex; min-width: 0; max-width: 100%; align-items: center; gap: 4px; padding: 3px 4px 3px 10px; border: 0; border-radius: 16px; }
+.bug-detail-attachment-remove { display: inline-flex; width: 24px; height: 24px; padding: 0; align-items: center; justify-content: center; flex-shrink: 0; border: 0; border-radius: 50%; background: transparent; color: var(--color-text-text-tertiary); cursor: pointer; }
+.bug-detail-attachment-remove:hover { color: var(--color-text-text-error); background: var(--color-cmpt-button-soft-active); }
+.bug-detail-attachment-remove:disabled { cursor: wait; }
+.bug-detail-refresh-error, .bug-detail-document-error { display: flex; align-items: center; gap: 12px; padding: 8px 16px; color: var(--color-text-text-secondary); font-size: 12px; }
+.bug-detail-document-error { margin-inline: 11px; border-radius: 8px; background: var(--color-cmpt-button-soft); }
+.bug-detail-refresh-error button, .bug-detail-document-error button { border: 0; padding: 4px 8px; border-radius: 6px; background: var(--color-cmpt-button-soft); color: var(--color-text-text-primary); cursor: pointer; }
+.bug-detail-refresh-error button:disabled, .bug-detail-document-error button:disabled { opacity: .5; cursor: wait; }
+.bug-detail-properties button[aria-label="添加标签"] { min-width: 24px; min-height: 24px; }
+@media (prefers-reduced-motion: reduce) {
+    .bug-detail-icon-button, .bug-detail-properties { transition: none; }
+}
+
+.bug-detail-surface[data-properties-narrow='false'][data-properties-open='false'] .bug-detail-properties { display: none; }
+.bug-detail-surface[data-properties-narrow='false'][data-properties-open='false'] .bug-detail-columns { grid-template-columns: minmax(0, 1fr); }

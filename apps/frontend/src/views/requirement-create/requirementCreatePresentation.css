@@ -1,0 +1,17 @@
+/* Creation uses the same compact property vocabulary as detail, while keeping a form draft. */
+.requirement-create-sidebar span:has(+ .requirement-create-project-field) { font-size: 11px; line-height: 16px; }
+.requirement-create-content { container-type: inline-size; container-name: requirement-create; }
+.requirement-create-content .requirement-create-header { height: 40px !important; padding-inline: 24px; gap: 12px; }
+.requirement-create-content .requirement-create-header h2 { font-size: 14px; }
+.requirement-create-content .requirement-create-body { display: flex; flex-direction: column; }
+.requirement-create-content .requirement-create-columns { flex: 1; }
+.requirement-create-content .requirement-create-main { padding-top: 16px; }
+.requirement-create-content .requirement-create-footer { padding-bottom: 16px; padding-right: 308px; }
+@container requirement-create (max-width: 700px) {
+    .requirement-create-body { overflow-y: auto; padding-inline: 16px; }
+    .requirement-create-content .requirement-create-columns { height: auto; flex: none; flex-direction: column; }
+    .requirement-create-main { height: auto; overflow: visible; flex: none; }
+    .requirement-create-main > div:first-child { overflow: visible; padding-right: 0; flex: none; }
+    .requirement-create-content .requirement-create-footer { padding-right: 0; position: sticky; bottom: 0; z-index: 2; }
+    .requirement-create-sidebar { width: 100%; height: auto; overflow: visible; border-left: 0; padding: 16px 0; }
+}

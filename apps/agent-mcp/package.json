@@ -1,0 +1,46 @@
+{
+  "name": "@gateio/aicp-agent-mcp",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Agent MCP — 面向编排服务/开放调用的远程 MCP（Streamable HTTP），包装平台 outer API 提供写工具",
+  "main": "dist/main.js",
+  "scripts": {
+    "build": "nest build",
+    "dev": "nest start --watch",
+    "start": "node dist/main.js",
+    "start:prod": "node dist/main.js",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "clean": "rm -rf dist"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.29.0",
+    "@nestjs/common": "^11.0.0",
+    "@nestjs/config": "^4.0.0",
+    "@nestjs/core": "^11.0.0",
+    "@nestjs/platform-fastify": "^11.0.0",
+    "fastify": "^5.0.0",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.1",
+    "zod": "^3.25.0"
+  },
+  "devDependencies": {
+    "@nestjs/cli": "^11.0.0",
+    "@nestjs/schematics": "^11.0.0",
+    "@nestjs/testing": "^11.0.0",
+    "@swc/core": "^1.7.0",
+    "@types/node": "^20.0.0",
+    "typescript": "^5.5.0",
+    "unplugin-swc": "^1.5.1",
+    "vitest": "^4.1.0"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://git.fulltrust.link/wbe/gatewbeai/gateai_aicp.git/",
+    "directory": "apps/agent-mcp"
+  }
+}

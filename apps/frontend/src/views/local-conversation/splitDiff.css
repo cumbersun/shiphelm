@@ -1,0 +1,16 @@
+.cli-split-diff { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); width:100%; color:var(--color-text-text-primary,#24292f); }
+.cli-diff-side { min-width:0; overflow-x:auto; font:12px/24px ui-monospace,SFMono-Regular,Menlo,monospace; tab-size:4; }
+.cli-diff-side.right { border-inline-start:1px solid var(--color-line-divider-strong,#dfe0e3); }
+.cli-diff-line { display:flex; width:max-content; min-width:100%; height:24px; }
+.cli-diff-line code { font:inherit; white-space:pre; padding-inline:10px 18px; }
+/* The application applies Gate Sans to every element with !important. Scope the
+   monospace exception to diff text and gutters, including highlighted tokens. */
+.cli-split-diff .cli-diff-line,.cli-split-diff .cli-diff-line code,.cli-split-diff .cli-diff-line span { font-family:ui-monospace,SFMono-Regular,Menlo,monospace !important; }
+.cli-diff-number { flex-shrink:0; width:48px; box-sizing:border-box; text-align:end; padding-inline:6px 10px; user-select:none; color:var(--color-text-text-tertiary,#84888c); border-inline-end:1px solid var(--color-line-divider-divider); }
+.cli-diff-side.left .changed { background:color-mix(in srgb,var(--color-text-text-error) 10%,transparent); }
+.cli-diff-side.right .changed { background:color-mix(in srgb,var(--color-function-success) 10%,transparent); }
+.cli-diff-side.left .changed .cli-diff-number { color:var(--color-text-text-error); }
+.cli-diff-side.right .changed .cli-diff-number { color:var(--color-function-success); }
+.cli-diff-line.missing { background:repeating-linear-gradient(135deg,transparent,transparent 4px,var(--color-line-divider-divider) 4px,var(--color-line-divider-divider) 5px); }
+.cli-diff-gap { height:24px; padding-inline:10px; white-space:nowrap; background:var(--color-bg-secondary,#f5f5f5); color:var(--color-text-text-secondary,#64686d); }
+.cli-diff-pagination { display:flex; justify-content:flex-end; align-items:center; gap:8px; }

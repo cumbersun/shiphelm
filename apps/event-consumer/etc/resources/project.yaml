@@ -1,0 +1,153 @@
+# ============================================================
+# project — 项目
+# 现有事件: project.created, project.updated, project.members_changed, project.deleted
+# 表: projects (id, project_key, owner_user_id, name, description, status, space_id,
+#        business_id, project_type, priority, project_code, project_source,
+#        start_date, end_date, created_at, updated_at)
+# 复杂字段:
+#   - members: JSONB 数组，需序列化
+#   - businessIds: requirement_business 联查
+# 建议: 使用 custom builder (project) 组装完整 payload
+# ============================================================
+project:
+  table: projects
+  scopeFields: [businessId, businessIds, businessLineId, leadBusinessId]
+  group: nexus
+  extractor:
+    rules:
+      - from: path
+        param: id
+      - from: response
+        path: $.data.id
+      - from: response
+        path: $.id
+      # Agent（MCP）响应是统一信封：{code, data:{ok, status, action_id, result:{...}}}，
+      # 业务对象 id 在 data.result 里，人工路径的 $.data.id / $.id 都取不到。
+      # 放在既有规则之后，人工路径的抽取顺序完全不变。
+      - from: response
+        path: $.data.result.id
+      # 项目关联需求的 result 把项目放在 project 子对象里。
+      - from: response
+        path: $.data.result.project.id
+    target: aggregateId
+  routes:
+    - pattern: POST /api/projects
+    - pattern: PATCH /api/projects/{id}
+    - pattern: DELETE /api/projects/{id}
+      event: deleted
+      payloadProfile: deleted
+    - pattern: POST /api/projects/{id}/members
+      event: membersChanged
+    - pattern: PATCH /api/projects/{id}/members
+      event: membersChanged
+    - pattern: DELETE /api/projects/{id}/members/{userId}
+      event: membersChanged
+    # ===== Agent（MCP）写入，与上面的人工路由发同名事件 =====
+    - pattern: POST /api/agent/projects
+    - pattern: DELETE /api/agent/projects/{projectRef}
+      event: deleted
+      payloadProfile: deleted
+    - pattern: PATCH /api/agent/projects/{projectRef}
+    # 关联需求改的是需求的归属项目，对项目本身是一次 updated。
+    - pattern: POST /api/agent/projects/{projectRef}/requirements:link
+      event: updated
+  events:
+    created: project.created
+    updated: project.updated
+    membersChanged: project.members_changed
+    deleted: project.deleted
+  backfill:
+    updatedAt: updated_at
+  payload:
+    builder: project
+    columns:
+      - name: id
+      - name: projectId
+        from: id
+      - name: name
+      - name: title
+        from: name
+      - name: description
+      - name: status
+      - name: projectKey
+        from: project_key
+      - name: key
+        from: project_key
+      - name: projectCode
+        from: project_code
+      - name: projectType
+        from: project_type
+      - name: priority
+      - name: projectSource
+        from: project_source
+      - name: spaceId
+        from: space_id
+      - name: businessId
+        from: business_id
+      - name: leadBusinessId
+        from: lead_business_id
+      - name: ownerUserId
+        from: owner_user_id
+      - name: owner_user_id
+        from: owner_user_id
+      - name: startDate
+        from: start_date
+      - name: endDate
+        from: end_date
+      - name: plannedDeliveryDate
+        from: planned_delivery_date
+      - name: plannedClosedDate
+        from: planned_closed_date
+      - name: approvalDate
+        from: approval_date
+      - name: closedDate
+        from: closed_date
+      - name: projectNo
+        from: project_no
+      - name: fiscalQuarter
+        from: fiscal_quarter
+      - name: background
+      - name: businessGoal
+        from: business_goal
+      - name: positioning
+      - name: benefitAchievement
+        from: benefit_achievement
+      - name: includeScope
+        from: include_scope
+      - name: excludeScope
+        from: exclude_scope
+      - name: createdAt
+        from: created_at
+      - name: updatedAt
+        from: updated_at
+    lookups:
+      - table: spaces
+        where: id = $.spaceId
+        select:
+          - name: spaceName
+            from: name
+      - table: users
+        where: id = $.ownerUserId
+        select:
+          - name: ownerName
+            from: username
+      - table: business
+        where: id = $.businessId
+        select:
+          - name: businessName
+            from: name
+    objects:
+      - name: metadata
+        fields:
+          - {name: codriveProjectId, from: id}
+          - {name: wikiId, from: wikiId}
+          - {name: nexusWikiId, from: nexusWikiId}
+    snapshot:
+      name: snapshot
+      exclude: [metadata, snapshot]
+  payloadProfiles:
+    deleted:
+      fields:
+        - {name: status, value: deleted}
+        - {name: deleted, value: true}
+        - {name: archived, value: true}

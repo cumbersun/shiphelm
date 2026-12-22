@@ -1,0 +1,9 @@
+.markdown-code-block__pre {
+    margin: 0;
+    overflow-x: auto;
+    background: transparent;
+    padding: 14px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    font-size: 12.5px;
+    line-height: 1.6;
+}

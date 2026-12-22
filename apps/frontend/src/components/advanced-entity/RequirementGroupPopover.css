@@ -1,0 +1,29 @@
+.requirement-group-trigger:not([data-group-active]):not(:hover):not(:disabled) { color: var(--filter-hint) !important; }
+.requirement-group-trigger[data-group-active] { color: var(--color-text-text-primary) !important; }
+.requirement-group-trigger .mantine-Button-section[data-position='left'] { margin-inline-end: 4px; }
+.requirement-group-panel { width: min(440px, calc(100vw - 32px)); }
+.requirement-group-rules { display: flex; flex-direction: column; gap: 8px; }
+.requirement-group-row { display: flex; align-items: flex-start; gap: 4px; border-radius: 6px; }
+.requirement-group-row[data-drag-over] { background: var(--filter-hover); }
+.requirement-group-level { flex-shrink: 0; line-height: 28px; color: var(--filter-hint); }
+.requirement-group-field { flex: 1; min-width: 0; }
+.requirement-group-panel .requirement-group-field .mantine-Input-input { padding-left: 28px !important; padding-right: 28px !important; }
+.requirement-group-option { display: flex; align-items: center; gap: 6px; width: 100%; min-width: 0; font-size: 12px; font-weight: 400; }
+.requirement-group-option > span:nth-child(2) { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.requirement-group-show-all { display: block; padding: 4px 0; border: 0; background: transparent; color: var(--color-text-text-primary); font: inherit; cursor: pointer; }
+.requirement-group-show-all:focus-visible { outline: 2px solid var(--color-text-text-primary); outline-offset: 2px; }
+.requirement-group-handle { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; flex-shrink: 0; padding: 0; border: 0; border-radius: 4px; background: transparent; color: var(--filter-hint); cursor: grab; transition: background-color 140ms ease-out, color 140ms ease-out; }
+.requirement-group-handle:hover:not(:disabled) { background: var(--filter-hover); color: var(--color-text-text-primary); }
+.requirement-group-handle:active { cursor: grabbing; }
+.requirement-group-handle:disabled { opacity: .4; cursor: default; }
+.requirement-group-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; }
+.requirement-group-actions > span { color: var(--filter-hint); font-size: 12px; }
+.requirement-group-footer-actions { display: flex; gap: 8px; }
+.requirement-group-summary { display: flex; flex-direction: column; gap: 6px; max-width: min(320px, calc(100vw - 48px)); font-size: 12px; font-weight: 400; overflow-wrap: anywhere; }
+@media (max-width: 420px) { .requirement-group-actions { flex-wrap: wrap; } }
+.requirement-group-panel .mantine-Input-input[aria-invalid='true'] { border-color: var(--color-text-error-primary, var(--app-danger)) !important; }
+
+/* SearchSelect owns the search header; its title slot carries field categories. */
+.requirement-group-menu .mantine-Combobox-header > div { display: flex; flex-direction: column-reverse; gap: 8px; }
+.requirement-group-menu .mantine-Combobox-header > div > div:has(.requirement-group-categories) { display: block; padding: 0; }
+.requirement-group-menu .requirement-group-categories { width: 100%; }

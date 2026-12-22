@@ -1,0 +1,1 @@
+{"version":1,"type":"protocol.error","request_id":"req-bad","gateway_id":"gateway-1","boot_id":"boot-1","connection_id":"connection-1","sent_at":"2026-09-28T06:00:04Z","payload":{"code":"invalid_payload","message":"invalid payload","retryable":false}}

@@ -1,0 +1,204 @@
+# ============================================================
+# node — 需求节点（工作流卡片）
+# 现有事件: node.created, node.updated, node.status_changed, node.deleted
+# 表: requirement_nodes (id, requirement_id, node_code, title, description, status,
+#        node_type, priority, assignee_user_id, role_id, skill_id, sort_order,
+#        can_skip, estimate_days, rollback_mark_type, prompt_template, input_context,
+#        output_summary, started_at, completed_at, planned_start_at, planned_end_at,
+#        created_at, updated_at)
+# ============================================================
+requirementNode:
+  table: requirement_nodes
+  entityType: node
+  scopeFields: [businessId, businessIds, businessLineId]
+  group: nexus
+  extractor:
+    rules:
+      - from: database
+        select: id
+        match:
+          - column: requirement_id
+            pathParam: requirementId
+          - column: node_code
+            pathParam: cardId
+      - from: path
+        param: id
+      - from: response
+        path: $.data.id
+      - from: response
+        path: $.id
+      # Agent（MCP）响应是统一信封：{code, data:{ok, status, action_id, result:{...}}}，
+      # 业务对象 id 在 data.result 里，人工路径的 $.data.id / $.id 都取不到。
+      # 放在既有规则之后，人工路径的抽取顺序完全不变。
+      # 节点完成 / 门禁通过 / 阶段推进三条 Agent 路由共用同一段完成逻辑，
+      # result.node_id 是节点的 uuid（不是 node_code），可直接当聚合根。
+      - from: response
+        path: $.data.result.node_id
+    target: aggregateId
+  routes:
+    - pattern: PATCH /api/requirements/{requirementId}/cards/{cardId}
+      emitChildren: [requirement]
+      eventSelector:
+        field: status
+        source: request
+        whenPresent: statusChanged
+        default: updated
+    - pattern: POST /api/requirements/{requirementId}/cards/{cardId}/complete
+      event: statusChanged
+      emitChildren: [requirement]
+    - pattern: POST /api/requirements/{requirementId}/cards/{cardId}/my-part/complete
+      event: statusChanged
+      changedAt: updated_at
+      emitChildren: [requirement]
+    - pattern: POST /api/agent/requirements/{requirementRef}/nodes/{nodeRef}/own-part
+      event: statusChanged
+      emitChildren: [requirement]
+    # ===== Agent（MCP）写入 =====
+    # 阶段推进（stages:advance）与门禁通过（gates/{nodeId}:pass）在后端都复用节点完成
+    # 这段逻辑，因此三条都归节点资源，各自带出需求的 updated。
+    # 路径里 {nodeId}:complete 是一整段（参数名带后缀是 Agent 侧既有形状），
+    # 段内通配由 matchPathSegment 支持。
+    - pattern: POST /api/agent/requirements/{requirementRef}/nodes/{nodeId}:complete
+      event: statusChanged
+      emitChildren: [requirement]
+    - pattern: POST /api/agent/requirements/{requirementRef}/gates/{nodeId}:pass
+      event: statusChanged
+      emitChildren: [requirement]
+    - pattern: POST /api/agent/requirements/{requirementRef}/stages:advance
+      event: statusChanged
+      emitChildren: [requirement]
+  children:
+    - entityType: workItem
+      table: work_items
+      where: requirement_node_id = @aggregateId
+    - entityType: requirement
+      table: requirements
+      where: id = $.requirementId
+      event: updated
+  events:
+    created: node.created
+    updated: node.updated
+    statusChanged: node.status_changed
+    deleted: node.deleted
+  backfill:
+    updatedAt: updated_at
+  payload:
+    builder: node
+    columns:
+      - name: id
+      - name: nodeId
+        from: id
+      - name: requirementId
+        from: requirement_id
+      - name: nodeCode
+        from: node_code
+      - name: title
+      - name: name
+        from: title
+      - name: description
+      - name: status
+      - name: nodeType
+        from: node_type
+      - name: priority
+      - name: assigneeUserId
+        from: assignee_user_id
+      - name: roleId
+        from: role_id
+      - name: skillId
+        from: skill_id
+      - name: sortOrder
+        from: sort_order
+      - name: canSkip
+        from: can_skip
+      - name: estimateDays
+        from: estimate_days
+      - name: rollbackMarkType
+        from: rollback_mark_type
+      - name: promptTemplate
+        from: prompt_template
+      - name: inputContext
+        from: input_context
+      - name: outputSummary
+        from: output_summary
+      - name: startedAt
+        from: started_at
+      - name: completedAt
+        from: completed_at
+      - name: plannedStartAt
+        from: planned_start_at
+      - name: plannedEndAt
+        from: planned_end_at
+      - name: createdAt
+        from: created_at
+      - name: updatedAt
+        from: updated_at
+    lookups:
+      - table: users
+        where: id = $.assigneeUserId
+        select:
+          - name: assigneeName
+            from: username
+      - table: requirements
+        where: id = $.requirementId
+        select:
+          - name: requirementTitle
+            from: title
+          - name: projectId
+            from: project_id
+          - name: businessId
+            from: business_id
+      - table: projects
+        where: id = $.projectId
+        select:
+          - name: spaceId
+            from: space_id
+      - table: spaces
+        where: id = $.spaceId
+        select:
+          - name: spaceName
+            from: name
+      - table: requirement_business
+        where: requirement_id = $.requirementId
+        asArray: true
+        select:
+          - name: businessIds
+            from: business_id
+    fields:
+      - {name: externalType, value: RequirementNode}
+      - {name: codriveExternalTypeExplicit, value: true}
+      - name: businessId
+        default: ""
+      - name: businessIds
+        default: []
+      - name: businessLineId
+        from: businessId
+      - name: assigneeName
+        default: ""
+      - name: inputContextHash
+        from: inputContext
+        op: sha256
+      - name: promptTemplateHash
+        from: promptTemplate
+        op: sha256
+    objects:
+      - name: metadata
+        fields:
+          - {name: codriveNodeId, from: id}
+          - {name: codriveRequirementId, from: requirementId}
+          - {name: codriveProjectId, from: projectId}
+          - {name: codriveSpaceId, from: spaceId}
+          - {name: codriveSpaceName, from: spaceName}
+          - {name: codriveBusinessId, from: businessId}
+          - {name: codriveBusinessIds, from: businessIds}
+          - {name: businessLineId, from: businessId}
+          - {name: assigneeUserId, from: assigneeUserId}
+          - {name: assigneeName, from: assigneeName}
+  payloadProfiles:
+    deleted:
+      static:
+        - name: status
+          value: deleted
+        - name: deleted
+          value: true
+        - name: archived
+          value: true

@@ -1,0 +1,12 @@
+.task-create-layout { container: task-create / inline-size; height: 100%; min-height: 0; }
+.task-create-columns { position: relative; display: flex; height: 100%; min-height: 0; gap: 0; }
+.task-create-properties { box-sizing: border-box; height: 100%; min-height: 0; flex-shrink: 0; overflow-x: hidden; overflow-y: auto; border-left: 1px solid var(--color-line-border-subtle); padding: 16px; scrollbar-gutter: stable; }
+/* As in requirement creation, narrow forms stack properties below the main fields. */
+@container task-create (max-width: 700px) {
+    .task-create-columns { flex-direction: column; overflow-y: auto; }
+    .task-create-columns > section { display: contents; }
+    .task-create-columns main { flex: none; overflow: visible; padding: 16px 0 0; }
+    .task-create-properties { width: 100% !important; height: auto; flex: none; overflow: visible; border-left: 0; padding: 16px 0; }
+    .task-create-columns footer { position: sticky; bottom: 0; z-index: 2; order: 1; padding-right: 0; padding-bottom: 16px; }
+    .task-create-resize { display: none; }
+}

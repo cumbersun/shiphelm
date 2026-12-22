@@ -1,0 +1,1710 @@
+syntax = "v1"
+
+// Authenticated browser source; report facts and credentials are never URL parameters.
+type CompetitorMonitorSource {
+    DeliveryID string `json:"deliveryId"`
+    ItemID string `json:"itemId"`
+}
+type CompetitorMonitorPrefillReq {
+    DeliveryID string `path:"delivery_id"`
+    ItemID string `path:"item_id"`
+}
+type CompetitorMonitorPrefillData {
+    Title string `json:"title"`
+    Description string `json:"description"`
+    SpaceID string `json:"spaceId"`
+    LeadBusinessID string `json:"leadBusinessId,optional"`
+    ExistingRequirementID string `json:"existingRequirementId,optional"`
+}
+type CompetitorMonitorPrefillResp {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data CompetitorMonitorPrefillData `json:"data"`
+}
+
+type PingResp {
+	Message string `json:"message"`
+}
+
+// 返回字段为文档示意；完整响应示例见 api/outer/README.md。
+type RegionalRequirementInfoData {
+	Publicity string `json:"publicity,optional"`
+	Operations string `json:"operations,optional"`
+	Source string `json:"source,optional"`
+	CollaborationTeam string `json:"collaborationTeam,optional"`
+	PlannedCompletionDate string `json:"plannedCompletionDate,optional"`
+}
+
+type RegionalFlowChangeData {
+	Control string `json:"control"`
+	Enabled bool `json:"enabled"`
+}
+
+type RegionalFlowControlData {
+	Enabled bool `json:"enabled"`
+	DisabledReason string `json:"disabledReason,optional"`
+}
+
+type LifecycleRequirementData {
+	DevelopmentFlow DevelopmentFlowControlData `json:"developmentFlow,optional"`
+	RegionalInfo RegionalRequirementInfoData `json:"regionalInfo,optional"`
+	RegionalFlow map[string]RegionalFlowControlData `json:"regionalFlow,optional"`
+	RegionalCurrentNodeCode string `json:"regionalCurrentNodeCode,optional"`
+	InfoReviewSites []string `json:"infoReviewSites"`
+	ID            string `json:"id"`
+	Title         string `json:"title"`
+	Description   string `json:"description"`
+	FunctionalModule string `json:"functionalModule"`
+	ClientTypes []string `json:"clientTypes"`
+	Complexity string `json:"complexity"`
+	RequirementType string `json:"requirementType"`
+	ProjectID     string `json:"projectId"`
+	ParentBusinessID int64 `json:"parentBusinessId"`
+	ParentBusinessName string `json:"parentBusinessName"`
+	Priority      string `json:"priority"`
+	Status        string `json:"status"`
+	UpdatedAt     int64  `json:"updatedAt"`
+	CreatedAt     int64  `json:"createdAt"`
+	RequirementNo string `json:"requirementNo"`
+}
+
+type LifecycleRequirementResp {
+	Code    int                      `json:"code"`
+	Message string                   `json:"message"`
+	Data    LifecycleRequirementData `json:"data"`
+}
+
+// Ordinary form writes save fields without confirming an information review.
+// Complete supported PATCH fields are defined by LifecyclePatchRequirementRequest.
+type LifecyclePatchRequirementReq {
+	SkipDevelopmentFlow bool `json:"skipDevelopmentFlow,optional"`
+	RegionalInfo RegionalRequirementInfoData `json:"regionalInfo,optional"`
+	RegionalFlowChange RegionalFlowChangeData `json:"regionalFlowChange,optional"`
+	RegionalSuspended bool `json:"regionalSuspended,optional"`
+	InfoReviewSites []string `json:"infoReviewSites,optional"`
+	Title string `json:"title,optional"`
+	Description string `json:"description,optional"`
+	ProjectID string `json:"projectId,optional"`
+	SpaceID string `json:"spaceId,optional"`
+	Priority string `json:"priority,optional"`
+	ActualProposer string `json:"actualProposer,optional"`
+	ProposerUserID string `json:"proposerUserId,optional"`
+	ProposedAt int64 `json:"proposedAt,optional"`
+	FunctionalModule string `json:"functionalModule,optional"`
+	ClientTypes []string `json:"clientTypes,optional"`
+	Complexity string `json:"complexity,optional"`
+	RequirementType string `json:"requirementType,optional"`
+	LeadBusinessID string `json:"leadBusinessId,optional"`
+	BusinessIDs []string `json:"businessIds,optional"`
+	IterationID string `json:"iterationId,optional"`
+}
+
+type LifecycleUpdateTaskStatusReq {
+	Status string `json:"status"`
+}
+
+type LifecycleTaskData {
+	ID                string `json:"id"`
+	TaskNo            string `json:"taskNo"`
+	RequirementID     string `json:"requirementId"`
+	CardID            string `json:"cardId"`
+	RequirementNodeID string `json:"requirementNodeId"`
+	SkillIDs          []string `json:"skillIds"`
+	TaskType          string `json:"taskType"`
+	Status            string `json:"status"`
+	TriggerSource     string `json:"triggerSource"`
+	StartedAt         int64  `json:"startedAt"`
+	FinishedAt        int64  `json:"finishedAt"`
+	CreatedAt         int64  `json:"createdAt"`
+	UpdatedAt         int64  `json:"updatedAt"`
+}
+
+type LifecycleTaskResp {
+	Code    int               `json:"code"`
+	Message string            `json:"message"`
+	Data    LifecycleTaskData `json:"data"`
+}
+
+type RequirementTemplateData {
+	ID          string `json:"id"`
+	TemplateKey string `json:"templateKey"`
+	Name        string `json:"name"`
+	Description string `json:"description"`
+	Version     int    `json:"version"`
+	Status      string `json:"status"`
+	IsDefault   bool   `json:"isDefault"`
+}
+
+type RequirementTemplateSkillData {
+	SkillID   string `json:"skillId"`
+	SortOrder int    `json:"sortOrder"`
+	IsDefault bool   `json:"isDefault"`
+}
+
+type RequirementTemplateNodeData {
+	RoleID         string                         `json:"roleId"`
+	NodeCode       string                         `json:"nodeCode"`
+	Title          string                         `json:"title"`
+	Description    string                         `json:"description"`
+	Series         string                         `json:"series"`
+	NodeType       string                         `json:"nodeType"`
+	SortOrder      int                            `json:"sortOrder"`
+	CanSkip        bool                           `json:"canSkip"`
+	PromptTemplate string                         `json:"promptTemplate"`
+	InputContext   string                         `json:"inputContext"`
+	OutputSummary  string                         `json:"outputSummary"`
+	Skills         []RequirementTemplateSkillData `json:"skills"`
+}
+
+type RequirementTemplatePhaseData {
+	OwnerRoleID string                      `json:"ownerRoleId"`
+	PhaseCode   string                      `json:"phaseCode"`
+	PhaseName   string                      `json:"phaseName"`
+	PhaseOrder  int                         `json:"phaseOrder"`
+	Nodes       []RequirementTemplateNodeData `json:"nodes"`
+}
+
+type RequirementTemplateDetailData {
+	DevelopmentFlow DevelopmentFlowConfigData `json:"developmentFlow,optional"`
+	ID          string                        `json:"id"`
+	TemplateKey string                        `json:"templateKey"`
+	Name        string                        `json:"name"`
+	Description string                        `json:"description"`
+	Version     int                           `json:"version"`
+	Status      string                        `json:"status"`
+	IsDefault   bool                          `json:"isDefault"`
+	Phases      []RequirementTemplatePhaseData `json:"phases"`
+}
+
+type DevelopmentFlowConfigData {
+	DefaultSkipped bool `json:"defaultSkipped,optional"`
+	Enabled bool `json:"enabled"`
+	PhaseCodes []string `json:"phaseCodes"`
+}
+
+type DevelopmentFlowControlData {
+	Skipped bool `json:"skipped"`
+	CanToggle bool `json:"canToggle"`
+	SkippedCardIDs []string `json:"skippedCardIds,optional"`
+	HiddenCardIDs []string `json:"hiddenCardIds,optional"`
+}
+
+type RequirementTemplateListData {
+	List []RequirementTemplateData `json:"list"`
+}
+
+type RequirementTemplateListResp {
+	Code    int                         `json:"code"`
+	Message string                      `json:"message"`
+	Data    RequirementTemplateListData `json:"data"`
+}
+
+type RequirementTemplateOptionData {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+	TemplateKey string `json:"templateKey"`
+	Version int `json:"version"`
+	IsDefault bool `json:"isDefault"`
+}
+
+type RequirementTemplateOptionListData {
+	RegularTemplateID string `json:"regularTemplateId"`
+	List []RequirementTemplateOptionData `json:"list"`
+}
+
+type RequirementTemplateOptionListResp {
+	Code    int                               `json:"code"`
+	Message string                            `json:"message"`
+	Data    RequirementTemplateOptionListData `json:"data"`
+}
+
+type RequirementTemplateResp {
+	Code    int                           `json:"code"`
+	Message string                        `json:"message"`
+	Data    RequirementTemplateDetailData `json:"data"`
+}
+
+type ParentBusinessData {
+	ID           int64  `json:"id"`
+	BusinessID   string `json:"businessId"`
+	BusinessName string `json:"businessName"`
+	SpaceID      string `json:"spaceId"`
+	SpaceName    string `json:"spaceName"`
+	CreatedBy    string `json:"createdBy"`
+	UpdatedBy    string `json:"updatedBy"`
+	DateCreated  int64  `json:"dateCreated"`
+	DateUpdated  int64  `json:"dateUpdated"`
+}
+
+type ParentBusinessListData {
+	List     []ParentBusinessData `json:"list"`
+	Total    int64                `json:"total"`
+	Page     int                  `json:"page"`
+	PageSize int                  `json:"pageSize"`
+}
+
+type ParentBusinessListResp {
+	Code    int                    `json:"code"`
+	Message string                 `json:"message"`
+	Data    ParentBusinessListData `json:"data"`
+}
+
+type ParentBusinessResp {
+	Code    int                `json:"code"`
+	Message string             `json:"message"`
+	Data    ParentBusinessData `json:"data"`
+}
+
+type CreateParentBusinessReq {
+	BusinessID   string `json:"businessId"`
+	BusinessName string `json:"businessName"`
+	SpaceID      string `json:"spaceId"`
+	SpaceName    string `json:"spaceName"`
+	CreatedBy    string `json:"createdBy"`
+	UpdatedBy    string `json:"updatedBy"`
+}
+
+type PatchParentBusinessReq {
+	BusinessID   string `json:"businessId"`
+	BusinessName string `json:"businessName"`
+	SpaceID      string `json:"spaceId"`
+	SpaceName    string `json:"spaceName"`
+	UpdatedBy    string `json:"updatedBy"`
+}
+
+type DeleteData {
+	ID      string `json:"id"`
+	Message string `json:"message"`
+}
+
+type DeleteResp {
+	Code    int        `json:"code"`
+	Message string     `json:"message"`
+	Data    DeleteData `json:"data"`
+}
+
+type RequirementTemplateSkillWriteReq {
+	SkillID   string `json:"skillId"`
+	SortOrder int    `json:"sortOrder"`
+	IsDefault bool   `json:"isDefault"`
+}
+
+type RequirementTemplateNodeWriteReq {
+	RoleID             string                          `json:"roleId"`
+	RoleKey            string                          `json:"roleKey"`
+	Category           string                          `json:"category"`
+	NodeCode           string                          `json:"nodeCode"`
+	Title              string                          `json:"title"`
+	Description        string                          `json:"description"`
+	Series             string                          `json:"series"`
+	NodeType           string                          `json:"nodeType"`
+	SortOrder          int                             `json:"sortOrder"`
+	CanSkip            bool                            `json:"canSkip"`
+	SkipTaskGeneration bool                            `json:"skipTaskGeneration"`
+	StatusText         string                          `json:"statusText"`
+	PromptTemplate     string                          `json:"promptTemplate"`
+	InputContext       string                          `json:"inputContext"`
+	OutputSummary      string                          `json:"outputSummary"`
+	Skills             []RequirementTemplateSkillWriteReq `json:"skills"`
+}
+
+type RequirementTemplatePhaseWriteReq {
+	OwnerRoleID string                        `json:"ownerRoleId"`
+	PhaseCode   string                        `json:"phaseCode"`
+	PhaseName   string                        `json:"phaseName"`
+	PhaseOrder  int                           `json:"phaseOrder"`
+	Nodes       []RequirementTemplateNodeWriteReq `json:"nodes"`
+}
+
+type CreateRequirementTemplateReq {
+	DevelopmentFlow DevelopmentFlowConfigData `json:"developmentFlow,optional"`
+	TemplateKey string                           `json:"templateKey"`
+	Name        string                           `json:"name"`
+	Description string                           `json:"description"`
+	Version     int                              `json:"version"`
+	Status      string                           `json:"status"`
+	IsDefault   bool                             `json:"isDefault"`
+	Phases      []RequirementTemplatePhaseWriteReq `json:"phases"`
+}
+
+type PatchRequirementTemplateReq {
+	DevelopmentFlow DevelopmentFlowConfigData `json:"developmentFlow,optional"`
+	TemplateKey string                           `json:"templateKey"`
+	Name        string                           `json:"name"`
+	Description string                           `json:"description"`
+	Version     int                              `json:"version"`
+	Status      string                           `json:"status"`
+	IsDefault   bool                             `json:"isDefault"`
+	Phases      []RequirementTemplatePhaseWriteReq `json:"phases"`
+}
+
+@server(
+	prefix: /api/v1/aicp
+	group: ping
+)
+service gateai-aicp-outer {
+	@handler PingHandler
+	get /ping () returns (PingResp)
+}
+
+@server(
+	prefix: /api
+	group: lifecycle
+)
+service gateai-aicp-lifecycle {
+    @handler GetCompetitorMonitorRequirementPrefillHandler
+    get /competitor-monitor/prefill/:delivery_id/:item_id (CompetitorMonitorPrefillReq) returns (CompetitorMonitorPrefillResp)
+
+	@handler ListParentBusinessesHandler
+	get /parent-businesses () returns (ParentBusinessListResp)
+
+	@handler CreateParentBusinessHandler
+	post /parent-businesses (CreateParentBusinessReq) returns (ParentBusinessResp)
+
+	@handler PatchParentBusinessHandler
+	patch /parent-businesses/:id (PatchParentBusinessReq) returns (ParentBusinessResp)
+
+	@handler DeleteParentBusinessHandler
+	delete /parent-businesses/:id () returns (DeleteResp)
+
+	@handler ListLifecycleRequirementTemplatesHandler
+	get /requirement-templates () returns (RequirementTemplateListResp)
+
+	@handler ListLifecycleRequirementTemplateOptionsHandler
+	get /requirement-templates/options () returns (RequirementTemplateOptionListResp)
+
+	@handler CreateLifecycleRequirementTemplateHandler
+	post /requirement-templates (CreateRequirementTemplateReq) returns (RequirementTemplateResp)
+
+	@handler GetLifecycleRequirementTemplateHandler
+	get /requirement-templates/:id () returns (RequirementTemplateResp)
+
+	@handler PatchLifecycleRequirementTemplateHandler
+	patch /requirement-templates/:id (PatchRequirementTemplateReq) returns (RequirementTemplateResp)
+
+	@handler DeleteLifecycleRequirementTemplateHandler
+	delete /requirement-templates/:id () returns (DeleteResp)
+
+	@handler UpdateLifecycleRequirementTaskStatusHandler
+	put /tasks/:taskId/status (LifecycleUpdateTaskStatusReq) returns (LifecycleTaskResp)
+
+	@handler StartLifecycleRequirementHandler
+	put /requirements/:id/start () returns (LifecycleRequirementResp)
+
+	@handler PatchLifecycleRequirementHandler
+	patch /requirements/:id (LifecyclePatchRequirementReq) returns (LifecycleRequirementResp)
+
+	@handler TerminateLifecycleRequirementHandler
+	put /requirements/:id/terminate () returns (LifecycleRequirementResp)
+}
+
+
+type VibeShareSpeakerData {
+	ID string `json:"id"`
+	Name string `json:"name"`
+	AvatarURL string `json:"avatarUrl"`
+	SortOrder int `json:"sortOrder"`
+}
+type VibeShareAttachmentData {
+	ID string `json:"id"`
+	FileName string `json:"fileName"`
+	ContentType string `json:"contentType"`
+	SizeBytes int64 `json:"sizeBytes"`
+	UploadStatus string `json:"uploadStatus"`
+}
+type VibeShareTopicData {
+	ID string `json:"id"`
+	SpaceID string `json:"spaceId"`
+	Title string `json:"title"`
+	FunctionKey string `json:"functionKey"`
+	ShareCategory string `json:"shareCategory"`
+	DurationMinutes int `json:"durationMinutes"`
+	ShareDate string `json:"shareDate"`
+	SpeakerIDs []string `json:"speakerIds"`
+	Speakers []VibeShareSpeakerData `json:"speakers"`
+	MaterialURL string `json:"materialUrl"`
+	MaterialDescription string `json:"materialDescription"`
+	IsCodriveIntegrated bool `json:"isCodriveIntegrated"`
+	IsDelivered bool `json:"isDelivered"`
+	NeedsFollowUp bool `json:"needsFollowUp"`
+	IsVisible bool `json:"isVisible"`
+	Version int64 `json:"version"`
+	Sharer interface{} `json:"sharer"`
+	Materials interface{} `json:"materials"`
+	Attachments []VibeShareAttachmentData `json:"attachments"`
+}
+type VibeShareTopicListData { Items []VibeShareTopicData `json:"items"`; Total int64 `json:"total"` }
+type VibeShareTopicResp { Code int `json:"code"`; Message string `json:"message"`; Data VibeShareTopicData `json:"data"` }
+type VibeShareTopicListResp { Code int `json:"code"`; Message string `json:"message"`; Data VibeShareTopicListData `json:"data"` }
+type VibeShareTopicWriteReq {
+	SpaceID string `json:"spaceId"`
+	Title string `json:"title"`
+	FunctionKey string `json:"functionKey"`
+	ShareCategory string `json:"shareCategory"`
+	DurationMinutes int `json:"durationMinutes"`
+	ShareDate string `json:"shareDate"`
+	SpeakerIDs []string `json:"speakerIds"`
+	MaterialURL string `json:"materialUrl"`
+	MaterialDescription string `json:"materialDescription"`
+	IsCodriveIntegrated bool `json:"isCodriveIntegrated"`
+	IsDelivered bool `json:"isDelivered"`
+	NeedsFollowUp bool `json:"needsFollowUp"`
+	IsVisible bool `json:"isVisible"`
+	Submit bool `json:"submit"`
+	Version int64 `json:"version"`
+	AttachmentIDs []string `json:"attachmentIds,optional"`
+	DraftKey string `json:"draftKey,optional"`
+}
+type VibeShareSubmitReq { Version int64 `json:"version"` }
+type VibeShareLegacyAttachment {
+	ID string `json:"id"`
+	Name string `json:"name"`
+	Size int64 `json:"size"`
+	ContentType string `json:"contentType"`
+	DownloadURL string `json:"downloadUrl"`
+	Source string `json:"source"`
+}
+type VibeShareLegacyMatch { Label string `json:"label"`; Note string `json:"note"`; SourceURL string `json:"sourceUrl"` }
+type VibeShareLegacyTopic {
+	ID string `json:"id"`
+	Title string `json:"title"`
+	Speaker string `json:"speaker"`
+	SpeakerIDs []string `json:"speakerIds"`
+	Platform string `json:"platform"`
+	Material string `json:"material"`
+	MaterialTitle string `json:"materialTitle"`
+	MaterialURL string `json:"materialUrl"`
+	Attachments []VibeShareLegacyAttachment `json:"attachments"`
+	Status string `json:"status"`
+	ShareDate string `json:"shareDate"`
+	ShareDuration int `json:"shareDuration"`
+	ShareCategory string `json:"shareCategory"`
+	IncludedInCodrive bool `json:"includedInCodrive"`
+	IsImplemented bool `json:"isImplemented"`
+	NeedsFollowUp bool `json:"needsFollowUp"`
+	ImplementationMatch *VibeShareLegacyMatch `json:"implementationMatch"`
+	CodriveMatch *VibeShareLegacyMatch `json:"codriveMatch"`
+	AIAnalysis interface{} `json:"aiAnalysis"`
+	SubmittedAt string `json:"submittedAt"`
+}
+type VibeShareImportReq { SpaceID string `json:"spaceId"`; Source string `json:"source"`; Mode string `json:"mode"`; Items []VibeShareLegacyTopic `json:"items"`; PeriodAssets map[string]VibeShareLegacyPeriodAsset `json:"periodAssets,optional"` }
+type VibeShareImportItemResult { SourceID string `json:"sourceId"`; TopicID string `json:"topicId,omitempty"`; Action string `json:"action"`; Warnings []string `json:"warnings,omitempty"`; Errors []string `json:"errors,omitempty"`; Normalized VibeShareTopicWriteReq `json:"normalized,omitempty"` }
+type VibeShareImportData { Mode string `json:"mode"`; Total int `json:"total"`; Valid int `json:"valid"`; Created int `json:"created"`; Updated int `json:"updated"`; Skipped int `json:"skipped"`; Failed int `json:"failed"`; Items []VibeShareImportItemResult `json:"items"` }
+type VibeShareImportResp { Code int `json:"code"`; Message string `json:"message"`; Data VibeShareImportData `json:"data"` }
+
+@server(prefix: /api, group: vibe-share)
+service gateai-aicp-vibe-share {
+	@handler ListVibeShareTopicsHandler
+	get /vibe-share/topics returns (VibeShareTopicListResp)
+	@handler CreateVibeShareTopicHandler
+	post /vibe-share/topics (VibeShareTopicWriteReq) returns (VibeShareTopicResp)
+	@handler ListVibeShareDraftsHandler
+	get /vibe-share/topics/drafts returns (VibeShareTopicListResp)
+	@handler GetVibeShareTopicHandler
+	get /vibe-share/topics/:id returns (VibeShareTopicResp)
+	@handler PatchVibeShareTopicHandler
+	patch /vibe-share/topics/:id (VibeShareTopicWriteReq) returns (VibeShareTopicResp)
+	@handler SubmitVibeShareTopicHandler
+	post /vibe-share/topics/:id/submit (VibeShareSubmitReq) returns (VibeShareTopicResp)
+	@handler ImportVibeShareTopicsFileHandler
+	post /vibe-share/topics:import-file (VibeShareImportResp) returns (VibeShareImportResp)
+}
+// ===== Agent MCP 通用身份类型 =====
+
+type AgentAPICredentialCreateReq {
+	Name           string   `json:"name"`
+	Scopes         []string `json:"scopes,optional"`
+	AllowedClients []string `json:"allowed_clients,optional"`
+	ExpiresAt      string   `json:"expires_at,optional"`
+}
+
+type AgentAPICredentialItemData {
+	Id             string   `json:"id"`
+	Name           string   `json:"name"`
+	SecretPrefix   string   `json:"secret_prefix"`
+	Scopes         []string `json:"scopes"`
+	AllowedClients []string `json:"allowed_clients"`
+	Status         string   `json:"status"`
+	ExpiresAt      string   `json:"expires_at,omitempty"`
+	LastUsedAt     string   `json:"last_used_at,omitempty"`
+	CreatedBy      string   `json:"created_by,omitempty"`
+	RevokedAt      string   `json:"revoked_at,omitempty"`
+	CreatedAt      string   `json:"created_at"`
+	UpdatedAt      string   `json:"updated_at"`
+}
+
+type AgentAPICredentialListData {
+	Items []AgentAPICredentialItemData `json:"items"`
+	Total int                          `json:"total"`
+}
+
+type AgentAPICredentialSecretData {
+	Credential AgentAPICredentialItemData `json:"credential"`
+	Secret     string                     `json:"secret"`
+}
+
+type AgentAPICredentialMutationData {
+	Id     string `json:"id"`
+	Status string `json:"status"`
+}
+
+type AgentAPICredentialListResp {
+	Code    int                        `json:"code"`
+	Message string                     `json:"message"`
+	Data    AgentAPICredentialListData `json:"data"`
+}
+
+type AgentAPICredentialSecretResp {
+	Code    int                          `json:"code"`
+	Message string                       `json:"message"`
+	Data    AgentAPICredentialSecretData `json:"data"`
+}
+
+type AgentAPICredentialItemResp {
+	Code    int                        `json:"code"`
+	Message string                     `json:"message"`
+	Data    AgentAPICredentialItemData `json:"data"`
+}
+
+type AgentAPICredentialMutationResp {
+	Code    int                            `json:"code"`
+	Message string                         `json:"message"`
+	Data    AgentAPICredentialMutationData `json:"data"`
+}
+
+type AgentMCPSessionData {
+	UserId       string   `json:"user_id"`
+	AuthMode     string   `json:"auth_mode"`
+	CredentialId string   `json:"credential_id,omitempty"`
+	Scopes       []string `json:"scopes"`
+}
+
+type AgentMCPSessionResp {
+	Code    int                 `json:"code"`
+	Message string              `json:"message"`
+	Data    AgentMCPSessionData `json:"data"`
+}
+
+@server(
+	prefix: /api/agent
+	group: agent-auth
+)
+service gateai-aicp-agent-auth {
+	@handler CreateAgentAPICredentialHandler
+	post /api-credentials (AgentAPICredentialCreateReq) returns (AgentAPICredentialSecretResp)
+
+	@handler ListAgentAPICredentialsHandler
+	get /api-credentials () returns (AgentAPICredentialListResp)
+
+	@handler DisableAgentAPICredentialHandler
+	post /api-credentials/:id/disable () returns (AgentAPICredentialItemResp)
+
+	@handler RotateAgentAPICredentialHandler
+	post /api-credentials/:id/rotate () returns (AgentAPICredentialSecretResp)
+
+	@handler DeleteAgentAPICredentialHandler
+	delete /api-credentials/:id () returns (AgentAPICredentialMutationResp)
+
+	@handler AgentMCPSessionHandler
+	get /session () returns (AgentMCPSessionResp)
+}
+
+// ===== Bug 类型定义 =====
+
+type BugResolution {
+	Reason  string `json:"reason,omitempty"`
+	Version string `json:"version,omitempty"`
+	Note    string `json:"note,omitempty"`
+}
+
+type CreateBugReq {
+	Title                    string   `json:"title"`
+	Description              string   `json:"description"`
+	Severity                 string   `json:"severity"`
+	BugType                  string   `json:"bugType"`
+	ClientType               string   `json:"clientType"`
+	DiscoveryMethod          string   `json:"discoveryMethod"`
+	DiscoveryPhase           string   `json:"discoveryPhase"`
+	Reproducible             string   `json:"reproducible,optional"`
+	AutoSource               string   `json:"autoSource,optional"`
+	ExpectedResult           string   `json:"expectedResult,optional"`
+	ActualResult             string   `json:"actualResult,optional"`
+	ProjectId                string   `json:"projectId,optional"`
+	PrimaryBusinessId        string   `json:"primaryBusinessId"`
+	CollaborationBusinessIds []string `json:"collaborationBusinessIds,optional"`
+	RequirementId            string   `json:"requirementId,optional"`
+	DiscovererId             string   `json:"discovererId,optional"`
+	AssigneeUserId           string   `json:"assigneeUserId,optional"`
+	Watchers                 []string `json:"watchers,optional"`
+}
+
+type UpdateBugReq {
+	Title                    string   `json:"title,optional"`
+	Description              string   `json:"description,optional"`
+	Severity                 string   `json:"severity,optional"`
+	BugType                  string   `json:"bugType,optional"`
+	ClientType               string   `json:"clientType,optional"`
+	DiscoveryMethod          string   `json:"discoveryMethod,optional"`
+	DiscoveryPhase           string   `json:"discoveryPhase,optional"`
+	Reproducible             string   `json:"reproducible,optional"`
+	AutoSource               string   `json:"autoSource,optional"`
+	ExpectedResult           string   `json:"expectedResult,optional"`
+	ActualResult             string   `json:"actualResult,optional"`
+	RequirementId            string   `json:"requirementId,optional"`
+	PrimaryBusinessId        string   `json:"primaryBusinessId,optional"`
+	CollaborationBusinessIds []string `json:"collaborationBusinessIds,optional"`
+	AssigneeUserId           string   `json:"assigneeUserId,optional"`
+	Watchers                 []string `json:"watchers,optional"`
+}
+
+type UpdateBugStatusReq {
+	Status     string `json:"status"`
+	Resolution string `json:"resolution,optional"`
+}
+
+type BugsQuery {
+	ProjectId             string `form:"projectId,optional"`
+	RequirementId         string `form:"requirementId,optional"`
+	Status                string `form:"status,optional"`
+	NotInStatus           string `form:"noInStatus,optional"`
+	Severity              string `form:"severity,optional"`
+	BugType               string `form:"bugType,optional"`
+	ClientType            string `form:"clientType,optional"`
+	DiscoveryMethod       string `form:"discoveryMethod,optional"`
+	DiscoveryPhase        string `form:"discoveryPhase,optional"`
+	PrimaryBusinessId     string `form:"primaryBusinessId,optional"`
+	AssigneeId            string `form:"assigneeId,optional"`
+	DiscovererId          string `form:"discovererId,optional"`
+	Keyword               string `form:"keyword,optional"`
+	SortBy                string `form:"sortBy,optional"`
+	SortOrder             string `form:"sortOrder,optional"`
+	Mine                  bool   `form:"mine,optional"`
+	Page                  int    `form:"page,optional"`
+	PageSize              int    `form:"pageSize,optional"`
+}
+
+type BugSummaryReq {
+	ProjectId             string `form:"projectId,optional"`
+	RequirementId         string `form:"requirementId,optional"`
+	Status                string `form:"status,optional"`
+	Severity              string `form:"severity,optional"`
+	BugType               string `form:"bugType,optional"`
+	ClientType            string `form:"clientType,optional"`
+	DiscoveryMethod       string `form:"discoveryMethod,optional"`
+	DiscoveryPhase        string `form:"discoveryPhase,optional"`
+	PrimaryBusinessId     string `form:"primaryBusinessId,optional"`
+	AssigneeId            string `form:"assigneeId,optional"`
+	DiscovererId          string `form:"discovererId,optional"`
+	Keyword               string `form:"keyword,optional"`
+	Mine                  bool   `form:"mine,optional"`
+}
+
+type RemindBugReq {
+	Note string `json:"note,optional"`
+}
+
+type BugData {
+	Id                       string         `json:"id"`
+	BugNo                    string         `json:"bugNo"`
+	Title                    string         `json:"title"`
+	Description              string         `json:"description"`
+	Severity                 string         `json:"severity"`
+	BugType                  string         `json:"bugType"`
+	ClientType               string         `json:"clientType"`
+	DiscoveryMethod          string         `json:"discoveryMethod"`
+	DiscoveryPhase           string         `json:"discoveryPhase"`
+	Reproducible             string         `json:"reproducible"`
+	AutoSource               string         `json:"autoSource"`
+	ExpectedResult           string         `json:"expectedResult"`
+	ActualResult             string         `json:"actualResult"`
+	Status                   string         `json:"status"`
+	Resolution               BugResolution  `json:"resolution,omitempty"`
+	ProjectId                string         `json:"projectId"`
+	ProjectName              string         `json:"projectName"`
+	PrimaryBusinessId        string         `json:"primaryBusinessId"`
+	PrimaryBusinessName      string         `json:"primaryBusinessName"`
+	CollaborationBusinessIds []string       `json:"collaborationBusinessIds"`
+	CollaborationBusinessNames []string     `json:"collaborationBusinessNames"`
+	RequirementId            string         `json:"requirementId,omitempty"`
+	RequirementTitle         string         `json:"requirementTitle,omitempty"`
+	RequirementNo            string         `json:"requirementNo,omitempty"`
+	WorkItemIds              []string       `json:"workItemIds,omitempty"`
+	Watchers                 []string       `json:"watchers,omitempty"`
+	DiscovererId             string         `json:"discovererId,omitempty"`
+	DiscovererName           string         `json:"discovererName,omitempty"`
+	AssigneeUserId           string         `json:"assigneeUserId,omitempty"`
+	AssigneeName             string         `json:"assigneeName,omitempty"`
+	CreatedAt                string         `json:"createdAt"`
+	UpdatedAt                string         `json:"updatedAt"`
+}
+
+type BugListItemData {
+	Id                  string `json:"id"`
+	BugNo               string `json:"bugNo"`
+	Title               string `json:"title"`
+	Severity            string `json:"severity"`
+	BugType             string `json:"bugType"`
+	ClientType          string `json:"clientType"`
+	Status              string `json:"status"`
+	AssigneeName        string `json:"assigneeName,omitempty"`
+	PrimaryBusinessName string `json:"primaryBusinessName,omitempty"`
+	RequirementNo       string `json:"requirementNo,omitempty"`
+	ProjectName         string `json:"projectName,omitempty"`
+	CreatedAt           string `json:"createdAt"`
+	UpdatedAt           string `json:"updatedAt"`
+}
+
+type BugSummaryData {
+	Total       int `json:"total"`
+	Unresolved  int `json:"unresolved"`
+	Critical    int `json:"critical"`
+	Closed      int `json:"closed"`
+	MyCompleted int `json:"myCompleted"`
+}
+
+type BugsPageData {
+	List     []BugListItemData `json:"list"`
+	Page     int               `json:"page"`
+	PageSize int               `json:"pageSize"`
+	Total    int               `json:"total"`
+	HasMore  bool              `json:"hasMore"`
+}
+
+type RequirementBugsData {
+	List  []BugListItemData `json:"list"`
+	Total int               `json:"total"`
+}
+
+type RemindBugData {
+	Sent           bool   `json:"sent"`
+	TargetUserId   string `json:"targetUserId"`
+	TargetUserName string `json:"targetUserName"`
+}
+
+type BugResp struct {
+	Code    int     `json:"code"`
+	Message string  `json:"message"`
+	Data    BugData `json:"data"`
+}
+
+type BugsPageResp struct {
+	Code    int          `json:"code"`
+	Message string       `json:"message"`
+	Data    BugsPageData `json:"data"`
+}
+
+type BugSummaryResp struct {
+	Code    int            `json:"code"`
+	Message string         `json:"message"`
+	Data    BugSummaryData `json:"data"`
+}
+
+type RequirementBugsResp struct {
+	Code    int                 `json:"code"`
+	Message string              `json:"message"`
+	Data    RequirementBugsData `json:"data"`
+}
+
+type RemindBugResp struct {
+	Code    int           `json:"code"`
+	Message string        `json:"message"`
+	Data    RemindBugData `json:"data"`
+}
+
+@server(
+	prefix: /api
+	group: bug
+)
+service gateai-aicp-bug {
+	@handler CreateBugHandler
+	post /bugs (CreateBugReq) returns (BugResp)
+
+	@handler ListBugsHandler
+	get /bugs (BugsQuery) returns (BugsPageResp)
+
+	@handler GetBugSummaryHandler
+	get /bugs/summary (BugSummaryReq) returns (BugSummaryResp)
+
+	@handler GetBugHandler
+	get /bugs/:id () returns (BugResp)
+
+	@handler UpdateBugHandler
+	patch /bugs/:id (UpdateBugReq) returns (BugResp)
+
+	@handler UpdateBugStatusHandler
+	put /bugs/:id/status (UpdateBugStatusReq) returns (BugResp)
+
+	@handler DeleteBugHandler
+	delete /bugs/:id () returns (DeleteResp)
+
+	@handler RemindBugHandler
+	post /bugs/:id/remind (RemindBugReq) returns (RemindBugResp)
+
+	@handler ListRequirementBugsHandler
+	get /requirements/:id/bugs () returns (RequirementBugsResp)
+}
+
+// ===== 附件类型（通用） =====
+
+type AttachmentsQuery {
+	EntityType string `form:"entityType"`
+	EntityId   string `form:"entityId"`
+	Page       int    `form:"page,optional"`
+	PageSize   int    `form:"pageSize,optional"`
+}
+
+type CreateAttachmentReq {
+	EntityType string `json:"entityType"`
+	EntityId   string `json:"entityId"`
+	FileUrl    string `json:"fileUrl"`
+	FileName   string `json:"fileName,optional,omitempty"`
+}
+
+type AttachmentData {
+	Id         string `json:"id"`
+	EntityType string `json:"entityType"`
+	EntityId   string `json:"entityId"`
+	FileUrl    string `json:"fileUrl"`
+	FileName   string `json:"fileName,optional,omitempty"`
+	CreatedAt  string `json:"createdAt"`
+}
+
+type AttachmentsPageData {
+	List  []AttachmentData `json:"list"`
+	Total int              `json:"total"`
+}
+
+type AttachmentsPageResp {
+	Code    int               `json:"code"`
+	Message string            `json:"message"`
+	Data    AttachmentsPageData `json:"data"`
+}
+
+type AttachmentResp {
+	Code    int            `json:"code"`
+	Message string         `json:"message"`
+	Data    AttachmentData `json:"data"`
+}
+
+// ===== 枚举配置类型（通用） =====
+
+type EnumsQuery {
+	EntityType string `form:"entityType"`
+	Keys       string `form:"keys,optional"`
+}
+
+type EnumItemData {
+	Key      string `json:"key"`
+	CnValue  string `json:"cnValue"`
+	EnValue  string `json:"enValue"`
+	IsActive bool   `json:"isActive"`
+}
+
+type EnumsResp {
+	Code    int                       `json:"code"`
+	Message string                    `json:"message"`
+	Data    map[string][]EnumItemData `json:"data"`
+}
+
+@server(
+	prefix: /api
+	group: attachment
+)
+service gateai-aicp-attachment {
+	@handler ListAttachmentsHandler
+	get /attachments (AttachmentsQuery) returns (AttachmentsPageResp)
+
+	@handler CreateAttachmentHandler
+	post /attachments (CreateAttachmentReq) returns (AttachmentResp)
+
+	@handler DeleteAttachmentHandler
+	delete /attachments/:id () returns (DeleteResp)
+}
+
+@server(
+	prefix: /api
+	group: enum
+)
+service gateai-aicp-enum {
+	@handler ListEnumsHandler
+	get /enums (EnumsQuery) returns (EnumsResp)
+}
+
+// ===== 产物类型 =====
+
+type ArtifactsByWorkItemQuery {
+	WorkItemId   string `form:"workItemId"`
+	ArtifactType string `form:"artifactType,optional"`
+}
+
+type ArtifactData {
+	ArtifactId   string `json:"artifact_id"`
+	TaskId       string `json:"task_id,omitempty"`
+	FileName     string `json:"file_name"`
+	Format       string `json:"format"`
+	MimeType     string `json:"mime_type"`
+	Title        string `json:"title,omitempty"`
+	SizeBytes    int64  `json:"size_bytes"`
+	CreatedAt    int64  `json:"created_at,omitempty"`
+	CreatedBy    string `json:"created_by,omitempty"`
+	ArtifactType string `json:"artifact_type,omitempty"`
+}
+
+type ArtifactsListResp {
+	Code    int            `json:"code"`
+	Message string         `json:"message"`
+	Data    []ArtifactData `json:"data"`
+}
+
+type ArtifactContentResp {
+	Code    int          `json:"code"`
+	Message string       `json:"message"`
+	Data    ArtifactData `json:"data"`
+}
+
+@server(
+	prefix: /api
+	group: artifact
+)
+service gateai-aicp-artifact {
+	@handler ListArtifactsByWorkItemHandler
+	get /artifacts (ArtifactsByWorkItemQuery) returns (ArtifactsListResp)
+
+	@handler GetArtifactContentOuterHandler
+	get /artifacts/:artifact_id/content () returns (ArtifactContentResp)
+}
+
+// ===== 历史评论迁移 =====
+
+type ActivityCommentMigrationReq {
+	MigrateAll bool   `json:"migrateAll"`
+	ObjectType string `json:"objectType,optional"`
+	ObjectID   string `json:"objectId,optional"`
+	DryRun     bool   `json:"dryRun,optional"`
+	Overwrite  bool   `json:"overwrite,optional"`
+}
+
+type ActivityCommentMigrationIssue {
+	CommentID  string `json:"commentId,optional"`
+	ObjectType string `json:"objectType,optional"`
+	ObjectID   string `json:"objectId,optional"`
+	Message    string `json:"message"`
+}
+
+type ActivityCommentMigrationData {
+	DryRun     bool                              `json:"dryRun"`
+	MigrateAll bool                              `json:"migrateAll"`
+	ObjectType string                            `json:"objectType,optional"`
+	ObjectID   string                            `json:"objectId,optional"`
+	Overwrite  bool                              `json:"overwrite"`
+	Total      int64                             `json:"total"`
+	Inserted   int64                             `json:"inserted"`
+	Updated    int64                             `json:"updated"`
+	Skipped    int64                             `json:"skipped"`
+	Failed     int64                             `json:"failed"`
+	Warnings   []ActivityCommentMigrationIssue   `json:"warnings,optional"`
+	Errors     []ActivityCommentMigrationIssue   `json:"errors,optional"`
+	Duration   string                            `json:"duration"`
+}
+
+type ActivityCommentMigrationResp {
+	Code    int                              `json:"code"`
+	Message string                           `json:"message"`
+	Data    ActivityCommentMigrationData     `json:"data"`
+}
+
+type ProjectStatisticsBoardPath {
+    ProjectID string `path:"id"`
+}
+
+type ProjectStatisticsBoardDelete {
+    ProjectStatisticsBoardPath
+    BoardID string `path:"boardId"`
+    Revision int `form:"revision"`
+}
+
+type ProjectStatisticsCard {
+    ID string `json:"id"`
+    Kind string `json:"kind"`
+    Title string `json:"title"`
+    Scope string `json:"scope"`
+    X int `json:"x"`
+    Y int `json:"y"`
+    W int `json:"w"`
+    H int `json:"h"`
+}
+
+type ProjectStatisticsBoard {
+    ID string `json:"id"`
+    Name string `json:"name"`
+    Revision int `json:"revision"`
+    Cards []ProjectStatisticsCard `json:"cards"`
+}
+
+type ProjectStatisticsBoardWrite {
+    ProjectStatisticsBoardPath
+    ProjectStatisticsBoard
+}
+
+type ProjectStatisticsBoardOrder {
+    ProjectStatisticsBoardPath
+    PreviousOrder []string `json:"previousOrder"`
+    Order []string `json:"order"`
+}
+
+type ProjectStatisticsBoardList {
+    Order []string `json:"order"`
+    CanEdit bool `json:"canEdit"`
+    Boards map[string]ProjectStatisticsBoard `json:"boards"`
+}
+
+type ProjectStatisticsSnapshotResp {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data map[string]interface{} `json:"data"`
+}
+
+type ProjectStatisticsBoardListResp {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data ProjectStatisticsBoardList `json:"data"`
+}
+
+type ProjectStatisticsBoardWriteResp {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data ProjectStatisticsBoard `json:"data"`
+}
+
+type RelatedProjectsQuery struct {
+	ProjectID string
+}
+
+type RelatedProjectsResp struct {
+	Code    int                    `json:"code"`
+	Message string                 `json:"message"`
+	Data    LifecycleProjectsResponse `json:"data"`
+}
+
+@server(
+	prefix: /api
+	group: activity-comment-migration
+)
+service gateai-aicp-activity-comment-migration {
+	@handler RunActivityCommentMigrationHandler
+	post /migrate/activity-comments (ActivityCommentMigrationReq) returns (ActivityCommentMigrationResp)
+}
+
+@server(
+	prefix: /api
+	group: project
+)
+service gateai-aicp-project {
+    @handler ProjectStatisticsMetrics
+    get /projects/:id/statistics/metrics (ProjectStatisticsBoardPath) returns (ProjectStatisticsSnapshotResp)
+
+    @handler ListProjectStatisticsBoards
+    get /projects/:id/statistics/boards (ProjectStatisticsBoardPath) returns (ProjectStatisticsBoardListResp)
+
+    @handler ReorderProjectStatisticsBoards
+    patch /projects/:id/statistics/boards (ProjectStatisticsBoardOrder) returns (ProjectStatisticsBoardListResp)
+
+    @handler DeleteProjectStatisticsBoard
+    delete /projects/:id/statistics/boards/:boardId (ProjectStatisticsBoardDelete) returns (ProjectStatisticsBoardListResp)
+
+    @handler SaveProjectStatisticsBoard
+    put /projects/:id/statistics/boards (ProjectStatisticsBoardWrite) returns (ProjectStatisticsBoardWriteResp)
+
+	@handler ListRelatedProjectsHandler
+	get /projects/:id/related-projects () returns (RelatedProjectsResp)
+}
+
+// ===== 平台使用人数与需求吞吐（管理员） =====
+
+type MetricsPlatformUsageQuery {
+	ProjectID  string `form:"projectId,optional"`
+	BusinessID string `form:"businessId,optional"`
+	SpaceID    string `form:"spaceId,optional"`
+	From       string `form:"from,optional"`
+	To         string `form:"to,optional"`
+}
+
+type MetricsPlatformUsageFilter {
+	ProjectID               string `json:"projectId,optional"`
+	BusinessID              string `json:"businessId,optional"`
+	SpaceID                 string `json:"spaceId,optional"`
+	From                    string `json:"from,optional"`
+	To                      string `json:"to,optional"`
+	RequirementStatus       string `json:"requirementStatus"`
+	ExcludeDeliveryOutliers bool   `json:"excludeDeliveryOutliers"`
+}
+
+type MetricsThroughputCounts {
+	Created   int64 `json:"created"`
+	Completed int64 `json:"completed"`
+}
+
+type MetricsBusinessThroughput {
+	BusinessID       string `json:"businessId"`
+	BusinessName     string `json:"businessName"`
+	ParentBusinessID string `json:"parentBusinessId,optional"`
+	Created          int64  `json:"created"`
+	Completed        int64  `json:"completed"`
+}
+
+type MetricsPlatformUsageData {
+	Filter            MetricsPlatformUsageFilter `json:"filter"`
+	ActiveUsers       int64                       `json:"activeUsers"`
+	ActivityAvailable bool                        `json:"activityAvailable"`
+	ActivityNote      string                      `json:"activityNote"`
+	Total             MetricsThroughputCounts    `json:"total"`
+	ByParentBusiness  []MetricsBusinessThroughput `json:"byParentBusiness"`
+	ByBusiness        []MetricsBusinessThroughput `json:"byBusiness"`
+}
+
+type MetricsPlatformUsageResp {
+	Code    int                      `json:"code"`
+	Message string                   `json:"message"`
+	Data    MetricsPlatformUsageData `json:"data"`
+}
+
+type MetricsPlatformUsageDetailsQuery {
+	Metric     string `form:"metric"`
+	ProjectID  string `form:"projectId,optional"`
+	BusinessID string `form:"businessId,optional"`
+	SpaceID    string `form:"spaceId,optional"`
+	From       string `form:"from,optional"`
+	To         string `form:"to,optional"`
+	Limit      int    `form:"limit,optional,default=200"`
+	Offset     int    `form:"offset,optional,default=0"`
+}
+
+type MetricsPlatformUsageDetailItem {
+	RequirementID string  `json:"requirement_id"`
+	StoryID       string  `json:"story_id"`
+	StoryKey      string  `json:"story_key"`
+	StoryName     string  `json:"story_name"`
+	StoryURL      string  `json:"story_url,optional"`
+	ProjectName   string  `json:"project_name"`
+	BusinessName  string  `json:"business_name"`
+	Iteration     string  `json:"iteration"`
+	AllWorkDays   float64 `json:"all_work_days"`
+	Segment       string  `json:"segment"`
+	Status        string  `json:"status,optional"`
+	CreateAt      string  `json:"create_at"`
+	FinishTime    string  `json:"finish_time"`
+}
+
+type MetricsPlatformUsageDetailsData {
+	Configured bool                             `json:"configured"`
+	Source     string                           `json:"source"`
+	Segment    string                           `json:"segment"`
+	Total      int                              `json:"total"`
+	Limit      int                              `json:"limit"`
+	Offset     int                              `json:"offset"`
+	HasMore    bool                             `json:"hasMore"`
+	Items      []MetricsPlatformUsageDetailItem `json:"items"`
+}
+
+type MetricsPlatformUsageDetailsResp {
+	Code    int                             `json:"code"`
+	Message string                          `json:"message"`
+	Data    MetricsPlatformUsageDetailsData `json:"data"`
+}
+
+@server(
+	prefix: /api/metrics
+	group: metrics
+)
+service gateai-aicp-metrics {
+	@handler GetMetricsPlatformUsageHandler
+	get /platform-usage (MetricsPlatformUsageQuery) returns (MetricsPlatformUsageResp)
+	@handler GetMetricsPlatformUsageDetailsHandler
+	get /platform-usage/details (MetricsPlatformUsageDetailsQuery) returns (MetricsPlatformUsageDetailsResp)
+}
+
+// Independent product acceptance Missions. Handwritten handlers own domain
+// authorization and transaction guards; existing Mission PATCH is extended
+// in internal/types/mission_types.go and docs/api/product-acceptance-review.md.
+type MissionAcceptanceListQuery {
+ SpaceId string `form:"spaceId"`
+ Page int `form:"page,optional"`
+ PageSize int `form:"pageSize,optional"`
+ Keyword string `form:"keyword,optional"`
+ Priority string `form:"priority,optional"`
+ Status string `form:"status,optional"`
+ IterationId string `form:"iterationId,optional"`
+ AssigneeUserId string `form:"assigneeUserId,optional"`
+ BusinessId string `form:"businessId,optional"`
+ TaskType string `form:"taskType,optional"`
+ AcceptanceResult string `form:"acceptanceResult,optional"`
+}
+type MissionAcceptancePath {
+ Id string `path:"id"`
+}
+type MissionAcceptanceResultBody {
+ Id string `path:"id"`
+ Result string `json:"result"`
+ ExpectedVersion int64 `json:"expectedVersion"`
+ IdempotencyKey string `json:"idempotencyKey"`
+}
+type MissionArtifactContentPath {
+ Id string `path:"id"`
+ ArtifactId string `path:"artifactId"`
+}
+
+type MissionAcceptanceResponse {
+ Code int `json:"code"`
+ Message string `json:"message"`
+ Data interface{} `json:"data"`
+}
+@server(
+ prefix: /api/missions
+ group: missionacceptance
+)
+service gateai-aicp-mission-acceptance {
+ // Raw bytes with private/no-store; no JSON envelope.
+ @handler GetMissionArtifactContentHandler
+ get /:id/artifacts/:artifactId/content (MissionArtifactContentPath)
+ @handler ListMissionsHandler
+ get / (MissionAcceptanceListQuery) returns (MissionAcceptanceResponse)
+ @handler GetMissionAcceptanceHandler
+ get /:id/acceptance (MissionAcceptancePath) returns (MissionAcceptanceResponse)
+ @handler SaveMissionAcceptanceResultHandler
+ put /:id/acceptance/result (MissionAcceptanceResultBody) returns (MissionAcceptanceResponse)
+ @handler ListMissionAcceptanceHistoryHandler
+ get /:id/acceptance/history (MissionAcceptancePath) returns (MissionAcceptanceResponse)
+}
+
+// Frozen report reads delegate only exact published-assignment authorization;
+// they do not grant normal requirement, report-edit or space permissions.
+type AcceptanceSnapshotRequirementPath {
+ Id string `path:"id"`
+}
+type AcceptanceSnapshotReadPath {
+ Id string `path:"id"`
+ SnapshotId string `path:"snapshotId"`
+}
+type AcceptanceSnapshotAttachmentPath {
+ Id string `path:"id"`
+ SnapshotId string `path:"snapshotId"`
+ AttachmentId string `path:"attachmentId"`
+}
+@server(
+ prefix: /api/requirements
+ group: acceptancesnapshots
+)
+service gateai-aicp-acceptance-snapshots {
+ @handler GetAcceptanceReviewContextHandler
+ get /:id/acceptance-review-context (AcceptanceSnapshotRequirementPath) returns (MissionAcceptanceResponse)
+ @handler ListAcceptanceSnapshotsHandler
+ get /:id/acceptance-snapshots (AcceptanceSnapshotRequirementPath) returns (MissionAcceptanceResponse)
+ @handler GetAcceptanceSnapshotHandler
+ get /:id/acceptance-snapshots/:snapshotId (AcceptanceSnapshotReadPath) returns (MissionAcceptanceResponse)
+ // Handwritten attachment handler returns authenticated bytes with no-store,
+ // content-disposition and nosniff headers, not a JSON storage URL.
+ @handler GetAcceptanceSnapshotAttachmentHandler
+ get /:id/acceptance-snapshots/:snapshotId/attachments/:attachmentId/content (AcceptanceSnapshotAttachmentPath)
+}
+
+// Exact manager operations use current designated PMO/system-admin authority
+// in logic; request bodies never carry actor identity or management privilege.
+type AcceptanceReviewerSearchQuery {
+ Keyword string `form:"keyword,optional"`
+ Cursor string `form:"cursor,optional"`
+ PageSize int `form:"pageSize,optional"`
+}
+type AcceptanceDiagnosticsQuery {
+ RequirementId string `form:"requirementId,optional"`
+ Cursor string `form:"cursor,optional"`
+ PageSize int `form:"pageSize,optional"`
+}
+type MissedAcceptanceSchedulesQuery {
+ Cursor string `form:"cursor,optional"`
+ State string `form:"state,optional"`
+ PageSize int `form:"pageSize,optional"`
+}
+type ResolveMissedAcceptanceScheduleBody {
+ Id string `path:"id"`
+ Reason string `json:"reason"`
+ IdempotencyKey string `json:"idempotencyKey"`
+ ExpectedVersion int64 `json:"expectedVersion"`
+}
+type ManualAcceptanceReviewBody {
+ RequirementId string `json:"requirementId"`
+ Role string `json:"role"`
+ ReviewerId string `json:"reviewerId"`
+ Reason string `json:"reason"`
+ IdempotencyKey string `json:"idempotencyKey"`
+}
+type OverrideAcceptanceAssigneeBody {
+ SelectionId string `path:"selectionId"`
+ ReviewerId string `json:"reviewerId"`
+ Reason string `json:"reason"`
+ IdempotencyKey string `json:"idempotencyKey"`
+ ExpectedVersion int64 `json:"expectedVersion"`
+}
+type AcceptanceTestBenchQuery {
+ Kind string `form:"kind"`
+ RunId string `form:"runId,optional"`
+ Cursor string `form:"cursor,optional"`
+ State string `form:"state,optional"`
+}
+type AcceptanceTestBenchActionBody {
+ Action string `json:"action"`
+ RunId string `json:"runId,optional"`
+ Scenario string `json:"scenario,optional"`
+ RunDate string `json:"runDate,optional"`
+}
+type RecoverableAcceptanceRunsQuery {
+ Cursor string `form:"cursor,optional"`
+}
+type ResumeAcceptanceRunBody {
+ RunId string `json:"runId"`
+}
+@server(
+ prefix: /api/product-acceptance-review
+ group: acceptancemanagement
+)
+service gateai-aicp-acceptance-management {
+ @handler ListRecoverableAcceptanceRunsHandler
+ get /runs/recoverable (RecoverableAcceptanceRunsQuery) returns (MissionAcceptanceResponse)
+ @handler ResumeAcceptanceRunHandler
+ post /runs/resume (ResumeAcceptanceRunBody) returns (MissionAcceptanceResponse)
+ @handler GetAcceptanceTestBenchHandler
+ get /testbench (AcceptanceTestBenchQuery) returns (MissionAcceptanceResponse)
+ @handler RunAcceptanceTestBenchHandler
+ post /testbench/actions (AcceptanceTestBenchActionBody) returns (MissionAcceptanceResponse)
+ @handler ListAcceptanceReviewersHandler
+ get /reviewers (AcceptanceReviewerSearchQuery) returns (MissionAcceptanceResponse)
+ @handler GetAcceptanceCapabilitiesHandler
+ get /capabilities returns (MissionAcceptanceResponse)
+ @handler ListMissedAcceptanceSchedulesHandler
+ get /missed-schedules (MissedAcceptanceSchedulesQuery) returns (MissionAcceptanceResponse)
+ @handler ResolveMissedAcceptanceScheduleHandler
+ put /missed-schedules/:id/handling (ResolveMissedAcceptanceScheduleBody) returns (MissionAcceptanceResponse)
+ @handler ListAcceptanceDiagnosticsHandler
+ get /diagnostics (AcceptanceDiagnosticsQuery) returns (MissionAcceptanceResponse)
+ @handler CreateManualAcceptanceReviewHandler
+ post /manual (ManualAcceptanceReviewBody) returns (MissionAcceptanceResponse)
+ @handler OverrideAcceptanceAssigneeHandler
+ put /selections/:selectionId/assignee (OverrideAcceptanceAssigneeBody) returns (MissionAcceptanceResponse)
+}
+
+// Authenticated Agent adapter reuses Mission detail authorization and returns
+// the explicit AgentMissionDetail public projection (see types/agent_mcp_mission_types.go).
+@server(
+ prefix: /api/agent/missions
+ group: agentmission
+)
+service gateai-aicp-agent-mission {
+ @handler SaveAgentMissionResultHandler
+ post /:id/acceptance/result (AgentMissionActEnvelope) returns (MissionAcceptanceResponse)
+ @handler ActAgentMissionHandler
+ post /:id/acceptance/actions (AgentMissionActEnvelope) returns (MissionAcceptanceResponse)
+ @handler GetAgentMissionHandler
+ get /:id (MissionAcceptancePath) returns (MissionAcceptanceResponse)
+}
+
+// Handwritten Agent envelope uses strict typed Go arguments and MCP context.
+type AgentMissionActEnvelope {
+ Id string `path:"id"`
+ Arguments interface{} `json:"arguments"`
+ McpContext interface{} `json:"mcp_context"`
+}
+
+// ===== Local CLI Conversation v1 =====
+// 详细字段、状态机和错误码以 docs/api/local-cli-conversation-v1.md 为准。
+
+type ExecutionCreateConversationReq {
+	WorkflowStepID *string `json:"workflow_step_id,optional"`
+	ExpectedWorkflowInputRevision int64 `json:"expected_workflow_input_revision,optional"`
+	ExpectedWorkflowStepVersion int64 `json:"expected_workflow_step_version,optional"`
+	SpaceID       string  `json:"space_id"`
+	Title         string  `json:"title,optional"`
+	RequirementID *string `json:"requirement_id,optional"`
+	WorkItemID    *string `json:"work_item_id,optional"`
+	Provider      *string `json:"provider,optional"`
+	Model         *string `json:"model,optional"`
+	WorkspaceRef  *string `json:"workspace_ref,optional"`
+	ClientRequestID string `json:"client_request_id,optional"`
+	InitialContent string `json:"initial_content,optional"`
+	AgentID string `json:"agent_id,optional"`
+	SkillIDs []string `json:"skill_ids,optional"`
+	Images []ExecutionImageRef `json:"images,optional"`
+}
+
+// Read capability for a Gateway-owned temporary image, never an arbitrary local path.
+type ExecutionImageRef {
+	ID string `json:"id"`
+	GatewayID string `json:"gateway_id"`
+	Name string `json:"name"`
+	MIMEType string `json:"mime_type"`
+	SizeBytes int64 `json:"size_bytes"`
+}
+
+type ExecutionPatchConversationReq {
+	Title        *string `json:"title,optional"`
+	Provider     *string `json:"provider,optional"`
+	Model        *string `json:"model,optional"`
+	WorkspaceRef *string `json:"workspace_ref,optional"`
+}
+
+type ExecutionPostMessageReq {
+	ExpectedWorkflowInputRevision int64 `json:"expected_workflow_input_revision,optional"`
+	ExpectedWorkflowStepVersion int64 `json:"expected_workflow_step_version,optional"`
+	ClientRequestID string  `json:"client_request_id"`
+	Content         string  `json:"content"`
+	Model           *string `json:"model,optional"`
+	WorkspaceRef    *string `json:"workspace_ref,optional"`
+	AgentID string `json:"agent_id,optional"`
+	SkillIDs []string `json:"skill_ids,optional"`
+	Images []ExecutionImageRef `json:"images,optional"`
+}
+
+type ExecutionEnvelopeResp {
+	Code    int                    `json:"code"`
+	Message string                 `json:"message"`
+	Data    map[string]interface{} `json:"data"`
+}
+
+type ExecutionArtifactEvidence {
+	RunID string `json:"run_id"`
+	Source string `json:"source"`
+	RawPath string `json:"raw_path"`
+	Root string `json:"root,optional"`
+	EventSeq int64 `json:"event_seq,optional"`
+}
+
+type ExecutionArtifactSyncReq {
+	Items []ExecutionArtifactEvidence `json:"items"`
+}
+
+// Requires the authenticated user and an exact allowed Origin header.
+type LocalGatewaySetupTicketReq {
+	GatewayID string `json:"gateway_id"`
+	Provider string `json:"provider"`
+}
+
+@server(
+	prefix: /api/execution
+	group: local-cli-conversation
+)
+service gateai-aicp-local-cli-conversation {
+	// Authorized complete-package preflight; never returns a signed download URL.
+	@handler GetExecutionSkillPackage
+	get /skills/:skill_id/package () returns (ExecutionEnvelopeResp)
+	// Current user's artifacts across conversations of this work item.
+	// Query: conversation_id?, status? (unpublished|published), directory?, page, page_size<=100.
+	@handler ListExecutionArtifacts
+	get /work-items/:work_item_id/artifacts () returns (ExecutionEnvelopeResp)
+
+	@handler SyncExecutionArtifacts
+	post /work-items/:work_item_id/artifacts/sync (ExecutionArtifactSyncReq) returns (ExecutionEnvelopeResp)
+
+	@handler ListExecutionArtifactRuns
+	get /work-items/:work_item_id/artifact-runs () returns (ExecutionEnvelopeResp)
+
+	@handler CreateConversation
+	post /conversations (ExecutionCreateConversationReq) returns (ExecutionEnvelopeResp)
+
+	@handler ListConversations
+	get /conversations () returns (ExecutionEnvelopeResp)
+
+	@handler GetConversation
+	get /conversations/:conversation_id () returns (ExecutionEnvelopeResp)
+
+	@handler PatchConversation
+	patch /conversations/:conversation_id (ExecutionPatchConversationReq) returns (ExecutionEnvelopeResp)
+
+	@handler ArchiveConversation
+	post /conversations/:conversation_id/archive () returns (ExecutionEnvelopeResp)
+
+	@handler RestoreConversation
+	post /conversations/:conversation_id/restore () returns (ExecutionEnvelopeResp)
+
+	@handler ListConversationMessages
+	get /conversations/:conversation_id/messages () returns (ExecutionEnvelopeResp)
+
+	@handler PostConversationMessage
+	post /conversations/:conversation_id/messages (ExecutionPostMessageReq) returns (ExecutionEnvelopeResp)
+
+	@handler ListConversationRuns
+	get /conversations/:conversation_id/runs () returns (ExecutionEnvelopeResp)
+
+	@handler GetConversationRun
+	get /runs/:run_id () returns (ExecutionEnvelopeResp)
+
+	@handler ListConversationRunEvents
+	get /runs/:run_id/events () returns (ExecutionEnvelopeResp)
+
+	@handler CancelConversationRun
+	post /runs/:run_id/cancel () returns (ExecutionEnvelopeResp)
+
+	@handler GetLocalGatewayStatus
+	get /local-gateway/status () returns (ExecutionEnvelopeResp)
+
+	@handler CreateLocalGatewayInstallToken
+	post /local-gateway/install-token () returns (ExecutionEnvelopeResp)
+
+	@handler PostLocalGatewaySetupTicket
+	post /local-gateway/setup-ticket (LocalGatewaySetupTicketReq) returns (ExecutionEnvelopeResp)
+}
+
+// Manual task Workflow runtime. Configuration/publishing remains unchanged.
+// Full response/error shapes: docs/specs/FEAT-5208-workflow-manual-form.spec.md.
+type WorkflowRestartReq {
+    ClientRequestID string `json:"clientRequestId"`
+    ExpectedPublicationID string `json:"expectedPublicationId"`
+    TargetPublicationID string `json:"targetPublicationId"`
+    ExpectedInstanceID string `json:"expectedInstanceId"`
+    ConfirmRestart bool `json:"confirmRestart"`
+}
+type WorkflowInstanceCreateReq {
+    ClientRequestID string `json:"clientRequestId"`
+}
+type WorkflowFormInitReq {
+    ExpectedInputRevision int64 `json:"expectedInputRevision"`
+}
+type WorkflowFormChange {
+    Op string `json:"op"`
+    Key string `json:"key"`
+    Value interface{} `json:"value"`
+}
+type WorkflowFormPatchReq {
+    ExpectedInputRevision int64 `json:"expectedInputRevision"`
+    ExpectedDraftVersion int64 `json:"expectedDraftVersion"`
+    Changes []WorkflowFormChange `json:"changes"`
+}
+type WorkflowFormResolution {
+    Key string `json:"key"`
+    ExpectedCurrentValue interface{} `json:"expectedCurrentValue"`
+    Value interface{} `json:"value"`
+}
+type WorkflowFormRefreshReq {
+    ExpectedInputRevision int64 `json:"expectedInputRevision"`
+    ExpectedDraftVersion int64 `json:"expectedDraftVersion"`
+    Resolutions []WorkflowFormResolution `json:"resolutions,optional"`
+}
+type WorkflowBrowserDocument {
+    ID string `json:"id"`
+    Name string `json:"name"`
+    Size int64 `json:"size"`
+    SHA256 string `json:"sha256"`
+}
+type WorkflowGatewayDocument {
+    ID string `json:"id"`
+    Name string `json:"name"`
+    Size int64 `json:"size"`
+    SHA256 string `json:"sha256"`
+    GatewayID string `json:"gatewayId"`
+    WorkspaceRef string `json:"workspaceRef"`
+    Path string `json:"path"`
+}
+type WorkflowBrowserPublicationReq {
+    SHA256 string `json:"sha256,optional"`
+    OutputRecordID string `json:"outputRecordId"`
+    MaterialID string `json:"materialId"`
+    ContentVersion string `json:"contentVersion"`
+    ArtifactID string `json:"artifactId"`
+}
+type WorkflowDocumentAddReq {
+    GatewayFile *WorkflowGatewayDocument `json:"gatewayFile,optional"`
+    LocalFile *WorkflowBrowserDocument `json:"localFile,optional"`
+    ArtifactID string `json:"artifactId,optional"`
+    OutputID string `json:"outputId"`
+    ExpectedInputRevision int64 `json:"expectedInputRevision"`
+    ExpectedMaterialVersion int64 `json:"expectedMaterialVersion"`
+}
+type WorkflowStepConfirmReq {
+    IdempotencyKey string `json:"idempotencyKey"`
+    ExpectedInstanceVersion int64 `json:"expectedInstanceVersion"`
+    ExpectedStepVersion int64 `json:"expectedStepVersion"`
+    ExpectedInputRevision int64 `json:"expectedInputRevision"`
+    DraftVersion int64 `json:"draftVersion"`
+    ConfirmedMaterials []interface{} `json:"confirmedMaterials,optional"`
+}
+@server(
+    prefix: /api
+    group: workflow-execution
+)
+service gateai-aicp-workflow-execution {
+    @handler GetTaskWorkflow
+    get /work-items/:id/workflow () returns (ExecutionEnvelopeResp)
+    @handler CreateTaskWorkflowInstance
+    post /work-items/:id/workflow/instances (WorkflowInstanceCreateReq) returns (ExecutionEnvelopeResp)
+    @handler RestartTaskWorkflowHandler
+    post /work-items/:id/workflow/restart (WorkflowRestartReq) returns (ExecutionEnvelopeResp)
+    @handler GetWorkflowInstance
+    get /workflow-instances/:id () returns (ExecutionEnvelopeResp)
+    @handler GetWorkflowExecutionStep
+    get /workflow-instances/:id/steps/:stepId () returns (ExecutionEnvelopeResp)
+    @handler InitWorkflowExecutionForm
+    post /workflow-instances/:id/steps/:stepId/form/init (WorkflowFormInitReq) returns (ExecutionEnvelopeResp)
+    @handler PatchWorkflowExecutionForm
+    patch /workflow-instances/:id/steps/:stepId/form (WorkflowFormPatchReq) returns (ExecutionEnvelopeResp)
+    @handler RefreshWorkflowExecutionForm
+    post /workflow-instances/:id/steps/:stepId/form/refresh (WorkflowFormRefreshReq) returns (ExecutionEnvelopeResp)
+    @handler PublishWorkflowBrowserDocument
+    post /workflow-instances/:id/steps/:stepId/documents/publication (WorkflowBrowserPublicationReq) returns (ExecutionEnvelopeResp)
+    @handler AddWorkflowDocument
+    post /workflow-instances/:id/steps/:stepId/documents/add (WorkflowDocumentAddReq) returns (ExecutionEnvelopeResp)
+    @handler ConfirmWorkflowExecutionStep
+    post /workflow-instances/:id/steps/:stepId/confirm (WorkflowStepConfirmReq) returns (ExecutionEnvelopeResp)
+}
+
+// REQ-8592：独立管理面，仅校验 X-Bug-Read-Token，不走个人自助鉴权。
+// Agent MCP 固定转发 /agent-mcp/bug-read-credentials 到此处。
+type BugReadCredentialCreateReq {
+    UserId string `json:"user_id"`
+    Name string `json:"name"`
+    ExpiresInDays int `json:"expires_in_days,optional"`
+}
+type BugReadCredentialListReq {
+    UserId string `form:"user_id,optional"`
+    Page int `form:"page,optional"`
+    PageSize int `form:"page_size,optional"`
+}
+type BugReadCredentialItemData {
+    AgentAPICredentialItemData
+    UserId string `json:"user_id"`
+}
+type BugReadCredentialListData {
+    Items []BugReadCredentialItemData `json:"items"`
+    Total int64 `json:"total"`
+    Page int `json:"page"`
+    PageSize int `json:"page_size"`
+    HasMore bool `json:"has_more"`
+}
+type BugReadCredentialListResp {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data BugReadCredentialListData `json:"data"`
+}
+@server(prefix: /api/agent, group: bug-read-credentials)
+service gateai-aicp-bug-read-credentials {
+    @handler BugReadCredentialManagementHandler
+    post /bug-read-credentials (BugReadCredentialCreateReq) returns (AgentAPICredentialSecretResp)
+    @handler BugReadCredentialManagementHandler
+    get /bug-read-credentials (BugReadCredentialListReq) returns (BugReadCredentialListResp)
+    @handler BugReadCredentialManagementHandler
+    delete /bug-read-credentials/:id returns (AgentAPICredentialMutationResp)
+}
+
+// REQ-14294: completion only; authenticated identity, never a client-supplied user ID.
+type WorkbenchOnboardingData {
+    Version int `json:"version"`
+    Completed bool `json:"completed"`
+}
+type WorkbenchOnboardingResp {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data WorkbenchOnboardingData `json:"data"`
+}
+@server(prefix: /api/user, group: workbench-onboarding)
+service gateai-aicp-workbench-onboarding {
+    @handler WorkbenchOnboarding
+    get /workbench-onboarding returns (WorkbenchOnboardingResp)
+    @handler WorkbenchOnboarding
+    put /workbench-onboarding returns (WorkbenchOnboardingResp)
+}

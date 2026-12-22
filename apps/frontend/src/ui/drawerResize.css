@@ -1,0 +1,37 @@
+/* Clip the body, not the outer edge: the grip straddles the drawer boundary. */
+[data-right-drawer-content][data-drawer-resizable] { overflow: visible !important; }
+.drawer-resize-body {
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+    border-radius: inherit;
+}
+.drawer-resize-handle {
+    position: absolute;
+    top: 16px;
+    bottom: 16px;
+    left: -4px;
+    z-index: 5;
+    width: 8px;
+    pointer-events: auto;
+    cursor: ew-resize;
+    touch-action: none;
+    user-select: none;
+    outline: none;
+}
+.drawer-resize-handle::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 2px;
+    width: 4px;
+    height: 32px;
+    transform: translateY(-50%);
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--color-line-border-strong) 40%, var(--color-text-text-secondary));
+    opacity: 0;
+    transition: opacity 120ms ease;
+}
+.drawer-resize-handle:is(:hover, :focus-visible, [data-resizing])::after { opacity: 1; }
+.drawer-resize-handle:focus-visible::after { background: var(--color-text-text-secondary); }
+@media (prefers-reduced-motion: reduce) { .drawer-resize-handle::after { transition: none; } }

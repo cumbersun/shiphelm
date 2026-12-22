@@ -1,0 +1,24 @@
+-- TEST FIXTURE ONLY: minimal platform prerequisites, never a production migration.
+CREATE TABLE requirements(id uuid PRIMARY KEY,created_by uuid,requirement_no text,title text,requirement_type text DEFAULT 'PRODUCT',template_name_snapshot text DEFAULT '常规需求',project_id uuid,lead_business_id uuid,info_review_complexity text,deleted_at timestamptz,updated_at timestamptz DEFAULT now());
+ CREATE TABLE projects(id uuid PRIMARY KEY,space_id uuid,deleted_at timestamptz);
+ CREATE TABLE spaces(id uuid PRIMARY KEY,status text NOT NULL DEFAULT 'ACTIVE',deleted_at timestamptz);
+ CREATE TABLE space_business(space_id uuid,business_id uuid,deleted_at timestamptz);
+ CREATE TABLE business(id uuid PRIMARY KEY,name text,parent_id uuid,deleted_at timestamptz,status text NOT NULL DEFAULT 'ACTIVE');
+ CREATE TABLE users(id uuid PRIMARY KEY,status text,deleted_at timestamptz,user_key text,username text);
+ CREATE TABLE resource_pool_profiles(user_id uuid PRIMARY KEY,in_sync_scope boolean,employment_status text);
+ CREATE TABLE roles(id uuid PRIMARY KEY,role_key text,status text,deleted_at timestamptz);
+ CREATE TABLE requirement_participants(id uuid PRIMARY KEY,requirement_id uuid,user_id uuid,role_id uuid,is_primary boolean,member_type text,deleted_at timestamptz);
+ CREATE TABLE requirement_nodes(id uuid PRIMARY KEY,title text,deleted_at timestamptz);
+ CREATE TABLE work_items(id uuid PRIMARY KEY,requirement_id text,requirement_node_id text,assignee_user_id text,title text,work_item_type text,status text,completed_at timestamptz,deleted_at timestamptz);
+ CREATE TABLE work_item_acceptance_reports(id uuid PRIMARY KEY,work_item_id uuid UNIQUE,requirement_id uuid,environment text,content jsonb,version bigint,submission_count integer,last_submitted_at timestamptz,last_submitted_content jsonb,last_submitted_by uuid,updated_at timestamptz);
+ CREATE TABLE work_item_acceptance_report_bugs(report_id uuid,bug_id uuid,sort_order integer);
+ CREATE TABLE requirement_business_line(requirement_id uuid,business_id uuid,business_type text,deleted_at timestamptz);
+ CREATE TABLE missions(id uuid PRIMARY KEY,space_id uuid,mission_no text,title text,description text,priority text,status text,iteration_id uuid,estimate_days numeric,planned_start_at timestamptz,planned_end_at timestamptz,started_at timestamptz,completed_at timestamptz,extra jsonb,created_by uuid,updated_by uuid,created_at timestamptz,updated_at timestamptz,deleted_at timestamptz);
+ CREATE SEQUENCE mission_no_seq;
+ CREATE TABLE mission_members(id uuid PRIMARY KEY,mission_id uuid,user_id uuid,member_type text,sort_order int,joined_at timestamptz,created_by uuid,updated_by uuid,created_at timestamptz,updated_at timestamptz,deleted_at timestamptz,UNIQUE(mission_id,user_id,member_type));
+ CREATE TABLE mission_business(mission_id uuid,business_id uuid,business_type text,created_at timestamptz,updated_at timestamptz,deleted_at timestamptz);
+ CREATE TABLE user_roles(id uuid PRIMARY KEY,user_id uuid,role_id uuid,created_at timestamptz,deleted_at timestamptz);
+ CREATE TABLE resource_pool_businesses(user_id uuid,business_id uuid,space_id uuid);
+ CREATE TABLE resource_pool_business_owners(user_id uuid,business_id uuid);
+ CREATE TABLE acceptance_test_events(id uuid PRIMARY KEY);
+ CREATE TABLE activity_outbox(id uuid PRIMARY KEY,operation_id varchar(128) NOT NULL,event_payload jsonb NOT NULL,status varchar(32) NOT NULL DEFAULT 'pending',retry_count integer NOT NULL DEFAULT 0,next_retry_at timestamptz NOT NULL DEFAULT now(),last_error text,created_at timestamptz NOT NULL DEFAULT now(),updated_at timestamptz NOT NULL DEFAULT now());

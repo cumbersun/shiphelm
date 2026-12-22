@@ -1,0 +1,49 @@
+@import './detailLayout.css';
+
+/* Shared detail geometry: opt in at the header root, regardless of entity or presentation mode. */
+[data-detail-header][data-detail-header] {
+    container: detail-header / inline-size;
+    box-sizing: border-box;
+    height: 40px;
+    min-height: 40px;
+    flex-basis: 40px;
+    flex-shrink: 0;
+    gap: 6px;
+}
+[data-detail-header] :is(.detail-header-toolbar, .mission-detail-title-wrap) { gap: 6px; }
+[data-detail-header] > .flex > .flex { gap: 6px; }
+[data-detail-header] :is(.detail-header-title, .task-detail-breadcrumb, nav[aria-label='任务位置']) { font-size: 14px; font-weight: 600; line-height: 20px; }
+[data-detail-header] .detail-header-number-copy > span { box-sizing: border-box; height: 24px; padding: 0 6px; gap: 4px; font-size: 11px; font-weight: 400; line-height: 16px; }
+[data-detail-header] .detail-header-number-copy svg { width: 12px; height: 12px; }
+[data-detail-header] .detail-header-number-copy:focus-visible { outline: 2px solid var(--color-text-text-secondary); outline-offset: 2px; border-radius: 99px; }
+[data-detail-header][data-detail-header] :is(.requirement-detail-close, .project-properties-toggle, .requirement-properties-toggle, .task-detail-icon-button, .bug-detail-icon-button) {
+    box-sizing: border-box; align-items: center; justify-content: center;
+    flex: 0 0 28px; width: 28px; height: 28px; min-height: 28px; padding: 0; border: 0;
+}
+/* 属性开关只在窄容器显示，由各详情页的容器查询控制，这里不能统一覆盖 display */
+[data-detail-header][data-detail-header] :is(.requirement-detail-close, .task-detail-icon-button, .bug-detail-icon-button):not(.project-properties-toggle, .requirement-properties-toggle, .task-detail-properties-toggle) {
+    display: inline-flex;
+}
+[data-detail-header] :is(.requirement-detail-close, .project-properties-toggle, .requirement-properties-toggle, .task-detail-icon-button, .bug-detail-icon-button) svg { width: 14px; height: 14px; }
+[data-detail-header] .local-tools-header-trigger { height: 28px !important; min-height: 28px; font-size: 12px; }
+@container detail-header (max-width: 520px) {
+    [data-detail-header]:has([data-number-overflow]) .detail-header-number-copy { display: none; }
+    [data-detail-header] .local-tools-header-trigger { width: 28px; min-width: 28px; padding: 0 !important; justify-content: center; }
+    [data-detail-header] .local-tools-header-trigger .mantine-Button-label { display: none; }
+    [data-detail-header] .local-tools-header-trigger .mantine-Button-section { margin-inline: 0 !important; }
+}
+
+[data-detail-header][data-detail-header] :is(.project-properties-toggle, .requirement-properties-toggle, .task-detail-properties-toggle) {
+    border-radius: 99px;
+    background: radial-gradient(circle, var(--color-cmpt-button-soft) 12px, transparent 12px);
+}
+[data-detail-header][data-detail-header] :is(.project-properties-toggle, .requirement-properties-toggle, .task-detail-properties-toggle):hover {
+    background: radial-gradient(circle, var(--color-cmpt-button-soft-active) 12px, transparent 12px);
+}
+[data-detail-header] button[aria-label='Multica'] { height: 28px !important; min-height: 28px; }
+[data-detail-header] .detail-header-toolbar button svg { width: 14px; height: 14px; }
+@container detail-header (max-width: 520px) {
+    [data-detail-header] button[aria-label='Multica'] { width: 28px; min-width: 28px; padding: 0 !important; }
+    [data-detail-header] button[aria-label='Multica'] .mantine-Button-label { display: none; }
+    [data-detail-header] button[aria-label='Multica'] .mantine-Button-section { margin-inline: 0 !important; }
+}

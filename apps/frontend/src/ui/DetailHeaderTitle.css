@@ -1,0 +1,43 @@
+.detail-heading, .detail-heading-edit {
+    box-sizing: border-box;
+    position: relative;
+    display: inline-flex;
+    flex: 0 1 auto;
+    align-items: center;
+    min-width: 0;
+    max-width: 100%;
+    height: 28px;
+    gap: 4px;
+    margin: 0;
+    padding: 0 4px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--color-text-text-primary);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 20px;
+    text-align: start;
+}
+.detail-heading { cursor: text; transition: background-color 120ms ease-out; }
+.detail-heading[aria-disabled='true'] { cursor: default; }
+.detail-heading-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.detail-heading-hint { flex-shrink: 0; opacity: 0; color: var(--color-icon-icon-secondary); transition: opacity 120ms ease-out; }
+.detail-heading:hover .detail-heading-hint, .detail-heading:focus-visible .detail-heading-hint { opacity: 1; }
+.detail-heading:not([aria-disabled='true']):hover { background: var(--color-cmpt-button-soft); }
+.detail-heading-edit { background: var(--color-cmpt-button-soft); }
+.detail-heading-edit[aria-busy='true'] { background: transparent; }
+.detail-heading-edit input { box-sizing: border-box; flex: 1; min-width: 0; width: 0; height: 28px; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; outline: none; }
+.detail-heading:focus-visible { outline: 1px solid var(--color-text-text-secondary); outline-offset: 1px; }
+.detail-heading-message { position: absolute; top: calc(100% + 4px); left: 0; z-index: 2; width: max-content; max-width: min(280px, 100%); padding: 4px 8px; border-radius: 6px; box-shadow: var(--shadow-small); background: var(--color-layer-2, var(--app-surface)); color: var(--color-text-text-secondary); font-size: 12px; font-weight: 400; line-height: 18px; }
+.detail-heading-message[role='alert'] { color: var(--app-danger); }
+@media (prefers-reduced-motion: reduce) { .detail-heading, .detail-heading-hint { transition: none; } }
+/* Place feedback in the header's existing left gutter, outside the input surface.
+   Absolute positioning keeps the title origin and available width unchanged. */
+.detail-heading-feedback { position: absolute; inset-inline-start: -14px; top: 50%; transform: translateY(-50%); display: inline-flex; align-items: center; justify-content: center; width: 14px; height: 14px; pointer-events: none; color: var(--color-icon-icon-secondary); }
+.detail-heading-feedback.is-saving svg { animation: detail-heading-spin 800ms linear infinite; }
+.detail-heading-feedback.is-saved { color: var(--color-text-text-success, var(--app-success)); animation: detail-heading-saved 2000ms ease-out both; }
+@keyframes detail-heading-spin { to { transform: rotate(360deg); } }
+@keyframes detail-heading-saved { 0% { opacity: 0; } 8%, 85% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .detail-heading-feedback.is-saving svg, .detail-heading-feedback.is-saved { animation: none; } }

@@ -1,0 +1,15 @@
+package auth
+
+import "net/http"
+
+// IsBuiltinWhitelist returns true for routes that must never require session.
+// 与路由注册一致：GET /ping、POST /api/auth/login/sso、飞书质量审查 OAuth 回调免鉴权。
+func IsBuiltinWhitelist(method, path string) bool {
+	if method == http.MethodGet && path == "/ping" {
+		return true
+	}
+	if method == http.MethodGet && path == "/api/quality-review/lark/oauth/callback" {
+		return true
+	}
+	return method == http.MethodPost && path == "/api/auth/login/sso"
+}

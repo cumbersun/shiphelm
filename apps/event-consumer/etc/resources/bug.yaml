@@ -1,0 +1,264 @@
+# ============================================================
+# bug — 缺陷
+# 现有事件: bug.created, bug.updated, bug.status_changed, bug.deleted
+# 表: bugs (id, project_id, requirement_id, primary_business_id, space_id, title, description,
+#        status, severity, priority, created_by, assignee_user_id, created_at, updated_at)
+# 复杂字段:
+#   - collaborationBusinessIds: 需 BugBusinessModel.FindBusinessIDs() 外部查询
+#   - spaceName: 优先使用 bugs.space_id → spaces.name；存量空值回退 project_id → projects.space_id
+# 建议: 使用 custom builder (bug) 组装完整 payload
+# ============================================================
+bug:
+  table: bugs
+  scopeFields: [businessId, businessIds, businessLineId, primaryBusinessId]
+  links:
+    - name: bug
+      type: bug
+      idField: id
+    - name: requirement
+      type: ticket
+      idField: requirementId
+  group: nexus
+  extractor:
+    rules:
+      - from: path
+        param: id
+      - from: response
+        path: $.data.id
+      - from: response
+        path: $.id
+      # Agent（MCP）响应是统一信封：{code, data:{ok, status, action_id, result:{...}}}，
+      # 业务对象 id 在 data.result 里，人工路径的 $.data.id / $.id 都取不到。
+      # 放在既有规则之后，人工路径的抽取顺序完全不变。
+      - from: response
+        path: $.data.result.bug_id
+      - from: response
+        path: $.data.result.id
+      # 批量建单一次请求造出 N 个对象，[*] 让抽取器返回一组 id，
+      # 消费端一条条排队各发一条事件。
+      - from: response
+        path: $.data.result.created[*].id
+    target: aggregateId
+  routes:
+    - pattern: POST /api/bugs
+      emitProfile: bugWorkItemCreate
+      emitChildren: [workItem]
+    - pattern: PATCH /api/bugs/{id}
+      emitProfile: bugWorkItemChanges
+      emitChildren: [workItem]
+    - pattern: DELETE /api/bugs/{id}
+      payloadProfile: deleted
+      versionSource: occurredAt
+      emitProfile: bugWorkItemDelete
+      emitChildren: [workItem]
+    - pattern: PUT /api/bugs/{id}/status
+      event: statusChanged
+      emitProfile: bugWorkItemStatus
+      emitChildren: [workItem]
+    - pattern: PUT /api/bugs/{id}/tags
+      payloadProfile: tagsChanged
+      versionSource: occurredAt
+    - pattern: POST /api/agent/feedbacks/{feedbackRef}/bugs
+      emitProfile: bugWorkItemCreate
+      emitChildren: [workItem]
+    # ===== Agent（MCP）写入，与上面的人工路由发同名事件 =====
+    # 路径参数刻意不叫 {id}：Agent 侧 Bug 引用允许传 BUG-XXXX 编号。
+    - pattern: POST /api/agent/bugs
+      emitProfile: bugWorkItemCreate
+      emitChildren: [workItem]
+    - pattern: DELETE /api/agent/bugs/{bugRef}
+      payloadProfile: deleted
+      versionSource: occurredAt
+      emitProfile: bugWorkItemDelete
+      emitChildren: [workItem]
+    - pattern: PATCH /api/agent/bugs/{bugRef}
+      emitProfile: bugWorkItemChanges
+      emitChildren: [workItem]
+    - pattern: POST /api/agent/bugs:batch
+      emitProfile: bugWorkItemCreate
+      emitChildren: [workItem]
+  children:
+    # 新建 Bug 的 ID 不会关联历史工作项；创建时直接发全部关联行，避免
+    # 应用写入时间早于 request_event 采集时间而被 changedAt 窗口漏掉。
+    - entityType: workItem
+      table: work_items
+      relation:
+        table: bug_work_items
+        parentColumn: bug_id
+        childColumn: work_item_id
+      where: bug_work_items.bug_id = @aggregateId
+      event: created
+      whenProfile: bugWorkItemCreate
+    # bug_work_items 在经办人变更时保留关联；用请求时间窗只挑出本次
+    # 新建、恢复或软删除的工作项，并按行状态还原对应事件类型。
+    - entityType: workItem
+      table: work_items
+      relation:
+        table: bug_work_items
+        parentColumn: bug_id
+        childColumn: work_item_id
+      where: bug_work_items.bug_id = @aggregateId
+      changedAt: work_items.updated_at
+      eventByChange: true
+      whenProfile: bugWorkItemChanges
+    - entityType: workItem
+      table: work_items
+      relation:
+        table: bug_work_items
+        parentColumn: bug_id
+        childColumn: work_item_id
+      where: bug_work_items.bug_id = @aggregateId
+      changedAt: work_items.updated_at
+      event: statusChanged
+      whenProfile: bugWorkItemStatus
+    - entityType: workItem
+      table: work_items
+      relation:
+        table: bug_work_items
+        parentColumn: bug_id
+        childColumn: work_item_id
+      where: bug_work_items.bug_id = @aggregateId
+      changedAt: work_items.updated_at
+      event: deleted
+      payloadProfile: deleted
+      whenProfile: bugWorkItemDelete
+  events:
+    created: bug.created
+    updated: bug.updated
+    statusChanged: bug.status_changed
+    deleted: bug.deleted
+  backfill:
+    updatedAt: updated_at
+  payload:
+    builder: bug
+    columns:
+      - name: id
+      - name: title
+      - name: description
+      - name: status
+      - name: severity
+      - name: priority
+      - name: spaceId
+        from: space_id
+        type: string
+      - name: projectId
+        from: project_id
+      - name: requirementId
+        from: requirement_id
+      - name: primaryBusinessId
+        from: primary_business_id
+      - name: creatorId
+        from: created_by
+      - name: createdById
+        from: created_by
+      - name: discovererId
+        from: discoverer_id
+      - name: assigneeUserId
+        from: assignee_user_id
+      - name: bugType
+        from: bug_type
+      - name: bugNo
+        from: bug_no
+      - name: reproducible
+      - name: expectedResult
+        from: expected_result
+      - name: actualResult
+        from: actual_result
+      - name: discoveryMethod
+        from: discovery_method
+      - name: discoveryPhase
+        from: discovery_phase
+      - name: clientType
+        from: client_type
+      - name: autoSource
+        from: auto_source
+      - name: iterationId
+        from: iteration_id
+      - name: resolution
+        type: json
+      - name: note
+      - name: retrospective
+        type: json
+      - name: watchers
+      - name: resolvedAt
+        from: resolved_at
+      - name: closedAt
+        from: closed_at
+      - name: createdAt
+        from: created_at
+      - name: updatedAt
+        from: updated_at
+    lookups:
+      - table: projects
+        where: id = $.projectId
+        when: {field: spaceId, empty: true}
+        select:
+          - name: spaceId
+            from: space_id
+      - table: projects
+        where: id = $.projectId
+        select:
+          - name: projectName
+            from: name
+      - table: spaces
+        where: id = $.spaceId
+        select:
+          - name: spaceName
+            from: name
+      - table: users
+        where: id = $.creatorId
+        select:
+          - name: creatorName
+            from: username
+          - name: createdByName
+            from: username
+      - table: users
+        where: id = $.discovererId
+        select:
+          - name: discovererName
+            from: username
+      - table: users
+        where: id = $.assigneeUserId
+        select:
+          - name: assigneeName
+            from: username
+    fields:
+      - {name: externalType, value: Bug}
+      - {name: codriveExternalTypeExplicit, value: true}
+      - {name: bugId, from: id}
+      - {name: createdById, from: creatorId, default: ""}
+      - {name: createdByName, from: creatorName, default: ""}
+      - {name: creatorId, default: ""}
+      - {name: creatorName, default: ""}
+      - {name: discovererId, default: ""}
+      - {name: discovererName, default: ""}
+      - {name: assigneeUserId, default: ""}
+      - {name: assigneeName, default: ""}
+      - {name: businessId, default: ""}
+      - {name: businessLineId, default: ""}
+      - {name: spaceId, default: ""}
+      - {name: spaceName, default: ""}
+    objects:
+      - name: metadata
+        fields:
+          - {name: codriveProjectId, from: projectId}
+          - {name: codriveRequirementId, from: requirementId}
+          - {name: codriveBugId, from: id}
+          - {name: codriveSpaceId, from: spaceId}
+          - {name: codriveSpaceName, from: spaceName}
+          - {name: codriveBusinessId, from: primaryBusinessId}
+          - {name: codriveBusinessIds, from: businessIds}
+          - {name: businessLineId, from: primaryBusinessId}
+          - {name: discovererId, from: discovererId}
+          - {name: discovererName, from: discovererName}
+          - {name: assigneeUserId, from: assigneeUserId}
+          - {name: assigneeName, from: assigneeName}
+  payloadProfiles:
+    tagsChanged:
+      # Tag writes do not change bugs.updated_at.
+      omit: [sourceTimeMs]
+    deleted:
+      fields:
+        - {name: status, value: deleted}
+        - {name: deleted, value: true}
+        - {name: archived, value: true}

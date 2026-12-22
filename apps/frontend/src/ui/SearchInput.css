@@ -1,0 +1,76 @@
+.management-search-input {
+    --management-search-hint-color: color-mix(in srgb, var(--color-text-text-secondary) 75%, var(--color-text-text-primary));
+    /* Match the neutral gray used by management table headers. */
+    --management-search-bg: color-mix(in srgb, var(--color-bg-primary) 96%, var(--color-text-text-primary));
+}
+
+.classic-dark .management-search-input {
+    --management-search-bg: color-mix(in srgb, var(--color-bg-primary) 90%, var(--color-text-text-primary));
+}
+
+.management-search-input,
+.management-search-input .mantine-Input-input {
+    border-radius: 99px;
+    background-color: var(--management-search-bg) !important;
+}
+
+.management-search-input .mantine-Input-input {
+    font-weight: 400;
+    transition: background-color 140ms ease-out, border-color 140ms ease-out, box-shadow 140ms ease-out;
+}
+
+.management-search-input .mantine-Input-input::placeholder {
+    color: var(--management-search-hint-color);
+    font-size: 12px;
+    font-weight: 400;
+}
+
+@media (hover: hover) {
+    .management-search-input:hover .mantine-Input-input:not(:disabled):not([aria-invalid="true"]) {
+        background-color: color-mix(in srgb, var(--management-search-bg) 96%, var(--color-text-text-primary)) !important;
+    }
+}
+
+.management-search-input:not(:focus-within) .mantine-Input-input:not(:disabled):not([aria-invalid="true"]) {
+    border-color: transparent !important;
+}
+
+.management-search-input:focus-within .mantine-Input-input:not(:disabled):not([aria-invalid="true"]) {
+    border-color: var(--gui-input-search-active-border-c) !important;
+}
+
+.management-search-clear {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+    box-sizing: border-box;
+    padding: 4px;
+    border: 0;
+    border-radius: 99px;
+    color: var(--management-search-hint-color);
+    background: transparent;
+    background-clip: content-box;
+    cursor: pointer;
+    pointer-events: auto;
+    transition: color 140ms ease-out, background-color 140ms ease-out;
+}
+
+.management-search-clear:hover {
+    color: var(--color-text-text-primary);
+    background-color: var(--gui-button-secondary-bg);
+}
+
+.management-search-clear:focus-visible {
+    outline: 2px solid var(--color-text-text-primary);
+    outline-offset: -2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .management-search-input .mantine-Input-input,
+    .management-search-clear {
+        transition: none;
+    }
+}

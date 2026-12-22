@@ -1,0 +1,23 @@
+/* Shared with the requirement list: one source for page insets and theme surfaces. */
+.page,
+.announcementFrame:has(:global(.announcement-global-banner)) {
+    --management-content-inset: 32px;
+    --management-surface-bg: var(--color-bg-primary);
+    --management-page-bg: color-mix(in srgb, var(--color-bg-primary) 94%, var(--color-text-text-primary));
+    background: var(--management-page-bg);
+}
+
+.page {
+    padding: var(--workspace-page-padding, 10px);
+    padding-inline-start: var(--workspace-page-leading-inset, var(--workspace-leading-inset, 14px));
+}
+
+@media (max-width: 768px) {
+    .page { --management-content-inset: 16px; }
+}
+
+:global(.classic-dark) .page,
+:global(.classic-dark) .announcementFrame:has(:global(.announcement-global-banner)) {
+    --management-surface-bg: color-mix(in srgb, var(--color-bg-primary) 94%, var(--color-text-text-primary));
+    --management-page-bg: color-mix(in srgb, var(--color-bg-primary) 91%, var(--color-text-text-primary));
+}

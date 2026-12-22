@@ -1,0 +1,16 @@
+{
+  "event_id": "evt-003",
+  "module": "context",
+  "event_type": "sync_file",
+  "namespace_id": "default",
+  "occurred_at": "2026-08-17T12:02:00Z",
+  "schema_version": 1,
+  "payload": {
+    "sync_mode": "OBJECT_DIRTY",
+    "object_type": "task_artifact",
+    "object_id": "artifact-001",
+    "retry_count": 1,
+    "failed_stage": "PARSE",
+    "last_error_code": "PARSER_UNAVAILABLE"
+  }
+}

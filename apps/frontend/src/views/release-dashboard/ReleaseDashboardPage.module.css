@@ -1,0 +1,250 @@
+.page {
+    --release-panel-bg: var(--color-bg-primary);
+    --release-day-bg: var(--color-bg-secondary);
+    --release-day-selected-bg: color-mix(in srgb, var(--color-bg-secondary) 95%, var(--color-text-text-primary));
+    --release-day-selected-border: color-mix(in srgb, var(--color-text-text-primary) 28%, transparent);
+    --release-icon-bg: var(--color-bg-primary);
+    --release-row-hover-bg: var(--color-bg-secondary);
+    --release-skeleton-bg: var(--color-bg-secondary);
+}
+
+:global(.classic-dark) .page {
+    /* 暗色面板与页面同色，仅用线框分隔，和浅色模式一致。 */
+    --release-panel-bg: var(--project-space-content-bg, var(--color-bg-primary));
+    --release-day-bg: color-mix(in srgb, var(--color-bg-primary) 86%, var(--color-text-text-primary));
+    --release-day-selected-bg: color-mix(in srgb, var(--color-bg-primary) 82%, var(--color-text-text-primary));
+    --release-day-selected-border: color-mix(in srgb, var(--color-text-text-primary) 32%, transparent);
+    --release-icon-bg: var(--release-day-bg);
+    --release-row-hover-bg: var(--release-day-bg);
+    --release-skeleton-bg: var(--release-panel-bg);
+}
+
+.filters {
+    box-sizing: border-box;
+    padding: 12px 32px;
+}
+
+.page :global([data-release-today-row]:hover),
+.page :global([data-release-today-row]:focus-within) {
+    background: var(--release-row-hover-bg);
+}
+
+@media (max-width: 768px) {
+    .filters { padding-inline: 16px; }
+}
+
+/* Release dashboard surfaces are local; shared management pages keep their own density. */
+.body.body {
+    gap: 16px;
+    padding-block: 4px 24px;
+    overflow-y: auto;
+}
+
+.page .card {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px;
+    border: 1px solid var(--color-line-border-strong);
+    border-radius: 12px;
+    background: var(--release-panel-bg);
+}
+
+.cardHeader { display: flex; min-height: 20px; align-items: center; gap: 6px; }
+.cardTitle { margin: 0; font-size: 13px; font-weight: 600; line-height: 18px; color: var(--color-text-text-primary); }
+.cardCount {
+    display: inline-flex;
+    min-width: 20px;
+    height: 18px;
+    align-items: center;
+    justify-content: center;
+    padding-inline: 6px;
+    border-radius: 99px;
+    background: var(--release-day-bg);
+    color: var(--color-text-text-secondary);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+}
+.cardExtra { margin-inline-start: auto; font-size: 11px; color: var(--color-text-text-secondary); }
+
+/* Metrics: one bordered strip split into cells, like the reference overview. */
+.metrics {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    flex-shrink: 0;
+    overflow: hidden;
+    border: 1px solid var(--color-line-border-strong);
+    border-radius: 12px;
+    background: var(--release-panel-bg);
+}
+.metric.metric {
+    min-height: 0;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px 20px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+}
+.metric + .metric { border-inline-start: 1px solid var(--color-line-border-strong); }
+.metricLabel.metricLabel { font-size: 12px; color: var(--color-text-text-secondary); }
+.metricValue.metricValue { font-size: 20px; line-height: 1.25; font-variant-numeric: tabular-nums; }
+.metricDetail.metricDetail { font-size: 12px; line-height: 1.4; }
+.metricIcon.metricIcon {
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+}
+.metricIconInner {
+    display: flex;
+    width: 100%;
+    height: 100%;
+    align-items: center;
+    justify-content: center;
+    border-radius: inherit;
+    background: color-mix(in srgb, var(--color-text-text-primary) 6%, transparent);
+    color: var(--color-text-text-secondary);
+}
+
+/* Overview: wide work column + narrow analytics column. */
+/* 两栏等高：每栏最后一张卡片撑满剩余高度，左右底边对齐。 */
+.overview { display: grid; grid-template-columns: minmax(0, 1fr) 340px; align-items: stretch; gap: 16px; }
+.column { display: flex; min-width: 0; flex-direction: column; gap: 16px; }
+.column > :last-child { flex: 1; }
+
+.todayCard { gap: 8px; }
+.todayTable { min-width: 0; overflow-x: auto; }
+.todayHeader {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 132px 56px 120px 140px 84px;
+    align-items: center;
+    gap: 12px;
+    min-width: 760px;
+    height: 32px;
+    padding-inline: 8px;
+    border-bottom: 1px solid var(--color-line-divider-strong);
+    color: var(--color-text-text-secondary);
+    font-size: 12px;
+}
+.todayHeader > :last-child { text-align: end; }
+.todayRows { min-width: 760px; }
+.todayRows > :not(:last-child) { border-bottom: 1px solid var(--color-line-divider-strong); }
+.page :global([data-release-today-row]) { border-radius: 6px; font-size: 12px; }
+.todayPagination { display: flex; justify-content: flex-end; padding-top: 8px; border-top: 1px solid var(--color-line-divider-strong); }
+
+.week { display: flex; flex-direction: column; gap: 8px; }
+.weekLabel { display: flex; align-items: baseline; gap: 6px; font-size: 12px; font-weight: 500; line-height: 16px; color: var(--color-text-text-primary); }
+.weekLabel > :last-child { font-size: 11px; font-weight: 400; color: var(--color-text-text-secondary); }
+
+/* Distribution cards: summary bar or donut on top, aligned legend rows below. */
+.distributionCard { gap: 12px; }
+.stackedBar { display: flex; height: 12px; align-items: center; gap: 2px; }
+.stackedSegment { min-width: 4px; height: 8px; border-radius: 2px; cursor: default; transition: height 150ms ease, opacity 150ms ease; }
+.stackedSegment:first-child { border-start-start-radius: 99px; border-end-start-radius: 99px; }
+.stackedSegment:last-child { border-start-end-radius: 99px; border-end-end-radius: 99px; }
+.stackedSegment[data-active] { height: 12px; }
+.stackedSegment[data-dimmed] { opacity: 0.35; }
+.stackedSegment:focus-visible { outline: 2px solid var(--color-text-text-primary); outline-offset: 1px; }
+.businessList { display: flex; max-height: 248px; flex-direction: column; overflow-y: auto; margin-inline: -8px; scrollbar-width: thin; }
+.legendRow, .clientLegendRow {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 40px 44px;
+    align-items: center;
+    gap: 8px;
+    min-height: 32px;
+    padding-inline: 8px;
+    border-radius: 6px;
+    font-size: 12px;
+    color: var(--color-text-text-primary);
+    font-variant-numeric: tabular-nums;
+}
+.legendRow > strong, .clientLegendRow > strong { text-align: end; font-weight: 500; }
+.legendRow > :last-child, .clientLegendRow > :last-child { text-align: end; color: var(--color-text-text-secondary); }
+.legendRow:hover, .legendRow:focus-visible,
+.clientLegendRow:hover, .clientLegendRow:focus-visible, .clientLegendActive { background: var(--release-row-hover-bg); }
+.legendRow:focus-visible, .clientLegendRow:focus-visible, .donutSegment:focus-visible { outline: 2px solid var(--color-text-text-primary); outline-offset: -2px; }
+.legendName, .clientLegendName { display: flex; min-width: 0; align-items: center; gap: 8px; }
+.chartDot { width: 8px; height: 8px; flex-shrink: 0; border-radius: 2px; }
+
+.clientChart { display: flex; flex-direction: column; gap: 12px; }
+.clientLegend { display: flex; min-width: 0; flex-direction: column; margin-inline: -8px; }
+.donut { position: relative; width: 160px; height: 160px; flex-shrink: 0; margin-inline: auto; }
+.donutSvg { display: block; width: 100%; height: 100%; overflow: visible; }
+.donutTrack { stroke: var(--release-day-bg); stroke-width: 20; }
+.donutSegment { cursor: default; transition: opacity 150ms ease; }
+.donutCenter { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; pointer-events: none; }
+.donutCenter strong { max-width: 96px; font-size: 18px; font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; color: var(--color-text-text-primary); }
+.donutCenter > span { font-size: 11px; color: var(--color-text-text-secondary); }
+
+.chartTooltip.chartTooltip { max-width: min(320px, calc(100vw - 32px)); padding: 10px 12px; border: 1px solid var(--color-line-border-strong); border-radius: 8px; background: var(--release-panel-bg, var(--color-bg-primary)); color: var(--color-text-text-primary); box-shadow: 0 4px 16px color-mix(in srgb, var(--color-text-text-primary) 12%, transparent); }
+/* Portal content inherits global theme tokens, rather than page-local variables. */
+:global(.classic-dark) .chartTooltip.chartTooltip { background: var(--color-bg-secondary); }
+.chartTooltipContent { display: flex; flex-direction: column; gap: 6px; font-size: 12px; }
+.chartTooltipName { display: flex; align-items: center; gap: 8px; overflow-wrap: anywhere; }
+.tooltipDivider { display: inline-block; height: 10px; margin-inline: 12px; border-inline-start: 1px solid var(--color-line-divider-strong); }
+
+/* 小于 2480px 时左侧两块占满宽度，右侧两块移到下方并排，两张卡片等高；仅超大屏保持左右两栏。 */
+@media (max-width: 2479px) {
+    .overview { grid-template-columns: minmax(0, 1fr); }
+    .overview > .column:last-child { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
+}
+@media (max-width: 768px) {
+    .metric.metric { padding: 12px 16px; }
+    .metricIcon.metricIcon { display: none; }
+    .metricValue.metricValue { font-size: 18px; }
+    .page .card { padding: 12px; }
+    .overview > .column:last-child { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 520px) {
+    .metrics { grid-template-columns: minmax(0, 1fr); }
+    .metric + .metric { border-inline-start: 0; border-top: 1px solid var(--color-line-border-strong); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .donutSegment { transition: none; }
+    .page :global([data-release-client-donut-segment]) { transition: none !important; }
+}
+
+/* ─── 动效：首次渲染时卡片错开进场，列表逐行淡入，图形展开；系统减少动态效果时全部关闭 ─── */
+.enter { animation: release-enter 400ms ease-out both; animation-delay: var(--enter-delay, 0ms); }
+@keyframes release-enter {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: none; }
+}
+
+/* 新出现的列表项（首屏、翻页、筛选后新增的行）逐个淡入，最多错开 12 项。 */
+.stagger > * { animation: release-item-enter 240ms ease-out both; }
+.stagger > :nth-child(2) { animation-delay: 20ms; }
+.stagger > :nth-child(3) { animation-delay: 40ms; }
+.stagger > :nth-child(4) { animation-delay: 60ms; }
+.stagger > :nth-child(5) { animation-delay: 80ms; }
+.stagger > :nth-child(6) { animation-delay: 100ms; }
+.stagger > :nth-child(7) { animation-delay: 120ms; }
+.stagger > :nth-child(8) { animation-delay: 140ms; }
+.stagger > :nth-child(9) { animation-delay: 160ms; }
+.stagger > :nth-child(10) { animation-delay: 180ms; }
+.stagger > :nth-child(11) { animation-delay: 200ms; }
+.stagger > :nth-child(n + 12) { animation-delay: 220ms; }
+@keyframes release-item-enter {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: none; }
+}
+
+.stackedBar { transform-origin: left center; animation: release-bar-grow 700ms cubic-bezier(0.16, 1, 0.3, 1) 160ms both; }
+@keyframes release-bar-grow {
+    from { transform: scaleX(0); }
+    to { transform: scaleX(1); }
+}
+
+.donutReveal { stroke-dasharray: 100 100; animation: release-donut-sweep 800ms cubic-bezier(0.16, 1, 0.3, 1) 120ms both; }
+@keyframes release-donut-sweep {
+    from { stroke-dashoffset: 100; }
+    to { stroke-dashoffset: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .enter, .stagger > *, .stackedBar, .donutReveal { animation: none; }
+}

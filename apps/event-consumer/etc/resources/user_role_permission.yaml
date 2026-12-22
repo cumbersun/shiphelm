@@ -1,0 +1,36 @@
+# Role-management writes are batch operations. One event carries complete
+# managed-role snapshots for only the users included in the request.
+userRolePermission:
+  table: users
+  entityType: user_role_permission
+  aggregateType: user_role_change
+  aggregateIdField: changeId
+  objectType: user_role_permission
+  objectIdField: changeId
+  scopeFields: [spaceId]
+  group: nexus
+  extractor:
+    rules:
+      - from: event
+        param: requestId
+      # Permission reconcile builds a synthetic response with a stable batch ID.
+      - from: response
+        path: $.id
+    target: aggregateId
+  routes:
+    - pattern: PUT /api/user-role-scopes:batch
+      event: changed
+      versionSource: occurredAt
+  events:
+    changed: user_role.permissions_changed
+  backfill:
+    enabled: false
+    updatedAt: updated_at
+  payload:
+    builder: user_role_permission
+    columns:
+      - name: items
+        from: items
+        type: json
+      - name: spaceId
+        from: spaceId

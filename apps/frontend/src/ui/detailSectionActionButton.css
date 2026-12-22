@@ -1,0 +1,51 @@
+/* Shared by native and Gate buttons in detail section headers. */
+.detail-section-action-button {
+    display: inline-flex;
+    flex-shrink: 0;
+    box-sizing: border-box;
+    align-items: center;
+    justify-content: center;
+    width: 28px !important;
+    min-width: 28px !important;
+    height: 28px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 50% !important;
+    background: var(--color-cmpt-button-soft, #f5f6f7) !important;
+    color: var(--color-text-text-primary, #070808) !important;
+    font-size: 14px;
+    cursor: pointer !important;
+    transition: background-color 120ms ease-out, color 120ms ease-out;
+}
+.detail-section-action-button svg { width: 14px !important; height: 14px !important; }
+.detail-section-action-button:enabled:hover {
+    background: var(--color-cmpt-button-soft-active, #dfe0e2) !important;
+}
+.detail-section-action-button:enabled:active {
+    background: color-mix(in srgb, var(--color-cmpt-button-soft-active, #dfe0e2) 90%, var(--color-text-text-primary, #070808)) !important;
+}
+.detail-section-action-button-selected {
+    background: var(--color-text-text-primary, #070808) !important;
+    color: var(--color-text-inverse-primary, #fff) !important;
+}
+.detail-section-action-button-selected:enabled:hover {
+    background: color-mix(in srgb, var(--color-text-text-primary, #070808) 88%, var(--color-bg-primary, #fff)) !important;
+}
+.detail-section-action-button-selected:enabled:active {
+    background: var(--color-text-text-primary, #070808) !important;
+}
+.detail-section-action-button:focus-visible {
+    outline: 2px solid var(--color-text-text-secondary, #84888c) !important;
+    outline-offset: 2px;
+}
+.detail-section-action-button:disabled {
+    background: var(--color-cmpt-button-soft, #f5f6f7) !important;
+    color: var(--color-text-text-tertiary, #a0a3a7) !important;
+    opacity: 1 !important;
+    cursor: not-allowed !important;
+    /* Keep hover hit testing for disabled tooltips; native disabled still blocks actions. */
+    pointer-events: auto;
+}
+@media (prefers-reduced-motion: reduce) {
+    .detail-section-action-button { transition: none; }
+}

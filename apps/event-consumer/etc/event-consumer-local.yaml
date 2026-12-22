@@ -1,0 +1,63 @@
+worker:
+  env: default
+  # 灰度控制：空 = 全部启用，非空 = 只启用列出的资源
+  enabledResources: []
+  # enabledResources: [space]
+
+consumer:
+  pollIntervalMs: 500
+  batchSize: 100
+
+dispatcher:
+  # 本地测试启用 Nexus 测试环境投递。
+  enabled: true
+  webhookUrl: "https://nexus-wiki-test.gateio.tech/api/webhook/integration/providers/Codrive"
+  apiKey: "ak_PRmsS-SqtpqQBbnYEWZFiTti"
+  authorization: "Bearer nxs_ext_-fMwZGxmcoxbVym14r1ld0SlPSgHb2TDY-6T9lXV4a8"
+  timeoutSec: 10
+  maxRetries: 5
+  maxConcurrency: 8
+  backoffBaseSec: 10
+  backfillIntervalMs: 500
+
+database:
+  dsn: "postgres://postgres:postgres@127.0.0.1:5432/gateai_aicp?sslmode=disable"
+  maxIdleConns: 10
+  maxOpenConns: 20
+
+topology:
+  resourceDir: "/Users/steve/Code/gate/ai-cp2/apps/event-consumer/etc/resources"
+  useNacos: false
+
+backfill:
+  autoScan: false
+  # since: "2026-07-01T00:00:00Z"   # 不配置则不开启
+  windowMinutes: 60
+  pollIntervalSec: 300
+
+# One-time, generation-keyed reconciliation for user-group and managed-role
+# permission snapshots. Nacos/file configuration is read at process startup.
+permissionReconcile:
+  enabled: false
+  generation: ""
+  batchSize: 200
+
+server:
+  addr: "127.0.0.1:18088"
+
+# REQ-3774 C-3：outbox 落库后多推一份"某对象变了"的信号到 Redis，
+# 由 backend 的 /api/realtime/stream 扇出给正在看页面的浏览器。
+# 只推信号不推数据；关闭或连不上时事件消费完全不受影响（浏览器还有 30 秒探针兜底）。
+realtime:
+  enabled: false
+  addr: ""
+  user: ""
+  pass: ""
+  db: 0
+  # type/tls 与该环境**既有 Redis 配置**取同一个值，别自己猜：
+  # pre 与 prod 是 AWS ElastiCache 集群（type: cluster、tls: true），
+  # test 与本地是单机无 TLS（留空即可，等同 node + 不启用 TLS）。
+  # 配错的后果：集群写成单机会收到 MOVED 重定向连不上；漏了 tls 会握手失败。
+  # 集群可以写多个种子节点，addr 用逗号分隔；集群下 db 必须是 0。
+  type: ""
+  tls: false

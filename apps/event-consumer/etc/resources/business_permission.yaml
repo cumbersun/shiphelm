@@ -1,0 +1,112 @@
+# Business mutations use one-business snapshots. User-group mutations use a
+# separate one-group snapshot and never pull unrelated admin groups into it.
+businessPermission:
+  table: business
+  entityType: business_permission
+  aggregateType: business
+  aggregateIdField: businessId
+  objectType: business_permission
+  objectIdField: businessId
+  group: nexus
+  childOnly: true
+  events:
+    changed: business.permissions_changed
+  backfill:
+    enabled: false
+    updatedAt: updated_at
+  payload:
+    builder: business_permission
+    columns:
+      - name: businessId
+        from: id
+      - name: triggerResourceType
+        from: parent_aggregate_type
+      - name: triggerResourceId
+        from: parent_aggregate_id
+    objects:
+      - name: trigger
+        fields:
+          - {name: resourceType, from: triggerResourceType}
+          - {name: resourceId, from: triggerResourceId}
+    omit: [triggerResourceType, triggerResourceId]
+
+userGroupPermission:
+  table: user_groups
+  entityType: user_group_permission
+  aggregateType: user_group
+  aggregateIdField: groupId
+  objectType: user_group_permission
+  objectIdField: groupId
+  group: nexus
+  extractor:
+    rules:
+      - from: path
+        param: id
+      - from: response
+        path: $.data.id
+      - from: response
+        path: $.id
+    target: aggregateId
+  routes:
+    - pattern: POST /api/user-groups
+      event: changed
+      versionSource: occurredAt
+    - pattern: PATCH /api/user-groups/{id}
+      event: changed
+      versionSource: occurredAt
+    - pattern: DELETE /api/user-groups/{id}
+      event: changed
+      versionSource: occurredAt
+    - pattern: POST /api/user-groups/{id}/members
+      event: changed
+      versionSource: occurredAt
+    - pattern: DELETE /api/user-groups/{id}/members/{userId}
+      event: changed
+      versionSource: occurredAt
+  events:
+    changed: user_group.permissions_changed
+  backfill:
+    enabled: false
+    updatedAt: updated_at
+  payload:
+    builder: user_group_permission
+    columns:
+      - name: groupId
+        from: id
+      - name: spaceId
+        from: space_id
+    objects:
+      - name: trigger
+        fields:
+          - {name: resourceType, value: user_group}
+          - {name: resourceId, from: groupId}
+
+spaceAdminGroupPermission:
+  table: spaces
+  entityType: user_group_permission
+  aggregateType: user_group
+  aggregateIdField: groupId
+  objectType: user_group_permission
+  objectIdField: groupId
+  group: nexus
+  childOnly: true
+  events:
+    changed: user_group.permissions_changed
+  backfill:
+    enabled: false
+    updatedAt: updated_at
+  payload:
+    builder: space_admin_group_permission
+    columns:
+      - name: spaceId
+        from: id
+      - name: triggerResourceType
+        from: parent_aggregate_type
+      - name: triggerResourceId
+        from: parent_aggregate_id
+    objects:
+      - name: trigger
+        fields:
+          - {name: resourceType, from: triggerResourceType}
+          - {name: resourceId, from: triggerResourceId}
+    omit: [triggerResourceType, triggerResourceId]

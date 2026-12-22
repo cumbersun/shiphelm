@@ -1,0 +1,183 @@
+/* Project statistics palette from REQ-18705, scoped to Console and its portalled charts. */
+.stat-page,
+.stat-chart-theme {
+    --stat-blue: oklch(70.7% 0.165 254.624);
+    --stat-green: oklch(76.5% 0.177 163.223);
+    --stat-gold: oklch(82.8% 0.189 84.429);
+    --stat-orange: oklch(75% 0.183 55.934);
+    --stat-pink: oklch(71.2% 0.194 13.428);
+    --stat-red: oklch(70.4% 0.191 22.216);
+    --stat-purple: oklch(67.3% 0.182 276.935);
+    --stat-gray: oklch(70.8% 0 none);
+    --stat-green-weak: oklch(95% 0.052 163.051);
+    --stat-green-secondary: oklch(90.5% 0.093 164.15);
+    --stat-green-strong: oklch(59.6% 0.145 163.225);
+    --stat-grid: hsl(var(--border));
+    --stat-axis: color-mix(in srgb, hsl(var(--muted-foreground)) 75%, hsl(var(--foreground)));
+}
+.dark :is(.stat-page, .stat-chart-theme) {
+    --stat-green-weak: oklch(37.8% 0.077 168.94);
+    --stat-green-secondary: oklch(50.8% 0.118 165.612);
+    --stat-green-strong: oklch(90.5% 0.093 164.15);
+}
+.stat-trend,
+.stat-ring {
+    min-width: 0;
+}
+.stat-plot {
+    height: 11rem;
+    min-width: 0;
+}
+.stat-plot .recharts-wrapper {
+    cursor: pointer;
+}
+.stat-chart-theme .recharts-tooltip-wrapper {
+    z-index: 4;
+    pointer-events: none;
+}
+.stat-chart-tip {
+    width: max-content;
+    max-width: min(16rem, 80vw);
+    font-size: var(--text-caption);
+    line-height: var(--leading-caption);
+    padding: 8px 10px;
+    border-radius: 8px;
+    color: hsl(var(--foreground));
+    background: hsl(var(--surface-overlay));
+    box-shadow: 0 4px 16px color-mix(in srgb, hsl(var(--foreground)) 14%, transparent);
+    pointer-events: none;
+}
+.stat-chart-tip strong {
+    display: block;
+    margin-bottom: 5px;
+    font-weight: 600;
+}
+.stat-tip-row,
+.stat-legend-row {
+    display: grid;
+    grid-template-columns: 8px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+}
+.stat-tip-row + .stat-tip-row {
+    margin-top: 3px;
+}
+.stat-tip-row b,
+.stat-legend-row b {
+    font-weight: 550;
+    font-variant-numeric: tabular-nums;
+}
+.stat-swatch {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+}
+.stat-line-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    padding: 0;
+    margin: 7px 0 0;
+    color: var(--stat-axis);
+    font-size: var(--text-caption);
+}
+.stat-line-legend li {
+    display: flex;
+    align-items: center;
+}
+.stat-line-key {
+    display: inline-block;
+    width: 15px;
+    height: 2px;
+    border-radius: 2px;
+    margin-right: 6px;
+}
+.stat-donut {
+    display: grid;
+    grid-template-columns: minmax(0, 0.83fr) minmax(0, 1.17fr);
+    align-items: center;
+    gap: 12px;
+    container-type: inline-size;
+}
+.stat-ring {
+    position: relative;
+    height: 10.75rem;
+}
+.stat-ring-total {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+}
+.stat-ring-total strong {
+    font-size: 1.375rem;
+    font-weight: 600;
+    letter-spacing: -0.035em;
+    font-variant-numeric: tabular-nums;
+}
+.stat-ring-total span {
+    color: var(--stat-axis);
+    font-size: var(--text-caption);
+}
+.stat-pie-legend {
+    padding: 0;
+    margin: 0;
+    min-width: 0;
+    list-style: none;
+}
+.stat-legend-row {
+    grid-template-columns: 8px minmax(2em, 1fr) auto minmax(3.75em, auto);
+    width: 100%;
+    gap: 6px;
+    text-align: left;
+    padding: 5px 4px;
+    border-radius: 5px;
+    line-height: var(--leading-ui);
+    font-size: var(--text-ui);
+}
+button.stat-legend-row:hover,
+button.stat-legend-row:focus-visible {
+    background: hsl(var(--control-hover));
+}
+.stat-share {
+    color: var(--stat-axis);
+    text-align: right;
+    font-size: var(--text-caption);
+    font-variant-numeric: tabular-nums;
+}
+.stat-category {
+    overflow-wrap: anywhere;
+}
+.stat-chart-theme .recharts-surface:focus-visible,
+.stat-legend-row:focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+    border-radius: 5px;
+}
+@container (max-width:360px) {
+    .stat-ring {
+        height: 8rem;
+    }
+    .stat-ring-total span {
+        font-size: 11px;
+    }
+    .stat-legend-row {
+        gap: 4px;
+        font-size: var(--text-caption);
+    }
+}
+
+@container (max-width: 275px) {
+    .stat-donut > .stat-ring,
+    .stat-donut > .stat-pie-legend {
+        grid-column: 1 / -1;
+    }
+}
+
+.stat-line-key[data-dashed] {
+    background: repeating-linear-gradient(90deg, currentColor 0 4px, transparent 4px 7px);
+}

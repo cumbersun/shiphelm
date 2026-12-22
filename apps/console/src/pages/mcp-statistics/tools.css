@@ -1,0 +1,45 @@
+.stat-client-comparison {
+    display: grid;
+    gap: 1rem;
+    container-type: inline-size;
+}
+
+.stat-tool-share,
+.stat-tool-client-table,
+.stat-tool-directory {
+    min-width: 0;
+}
+
+.stat-tool-share .stat-tool-modes {
+    max-width: 100%;
+    flex-wrap: wrap;
+}
+
+.stat-tool-share [role='tabpanel'] {
+    margin-top: 0.75rem;
+}
+
+.stat-tool-client-table :is(th, td):not(:first-child),
+.stat-tool-directory :is(th, td):nth-child(n + 6) {
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+}
+
+.stat-tool-client-table :is(th, td) {
+    padding-inline: 0.5rem;
+}
+
+@container (min-width: 62rem) {
+    .stat-tool-share {
+        grid-area: 1 / 1;
+        width: clamp(15rem, 28cqw, 23rem);
+    }
+    .stat-tool-client-table {
+        grid-area: 1 / 2;
+        align-self: start;
+    }
+}
+
+.stat-tool-filters [role="combobox"] {
+    width: auto;
+}

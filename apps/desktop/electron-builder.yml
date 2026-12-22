@@ -1,0 +1,34 @@
+appId: com.gateai.aicp.desktop
+productName: Codriver
+copyright: Copyright © 2026 GateAI
+directories:
+  output: release
+  buildResources: icons
+files:
+  - dist/electron/**/*
+  - package.json
+  - "!node_modules/**/*"
+asar: true
+npmRebuild: false
+afterPack: scripts/after-pack.mjs
+protocols:
+  - name: Codriver Deep Link
+    schemes:
+      - codriver
+mac:
+  category: public.app-category.developer-tools
+  # 产品 logo 应用图标（Dock / Finder / DMG）。源自 apps/frontend 的 platform-logo。
+  icon: icons/icon.icns
+  target:
+    - target: dmg
+      arch: arm64
+  hardenedRuntime: true
+  gatekeeperAssess: false
+  # Electron 与本机工具需要启动子进程；entitlements 允许子进程 + JIT。
+  entitlements: build/entitlements.mac.plist
+  entitlementsInherit: build/entitlements.mac.plist
+  artifactName: "${productName}-${version}-arm64.${ext}"
+  extendInfo:
+    LSMinimumSystemVersion: "13.0"
+dmg:
+  title: "Codriver ${version}"

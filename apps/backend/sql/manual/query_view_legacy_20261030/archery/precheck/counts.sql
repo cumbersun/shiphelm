@@ -1,0 +1,1 @@
+SELECT (SELECT count(*) FROM public.query_views v WHERE v.deleted_at IS NULL) AS views,(SELECT count(*) FROM public.business) AS businesses,(SELECT count(*) FROM public.query_view_folders) AS folders,(SELECT count(*) FROM public.space_business) AS space_business;

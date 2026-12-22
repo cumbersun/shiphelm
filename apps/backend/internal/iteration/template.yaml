@@ -1,0 +1,58 @@
+week:
+  execution_duration: 6
+  # 连续铺排时与上一档执行期重叠的工作日数：1 = 上一档结束日即下一档开始日（周一~下周一 / 下周一~下下周一）
+  next_overlap_working_days: 1
+  phases:
+    - key: review
+      name: 需求评审
+      category: preparation
+      relative_to: sprint_start
+      offset: -1
+      duration: 1
+    - key: execution
+      name: 开发-测试-发布
+      category: execution
+      relative_to: sprint_start
+      offset: 0
+      duration: 6
+
+biweek:
+  execution_duration: 10
+  next_overlap_working_days: 0
+  phases:
+    - key: requirement_sort
+      name: 需求梳理
+      category: preparation
+      relative_to: sprint_start
+      offset: -11
+      duration: 1
+    - key: design
+      name: 需求设计
+      category: preparation
+      relative_to: sprint_start
+      offset: -10
+      duration: 5
+    - key: review
+      name: 需求评审
+      category: preparation
+      relative_to: sprint_start
+      offset: -5
+      duration: 3
+    - key: planning
+      name: 迭代计划
+      category: preparation
+      relative_to: sprint_start
+      offset: -2
+      duration: 2
+    - key: execution
+      name: 开发-测试-发布
+      category: execution
+      relative_to: sprint_start
+      offset: 0
+      duration: 10
+    - key: retrospective
+      name: 回顾
+      category: retrospective
+      relative_to: sprint_end
+      offset: 1
+      duration: 1

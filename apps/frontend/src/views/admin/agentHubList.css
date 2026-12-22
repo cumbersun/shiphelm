@@ -1,0 +1,9 @@
+/* AgentHub 列表复用共享 HubList 组件；此处仅保留名称旁「已添加」引用标记。 */
+.agent-hub-reference {
+    flex-shrink: 0;
+    padding: 0 4px;
+    border-radius: 4px;
+    background: var(--color-cmpt-tag-gray);
+    color: var(--color-text-text-secondary);
+    font-size: 11px;
+}

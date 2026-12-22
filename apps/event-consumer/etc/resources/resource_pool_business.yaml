@@ -1,0 +1,27 @@
+resourcePoolBusinessPermission:
+  table: users
+  entityType: resource_pool_business_permission
+  aggregateType: resource_pool_business_permission
+  objectType: resource_pool_business_permission
+  group: nexus
+  extractor:
+    rules:
+      - from: path
+        param: userId
+    target: aggregateId
+  routes:
+    - pattern: PATCH /api/resource-pool/people/{userId}
+      eventSelector:
+        source: request
+        field: businessIds
+        whenPresent: changed
+        default: personChanged
+    - pattern: POST /internal/v1/resource-pool/people/{userId}/snapshot
+      event: personChanged
+  events:
+    personChanged: resource_pool.person_changed
+    changed: resource_pool.businesses_changed
+  backfill:
+    enabled: false
+  payload:
+    builder: resource_pool_business_permission

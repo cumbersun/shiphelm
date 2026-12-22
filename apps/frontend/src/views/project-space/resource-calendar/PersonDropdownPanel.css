@@ -1,0 +1,140 @@
+/* 看板人员格就近下拉面板：未排期需求与未完成 BUG 共用。 */
+.resource-calendar-person-panel {
+  display: flex;
+  width: min(280px, calc(100vw - 32px));
+  max-height: min(400px, calc(100vh - 120px));
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--color-line-divider-strong, var(--app-border));
+  border-radius: 8px;
+  background: var(--color-bg-primary, var(--app-surface));
+  color: var(--color-text-text-primary, var(--app-text));
+  box-shadow: 0 4px 14px rgb(0 0 0 / 8%);
+}
+
+.resource-calendar-person-panel-header {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 8px 4px 12px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
+}
+
+.resource-calendar-person-panel-heading {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 6px;
+}
+
+.resource-calendar-person-panel-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.resource-calendar-person-panel-close {
+  display: inline-flex;
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 99px;
+  background: transparent;
+  color: var(--color-icon-icon-secondary, var(--app-text-secondary));
+  cursor: pointer;
+  padding: 0;
+}
+
+.resource-calendar-person-panel-close:hover,
+.resource-calendar-person-panel-close:focus-visible {
+  background: var(--color-cmpt-button-soft, var(--app-surface-alt));
+  color: var(--color-text-text-primary, var(--app-text));
+}
+
+.resource-calendar-person-panel-count {
+  color: var(--color-text-text-secondary, var(--app-text-secondary));
+  font-weight: 400;
+}
+
+.resource-calendar-person-panel-list {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  gap: 4px;
+  overflow-y: auto;
+  padding: 2px 4px 6px;
+}
+
+.resource-calendar-person-panel-item {
+  display: flex;
+  width: 100%;
+  min-height: 36px;
+  box-sizing: border-box;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-text-text-primary, var(--app-text));
+  cursor: pointer;
+  padding: 6px 8px;
+  text-align: left;
+}
+
+.resource-calendar-person-panel-item:hover,
+.resource-calendar-person-panel-item:focus-visible {
+  background: var(--color-cmpt-button-soft, var(--app-surface-alt));
+}
+
+.resource-calendar-person-panel-item[aria-current='true'] {
+  background: var(--color-cmpt-button-soft-active, var(--app-hover));
+}
+
+.resource-calendar-person-panel-item:focus-visible {
+  outline: 2px solid var(--color-text-text-secondary, var(--app-text-secondary));
+  outline-offset: -2px;
+}
+
+.resource-calendar-person-panel-item[aria-disabled='true'] {
+  cursor: default;
+}
+
+.resource-calendar-person-panel-item[aria-disabled='true']:hover {
+  background: transparent;
+}
+
+.resource-calendar-person-panel-main {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.resource-calendar-person-panel-title {
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.resource-calendar-person-panel-item[aria-disabled='true'] .resource-calendar-person-panel-title {
+  color: var(--color-text-text-tertiary, var(--app-text-muted));
+}
+
+.resource-calendar-person-panel-tag {
+  flex-shrink: 0;
+}
+
+.resource-calendar-person-panel-empty {
+  padding: 16px 0;
+}

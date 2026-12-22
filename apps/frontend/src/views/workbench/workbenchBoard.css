@@ -1,0 +1,400 @@
+html:has(.workbench-page) {
+    scrollbar-gutter: auto;
+}
+
+.workbench-page {
+    --workbench-content-background: var(--color-bg-primary);
+    padding: var(--workspace-page-padding, 10px);
+    padding-inline-start: var(--workspace-page-leading-inset, var(--workspace-leading-inset, 14px));
+    background: color-mix(in srgb, var(--color-bg-primary) 94%, var(--color-text-text-primary));
+}
+
+.workbench-page-surface {
+    display: flex;
+    min-width: 0;
+    min-height: 0;
+    flex: 1;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: var(--workspace-surface-radius, 14px);
+    background: var(--workbench-content-background);
+}
+
+.workbench-page-surface > .workbench-page-header,
+.workbench-page-surface > .workbench-page-body {
+    padding-inline: 32px;
+}
+
+.workbench-page-body {
+    padding-bottom: 10px;
+}
+
+.workbench-quick-filter {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: 4px;
+}
+
+.workbench-collapse-button {
+    display: inline-flex;
+    box-sizing: border-box;
+    width: 32px;
+    height: 32px;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 0;
+    cursor: pointer;
+}
+
+.workbench-collapse-button:disabled {
+    opacity: .5;
+    cursor: not-allowed;
+}
+
+.workbench-filter-trigger {
+    display: inline-flex;
+    height: 32px;
+    align-items: center;
+    gap: 8px;
+    padding: 0 8px;
+    border: 0;
+    cursor: pointer;
+    min-width: 0;
+    max-width: 220px;
+}
+
+.workbench-filter-trigger[data-filter-active],
+.workbench-filter-trigger[data-state="open"] {
+    color: var(--color-text-text-primary) !important;
+}
+
+.workbench-filter-trigger[data-state="open"] {
+    background: var(--gui-button-secondary-bg) !important;
+}
+
+.workbench-filter-trigger > svg,
+.workbench-filter-trigger > .app-concentric-loading {
+    flex-shrink: 0;
+}
+
+.workbench-filter-label {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.workbench-filter-heading {
+    margin-top: 4px;
+    padding: 8px 8px 4px;
+    border-top: 1px solid var(--color-line-divider-subtle);
+    color: var(--color-text-text-secondary);
+    font-size: 12px;
+    line-height: 20px;
+}
+
+.workbench-filter-option {
+    display: flex;
+    width: 100%;
+    min-height: 36px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 8px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--color-text-text-primary);
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 20px;
+    text-align: start;
+    cursor: pointer;
+}
+
+.workbench-filter-check {
+    display: inline-flex;
+    width: 16px;
+    flex-shrink: 0;
+}
+
+.workbench-filter-option[aria-checked="true"],
+.workbench-filter-option:hover {
+    background: var(--gui-button-secondary-bg);
+    color: var(--color-text-text-primary);
+}
+
+.workbench-filter-option:focus-visible,
+.workbench-collapse-button:focus-visible,
+.workbench-filter-trigger:focus-visible,
+.workbench-filter-feedback button:focus-visible {
+    outline: 2px solid var(--color-text-text-primary);
+    outline-offset: 2px;
+}
+
+/* Reserve the toolbar row so pending/error/empty feedback never moves the board. */
+.workbench-filter-feedback {
+    display: flex;
+    min-width: 0;
+    flex: 1;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-inline-end: 8px;
+    font-size: 12px;
+    line-height: 20px;
+    color: var(--color-text-text-secondary);
+}
+
+.workbench-filter-feedback > span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.workbench-filter-feedback button {
+    flex-shrink: 0;
+    white-space: nowrap;
+    padding: 0 4px;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--color-text-text-primary);
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.workbench-board-frame[data-previous-results] {
+    opacity: .6;
+}
+
+@media (max-width: 768px) {
+    .workbench-page-surface > .workbench-page-header,
+    .workbench-page-surface > .workbench-page-body {
+        padding-inline: 16px;
+    }
+}
+
+.classic-dark .workbench-page {
+    --workbench-content-background: color-mix(in srgb, var(--color-bg-primary) 94%, var(--color-text-text-primary));
+    background: color-mix(in srgb, var(--color-bg-primary) 91%, var(--color-text-text-primary));
+}
+
+.workbench-board-surface,
+.workbench-card,
+.workbench-card-drag-preview {
+    --workbench-card-background: var(--color-bg-primary);
+    --workbench-lane-background: transparent;
+}
+
+.classic-dark .workbench-board-surface,
+.classic-dark .workbench-card,
+.classic-dark .workbench-card-drag-preview {
+    --workbench-card-background: color-mix(in srgb, var(--color-bg-primary) 90%, var(--color-text-text-primary));
+}
+
+.workbench-lane-scroll {
+    width: 100%;
+    scroll-padding-top: 50px;
+}
+
+.workbench-lane-content {
+    padding: 8px 14px 12px;
+    padding-inline-end: max(0px, calc(14px - var(--workbench-scrollbar-gutter, 0px)));
+}
+
+.workbench-board-frame {
+    --workbench-board-block-inset: 4px;
+    position: relative;
+    box-sizing: border-box;
+    margin-top: 12px;
+    border: 1px solid color-mix(in srgb, var(--color-line-border-strong) 45%, transparent);
+    border-radius: 12px;
+}
+
+/* The glass reaches the frame; header content retains its own inset above it. */
+.workbench-board-frame::before {
+    content: '';
+    position: absolute;
+    z-index: 9;
+    inset-inline: 0;
+    top: 0;
+    height: calc(38px + var(--workbench-board-block-inset));
+    border-radius: 11px 11px 0 0;
+    background: linear-gradient(135deg,
+        color-mix(in srgb, var(--color-bg-primary) 45%, transparent),
+        color-mix(in srgb, var(--color-bg-primary) 12%, transparent));
+    -webkit-backdrop-filter: blur(18px);
+    backdrop-filter: blur(18px);
+    pointer-events: none;
+}
+
+/* Scrollports meet at column boundaries; spacing belongs to their content. */
+.workbench-lane + .workbench-lane::before {
+    content: '';
+    position: absolute;
+    z-index: 11;
+    inset-block: 0;
+    inset-inline-start: 0;
+    width: 1px;
+    background: color-mix(in srgb, var(--color-line-border-strong) 45%, transparent);
+    pointer-events: none;
+}
+
+/* Continuous group surfaces keep each title/card independently virtualized. */
+.workbench-group-segment {
+    box-sizing: border-box;
+    border: 0;
+    background: var(--color-bg-tertiary);
+}
+
+.workbench-group-heading {
+    border-radius: 10px 10px 0 0;
+}
+
+.workbench-card-chip {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 20px;
+    font-size: 10px;
+    border-radius: 999px;
+    background-color: transparent;
+}
+
+.workbench-card-schedule:enabled:hover {
+    background-color: var(--color-bg-tertiary);
+}
+
+.workbench-card-icon-tag {
+    gap: 3px;
+    justify-content: flex-start;
+    min-width: 32px;
+    color: var(--color-icon-icon-tertiary);
+    line-height: 1;
+}
+
+.workbench-card-icon-tag > :first-child {
+    flex: none;
+    width: 14px;
+    height: 14px;
+}
+
+.workbench-group-card {
+    padding: 0 6px 4px;
+}
+
+.workbench-group-card[data-group-end='true'] {
+    padding-bottom: 8px;
+}
+
+.workbench-group-segment[data-group-end='true'] {
+    border-bottom-left-radius: 10px;
+    border-bottom-right-radius: 10px;
+}
+
+.workbench-lane-header {
+    --workbench-status-color: var(--tag-status-muted-fg);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    box-sizing: border-box;
+    padding-top: var(--workbench-board-block-inset);
+    padding-inline: 22px;
+    padding-inline-end: max(0px, calc(22px - var(--workbench-scrollbar-gutter, 0px)));
+    border-radius: 8px 8px 0 0;
+    background: transparent;
+}
+
+.workbench-lane-header[data-status='in_progress'] {
+    --workbench-status-color: var(--color-text-text-brand);
+}
+
+.workbench-lane-header[data-status='pending_review'] {
+    --workbench-status-color: var(--tag-status-warning-fg);
+}
+
+.workbench-lane-header[data-status='completed'] {
+    --workbench-status-color: var(--tag-status-success-fg);
+}
+
+.workbench-lane-status-dot {
+    width: 8px;
+    height: 8px;
+    flex: none;
+    border-radius: 50%;
+    background: var(--workbench-status-color);
+}
+
+[data-theme='light'] .workbench-board-surface,
+[data-theme='light'] .workbench-card,
+[data-theme='light'] .workbench-card-drag-preview {
+}
+
+.workbench-lane-header-actions {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 28px;
+    flex: none;
+}
+
+.workbench-lane-header-actions > * {
+    grid-area: 1 / 1;
+}
+
+.workbench-lane-header:hover .workbench-lane-completed-hint,
+.workbench-lane-header:focus-visible .workbench-lane-completed-hint {
+    visibility: hidden;
+}
+
+.workbench-lane-collapse-button {
+    justify-self: end;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.workbench-lane-header:hover .workbench-lane-collapse-button,
+.workbench-lane-header:focus-visible .workbench-lane-collapse-button {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.workbench-group-collapse-button {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.workbench-group-heading:hover .workbench-group-collapse-button,
+.workbench-group-collapse-button:focus-visible {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.workbench-lane-header:focus-visible {
+    outline: 2px solid var(--app-accent);
+    outline-offset: -2px;
+}
+.workbench-grouping-hint { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.workbench-more-toggle {
+    border-radius: 6px;
+    color: var(--color-text-text-primary);
+}
+.workbench-more-toggle:not([data-disabled]):hover {
+    background: var(--color-cmpt-button-soft-active);
+}
+.workbench-more-toggle:has(input:focus-visible) {
+    outline: 2px solid var(--color-text-text-secondary);
+    outline-offset: -2px;
+}
+.workbench-more-toggle[data-disabled] {
+    opacity: .4;
+    cursor: not-allowed;
+}

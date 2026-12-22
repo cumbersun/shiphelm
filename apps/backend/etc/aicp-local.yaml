@@ -1,0 +1,955 @@
+Name: aicp-api
+# go-zero 运行模式，影响 Lark 推送里「环境」推断（dev/pro 等）；未设置时易显示「未标注环境」。
+Mode: dev
+
+
+Host: 0.0.0.0
+Port: ${OUTER_PORT}
+Timeout: 30000
+MaxBytes: 104857600  # 100MB，覆盖 go-zero 默认 1MB，支持大 zip 上传
+
+Inner:
+  Name: aicp-inner-api
+  Host: 0.0.0.0
+  Port: ${INNER_PORT}
+  Timeout: 30000
+
+  # Telemetry 仅在外层 RestConf 配置，由 c.MustSetUp() 初始化全局 exporter；此处只开中间件以便 Inner 请求产生 span。
+  Middlewares:
+    Trace: true
+    Log: true
+    Prometheus: true
+    MaxConns: true
+    Breaker: true
+    Shedding: true
+    Timeout: true
+    Recover: true
+    Metrics: true
+    MaxBytes: true
+    Gunzip: true
+
+Databases:
+  default:
+    Sources:
+      - Driver: postgres
+        Path: ${POSTGRES_HOST}
+        Port: ${POSTGRES_PORT}
+        Dbname: ${POSTGRES_DB}
+        Username: ${POSTGRES_USER}
+        Password: ${POSTGRES_PASSWORD}
+        SslMode: disable
+    Replicas: []
+    MaxIdleConns: 10
+    MaxOpenConns: 10
+    ConnMaxIdleTime: "5m"
+    ConnMaxLifetime: "30m"
+
+Redis:
+  # 含冒号的占位/值必须用引号，否则 conf.UseEnv() 展开后 YAML 会把「x:y」解析成嵌套 mapping 而报错（常见报错行在 Key/Pass 附近）。
+  Host: "${REDIS_HOST}"
+  Type: node
+  # Redis 6+ ACL 用户名；仅密码认证时可留空或不在 .env 中设置
+  User: "${REDIS_USER}"
+  Pass: "${REDIS_PASS}"
+  Key: "${REDIS_KEY}"
+  # 未设置 REDIS_PORT 时启动逻辑会默认 6379；建议 .env 中设置 REDIS_PORT=6379
+  Port: ${REDIS_PORT}
+
+Gateway:
+  # 本地开发验证工具安装/登录；测试与生产仍按各自 Provider 灰度配置。
+  ProviderSetupProviders: [codex, cursor, claude]
+  # 页面引导绑定已安装的 Gateway，沿用其安装配置。
+  # 仅调试独立 Gateway 进程时另行配置 BindExecutable / BindConfigFile。
+  # local-gateway 的 bind/WebSocket 连接地址；必须指向 Backend Inner。
+  # 默认使用已安装 Gateway；开发独立进程时再显式设置 BindExecutable / BindConfigFile。
+  ConversationBackendURL: "http://127.0.0.1:${INNER_PORT}"
+  # 本地开发来源；测试/生产 Nacos 使用各自 HTTPS Origin。
+  AllowedOrigins:
+    - "http://localhost:5173"
+    - "http://127.0.0.1:5173"
+  ConversationAllowedOrigins:
+    - "http://localhost:5173"
+    - "http://127.0.0.1:5173"
+  S3Root: "https://test-gateio-admin.s3.ap-northeast-1.amazonaws.com/test/codriver-gateway"
+  # 新版 install.sh 负责停旧服务、启动检查和成功清理；安装不绑定、不注册自启动。
+  WebInstallScriptURL: "curl -fsSL 'http://127.0.0.1:${INNER_PORT}/internal/v1/gateway/install.sh' | /bin/bash"
+  InstallCommand: "(set -o pipefail\n/bin/bash 2>&1 <<'GATEWAY_INSTALL' | tee /tmp/codriver-gateway-install.log\nset -e\ntrap 'echo \"安装未完成，请检查上方错误。\" >&2' ERR\ncd \"$(mktemp -d /tmp/codriver-gateway-install.XXXXXX)\"\n{{.DownloadCommand}}\nunzip -oq gateway.zip -d gateway\nbash gateway/install.sh --backend-url {{.BackendURL}} --allowed-origins {{.AllowedOrigins}} --conversation-allowed-origins {{.ConversationAllowedOrigins}}\nGATEWAY_INSTALL\n)\n"
+  UninstallCommand: "curl --fail --show-error --location https://test-gateio-admin.s3.ap-northeast-1.amazonaws.com/test/codriver-gateway/install/uninstall.sh | bash"
+  InstallZipURL: "https://test-gateio-admin.s3.ap-northeast-1.amazonaws.com/test/codriver-gateway/install"
+  # 节点执行页 Agent/平台下拉可见项；默认隐藏 claude-gui、codex-gui
+  VisiblePlatforms:
+    - cursor
+    - claude-cli
+    - codex-cli
+  CliInfoConf:
+    LatestVersion: "0.5.0"
+    WarnVersion: "0.4.11"
+    FatalVersion: "0.4.11"
+    DownloadDir: "https://test-gateio-admin.s3.ap-northeast-1.amazonaws.com/test/codriver-gateway/install"
+    WarnMessageZH: "当前版本${current_version}即将不再支持，建议升级"
+    FatalMessageZH: "当前版本${current_version}已停止支持，请升级后使用"
+
+# Nacos YAML 中新增
+FeatureFlags:
+  ShowMcpSkillMenu: false   # 默认 true，按需关闭
+  ResourcePoolExcludeTestSpace: false   # 默认 false；Nacos 改为 true 后，资源池选项去掉测试空间
+
+# 个人工作台：配置空间 ID 后，不展示这些空间下的卡片和待回复评论。
+# Nacos 使用相同结构；缺省或空列表保持现有行为。
+Workbench:
+  ExcludedSpaceIDs: []
+
+# 需求详情交互限制：由主导业务线 ID 决定标签禁用和 GatePay 栏目可见性。
+RequirementInteractionPolicy:
+  ControlledBusinessLineID: "fe46d41c-6a26-4cf4-8a8a-8cb52b0a7702"
+  RestrictedTagCodes: ["gatepay_l0_no_impact", "gatepay_l1_potential_impact", "gatepay_l2_needs_change"]
+  HideGatePayOutsideControlledBusinessLine: false
+
+MCP:
+  ConfigTargets:
+    - Type: "cursor"
+      Paths:
+        - "~/.cursor/mcp.json"
+    - Type: "claude-cli"
+      Paths:
+        - "~/.claude.json"
+    - Type: "claude-gui"
+      Paths:
+        - "~/Library/Application Support/Claude/claude_desktop_config.json"
+        - "~/Library/Application Support/Claude-3p/claude_desktop_config.json"
+    - Type: "codex-cli"
+      Paths:
+        - "~/.codex/config.toml"
+    - Type: "codex-gui"
+      Paths:
+        - "~/.codex/config.toml"
+
+# REQ-3511: credentials are persisted in MongoDB and cached in Redis.
+# Only the global authentication switch remains in YAML/Nacos.
+InspectionAuth:
+  Enabled: true
+
+Auth:
+  CookieName: aicp_token
+  CookieDomain: "gatexsecurity.com"
+  CookieMaxAgeSeconds: 57600
+  CookieSecure: false
+  CookieSameSite: Lax
+  TTLSeconds: 57600
+  MaxSessionCntPerUser: 10
+  DisableMiddleware: true
+  HookUserId: "${HOOK_UID}"
+  AllowDemoUserIDFallback: false
+  JWT:
+    # 走 .env（.env.example 已有 AICP_JWT_SECRET）。本地要让 test 的 agent-mcp 认本机签的会话
+    # （REQ-3730 Lark 委托会话联调）时，填 test 环境同一把秘钥；否则填任意本地值即可。
+    HmacSecret: "${AICP_JWT_SECRET}"
+    Issuer: gateai-aicp
+  SSO:
+    Debug: false
+    UserAllowList:
+      - test1
+  PermissionWhiteList:
+    - path: "/*"
+      method: "GET"
+    # 动态区评论/回复：与 timeline 一样，登录即可，不依赖 permission_items。
+    - path: "/api/activity/comments"
+      method: "POST"
+    - path: "/api/activity/comments/*"
+      method: "PATCH"
+    - path: "/api/activity/comments/*"
+      method: "DELETE"
+
+
+    - path: "/api/activity/items/*/*/replies"
+      method: "POST"
+    - path: "/api/activity/topics"
+      method: "POST"
+    - path: "/api/activity/topics/*"
+      method: "PATCH"
+    - path: "/api/activity/topics/*"
+      method: "DELETE"
+    - path: "/api/activity/attachments:pre-upload"
+      method: "POST"
+
+    - path: "/api/activity/replies/*"
+      method: "PATCH"
+    - path: "/api/activity/replies/*"
+      method: "DELETE"
+    - path: "/api/vibe-share/topics"
+      method: "GET"
+    - path: "/api/vibe-share/topics"
+      method: "POST"
+    - path: "/api/vibe-share/topics/drafts"
+      method: "GET"
+    - path: "/api/vibe-share/topics/*"
+      method: "GET"
+    - path: "/api/vibe-share/topics/*"
+      method: "PATCH"
+    - path: "/api/vibe-share/topics/*/submit"
+      method: "POST"
+    - path: "/api/vibe-share/topics:import-file"
+      method: "POST"
+
+
+    - path: "/api/auth/logout"
+      method: "POST"
+    - path: "/api/auth/logout-all"
+      method: "POST"
+    # 项目相关 - 所有方法
+    - path: "/api/projects"
+      method: "*"
+    - path: "/api/projects/*"
+      method: "*"
+    # 协作(Topic) - 所有方法
+    - path: "/api/topic/*"
+      method: "*"
+    # 协作(Topic) - 所有方法
+    - path: "/api/topic/*"
+      method: "*"
+    # 需求相关 - 所有方法
+    - path: "/api/requirements"
+      method: "*"
+    - path: "/api/requirements/*"
+      method: "*"
+    # 需求信息审查、PRD 质量审查：对象级权限由审查业务层校验
+    - path: "/api/review-work-items/*"
+      method: "*"
+    - path: "/api/quality-review-work-items/*"
+      method: "*"
+    # 卡片相关 - 所有方法
+    - path: "/api/cards"
+      method: "*"
+    - path: "/api/cards/*"
+      method: "*"
+    # 任务相关 - 所有方法
+    - path: "/api/tasks"
+      method: "*"
+    - path: "/api/tasks/*"
+      method: "*"
+    # 临时任务（Mission）相关 - 所有方法
+    - path: "/api/missions"
+      method: "*"
+    - path: "/api/missions/*"
+      method: "*"
+    # Skill 管理相关 - 所有方法
+    - path: "/api/spaces/*/skill-management/*"
+      method: "*"
+    # Agent 管理相关 - 所有方法
+    - path: "/api/agents"
+      method: "*"
+    - path: "/api/agents/*"
+      method: "*"
+    - path: "/api/platform-agents"
+      method: "*"
+    - path: "/api/platform-agents/*"
+      method: "*"
+    # 审计日志查询 - 免权限
+    - path: "/api/audit-logs"
+      method: "GET"
+    # 配置权限白名单
+    - path: "/api/gateway/config"
+      method: "PUT"
+    # bridge 查询
+    - path: "/api/query"
+      method: "*"
+    - path: "/api/query/*"
+      method: "*"
+    - path: "/api/query/*"
+      method: "*"
+    # 工作项相关 - 所有方法
+    - path: "/api/work-items"
+      method: "*"
+    - path: "/api/work-items/*"
+      method: "*"
+    - path: "/api/comments"
+      method: "*"
+    - path: "/api/comments/*"
+      method: "*"
+  PermissionOnlySystemAdmin:
+    - path: "/api/spaces/*"
+      method: "DELETE"
+    - path: "/api/spaces"
+      method: "POST"
+    - path: "/api/user-role-scopes"
+      method: "GET"
+    - path: "/api/user-role-scopes:batch"
+      method: "PUT"
+
+# Realtime: 界面对"外部写入"的感知（REQ-3774 子需求 C）
+# 三档互不依赖，任何一档关掉都不会让页面比改动之前更差：
+#   聚焦刷新（前端各 query 上逐个打开，无配置项）
+#   SSE 主通道（本节 SSE.Enabled，关掉后 /api/realtime/stream 返回 503，前端自动退回探针）
+#   版本探针（本节 Probe.IntervalSeconds，前端只在 SSE 未连接且页面可见时才探）
+# 注意：跨副本的信号靠 event-consumer 推到 Redis、backend 订阅回来，
+# Redis 连不上时退化成"只在本副本内扇出"，功能不塌、实时性降级。
+Realtime:
+  SSE:
+    Enabled: true
+    MaxObjectsPerConnection: 20
+    MaxConnectionsPerUser: 5
+    # 单条连接最长存活秒数，到点服务端主动断开、浏览器自动重连。
+    # 这是名额泄漏的兜底：网关攥着上游连接不放时 ctx.Done 永远不来，名额永不归还。
+    MaxConnectionSeconds: 600
+  Probe:
+    # 依据是协作动作的人类感知阈值 10–30 秒。
+    IntervalSeconds: 30
+
+# RequestEvent: 请求事件上报中间件配置
+RequestEvent:
+  Enabled: true  # 默认关闭，确认 request_events 表就绪后再开启
+  IgnoreList:
+    # Agent 侧的只读检索接口。它们用 POST 只是因为查询条件塞不进网址，本身什么都不改，
+    # 推导不出任何下游事件——记进 request_events 纯属占地方，而且会把需求正文、人员信息
+    # 这类返回内容整包多存一份。abee 干活是"先查一堆再动手"，查的次数远多于写。
+    # 人工侧同理的接口（/api/query/search 等）见下方，早就在名单里。
+    # 用段内通配一次盖住整片，新增只读工具自动被覆盖，不必再改三个环境的配置。
+    # 注意：test / pre / prod 三个环境的 Nacos 忽略名单也要各加这几条。
+    - path: "/api/agent/*:search"
+      method: "POST"
+    - path: "/api/agent/*/*:search"
+      method: "POST"
+    - path: "/api/agent/*:resolve"
+      method: "POST"
+    # Lark 知识库节点读取使用 :get 后缀，单独列出，避免被通用搜索规则漏掉。
+    - path: "/api/agent/lark-wiki-nodes:get"
+      method: "POST"
+    - path: "/api/agent/*:list"
+      method: "POST"
+    # REQ-3774 F：跑保存视图也是只读（POST 只因为要带分页体）。
+    - path: "/api/agent/*:run"
+      method: "POST"
+    - path: "/api/agent/*/*:run"
+      method: "POST"
+    # 看板与排期查询同理：POST 只因为要带查询体。
+    - path: "/api/agent/*:query"
+      method: "POST"
+    - path: "/api/agent/*/*:query"
+      method: "POST"
+    # Agent 直传的预签名环节：只建 DRAFT 占位、不产生用户可见对象，本就不该产生领域事件；
+    # 更要紧的是它的响应体就是一枚预签名 PUT URL，捕获进 request_events 等于把凭证永久留库。
+    # 路径变量在中段，必须靠 REQ-3774 加的中段通配才配得出来。
+    # 注意：test / pre / prod 三个环境的 Nacos 忽略名单也要各加一条同样的规则。
+    - path: "/api/agent/work-items/*/artifact-uploads:prepare"
+      method: "POST"
+    # 网关配置更新（内部运维操作）
+    - path: "/api/workbench/work-items/counts"
+      method: "POST"
+    # 与 counts 同族的工作台查询。这条一直只加在 Nacos 里、本地这份漏了，
+    # 于是本机跑的 backend 照记不误，把它一路写进 test 库（request_events.env='local'），
+    # 看上去像"线上忽略名单失效"，白排查了一轮（2026-09-10）。两边保持一致。
+    - path: "/api/workbench/work-items/query"
+      method: "POST"
+    - path: "/api/requirements/*/cards/start_1/complete"
+      method: "POST"
+    - path: "/api/gateway/config"
+      method: "PUT"
+    # Topic 消息/事件流（高频写入，由 Topic 系统自身记录）
+    - path: "/api/topic/topics/*/messages"
+      method: "POST"
+    - path: "/api/topic/turns/*/agent/*/events"
+      method: "POST"
+    - path: "/api/topic/missions/*/events"
+      method: "*"
+    - path: "/api/topic/missions/*/checkpoint"
+      method: "POST"
+    - path: "/api/topic/missions/*/agent"
+      method: "POST"
+    - path: "/api/topic/missions/*/turn"
+      method: "POST"
+    # 用户保存的查询/筛选视图（非核心业务资源）
+    - path: "/api/query/views"
+      method: "*"
+    - path: "/api/query/views/*"
+      method: "*"
+    - path: "/api/workbench/views"
+      method: "*"
+    - path: "/api/workbench/views/*"
+      method: "*"
+    - path: "/api/query/search"
+      method: "POST"
+    # 飞书云文档编辑事件。高频回调，ACK 必须快；记 request_events 会拖住飞书窗口并整包存信封。
+    # 只忽略 /lark/events，不忽略 /lark/callbacks（聊天链接预览仍走事件上报）。
+    # test / pre / prod 的 Nacos IgnoreList 也要各加一条同样的规则。
+    - path: "/internal/v1/lark/events"
+      method: "POST"
+
+LarkUserDetail:
+  BaseURL: "https://onegate.gatexsecurity.com/api/one-gate"   # 或 compose 服务名、host.docker.internal
+  Token: "${LOCAL_LARKUSERDETAIL_TOKEN}"
+  SignatureSecret: "${LOCAL_LARKUSERDETAIL_SIGNATURESECRET}"
+  TimeoutSeconds: 15
+
+# Lark Plugin 调用（头像同步 / 未来按 email 查询用户）
+LarkPlugin:
+  Enabled: true
+  BaseURL: "https://project-jp.larksuite.com/open_api"
+  PluginID: "MII_AF3BE372B427DFA4"
+  PluginSecret: "${LOCAL_LARKPLUGIN_PLUGINSECRET}"
+  TimeoutSeconds: 15       # 单次 HTTP 请求最大等待秒数
+  RenewBeforeSeconds: 30   # token 过期前提前刷新秒数
+
+# 头像定时同步（只补空头像；已有头像通过 SSO 登录时刷新）
+AvatarSync:
+  Enabled: false
+  WorkerEnabled: true
+  IntervalSeconds: 600      # 每 600 秒扫描一次（10 分钟）
+  InitialDelaySeconds: 10    # 启动后 10 秒先跑一次
+  BatchSize: 50              # 每次最多处理 50 个用户
+
+Migration:
+  Enabled: true   # 迁移接口总开关，部署后改为 true 才能调用
+
+# Lark 通知规则与普通生命周期 Webhook（协同完成通知使用 Lark Open API）。
+LarkNotify:
+  # 本地未配置真实 ChatID 时不发送飞书通知；需要联调时设为 true 并提供两个 LARK_COLLABORATION_*_CHAT_ID 环境变量。
+  Enabled: false
+  # 非空则优先展示，如「生产-集群A」；空则按 Mode 推断 开发/预发/生产 等
+  EnvLabel: ""
+  # 看板根地址；post 消息里可点击链接须为 https。若仅 http，将以纯文本发链接（仍可复制打开）。
+  BoardBaseURL: "https://gate-aicp-dev.gatexsecurity.com"
+  TimeoutSeconds: 5
+  WebHooks:
+    RequirementLifecycle: "https://open.larksuite.com/open-apis/bot/v2/hook/a217851a-4ec4-43e5-af77-bfbbb8fe5250"
+  # 本地默认不启用协同群通知；配置好下方两个群 ID 环境变量后可恢复示例。
+  CollaborationRules: []
+  # CollaborationRules:
+  #   - RuleCode: ts_customer_service
+  #     Enabled: true
+  #     TagCodes:
+  #       - ts_special_training
+  #       - ts_help_center_doc
+  #       - ts_announcement
+  #     ChatID: "${LARK_COLLABORATION_CUSTOMER_SERVICE_CHAT_ID}"
+  #   - RuleCode: ts_group_message
+  #     Enabled: true
+  #     TagCodes:
+  #       - ts_group_message
+  #     ChatID: "${LARK_COLLABORATION_TS_GROUP_CHAT_ID}"
+  # 需求类型命中通知分类时，按 WebHook 发飞书群机器人卡片。可配置多个；没填 WebHook 的群跳过。
+  # RequirementTypeGroups:
+  #   - Enabled: true
+  #     Name: PRCM PD
+  #     WebHook: "${LARK_REQUIREMENT_TYPE_PRCM_WEBHOOK}"
+  RequirementTypeGroups: []
+  CollaborationRetryMaxAttempts: 3
+  CollaborationRetryIntervals:
+    - 1m
+    - 5m
+    - 30m
+
+# 追踪配置
+Telemetry:
+  Name: contract_kline_server_utc8 # 服务名称
+  Endpoint: trace-dev-http.fulltrust.link:80  # 上报地址
+  OtlpHttpPath: /v1/traces  # 显式指定路径
+  Sampler: 1.0 # 采样率
+  Batcher: otlphttp #后端协议
+  OtlpScheduleDelay: 1000  # 毫秒
+
+# Prometheus agent（独立端口暴露 /metrics，供 Prometheus Server 抓取）
+Prometheus:
+  Host: 0.0.0.0
+  Port: 9101
+  Path: /metrics
+
+# 中间件配置
+Middlewares:
+  Trace: true # 是否启用追踪中间件，默认启用
+  Log: true # 是否启用日志中间件，默认启用
+  Prometheus: true # 是否启用 Prometheus 指标中间件，默认启用
+  MaxConns: true # 是否启用最大连接数限制中间件，默认启用
+  Breaker: true # 是否启用熔断中间件，默认启用
+  Shedding: true # 是否启用自动降载中间件，默认启用
+  Timeout: true # 是否启用超时控制中间件，默认启用
+  Recover: true # 是否启用恢复中间件，用于捕获 panic，默认启用
+  Metrics: true # 是否启用自定义指标中间件，默认启用
+  MaxBytes: true # 是否启用请求体大小限制中间件，默认启用
+  Gunzip: true # 是否启用请求体解压（Gunzip）中间件，默认启用
+
+# 飞书链接预览回调（url.preview.get）。需在开放平台为同一应用添加「链接预览」并订阅该回调。
+LarkCallback:
+  Enabled: true
+  VerificationToken: "${LARK_CALLBACK_VERIFICATION_TOKEN}"
+  EncryptKey: "${LARK_CALLBACK_ENCRYPT_KEY}"
+  ImageKey: "${LARK_CALLBACK_IMAGE_KEY}"
+
+# 云文档 Codrive 链接自动改写。验签复用上面 LarkCallback 的 Token / EncryptKey。
+# 字段怎么用见 docs/lark-docs/云文档Codrive链接自动改写技术方案.md 第 11 节。
+# Enabled          总闸。false：/internal/v1/lark/events 404，爬虫和改写都不跑。
+# IncrementalSyncSeconds  增量搜新建页的间隔（秒），默认 15；回看最近 5 分钟。不要拿它全树列节点。
+# SyncIntervalMinutes     全量游标每拍间隔（分钟），默认 1。
+# FullStepParents         全量每拍最多列几个父节点，默认 5。
+# SubscribeQPS            单篇 subscribe 上限，默认 50，对齐飞书 50 次/秒。
+# RewriteDebounceMs       同一文档编辑事件合并等待（毫秒），默认 1500。订阅成功不改写。
+# SpaceIDs                空=应用可见的全部团队空间；非空只扫这些 id（列表没返回的仍扫）。不是开通入口。
+# AppID / AppSecret       只给订阅和改写换令牌。都空则回退 LarkOpenAPI，不替换群和通知的应用。
+LarkDocUnfurl:
+  Enabled: false
+  IncrementalSyncSeconds: 15
+  SyncIntervalMinutes: 1
+  FullStepParents: 5
+  SubscribeQPS: 50
+  RewriteDebounceMs: 1500
+  SpaceIDs: []
+  AppID: "${LARK_DOC_UNFURL_APP_ID}"
+  AppSecret: "${LARK_DOC_UNFURL_APP_SECRET}"
+
+# Lark Open API（部门搜索降级等）。Enabled=true 时需要 AppID/AppSecret。
+LarkOpenAPI:
+  Enabled: true
+  BaseURL: "https://open.larksuite.com"
+  AppID: "cli_aa78537e8ff89e26"
+  AppSecret: "${LARK_OPENAPI_APP_SECRET}"
+  TimeoutSeconds: 15
+  RenewBeforeSeconds: 600
+  DefaultDeptIDType: "department_id"
+  DefaultUserIDType: "user_id"
+  MaxPageSize: 50
+
+# 自动拉群（REQ-3933）。凭证复用 LarkOpenAPI；AbeeAppID 留空时建群不邀请机器人。
+LarkChat:
+  Enabled: true
+  AbeeAppID: ""
+  MemberSyncEnabled: true
+  # 仅在本地独占的动态 Mongo 库上启用，避免本机 worker 消费共享测试队列。
+  CommentSyncEnabled: false
+  # 成员管理页有即时同步，worker 只做兜底（MCP 批量、角色协同确认等非页面路径）
+  MemberSyncIntervalSeconds: 300
+  MemberSyncBatchSize: 50
+# 飞书文档/Wiki 标题识别专用应用。该应用需要 wiki:wiki:readonly 或 wiki:node:read 权限。
+# AppSecret 不写入仓库，请通过环境变量 LARK_DOCUMENT_APP_SECRET 注入。
+LarkDocumentOpenAPI:
+  Enabled: true
+  BaseURL: "https://open.larksuite.com"
+  AppID: "cli_a9f682d8c7b89e1b"
+  AppSecret: "${LARK_DOCUMENT_APP_SECRET}"
+  TimeoutSeconds: 15
+  RenewBeforeSeconds: 600
+  DefaultDeptIDType: "department_id"
+  DefaultUserIDType: "user_id"
+  MaxPageSize: 50
+
+# Abee Lark 企业自建应用。当前由本地 smoke 长连接读取；后续迁移到 Backend/Nacos 时沿用同一结构。
+# AppSecret 不要写入仓库，使用环境变量人工注入；AppID 也保持按环境注入，避免连接错应用。
+LarkAbee:
+  Enabled: true
+  OpenBaseURL: "https://open.larksuite.com"
+  # 本地固定查询范围；生产改为按 Lark 用户权限选择并持久化 scope binding。
+  SpaceID: "${ABEE_SPACE_ID}"
+  SpaceName: "${ABEE_SPACE_NAME}"
+  AppID: "${ABEE_APP_ID}"
+  AppSecret: "${ABEE_APP_SECRET}"
+
+# GitLab 知识库集成（可选）。BaseURL 和 Token 均非空时才启用。
+GitLab:
+  BaseURL: "https://git.fulltrust.link/"          # 例如https://gitlab.example.com
+  Token: "${LOCAL_GITLAB_TOKEN}"            # Personal Access Token（glpat-xxxx）
+  TimeoutSeconds: 15000
+
+InstallTargets:
+  DeprecatedPaths:
+    cursor:
+      - "~/.cursor/skills/codrive-task-runner"
+    claude-cli:
+      - "~/.claude/skills/codrive-task-runner"
+      - "~/.claude/skills/tangshi-skill-jecky"
+    claude-gui:
+      - "~/.claude/skills/codrive-task-runner"
+    codex-cli:
+      - "~/.codex/skills/codrive-task-runner"
+    codex-gui:
+      - "~/.codex/skills/codrive-task-runner"
+  MCP:
+    - Type: "cursor"
+      Paths: ["~/.cursor/mcp.json"]
+    - Type: "claude-cli"
+      Paths: ["~/.claude.json"]
+    - Type: "claude-gui"
+      Paths:
+        - "~/Library/Application Support/Claude/claude_desktop_config.json"
+        - "~/Library/Application Support/Claude-3p/claude_desktop_config.json"
+    - Type: "codex-cli"
+      Paths: ["~/.codex/config.toml"]
+    - Type: "codex-gui"
+      Paths: ["~/.codex/config.toml"]
+  Plugin:
+    - Type: "cursor"
+      InstallPath: "~/.cursor/plugins/local/nexus"
+      Paths: []
+    - Type: "claude-cli"
+      InstallPath: "~/.claude/plugins/marketplaces/aimarkt-marketplace/plugins/nexus"
+      Paths: ["~/.claude/plugins/installed_plugins.json"]
+    - Type: "claude-gui"
+      InstallPath: "~/.claude/plugins/marketplaces/aimarkt-marketplace/plugins/nexus"
+      Paths: ["~/.claude/plugins/installed_plugins.json"]
+    - Type: "codex-cli"
+      InstallPath: "~/.codex/marketplaces/nexus"
+      Paths: ["~/.codex/config.toml"]
+    - Type: "codex-gui"
+      InstallPath: "~/.codex/marketplaces/nexus"
+      Paths: ["~/.codex/config.toml"]
+
+# Nexus Open API（项目 wiki / materials 上传）。Enabled=true 时需要 URL + Auth。
+Nexus:
+  Enabled: true
+  BaseURL: "https://nexus-wiki-test.gateio.tech"
+  URL: "https://nexus-wiki-test.gateio.tech"
+  APIPrefix: "/v1"
+  MaterialUploadEnabled: true
+  Auth:
+    APIKey: "${LOCAL_NEXUS_AUTH_APIKEY}"
+    Authorization: "${LOCAL_NEXUS_AUTH_AUTHORIZATION}"
+  TimeoutSeconds: 60
+  CLILogin:
+    KID: elk_FRniYrXsB-il3h5Aq-bsu7WL
+    Audience: nexus-cli-login
+    PrivateKey: "${LOCAL_NEXUS_CLILOGIN_PRIVATEKEY}"
+    TTLSeconds: 3600
+    Issuer: codrive
+    EmailSuffix: "@gate.me"
+
+Webhook:
+  Enabled: false
+  WorkerEnabled: false
+  DispatchIntervalSeconds: 5
+  DeliveryIntervalSeconds: 5
+  RetentionIntervalSeconds: 3600
+  EventRetentionDays: 90
+  AttemptRetentionDays: 30
+  MaxConcurrency: 2
+  MaxRequestsPerMinute: 60
+  BatchSize: 50
+
+  Nexus:
+    Enabled: true
+    URL: "http://127.0.0.1:3000"
+    APIPrefix: "/v1"
+    Auth:
+      APIKey: "${LOCAL_WEBHOOK_NEXUS_AUTH_APIKEY}"
+      Authorization: "${LOCAL_WEBHOOK_NEXUS_AUTH_AUTHORIZATION}"
+
+
+Activity:
+  Enabled: true
+  WorkerEnabled: true
+  DispatchIntervalSeconds: 2
+  BatchSize: 50
+
+# 桌面客户端更新分发。Electron 只请求后端接口；GitLab/CDN/对象存储细节留在后端。
+DesktopRelease:
+  Enabled: true
+  PublicBaseURL: "" # 可选；为空时根据请求 Host/X-Forwarded-* 生成下载代理 URL
+  TimeoutSeconds: 15 # 更新清单请求超时
+  DownloadTimeoutSeconds: 1800 # 安装包代理下载超时；下载路由会单独关闭 go-zero request timeout
+  Environments:
+    test:
+      LatestURL: "https://git.fulltrust.link/api/v4/projects/770/packages/generic/codriver-desktop-test/latest/latest-darwin-arm64.json"
+    production:
+      LatestURL: "https://git.fulltrust.link/api/v4/projects/770/packages/generic/codriver-desktop/latest/latest-darwin-arm64.json"
+    local:
+      LatestURL: "https://git.fulltrust.link/api/v4/projects/770/packages/generic/codriver-desktop-local/latest/latest-darwin-arm64.json"
+
+# 对象存储（可选）。Provider=cos 时兼容腾讯云 COS，并可用环境变量
+# COS_SECRET_ID / COS_SECRET_KEY / COS_BUCKET / COS_REGION / COS_BASE_PATH 覆盖。
+ObjectStorage:
+  Enabled: true
+  Provider: s3
+  Bucket: "test-gateio-admin"
+  Region: "ap-northeast-1"
+  BasePath: ""
+  BaseURL: "https://test-gateio-admin.s3.ap-northeast-1.amazonaws.com"
+  # AWS S3 区域标准 API 端点（与 BaseURL 解耦：BaseURL 是公网访问 URL，Endpoint 是 SDK API 端点）。
+  # 必须显式给：storage/s3.go:50-53 在 Endpoint 为空时会把 BaseURL 错当成 API 端点 fallback，
+  # 导致 SDK 拼出错的 virtual-host，S3 报 NoSuchBucket。
+  Endpoint: "https://s3.ap-northeast-1.amazonaws.com"
+  SignURLTTLSeconds: 300
+  # 富文本物料上传 S3 路径中的 env 段（artifact/{env}/{projectId}/...）。
+  # 留空则按顶部 Mode 归一化：dev/prod/pre/test。
+  UploadEnv: "dev"
+  # 富文本物料上传响应 URL 用的公网域名前缀；与 BaseURL（同时充当 SDK Endpoint 兜底）解耦。
+  # 例: https://test-gateio-admin.s3.ap-northeast-1.amazonaws.com
+  S3BaseUrl: "https://test-gateio-admin.s3.ap-northeast-1.amazonaws.com"
+
+StorageMigration:
+  DocumentWriteObjectEnabled: ${DOCUMENT_WRITE_OBJECT_ENABLED}
+  DocumentReadObjectEnabled: ${DOCUMENT_READ_OBJECT_ENABLED}
+  SkillUploadObjectEnabled: ${SKILL_UPLOAD_OBJECT_ENABLED}
+  SkillReadObjectEnabled: ${SKILL_READ_OBJECT_ENABLED}
+
+# 任务产物内引用的图床配置（image-bed）。**独立 S3 管线**，与 ObjectStorage
+# 完全隔离：可走内网可访问的桶（cluster-only access），由 PublicURLTemplate
+# 拼出可读 URL 暴露给前端用户。产物含本地文件引用时（md / html / text），
+# 调 codriver-gateway artifact upload 携带 --workdir 与 --input-materials，
+# 后端把引用文件上传到本桶并把产物里的本地路径替换成 PublicURL。
+# 关闭时回退到不替换；FeatureFlags.ArtifactRefReplaceEnabled 决定是否真跑流水线。
+# 与 skill 管理（ObjectStorage / 文档版本）使用不同的桶和 key 前缀，访问权限由容器 IAM Role 提供。
+ImageBed:
+  Enabled: true
+  Provider: s3
+  Bucket: "test-gateio-admin"
+  Region: "ap-northeast-1"
+  Endpoint: "https://s3.ap-northeast-1.amazonaws.com"
+  # S3 使用 AWS SDK 默认凭证链，容器内由 IAM Role 提供临时凭证。
+  # 公网 URL 模板；占位 {key} 在生成时被 object_key 替换。
+  # 例：可挂 CDN 域名或预签名反代网关。
+  PublicURLTemplate: "https://test-gateio-admin.s3.ap-northeast-1.amazonaws.com/{key}"
+  # 项目附件允许图片、文本、PDF、Office、压缩包和常见视频；禁止可执行文件等二进制格式。
+  AllowedMimePrefixes:
+    - "image/"
+    - "text/"
+    - "video/"
+    - "application/pdf"
+    - "application/json"
+    - "application/zip"
+    - "application/x-zip-compressed"
+    - "application/vnd.rar"
+    - "application/x-7z-compressed"
+  # 与项目附件服务上限保持一致：50 MiB。
+  MaxBytes: 52428800
+  SignURLTTLSeconds: 0
+  UploadEnv: "dev"
+
+# 协作(Topic)模块 MongoDB（从 Pilot 迁移，存储一律走 Mongo）。
+# Enabled=false 时整个协作模块关闭，不影响 PostgreSQL 业务。
+Mongo:
+  Enabled: true
+  URI: "${MONGODB_URI}"
+  Database: "${MONGO_DB}"
+  TimeoutSeconds: 10
+  MaxPoolSize: 50
+  MinPoolSize: 5
+  # Only enable against a mongos endpoint; standalone local Mongo keeps this false.
+  ShardingEnabled: false
+
+RequirementReviewAI:
+  Enabled: true
+  # 测试用户 UUID：自动信息审查直接进入现有失败后人工确认流程。
+  InfoReviewSkipUserIDs:
+    - "3e60bc40-dca6-4e1e-83b1-a6a11c17cc50"
+  BaseURL: "https://ai-gate-limen-dev.fulltrust.link/limen/api/v1"
+  AssistantID: "9eef5b63-d860-4f0c-895d-097f5a7d06a5"
+  ModelName: "gateway-codriveAgent-deepseek-v4-flash"
+  GateUserID: "dev_23173127"
+  TimeoutSeconds: 300
+  QualityTimeoutSeconds: 1200
+  # 仅本地调试：输出 Limen 完整请求/响应，包含需求正文，生产勿开。
+  DebugLogPayloads: true
+
+Topic:
+  Enabled: false
+  BridgeMode: "browser"
+  IngestSecret: "${TOPIC_INGEST_SECRET}"
+  OrchestratorTimeoutSeconds: 30
+
+MeegleMetric:
+  BaseURL: "https://gatemetric.gatexsecurity.com/measure-sync"
+  TimeoutSeconds: 15
+
+MetricsAI:
+  BaseURL: "https://ai-service-multimodal-gateway-dev.fulltrust.link/v1/chat/completions"
+  APIKey: "${METRICS_AI_API_KEY}"
+  Rule: "mg-gate-codrive-deepseek-deepseek-v4-pro"
+  AppID: "gate-codrive"
+  Model: "mg-gate-codrive-deepseek-deepseek-v4-pro"
+  TimeoutSeconds: 60
+
+AgentMCP:
+  ServiceToken: "${AGENT_MCP_SERVICE_TOKEN}"
+  # 个人 MCP 接入中心下发给客户端的地址。本地指向本机 agent-mcp；
+  # 各环境在 Nacos 上各配各的（注意不是页面域名，页面域名挂 SSO 网关会 302）：
+  #   test https://gate-aicp.test.halftrust.xyz
+  #   pre  http://gate-codriver-pre.fulltrust.link
+  #   prod http://gate-codriver.fulltrust.link
+  PublicBaseURL: "https://gate-aicp.test.halftrust.xyz"
+  # backend 读取工具目录的地址；留空复用 PublicBaseURL。
+  CatalogBaseURL: ""
+  # 改状态/转换/通知类写工具的幂等重放窗口（秒），不配按 600；创建类不受此限。
+  IdempotencyReplayWindowSeconds: 600
+
+ContextMCP:
+  CursorKey: "${CONTEXT_CURSOR_KEY_V1}"
+  NamespaceID: "default"
+  V2Enabled: false
+  SearchCursorTTLSeconds: 900
+  EvidenceTTLSeconds: 900
+  ReadMaxLines: 100
+  ReadMaxBytes: 65536
+  PerLaneOverfetch: 50
+  QueryTimeoutSeconds: 10
+  PostgresLaneEnabled: false
+  MongoTopicLaneEnabled: true
+  MongoFileLaneEnabled: true
+  MongoActivityLaneEnabled: true
+  ExactStrategyEnabled: true
+
+# Backend -> Data Platform 文件变更异步 Publisher。业务请求只写入有界内存队列，
+# 后台等待 Kafka ACK；首次启用前必须先执行
+# sql/migrations/add_context_sync_kafka_outbox.sql 创建失败重试表及索引；
+# Kafka 正常时不写表，消息只携带对象定位信息。
+ContextSync:
+  Enabled: false
+  NamespaceID: "default"
+  Brokers:
+    - "10.1.50.9:9092"
+  FileTopic: "gateai-aicp-data-context-file"
+  QueueSize: 1024
+  PollIntervalSeconds: 2
+  BatchSize: 50
+  LeaseSeconds: 60
+  PublishTimeoutSeconds: 10
+  RetryBaseSeconds: 5
+  RetryMaxSeconds: 300
+
+# Backend -> Data Platform TaskEngine 触发事件。启用前先执行
+# sql/migrations/add_task_progress_engine.sql，并确保 Data Platform 的
+# modules.taskEngine.consumer.topic 与这里一致。
+# 当需要调试工作台时请Enable置为true，以确保完整的渲染体验
+TaskProgress:
+  Enabled: false
+  # REQ-5908: apply add_bug_progress_engine.sql before enabling; separate topic.
+  BugEnabled: false
+  BugTopic: gateai-aicp-bug-progress
+  BugAbeeEnabled: false
+  RecommendationEnabled: true
+  QueueSize: 1024
+  # Only persisted failures are scanned; healthy deliveries use channels.
+  RetryIntervalSeconds: 30
+  # Must match Data Platform modules.taskEngine.backend.headers.X-Service-Token.
+  ServiceToken: "${DATA_PLATFORM_TASK_ENGINE_BACKEND_SERVICE_TOKEN}"
+  Brokers:
+    - 10.1.50.9:9092
+  Topic: gateai-aicp-task-progress
+  PublishTimeoutSeconds: 10
+  # Backend internal 手动全量扫描入口会代理到此 Data Platform 集群内地址。
+  DataPlatformBaseURL: "http://infra-pre-services.excore.tokyo/gate-aicp-data"
+  # 仅覆盖 Redis 抢锁和异步 Worker 创建；不等待扫描完成。
+  DailyScanTriggerTimeoutSeconds: 10
+
+# Backend 已认证接口到 Data Platform 集群内 Backfill API 的代理配置。
+# BaseURL 未下发时，代码也会默认使用这个 PRE 地址；Token 必须与 Data 的
+# server.backfillJobs.token 一致，也可直接读取 DATA_PLATFORM_BACKFILL_JOBS_TOKEN。
+ContextBackfill:
+  BaseURL: "http://infra-pre-services.excore.tokyo/gate-aicp-data"
+  Token: "${DATA_PLATFORM_BACKFILL_JOBS_TOKEN}"
+  TimeoutSeconds: 10
+
+# Abee→limen 薄代理（T1）。DebugToken 是用户会话凭证，走 .env 环境变量，绝不写字面量到本文件（本文件提交 git）。
+Limen:
+  # 每个环境在 Nacos 配置其 Sandbox 根地址；留空禁用业务侧回收，不回退到 BaseURL。
+  SandboxBaseURL: "${SANDBOX_BASE_URL}"
+  BaseURL: "https://ai-gate-limen-dev.fulltrust.link"
+  AssistantID: "5951b911-e602-4103-912a-db1f56669554"
+  # GA-1887 业务接入令牌（X-Limen-Token）。值只在 .env（gitignore）与各环境 Nacos，不写字面量。
+  Token: "${LIMEN_TOKEN}"
+  # 与 Web Abee 每轮提交保持一致；ExpertKey 为空时使用普通助手模式。
+  ModelName: "gateway-codriveAbee-deepseek-v4-flash"
+  ExpertKey: "codrive_abee"
+  DebugToken: "${LIMEN_DEBUG_TOKEN}"
+  LarkDebugToken: "${ABEE_LARK_DEBUG_TOKEN}"
+  ProxyTimeoutSeconds: 0
+
+# REQ-1490 本地 Mutica 联调配置。真实凭证只通过环境变量提交到后端接口，
+# 不要把 Mutica API Token 或 Codrive 登录 Token 写入此文件。
+Multica:
+  Enabled: true
+  IssueCreateEnabled: true
+  BaseURL: https://zading-dev.halftrust.xyz/
+  EndpointProfile: multica
+  TimeoutSeconds: 10
+  CredentialKey: codrive
+  CodriveBaseURL: https://gate-codriver-test.gatexsecurity.com
+  CodriveEnv: test
+
+# 云枢 Inner 入站。Nacos 同键 NimbusIntegration.Inbound.Token。
+# 状态走 Kafka。Name/Brokers/Topic 与云枢集群一致；本地默认关闭，避免加入生产消费组抢消息。
+# 生产 Nacos 把 Kafka.Enabled 设为 true。
+NimbusIntegration:
+  BaseURL: "https://nimbus.fulltrust.link/"
+  Enabled: false
+  Inbound:
+    Token: "${LOCAL_NIMBUSINTEGRATION_INBOUND_TOKEN}"
+  Kafka:
+    Enabled: false
+    Name: "tencent-kafka"
+    Brokers:
+      - "10.57.3.17:9092"
+    Topic: "deploy.events"
+  # 发布成功后触发 qcinfra 巡检。本地默认关闭，避免误打生产。
+  # Nacos 同键 NimbusIntegration.InspectionTrigger.*。
+  # AppID 必填且须与 Kafka 消息 app_id 一致才触发；不匹配或其他应用一律跳过；不写入 qcinfra HTTP。
+  # LarkWebhookURL 为巡检触发结果通知的独立飞书群机器人地址；空则不发群通知。
+  InspectionTrigger:
+    Enabled: false
+    URL: "http://qcinfra.php.gateio.tech/api/v1/webhook/codrive-inspection/trigger"
+    Token: ""
+    AppID: 0
+    LarkWebhookURL: ""
+
+# 本地 Transflow。默认关闭，不走出站 mock。联调时再把 Enabled 改为 true，并启动 18083 mock。
+# 18082 已被本地网关占用，mock 不要占用该端口。
+TransflowIntegration:
+  Enabled: false
+  APIBaseURL: "https://trans-flow.halftrust.xyz"
+  Outbound:
+    AccessToken: "${LOCAL_TRANSFLOWINTEGRATION_OUTBOUND_ACCESSTOKEN}"
+  Inbound:
+    Tokens:
+      - "local-transflow-callback"
+  Sync:
+    Enabled: false
+
+RoleWhitelist:
+  - PD
+  - PMO
+  - QC
+  - DEV
+  - UI
+  - GA
+  - TS
+  - SEC
+  - OPS
+
+# F9：Bug 列表按 bugs.space_id 过滤的开关。
+# 本地开发打开，用于验证新的可见性语义与"业务线可留空"的建单路径；
+# 预发/生产上线时先保持关闭，确认存量可见性无差异后再打开。
+BugSpaceFilter:
+  Enabled: true
+
+# REQ-5211 资源池 Lark 人员同步配置。
+ResourcePoolSync:
+  Enabled: true
+  Timezone: Asia/Shanghai
+  Schedule: "23:59"
+  RootDepartmentIDs:
+    - "16"   # RDJ
+    - "103"  # DATA
+    - "108"  # Web3
+    - "106"  # PMO
+    - "113"  # PRCM
+    - "109"  # MCM
+  # Space UUIDs excluded from automatic resource-pool business-line defaults.
+  ExcludedBusinessBindingSpaceIDs: []
+  LockTTLSeconds: 1800
+  # 测试环境可填 users.id UUID 白名单；命中后 /api/user/me 的 is_hr_or_pmo 为 true。
+  # 线上默认留空，资源池接口也会使用同一白名单判定。
+  HRPMOUserIDs: []
+
+# Cosignal 集成；Nacos 使用相同结构。修改后重启后端。
+# OAuthIssuer 留空不启用授权；本地可填 http://localhost:5173。
+Cosignal:
+  OAuthIssuer: "${COSIGNAL_OAUTH_ISSUER}"
+  AppName: "${COSIGNAL_APP_NAME}"
+  AppProtocol: "${COSIGNAL_APP_PROTOCOL}"
+  # 与 Cosignal 后端共用的随机 32 字节 Base64 密钥；真实值不提交仓库。
+  ServiceSecret: "${COSIGNAL_SERVICE_SECRET}"
+  Release:
+    Env: "${COSIGNAL_RELEASE_ENV}" # 安装包渠道，与本机服务地址独立
+    GitLabHost: "${COSIGNAL_RELEASE_GITLAB_HOST}"
+    GitLabProjectID: "${COSIGNAL_RELEASE_GITLAB_PROJECT_ID}"
+    GitLabToken: "${COSIGNAL_RELEASE_GITLAB_TOKEN}" # 需要 Packages API 读取与私有包下载权限
+# Console 本地同源入口；修改 gateway 端口时同步调整，其他环境显式配置各自 Origin。
+Console:
+  AllowedOrigins:
+    - http://localhost:5181
+    - http://127.0.0.1:5181

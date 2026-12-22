@@ -1,0 +1,139 @@
+server:
+  addr: 127.0.0.1:18089
+  manualConsume:
+    # dev HTTP Consumer 入口要求真实 Kafka Retry/DLQ，内存 Mock 模式保持关闭。
+    enabled: false
+    path: /internal/dev/context/consume
+    maxBodyBytes: 1048576
+    timeout: 3m
+    token: ${DATA_PLATFORM_MANUAL_CONSUME_TOKEN}
+  backfillJobs:
+    enabled: false
+    path: /internal/admin/data/backfill-jobs
+    token: ${DATA_PLATFORM_BACKFILL_JOBS_TOKEN}
+    collection: ctx_backfill_jobs
+    pollInterval: 2s
+    leaseDuration: 2m
+    heartbeatInterval: 20s
+
+runtime:
+  env: local-mock-kafka
+  shutdownTimeout: 15s
+
+platform:
+  postgres:
+    sourceDsn: ${DATA_PLATFORM_SOURCE_POSTGRES_DSN}
+    maxOpenConns: 30
+    maxIdleConns: 10
+    connMaxLifetime: 1h
+
+  mongo:
+    enabled: true
+    uri: ${MONGODB_URI}
+    database: ai_product
+
+  redis:
+    enabled: false
+    type: node
+    tls: false
+    addr: 127.0.0.1:6379
+    username: ""
+    password: ""
+    db: 0
+
+  kafka:
+    enabled: false
+    brokers: []
+
+  objectStorage:
+    enabled: true
+    region: ${S3_REGION}
+    endpoint: ${S3_ENDPOINT}
+    accessKey: ${S3_ACCESS_KEY}
+    secretKey: ${S3_SECRET_KEY}
+    forcePathStyle: false
+
+  parser:
+    maxFileBytes: 52428800
+    timeout: 2m
+    tempDir: ""
+    chunkMaxRunes: 2000
+    chunkMaxLines: 80
+    legacyOffice:
+      libreOfficePath: soffice
+    ocr:
+      enabled: false
+      tesseractPath: tesseract
+      pdfToPpmPath: pdftoppm
+      rsvgConvertPath: rsvg-convert
+      avifDecPath: avifdec
+      languages: chi_sim+eng
+      pageSegMode: 6
+      maxPages: 100
+      dpi: 200
+      maxOutputBytes: 20971520
+
+  observability:
+    metricsPath: /metrics
+
+  defaultWorkers:
+    concurrency: 4
+    queueSize: 64
+
+modules:
+  context:
+    enabled: true
+    namespaceId: default
+
+    consumer:
+      enabled: true
+      driver: mock
+      fileTopic: gateai-aicp-data-context-file
+      fileRetryTopic: gateai-aicp-data-context-file-retry
+      dlqTopic: gateai-aicp-data-context-dlq
+      fileGroup: gateai-aicp-data-context-file
+      retryGroup: gateai-aicp-data-context-file-retry
+      retryMax: 16
+      retryBackoff: 5s
+      retryBackoffMax: 5m
+
+    workers:
+      fileConcurrency: 2
+      retryConcurrency: 4
+
+    features:
+      fileConsumer: true
+      reconcile: false
+      historicalWorker: false
+
+  taskEngine:
+    enabled: false
+    backend:
+      baseUrl: ${DATA_PLATFORM_TASK_ENGINE_BACKEND_BASE_URL}
+      timeout: 15s
+      headers:
+        X-Service-Token: ${DATA_PLATFORM_TASK_ENGINE_BACKEND_SERVICE_TOKEN}
+    openai:
+      apiKey: ${DATA_PLATFORM_TASK_ENGINE_OPENAI_API_KEY}
+      baseUrl: ${DATA_PLATFORM_TASK_ENGINE_OPENAI_BASE_URL}
+      model: ${DATA_PLATFORM_TASK_ENGINE_OPENAI_MODEL}
+      useResponseApi: false
+      responseFormat: json_schema
+      timeout: 60s
+      maxOutputTokens: 1024
+      headers:
+        X-Gateway-Route: ${DATA_PLATFORM_TASK_ENGINE_OPENAI_GATEWAY_ROUTE}
+    consumer:
+      enabled: false
+      driver: kafka
+      topic: gateai-aicp-task-progress
+      group: gateai-aicp-task-engine
+      dlqTopic: gateai-aicp-task-progress-dlq
+    workers:
+      concurrency: 2
+    aiCooldown: 30m
+    schedule:
+      timezone: Asia/Shanghai
+      hour: 8
+      minute: 0
+      pageSize: 100

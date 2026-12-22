@@ -1,0 +1,29 @@
+/* 编辑类弹窗右上角关闭：与详情抽屉右上角关闭（DetailHeaderActions .detail-header-actions-close）同规格。
+   28px 点击区 + 24px 圆形浅底，14px 图标；hover 加深底色、图标转主色。 */
+.dialog-close-button.mantine-Modal-close {
+    width: 28px;
+    min-width: 28px;
+    height: 28px;
+    min-height: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: 99px;
+    background: radial-gradient(circle, var(--color-cmpt-button-soft) 12px, transparent 12px);
+    color: var(--color-icon-icon-secondary) !important;
+    cursor: pointer;
+    transition: background-color 120ms ease-out, color 120ms ease-out;
+}
+.dialog-close-button.mantine-Modal-close > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.dialog-close-button.mantine-Modal-close svg { width: 14px !important; height: 14px !important; color: inherit; }
+.dialog-close-button.mantine-Modal-close:not(:disabled):hover,
+.dialog-close-button.mantine-Modal-close:focus-visible {
+    background: radial-gradient(circle, var(--color-cmpt-button-soft-active) 12px, transparent 12px);
+    color: var(--color-text-text-primary) !important;
+}
+.dialog-close-button.mantine-Modal-close:focus-visible {
+    outline: 2px solid var(--color-text-text-secondary);
+    outline-offset: -2px;
+}
+@media (prefers-reduced-motion: reduce) {
+    .dialog-close-button.mantine-Modal-close { transition: none; }
+}

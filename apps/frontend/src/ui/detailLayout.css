@@ -1,0 +1,111 @@
+/* Shared detail alignment: A = header title / section marker, B = section text / body. */
+.detail-layout {
+    --detail-content-gutter: 32px;
+    --detail-section-indent: 12px;
+    --detail-properties-inset: 24px;
+    container-type: inline-size;
+}
+
+/* Set the token on children: a size container cannot query its own width. */
+@container (max-width: 1200px) {
+    .detail-layout > * { --detail-content-gutter: 24px; }
+}
+@container (max-width: 760px) {
+    .detail-layout > * { --detail-content-gutter: 16px; --detail-properties-inset: 16px; }
+}
+
+/* Keep property labels on one shared baseline without narrowing mobile values. */
+.detail-layout :is(aside.requirement-detail-properties, aside.task-detail-properties, aside.bug-detail-properties, aside[data-project-detail-sidebar], aside.detail-properties-skeleton) {
+    padding-inline-start: var(--detail-properties-inset) !important;
+}
+
+.detail-layout [data-detail-header]:not(.mission-detail-divider),
+.detail-layout :is(.detail-layout-main, .project-detail-navigation) {
+    padding-inline: var(--detail-content-gutter) !important;
+}
+.detail-layout [data-detail-header] :is(.detail-heading, .detail-heading-edit) {
+    padding-inline-start: 0;
+}
+.detail-layout .detail-layout-main {
+    padding-top: 16px;
+}
+.detail-layout :is(button, div):has(> .section-header-marker) {
+    gap: calc(var(--detail-section-indent) - var(--section-header-marker-width, 3px));
+}
+
+/* Section headers stay on A; only their body moves to B. */
+.detail-layout .requirement-collapsible-section > :not(.requirement-section-header),
+.detail-layout .mission-detail-section > :not(.mission-detail-section-header) {
+    padding-inline-start: var(--detail-section-indent);
+    min-width: 0;
+}
+.detail-layout .requirement-collapsible-section > [data-collapse-body] > div {
+    padding-top: 12px;
+}
+.detail-layout .project-detail-main section > .project-section-header ~ *,
+.detail-layout .project-detail-main section > div:has(> .project-section-header) ~ * {
+    margin-inline: var(--detail-section-indent) 0;
+}
+.detail-layout .project-detail-main section:has(> .project-section-header),
+.detail-layout .project-detail-main section:has(> div > .project-section-header),
+.detail-layout .mission-detail-section {
+    gap: 12px;
+}
+
+/* Remove historical compensating insets once a section supplies the B baseline. */
+.detail-layout .detail-description-preview {
+    width: 100%;
+    margin-inline: 0;
+    padding-inline: 0;
+}
+.detail-layout .detail-description-edit-hint {
+    /* Reserve only the first line, without clipping the cue in a collapsing body. */
+    position: static;
+    float: inline-end;
+    margin-inline-start: 8px;
+    white-space: nowrap;
+}
+/* Extend the hover surface, while keeping the rich text on the section baseline.
+   Expand the clipping viewport too so the padding and edit cue remain visible. */
+.detail-layout .detail-description-fold-viewport {
+    margin-inline: -12px;
+}
+.detail-layout .detail-description-fold-viewport > .detail-description-preview {
+    padding: 12px;
+    border-radius: 12px;
+}
+.detail-layout :is(.detail-description-editor, .detail-description-attachments) {
+    padding-inline-start: 0;
+}
+.detail-layout :is(.requirement-documents-list, .requirement-documents-empty) {
+    margin-inline: 0;
+}
+
+.detail-layout .activity-timeline--embedded {
+    padding-inline: 0;
+    gap: 12px;
+}
+.detail-layout .activity-timeline--embedded > header { margin-inline: 0; }
+.detail-layout .activity-timeline--embedded > .activity-timeline__entries {
+    margin-inline: var(--detail-section-indent) 0;
+}
+
+/* Match the main scrollport's native scrollbar reservation, including overlay scrollbars. */
+.detail-layout .detail-layout-composer {
+    padding-inline: calc(var(--detail-content-gutter) + var(--detail-section-indent)) var(--detail-content-gutter) !important;
+    padding-top: 12px;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+}
+.detail-layout [data-activity-composer-dock] > .activity-composer { margin-inline: 0; }
+.detail-layout .project-detail-main [data-activity-composer-dock] {
+    padding-inline-start: var(--detail-section-indent);
+}
+.detail-layout .project-detail-main .activity-timeline--embedded { scrollbar-gutter: stable; }
+.detail-layout .project-detail-main.overflow-y-hidden { scrollbar-gutter: auto; }
+.detail-layout .project-detail-main [data-activity-composer-dock] {
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+}
+
+.detail-layout .detail-layout-skeleton-content { margin-inline-start: var(--detail-section-indent); }

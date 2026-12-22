@@ -1,0 +1,134 @@
+/* Shared by requirement, BUG and resource-calendar lists. */
+.container,
+.table {
+    --management-table-header-bg: color-mix(in srgb, var(--color-bg-primary) 96%, var(--color-text-text-primary));
+}
+
+:global(.classic-dark) .container,
+:global(.classic-dark) .table {
+    --management-table-header-bg: color-mix(in srgb, var(--color-bg-primary) 90%, var(--color-text-text-primary));
+}
+
+.container :global(.advanced-entity-list-table .ant-table-thead > tr > th),
+.container :global(.bug-list-table thead > tr > th),
+.container :global(.resource-calendar-view-table thead > tr > th) {
+    height: 32px !important;
+    background: var(--management-table-header-bg) !important;
+}
+
+.container :global(.bug-list-table thead > tr),
+.container :global(.resource-calendar-view-table thead > tr) {
+    height: 32px !important;
+}
+
+.container :global(.advanced-entity-list-table .ant-table-header) {
+    border-radius: 99px !important;
+}
+
+.container :global(.advanced-entity-list-table .ant-table-thead > tr > th:first-child),
+.container :global(.bug-list-table thead > tr > th:first-child),
+.container :global(.resource-calendar-view-table thead > tr > th:first-child) {
+    border-radius: 99px 0 0 99px !important;
+}
+
+.container :global(.advanced-entity-list-table .ant-table-thead > tr > th:last-child),
+.container :global(.bug-list-table thead > tr > th:last-child),
+.container :global(.resource-calendar-view-table thead > tr > th:last-child) {
+    border-radius: 0 99px 99px 0 !important;
+}
+
+/* Opt-in management tables: shared geometry for Ant, DataTable and Hub lists. */
+.table.table :global(thead > tr),
+.table.table :global(thead > tr > th) {
+    height: 32px !important;
+}
+
+.table.table :global(thead > tr) { background: transparent; }
+
+.table.table :global(thead > tr > th) {
+    background: var(--management-table-header-bg) !important;
+    box-sizing: border-box;
+    padding-block: 0 !important;
+    border: 0 !important;
+    font-size: 12px !important;
+    font-weight: 400 !important;
+    color: var(--color-text-text-secondary) !important;
+    white-space: nowrap;
+}
+
+/* Match the requirements search hint; keep sort icons independent. */
+.table.table :global(thead > tr > th) {
+    color: color-mix(in srgb, var(--color-text-text-secondary) 75%, var(--color-text-text-primary)) !important;
+}
+
+.table.table :global(thead > tr > th)::before { display: none !important; }
+.table.table :global(thead > tr > th:first-child) { border-radius: 99px 0 0 99px !important; }
+.table.table :global(thead > tr > th:last-child) { border-radius: 0 99px 99px 0 !important; }
+.table.table :global(thead > tr > th:only-child) { border-radius: 99px !important; }
+.table.table :global(.ant-table-header) { border-radius: 99px !important; }
+.table.table :global(tbody > tr > td) {
+    border-bottom: 0 !important;
+    background: var(--project-space-content-bg, var(--color-bg-primary));
+    vertical-align: middle;
+}
+
+/* Opted-in list cells share the requirements row hover. */
+.table.table :global(tbody > tr:hover > td:not([colspan]:not([colspan='1']))) {
+    background: var(--entity-row-hover-bg) !important;
+}
+
+/* Ant 固定表头单独布局；普通表格用表头后的空行表达同一间距。 */
+.container :global(.ant-table-header),
+.table.table :global(.ant-table-header) {
+    margin-block-end: 6px;
+}
+.container :global(.ant-table-content .ant-table-thead)::after,
+.table.table :global(.ant-table-content .ant-table-thead)::after {
+    content: '';
+    display: table-row;
+    height: 6px;
+}
+.container :global(.ant-table-tbody > tr.ant-table-row > td:first-child:not([colspan]:not([colspan='1'])):not([rowspan]:not([rowspan='1']))),
+.table.table :global(.ant-table-tbody > tr.ant-table-row > td:first-child:not([colspan]:not([colspan='1'])):not([rowspan]:not([rowspan='1']))) {
+    border-start-start-radius: var(--management-row-radius, 99px) !important;
+    border-end-start-radius: var(--management-row-radius, 99px) !important;
+}
+.container :global(.ant-table-tbody > tr.ant-table-row > td:last-child:not([colspan]:not([colspan='1'])):not([rowspan]:not([rowspan='1']))),
+.table.table :global(.ant-table-tbody > tr.ant-table-row > td:last-child:not([colspan]:not([colspan='1'])):not([rowspan]:not([rowspan='1']))) {
+    border-start-end-radius: var(--management-row-radius, 99px) !important;
+    border-end-end-radius: var(--management-row-radius, 99px) !important;
+}
+
+/* Hub 等原生表格也复用同一外观；DataTable 自己提供表头间距。 */
+.table.table:not(:global(.management-data-table)) > :global(thead)::after {
+    content: '';
+    display: table-row;
+    height: 6px;
+}
+.table.table > :global(tbody > tr) {
+    border-radius: 99px;
+}
+.table.table > :global(tbody > tr > td:first-child:not([colspan]:not([colspan='1'])):not([rowspan]:not([rowspan='1']))) {
+    border-start-start-radius: 99px !important;
+    border-end-start-radius: 99px !important;
+}
+.table.table > :global(tbody > tr > td:last-child:not([colspan]:not([colspan='1'])):not([rowspan]:not([rowspan='1']))) {
+    border-start-end-radius: 99px !important;
+    border-end-end-radius: 99px !important;
+}
+
+/* Lists keep the full hit area, with a quiet short marker inside the header. */
+.resizeHandle::after,
+.table :global(.management-column-resize-handle)::after {
+    top: 50%;
+    height: 16px;
+    width: 2px;
+    border-radius: 2px;
+    transform: translateY(-50%);
+}
+.resizeHandle:hover::after,
+.resizeHandle[data-resizing]::after,
+.table :global(.management-column-resize-handle:hover)::after,
+.table :global(.management-column-resize-handle[data-resizing])::after {
+    background: var(--color-text-text-secondary);
+}

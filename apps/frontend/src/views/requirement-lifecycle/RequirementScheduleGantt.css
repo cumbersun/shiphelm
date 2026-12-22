@@ -1,0 +1,436 @@
+.requirement-schedule-gantt-shell {
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    background: var(--color-layer-1);
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.04);
+}
+
+.requirement-schedule-gantt-container {
+    width: 100%;
+}
+
+.requirement-schedule-gantt {
+    --requirement-gantt-task-body: var(--requirement-gantt-header, #f5f6f7);
+    --requirement-gantt-task-border: var(--requirement-gantt-line, #e5e7eb);
+    --requirement-gantt-task-text: #484b51;
+    --requirement-gantt-unscheduled-accent: #84888c;
+    --dhx-gantt-font-family: inherit;
+    --dhx-gantt-font-size: 12px;
+    --dhx-gantt-base-colors-primary: var(--app-accent, #4f46e5);
+    --dhx-gantt-base-colors-select: var(--requirement-gantt-surface, #ffffff);
+    --dhx-gantt-base-colors-hover-color: var(--requirement-gantt-surface, #ffffff);
+    --dhx-gantt-base-colors-border: var(--requirement-gantt-line, #e5e7eb);
+    --dhx-gantt-base-colors-border-light: var(--requirement-gantt-line, #eef2f7);
+    --dhx-gantt-base-colors-background: var(--requirement-gantt-surface, #ffffff);
+    --dhx-gantt-base-colors-background-alt: var(--requirement-gantt-surface, #ffffff);
+    --dhx-gantt-base-colors-text-base: var(--requirement-gantt-text, #111827);
+    --dhx-gantt-base-colors-text-light: var(--requirement-gantt-muted, #64748b);
+    --dhx-gantt-task-border-radius: 4px;
+}
+
+.requirement-schedule-gantt .gantt_container {
+    border: 0;
+    font-family: inherit;
+}
+
+.requirement-schedule-gantt .gantt_layout_cell,
+.requirement-schedule-gantt .gantt_grid,
+.requirement-schedule-gantt .gantt_task {
+    border-color: var(--requirement-gantt-line, #e5e7eb);
+}
+
+.requirement-schedule-gantt .gantt_grid_scale,
+.requirement-schedule-gantt .gantt_task_scale,
+.requirement-schedule-gantt .gantt_task_vscroll {
+    background: var(--requirement-gantt-header, #f8fafc);
+}
+
+.requirement-schedule-gantt .gantt_grid_head_cell,
+.requirement-schedule-gantt .gantt_scale_cell {
+    color: var(--requirement-gantt-muted, #64748b);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.requirement-schedule-gantt .gantt_grid_head_cell {
+    border-right-color: var(--requirement-gantt-line, #e5e7eb);
+}
+
+.requirement-schedule-gantt .gantt_grid_scale {
+    position: relative;
+}
+
+.requirement-schedule-gantt .gantt_grid_head_cell.requirement-gantt-grid-head-merged-part {
+    color: transparent;
+    font-size: 0;
+}
+
+.requirement-schedule-gantt .requirement-gantt-grid-head-merged {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 3;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    height: 100%;
+    padding-left: 12px;
+    border-right: 1px solid var(--requirement-gantt-line, #e5e7eb);
+    background: var(--requirement-gantt-header, #f8fafc);
+    color: var(--requirement-gantt-muted, #64748b);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: normal;
+    pointer-events: none;
+    white-space: nowrap;
+}
+
+.requirement-schedule-gantt .gantt_cell,
+.requirement-schedule-gantt .gantt_task_cell {
+    display: flex !important;
+    align-items: center !important;
+    color: var(--requirement-gantt-text, #1f2937);
+    font-size: 12px;
+    line-height: normal;
+    vertical-align: middle;
+}
+
+.requirement-schedule-gantt .gantt_row,
+.requirement-schedule-gantt .gantt_task_row {
+    line-height: normal !important;
+}
+
+.requirement-schedule-gantt .gantt_cell .gantt_tree_content {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    min-width: 0;
+    height: 100%;
+    overflow: hidden;
+    vertical-align: middle;
+}
+
+.requirement-schedule-gantt .gantt_cell[data-column-name='statusText'] .gantt_tree_content {
+    justify-content: center;
+}
+
+.requirement-schedule-gantt .gantt_cell[data-column-name='assigneeName'] .gantt_tree_content {
+    justify-content: center;
+}
+
+.requirement-schedule-gantt .gantt_cell_tree {
+    align-items: center;
+    gap: 4px;
+}
+
+.requirement-schedule-gantt .gantt_cell_tree .gantt_tree_indent,
+.requirement-schedule-gantt .gantt_cell_tree .gantt_tree_icon {
+    align-self: center;
+    flex-shrink: 0;
+    height: 28px !important;
+    vertical-align: middle;
+}
+
+.requirement-schedule-gantt .gantt_cell_tree .gantt_tree_icon.gantt_open,
+.requirement-schedule-gantt .gantt_cell_tree .gantt_tree_icon.gantt_close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    line-height: 1;
+}
+
+.requirement-schedule-gantt .gantt_cell_tree .gantt_tree_content {
+    flex: 1 1 0;
+    align-self: center;
+    min-width: 0;
+    height: auto !important;
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+    vertical-align: middle;
+}
+
+.requirement-schedule-gantt .gantt_row,
+.requirement-schedule-gantt .gantt_task_row {
+    border-color: var(--requirement-gantt-line, #edf1f5);
+    background: var(--requirement-gantt-surface, #ffffff);
+}
+
+.requirement-schedule-gantt .gantt_row.odd,
+.requirement-schedule-gantt .gantt_task_row.odd {
+    background: var(--requirement-gantt-surface, #ffffff);
+}
+
+.requirement-schedule-gantt .gantt_row.gantt_selected:not(.requirement-gantt-node-row),
+.requirement-schedule-gantt .gantt_task_row.gantt_selected:not(.requirement-gantt-node-row),
+.requirement-schedule-gantt .gantt_row.gantt_over:not(.requirement-gantt-node-row),
+.requirement-schedule-gantt .gantt_task_row.gantt_over:not(.requirement-gantt-node-row) {
+    background: var(--requirement-gantt-surface, #ffffff) !important;
+}
+
+.requirement-schedule-gantt .gantt_row.requirement-gantt-node-row,
+.requirement-schedule-gantt .gantt_task_row.requirement-gantt-node-row,
+.requirement-schedule-gantt .gantt_row.requirement-gantt-node-row.gantt_selected,
+.requirement-schedule-gantt .gantt_task_row.requirement-gantt-node-row.gantt_selected,
+.requirement-schedule-gantt .gantt_row.requirement-gantt-node-row.gantt_over,
+.requirement-schedule-gantt .gantt_task_row.requirement-gantt-node-row.gantt_over {
+    background: var(--requirement-gantt-surface, #ffffff) !important;
+}
+
+.requirement-schedule-gantt .requirement-gantt-node-title {
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 600;
+    color: var(--requirement-gantt-text, #070808);
+}
+
+.requirement-schedule-gantt .requirement-gantt-node-metrics {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.requirement-schedule-gantt .requirement-gantt-metric-tag {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 2px;
+    background: var(--requirement-gantt-header, #f5f6f7);
+    color: var(--requirement-gantt-muted, #84888c);
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 1;
+    white-space: nowrap;
+}
+
+.requirement-schedule-gantt .gantt_task_line {
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 24px;
+    cursor: move;
+    box-shadow: none !important;
+    text-shadow: none;
+    filter: none;
+}
+
+.requirement-schedule-gantt .gantt_task_content {
+    width: 100%;
+    padding: 0 10px;
+    overflow: hidden;
+    text-align: center;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.requirement-schedule-gantt .gantt_task_line.gantt_selected:not(.requirement-gantt-node-summary),
+.requirement-schedule-gantt .gantt_task_line.requirement-gantt-task-bar:hover,
+.requirement-schedule-gantt .gantt_task_line.requirement-gantt-task-bar.gantt_selected {
+    box-shadow: none !important;
+    filter: none !important;
+    outline: none !important;
+}
+
+.requirement-schedule-gantt .gantt_task_line.gantt_selected .gantt_task_content,
+.requirement-schedule-gantt .gantt_selected {
+    box-shadow: none !important;
+    outline: none !important;
+}
+
+.requirement-schedule-gantt .gantt_task_line.requirement-gantt-node-summary {
+    cursor: default;
+    font-weight: 600;
+}
+
+.requirement-schedule-gantt .gantt_task_line.requirement-gantt-node-summary .gantt_task_content {
+    color: #070808;
+}
+
+.requirement-schedule-gantt .gantt_link_arrow,
+.requirement-schedule-gantt .gantt_link_line_down,
+.requirement-schedule-gantt .gantt_link_line_left,
+.requirement-schedule-gantt .gantt_link_line_right,
+.requirement-schedule-gantt .gantt_link_line_up {
+    opacity: 0.45;
+}
+
+.requirement-schedule-gantt .requirement-gantt-palette-0 {
+    --requirement-gantt-palette-color: #E9F4E7;
+    --requirement-gantt-task-accent-color: #2D9130;
+}
+.requirement-schedule-gantt .requirement-gantt-palette-1 {
+    --requirement-gantt-palette-color: #FDF3E9;
+    --requirement-gantt-task-accent-color: #DF7B1F;
+}
+.requirement-schedule-gantt .requirement-gantt-palette-2 {
+    --requirement-gantt-palette-color: #FDECE9;
+    --requirement-gantt-task-accent-color: #E84F43;
+}
+.requirement-schedule-gantt .requirement-gantt-palette-3 {
+    --requirement-gantt-palette-color: #E5F0F8;
+    --requirement-gantt-task-accent-color: #267ED8;
+}
+.requirement-schedule-gantt .requirement-gantt-palette-4 {
+    --requirement-gantt-palette-color: #C6DBE2;
+    --requirement-gantt-task-accent-color: #176786;
+}
+.requirement-schedule-gantt .requirement-gantt-palette-5 {
+    --requirement-gantt-palette-color: #E5DAD5;
+    --requirement-gantt-task-accent-color: #692620;
+}
+.requirement-schedule-gantt .requirement-gantt-palette-6 {
+    --requirement-gantt-palette-color: #ECE7F0;
+    --requirement-gantt-task-accent-color: #411781;
+}
+
+.requirement-schedule-gantt .gantt_task_line.requirement-gantt-node-summary[class*='requirement-gantt-palette-'] {
+    border: 1px solid color-mix(in srgb, var(--requirement-gantt-palette-color) 72%, #070808 8%);
+    background: var(--requirement-gantt-palette-color) !important;
+    color: #070808;
+}
+
+.requirement-schedule-gantt .gantt_task_line.requirement-gantt-task-bar[class*='requirement-gantt-palette-'] {
+    border: none !important;
+    background: linear-gradient(
+        to right,
+        var(--requirement-gantt-task-accent-color) 0,
+        var(--requirement-gantt-task-accent-color) 4px,
+        var(--requirement-gantt-task-body) 4px,
+        var(--requirement-gantt-task-body) 100%
+    ) !important;
+    color: var(--requirement-gantt-text, #070808) !important;
+}
+
+.requirement-schedule-gantt .gantt_task_line.requirement-gantt-task-bar[class*='requirement-gantt-palette-'] .gantt_task_content {
+    color: var(--requirement-gantt-text, #070808) !important;
+}
+
+.requirement-schedule-gantt .gantt_task_line.requirement-gantt-task-unscheduled {
+    font-size: 14px;
+    font-weight: 400;
+}
+
+.requirement-schedule-gantt .gantt_task_line.requirement-gantt-task-unscheduled .gantt_task_content {
+    font-size: 14px;
+    font-weight: 400;
+}
+
+.requirement-schedule-gantt .requirement-gantt-status {
+    display: inline-flex;
+    align-items: center;
+    align-self: center;
+    justify-content: center;
+    height: 20px;
+    max-width: 100%;
+    border-radius: 9999px;
+    padding: 0 8px;
+    background: var(--requirement-gantt-header, #f5f6f7);
+    color: var(--requirement-gantt-muted, #84888c);
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 1;
+    white-space: nowrap;
+}
+
+.requirement-schedule-gantt .requirement-gantt-edit-cell {
+    display: inline-flex;
+    align-items: center;
+    align-self: center;
+    width: auto;
+    max-width: 100%;
+    height: 28px;
+    min-height: 28px;
+    min-width: 0;
+    overflow: hidden;
+    border: 0;
+    border-radius: 4px;
+    padding: 0 4px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    line-height: 1;
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 0.16s ease;
+}
+
+.requirement-schedule-gantt .requirement-gantt-edit-cell.requirement-gantt-title-cell {
+    display: flex;
+    flex: 1 1 auto;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    height: 28px;
+    min-height: 28px;
+    box-sizing: border-box;
+    align-items: center;
+    align-self: center;
+}
+
+.requirement-schedule-gantt .requirement-gantt-edit-cell:hover {
+    background: var(--color-cmpt-button-soft, #f5f6f7);
+    color: inherit;
+}
+
+.requirement-schedule-gantt .requirement-gantt-edit-cell:focus,
+.requirement-schedule-gantt .requirement-gantt-edit-cell:active {
+    background: var(--color-cmpt-button-soft, #f5f6f7);
+    color: inherit;
+    outline: none;
+}
+
+.requirement-schedule-gantt .requirement-gantt-assignee-cell {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    align-self: center;
+    padding: 0;
+}
+
+.requirement-schedule-gantt .requirement-gantt-assignee-avatar {
+    display: block;
+    width: 22px;
+    height: 22px;
+    flex-shrink: 0;
+    overflow: hidden;
+    border-radius: 9999px;
+    object-fit: cover;
+}
+
+.requirement-schedule-gantt .requirement-gantt-assignee-avatar-fallback {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--app-accent, #4f46e5);
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.requirement-schedule-gantt-fill {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+}
+.requirement-schedule-gantt-fill > .requirement-schedule-gantt-container { flex: 1; min-height: 0; }
+
+.classic-dark .requirement-schedule-gantt {
+    --requirement-gantt-task-text: var(--color-text-text-secondary);
+}
+.classic-dark .requirement-schedule-gantt .gantt_task_line.requirement-gantt-node-summary[class*='requirement-gantt-palette-'] {
+    background: color-mix(in srgb, var(--requirement-gantt-palette-color) 18%, var(--color-layer-1)) !important;
+    border-color: color-mix(in srgb, var(--requirement-gantt-palette-color) 32%, var(--color-layer-1));
+    color: var(--color-text-text-primary);
+}
+.classic-dark .requirement-schedule-gantt .gantt_task_line.requirement-gantt-node-summary .gantt_task_content {
+    color: var(--color-text-text-primary);
+}

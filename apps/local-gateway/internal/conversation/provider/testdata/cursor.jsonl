@@ -1,0 +1,8 @@
+{"fixture_kind":"session","type":"system","subtype":"init","session_id":"cursor-session-1"}
+{"fixture_kind":"text","type":"assistant","message":{"content":[{"type":"text","text":"hello"}]}}
+{"fixture_kind":"thinking","type":"assistant","message":{"content":[{"type":"thinking","thinking":"checking"}]}}
+{"fixture_kind":"tool_use","type":"tool_call","call_id":"call-1","tool_name":"shell","input":{"cmd":"pwd"}}
+{"fixture_kind":"tool_result","type":"tool_result","call_id":"call-1","output":"/workspace","is_error":false}
+{"fixture_kind":"usage","type":"result","usage":{"input_tokens":3,"output_tokens":2}}
+{"fixture_kind":"completed","type":"result","subtype":"success","result":"done"}
+{"fixture_kind":"resume_rejected","type":"result","subtype":"error","error":"chat not found"}

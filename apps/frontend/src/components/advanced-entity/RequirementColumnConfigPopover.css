@@ -1,0 +1,56 @@
+.requirement-column-trigger:not(:hover):not(:disabled) { color: var(--filter-hint) !important; }
+.requirement-column-trigger:hover { color: var(--color-text-text-primary) !important; }
+.requirement-column-trigger .mantine-Button-section[data-position='left'] { margin-inline-end: 4px; }
+.requirement-column-panel { width: min(340px, calc(100vw - 32px)); }
+.requirement-column-heading { align-items: flex-start; line-height: 20px; }
+.requirement-column-heading-title { display: flex; flex-direction: column; }
+.requirement-column-count { margin-inline-start: auto; color: var(--filter-hint); font-size: 12px; font-weight: 400; white-space: nowrap; }
+.requirement-column-search { padding: 0 16px 8px; }
+.requirement-column-help { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px; margin-top: 10px; color: var(--filter-hint); font-size: 12px; }
+.requirement-column-list { min-height: 0; max-height: 360px; overflow-y: auto; overscroll-behavior: contain; padding: 2px 12px; }
+.requirement-column-row { position: relative; display: flex; align-items: center; gap: 4px; min-height: 32px; padding: 2px 4px; border-radius: 6px; transition: background-color 140ms ease-out; }
+.requirement-column-row:hover, .requirement-column-row[data-drag-over] { background: var(--filter-bg); }
+/* The marker is below when moving down, above when moving up: it matches the final order. */
+.requirement-column-row[data-drag-over]::after { content: ''; position: absolute; left: 4px; right: 4px; height: 2px; border-radius: 2px; background: var(--color-text-text-primary); pointer-events: none; }
+.requirement-column-row[data-drag-over='before']::after { top: 0; }
+.requirement-column-row[data-drag-over='after']::after { bottom: 0; }
+.requirement-column-row[data-drag-source] { opacity: .4; background: var(--filter-bg); outline: 1px dashed var(--color-text-text-secondary); outline-offset: -1px; }
+.requirement-column-list[data-dragging] { cursor: grabbing; user-select: none; }
+.requirement-column-list[data-dragging] .requirement-column-handle { cursor: grabbing; }
+.requirement-column-move-actions { display: flex; align-items: center; flex-shrink: 0; gap: 2px; }
+.requirement-column-step { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 28px; padding: 0; border: 0; border-radius: 4px; background: transparent; color: var(--filter-hint); cursor: pointer; transition: background-color 140ms ease-out, color 140ms ease-out; }
+.requirement-column-step:hover:not([aria-disabled='true']) { background: var(--filter-hover); color: var(--color-text-text-primary); }
+.requirement-column-step[aria-disabled='true'] { opacity: .35; cursor: default; }
+.requirement-column-row > .mantine-Checkbox-root { flex: 1; min-width: 0; }
+.requirement-column-row .mantine-Checkbox-body { align-items: center; }
+.requirement-column-row .mantine-Checkbox-labelWrapper { flex: 1; min-width: 0; }
+.requirement-column-row .mantine-Checkbox-label { display: block; padding-inline-start: 8px; font-size: 12px; font-weight: 400; color: var(--color-text-text-primary); cursor: pointer; }
+.requirement-column-label { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.requirement-column-label > svg, .requirement-column-label .filter-option-icon { flex-shrink: 0; color: var(--filter-hint); }
+.requirement-column-label > span:last-child { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.requirement-column-handle { touch-action: none; user-select: none; display: inline-flex; justify-content: center; align-items: center; flex-shrink: 0; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 4px; background: transparent; color: var(--filter-hint); cursor: grab; transition: color 140ms ease-out, background-color 140ms ease-out; }
+.requirement-column-handle:hover:not(:disabled) { background: var(--filter-hover); color: var(--color-text-text-primary); }
+.requirement-column-handle:active { cursor: grabbing; }
+.requirement-column-handle:disabled { opacity: .4; cursor: default; }
+.requirement-column-minimum { padding: 8px 16px 0; color: var(--filter-hint); }
+.requirement-column-footer-actions { display: flex; gap: 8px; }
+.requirement-column-panel .advanced-filter-footer { flex-shrink: 0; }
+
+.requirement-column-drag-preview { position: fixed; z-index: 1600; display: flex; align-items: center; box-sizing: border-box; padding: 0 12px; border: 1px solid var(--color-line-divider-subtle, #84888c); box-shadow: 0 6px 18px rgb(0 0 0 / 16%); border-radius: 6px; font-size: 12px; font-weight: 400; pointer-events: none; overflow: hidden; white-space: nowrap; }
+
+.requirement-column-section { padding: 6px 4px; color: var(--filter-hint); font-size: 12px; }
+.requirement-column-pin-hint { padding: 0 16px 8px; color: var(--filter-hint); font-size: 12px; }
+.requirement-column-pin[aria-pressed='false'] { opacity: 0; }
+.requirement-column-row:hover .requirement-column-pin, .requirement-column-row:focus-within .requirement-column-pin { opacity: 1; }
+.requirement-column-pin[aria-pressed='true'] { color: var(--color-text-text-primary); }
+@media (hover: none) { .requirement-column-pin[aria-pressed='false'] { opacity: 1; } }
+
+.requirement-column-types { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+.requirement-column-types button { border: 0; border-radius: 4px; padding: 2px 8px; min-height: 24px; background: transparent; color: var(--filter-hint); font: inherit; font-size: 12px; font-weight: 400; cursor: pointer; transition: background-color 140ms ease-out, color 140ms ease-out; }
+.requirement-column-types button:hover { background: var(--filter-hover); color: var(--color-text-text-primary); }
+.requirement-column-types button[aria-pressed='true'] { background: var(--filter-bg); color: var(--color-text-text-primary); }
+.requirement-column-types button:focus-visible { outline: 2px solid var(--color-text-text-primary); outline-offset: 2px; }
+.requirement-column-select-all { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; font-size: 12px; }
+.requirement-column-select-all > span { color: var(--filter-hint); }
+.requirement-column-select-all .mantine-Checkbox-label { font-size: 12px; font-weight: 400; padding-inline-start: 8px; }
+@media (prefers-reduced-motion: reduce) { .requirement-column-types button { transition: none; } }

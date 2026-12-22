@@ -1,0 +1,171 @@
+# business — 业务线 / Nexus domain
+# Legacy contract: business.created, business.updated, business.deleted
+business:
+  table: business
+  group: nexus
+  extractor:
+    rules:
+      - from: path
+        param: id
+      - from: response
+        path: $.data.id
+      - from: response
+        path: $.id
+    target: aggregateId
+  routes:
+    - pattern: POST /api/businesses
+      emitChildren: [businessPermission]
+    - pattern: PATCH /api/businesses/{id}
+      emitChildren: [businessPermission]
+    - pattern: DELETE /api/businesses/{id}
+      event: deleted
+      payloadProfile: deleted
+      emitChildren: [businessPermission]
+    # Repository bindings mutate the owning business/domain. Keep both
+    # operations on business.updated so POST/DELETE are not inferred as
+    # business.created/business.deleted from their HTTP methods.
+    - pattern: POST /api/businesses/{id}/repositories
+      event: updated
+      versionSource: occurredAt
+    - pattern: DELETE /api/businesses/{id}/repositories/{repositoryId}
+      event: updated
+      versionSource: occurredAt
+  events:
+    created: business.created
+    updated: business.updated
+    deleted: business.deleted
+  children:
+    - entityType: businessPermission
+      table: business
+      where: id = @aggregateId
+      event: changed
+      versionSource: occurredAt
+  backfill:
+    updatedAt: updated_at
+  payload:
+    columns:
+      - name: id
+      - name: businessId
+        from: id
+      - name: codriveBusinessId
+        from: id
+      - name: businessLineId
+        from: id
+      - name: domainExternalId
+        from: id
+      - name: externalDomainId
+        from: id
+      - name: name
+      - name: title
+        from: name
+      - name: businessName
+        from: name
+      - name: businessLineName
+        from: name
+      - name: description
+      - name: status
+      - name: parentId
+        from: parent_id
+      - name: parentBusinessId
+        from: parent_id
+      - name: parentDomainId
+        from: parent_id
+      - name: parentExternalId
+        from: parent_id
+      - name: parentDomainExternalId
+        from: parent_id
+      - name: iterationMode
+        from: iteration_mode
+      - name: createdBy
+        from: created_by
+      - name: updatedBy
+        from: updated_by
+      - name: createdAt
+        from: created_at
+      - name: updatedAt
+        from: updated_at
+    lookups:
+      - table: space_business
+        where: business_id = $.id
+        select:
+          - name: spaceId
+            from: space_id
+      - table: spaces
+        where: id = $.spaceId
+        select:
+          - name: spaceName
+            from: name
+      - table: users
+        where: id = $.createdBy
+        select:
+          - name: createdByName
+            from: username
+      - table: users
+        where: id = $.updatedBy
+        select:
+          - name: updatedByName
+            from: username
+      - table: business
+        where: id = $.parentId
+        select:
+          - name: parentBusinessName
+            from: name
+      - table: business
+        where: parent_id = $.id
+        filters:
+          - {column: deleted_at, isNull: true}
+        asObjects: true
+        output: children
+        orderBy: created_at
+        select:
+          - {name: id, from: id}
+          - {name: name, from: name}
+          - {name: title, from: name}
+          - {name: description, from: description}
+          - {name: status, from: status}
+      - table: business_repositories
+        where: business_id = $.id
+        filters:
+          - {column: deleted_at, isNull: true}
+        asObjects: true
+        output: repositories
+        orderBy: created_at
+        order: desc
+        select:
+          - {name: id, from: id}
+          - {name: businessId, from: business_id}
+          - {name: repoName, from: repo_name}
+          - {name: repoUrl, from: repo_url}
+          - {name: devTags, from: dev_tags, type: json}
+          - {name: createdBy, from: created_by}
+          - {name: createdAt, from: created_at}
+          - {name: updatedAt, from: updated_at}
+    fields:
+      - {name: children, default: []}
+      - {name: repositories, default: []}
+      - {name: hasChildren, from: children, op: hasItems}
+      - {name: codriveSpaceId, from: spaceId}
+      - {name: externalWorkspaceId, from: spaceId}
+      - {name: externalType, value: domain}
+      - {name: domainWikiBindingAuthority, value: source}
+      - {name: wikiId, default: ""}
+      - {name: nexusWikiId, default: ""}
+    objects:
+      - name: metadata
+        fields:
+          - {name: businessId, from: id}
+          - {name: codriveBusinessId, from: id}
+          - {name: parentBusinessId, from: parentId}
+          - {name: spaceId, from: spaceId}
+          - {name: externalType, value: domain}
+          - {name: domainWikiBindingAuthority, value: source}
+          - {name: wikiId, from: wikiId}
+          - {name: nexusWikiId, from: nexusWikiId}
+    snapshot:
+      name: snapshot
+      exclude: [metadata]
+  payloadProfiles:
+    deleted:
+      fields:
+        - {name: status, value: deleted}
+        - {name: deleted, value: true}

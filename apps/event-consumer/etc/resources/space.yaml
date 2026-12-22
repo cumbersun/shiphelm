@@ -1,0 +1,89 @@
+# ============================================================
+# space — 空间
+# 现有事件: space.created, space.updated, space.deleted
+# 表: spaces (id, name, description, status, created_by, created_at, updated_at, is_default)
+# 复杂字段: spaceAdmins (异步查询，非 DB 直列)
+# ============================================================
+space:
+  table: spaces
+  group: nexus
+  extractor:
+    rules:
+      - from: path
+        param: id
+      - from: response
+        path: $.data.id
+      - from: response
+        path: $.id
+    target: aggregateId
+  routes:
+    - pattern: POST /api/spaces
+      emitChildren: [spaceAdminGroupPermission]
+    - pattern: PATCH /api/spaces/{id}
+      emitChildren: [spaceAdminGroupPermission]
+    - pattern: DELETE /api/spaces/{id}
+      payloadProfile: deleted
+  children:
+    - entityType: spaceAdminGroupPermission
+      table: spaces
+      where: id = @aggregateId
+      event: changed
+      versionSource: occurredAt
+      whenRequestField: spaceAdmins
+  events:
+    created: space.created
+    updated: space.updated
+    deleted: space.deleted
+  backfill:
+    updatedAt: updated_at
+  payload:
+    builder: space
+    columns:
+      - name: id
+      - name: spaceId
+        from: id
+      - name: codriveSpaceId
+        from: id
+      - name: externalWorkspaceId
+        from: id
+      - name: name
+      - name: title
+        from: name
+      - name: spaceName
+        from: name
+      - name: description
+      - name: status
+      - name: createdBy
+        from: created_by
+      - name: isDefault
+        from: is_default
+      - name: createdAt
+        from: created_at
+      - name: updatedAt
+        from: updated_at
+    lookups:
+      - table: users
+        where: id = $.createdBy
+        select:
+          - name: createdByName
+            from: username
+          - name: createdByAvatarUrl
+            from: avatar_url
+    fields:
+      - {name: is_space_admin, value: false}
+    objects:
+      - name: metadata
+        fields:
+          - {name: spaceId, from: id}
+          - {name: spaceName, from: name}
+          - {name: codriveSpaceId, from: id}
+    snapshot:
+      name: snapshot
+      exclude: [metadata]
+  payloadProfiles:
+    deleted:
+      fields:
+        - {name: status, value: deleted}
+      static:
+        - name: status
+          value: deleted

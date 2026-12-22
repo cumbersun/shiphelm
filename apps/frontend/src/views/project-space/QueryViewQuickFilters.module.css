@@ -1,0 +1,45 @@
+.chip.chip {
+    color: var(--color-text-text-secondary);
+}
+
+.chip.chip[data-active='true'] {
+    background: var(--color-text-text-primary);
+    color: var(--color-bg-primary);
+}
+
+.toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+}
+
+.check {
+    flex-shrink: 0;
+    visibility: hidden;
+}
+
+.chip[data-active='true'] .check {
+    visibility: visible;
+}
+
+.more {
+    cursor: pointer;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .chip:not(:hover):not(:focus-within) .more:not([aria-expanded='true']) {
+        opacity: 0;
+    }
+}
+
+.more:hover,
+.more[aria-expanded='true'] {
+    background: color-mix(in srgb, currentColor 14%, transparent);
+}
+
+.toggle:focus-visible,
+.more:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+}

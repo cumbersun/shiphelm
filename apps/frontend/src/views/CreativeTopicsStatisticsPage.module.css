@@ -1,0 +1,486 @@
+.statistics {
+    display: flex;
+    min-width: 0;
+    min-height: 0;
+    flex: 1;
+    flex-direction: column;
+    gap: 16px;
+    overflow: auto;
+    padding: 16px;
+    background: var(--project-space-content-bg);
+}
+
+.summaryGrid,
+.analysisGrid {
+    display: grid;
+    min-width: 0;
+    gap: 16px;
+}
+
+.summaryGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.summaryCard,
+.analysisCard {
+    border-radius: 12px;
+}
+
+.analysisCard {
+    background: var(--project-space-content-bg);
+}
+
+.summaryCard {
+    display: flex;
+    height: 98px;
+    align-items: flex-end;
+    justify-content: space-between;
+    padding: 16px;
+}
+
+.summaryText {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.summaryLabel,
+.summaryDescription,
+.summaryValue,
+.teamDetail p,
+.overallText p,
+.overallText span,
+.funnelMetrics p {
+    margin: 0;
+}
+
+.summaryLabel {
+    font-size: 12px;
+    line-height: normal;
+    color: var(--color-text-text-primary);
+}
+
+.summaryValue {
+    display: flex;
+    align-items: flex-end;
+    gap: 4px;
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--color-text-text-primary);
+}
+
+.summaryValue span {
+    padding-block: 2px;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.summaryDescription {
+    font-size: 12px;
+    line-height: normal;
+    color: var(--color-text-text-secondary);
+}
+
+.summaryIcon {
+    display: flex;
+    width: 36px;
+    height: 36px;
+    align-items: center;
+    justify-content: center;
+    border: 0.5px solid var(--color-line-border-strong);
+    border-radius: 6px;
+}
+
+.summaryIcon img {
+    width: 20px;
+    height: 20px;
+}
+
+.analysisGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.analysisCard {
+    display: flex;
+    height: 410px;
+    min-width: 0;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px;
+}
+
+.analysisCard h2 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--color-text-text-primary);
+}
+
+.rankList {
+    min-height: 0;
+    overflow-y: auto;
+}
+
+.overallRow,
+.teamRow {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: transparent;
+    cursor: pointer;
+    text-align: left;
+}
+
+.teamRowSelected {
+    border-color: var(--color-text-text-brand);
+    background: var(--color-cmpt-bluefunct-bg);
+}
+
+.overallRow:focus-visible,
+.teamRow:focus-visible {
+    outline: 2px solid var(--color-text-text-brand);
+    outline-offset: 2px;
+}
+
+.teamIcon {
+    display: flex;
+    width: 32px;
+    height: 32px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 6px;
+    background: var(--color-bg-primary);
+}
+
+.teamIcon img {
+    width: 18px;
+    height: 18px;
+}
+
+.overallText,
+.teamDetail {
+    min-width: 0;
+    flex: 1;
+}
+
+.overallText {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.overallText p {
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.3;
+    color: var(--color-text-text-primary);
+}
+
+.overallText span {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    font-size: 12px;
+    line-height: 1.3;
+    color: var(--color-text-text-secondary);
+}
+
+.overallText img {
+    width: 12px;
+    height: 12px;
+}
+
+.overallRow > strong,
+.teamTotal {
+    flex: none;
+    font-size: 16px;
+    font-weight: 500;
+    line-height: 1.3;
+    color: var(--color-text-text-primary);
+}
+
+.teamRow {
+    min-height: 58px;
+}
+
+.rank {
+    width: 24px;
+    flex: none;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.3;
+    color: var(--color-text-text-secondary);
+}
+
+.teamDetail {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.teamDetail p {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+    font-size: 11px;
+    line-height: 1.3;
+    color: var(--color-text-text-secondary);
+    white-space: nowrap;
+}
+
+.teamDetail strong {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--color-text-text-primary);
+}
+
+.teamDetail span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.progressTrack {
+    height: 4px;
+    overflow: hidden;
+    border-radius: 2px;
+    background: var(--color-cmpt-slider-inactive-line);
+}
+
+.progressValue {
+    height: 100%;
+    min-width: 2px;
+    border-radius: 1px;
+    background: var(--color-cmpt-button-primary);
+}
+
+.teamTotal {
+    width: 40px;
+    text-align: right;
+}
+
+.funnelHeading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.funnelHeading > span {
+    padding: 4px 8px;
+    border-radius: 999px;
+    background: var(--tag-status-success-bg);
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.3;
+    color: var(--tag-status-success-fg);
+}
+
+.funnelMetrics {
+    display: flex;
+    gap: 40px;
+    padding-block: 8px;
+}
+
+.funnelMetrics p {
+    display: flex;
+    flex-direction: column;
+    font-size: 12px;
+    line-height: 1.3;
+    color: var(--color-text-text-secondary);
+}
+
+.funnelMetrics strong {
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--color-text-text-primary);
+}
+
+.funnelCanvas {
+    position: relative;
+    height: 264px;
+    min-width: 0;
+    overflow: visible;
+}
+
+.funnelHalo {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 598px;
+    height: 388px;
+    max-width: none;
+    transform: translate(-50%, -50%);
+}
+
+.funnelLayer {
+    position: absolute;
+    left: 50%;
+    width: 564px;
+    max-width: none;
+    transform: translateX(-50%);
+    background: linear-gradient(90deg, #f75707 -7.17%, #fd800f 40.37%, #f95607 101.5%);
+}
+
+.funnelSubmitted {
+    top: 42px;
+    height: 180px;
+    opacity: 0.5;
+}
+
+.funnelDelivered {
+    top: 67px;
+    height: 130px;
+    opacity: 0.5;
+}
+
+.funnelCodrive {
+    top: 92px;
+    height: 80px;
+}
+
+.funnelStages {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 48px;
+}
+
+.funnelStage {
+    display: flex;
+    width: 120px;
+    height: 264px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.funnelStage > span {
+    display: flex;
+    height: 24px;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--color-bg-primary);
+    box-shadow: 0 0 2.5px color-mix(in srgb, var(--color-text-text-brand) 4%, transparent);
+    font-size: 11px;
+    line-height: normal;
+    white-space: nowrap;
+}
+
+.funnelStage em {
+    font-style: normal;
+    font-weight: 400;
+    color: var(--color-text-text-secondary);
+}
+
+.funnelStage b {
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--color-text-text-primary);
+}
+
+.funnelStage > i {
+    width: 2px;
+    min-height: 0;
+    flex: 1;
+    background: var(--color-bg-primary);
+}
+
+.detailCard {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px;
+}
+
+.detailCard h2 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--color-text-text-primary);
+}
+
+.detailList {
+    min-height: 0;
+    overflow: hidden;
+}
+
+.detailRow {
+    display: flex;
+    min-height: 44px;
+    align-items: center;
+    gap: 16px;
+    padding: 0 8px;
+}
+
+.detailTitle,
+.detailSpeaker,
+.detailTags {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+}
+
+.detailTitle {
+    flex: 1;
+    gap: 8px;
+    color: var(--color-text-text-primary);
+    font-size: 13px;
+    line-height: 1.3;
+}
+
+.detailTitle > span,
+.detailSpeaker > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.detailTitle > svg {
+    flex: none;
+    color: var(--color-text-text-tertiary);
+}
+
+.detailSpeaker {
+    width: 160px;
+    flex: none;
+    gap: 4px;
+    padding: 0 8px;
+    color: var(--color-text-text-primary);
+    font-size: 13px;
+    line-height: 1.3;
+}
+
+.detailTags {
+    width: 120px;
+    flex: none;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 0 8px;
+}
+
+.state {
+    display: flex;
+    min-height: 0;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+}
+
+@media (max-width: 960px) {
+    .summaryGrid,
+    .analysisGrid {
+        grid-template-columns: 1fr;
+    }
+}

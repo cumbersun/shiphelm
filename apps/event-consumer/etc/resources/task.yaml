@@ -1,0 +1,185 @@
+# ============================================================
+# task — 任务
+# 现有事件: task.created, task.completed, task.status_changed
+# 表: requirement_tasks (id, task_no, requirement_id, requirement_node_id, skill_id,
+#        triggered_by_user_id, task_type, status, assignee_user_id, started_at,
+#        finished_at, error_message, created_at, updated_at)
+# 触发方式: 通过 MCP platform.update_task_status 工具调用，非 HTTP 路由
+# ============================================================
+task:
+  table: requirement_tasks
+  scopeFields: [businessId, businessIds, businessLineId]
+  links:
+    - name: task
+      type: task
+      idField: id
+    - name: workItem
+      type: work_item
+      idField: workItemId
+    - name: node
+      type: requirement_node
+      idField: nodeId
+    - name: requirement
+      type: ticket
+      idField: requirementId
+  group: nexus
+  extractor:
+    rules:
+      - from: path
+        param: id
+      - from: response
+        path: $.data.id
+      - from: response
+        path: $.id
+    target: aggregateId
+  routes:
+    - pattern: POST /api/tasks
+      event: created
+    - pattern: POST /api/requirements/{requirementId}/cards/{cardId}/tasks
+      event: created
+      emitProfile: nestedTask
+      emitChildren: [requirementNode, requirement]
+    - pattern: PUT /api/tasks/{id}/status
+      emitProfile: taskLifecycleSync
+      emitChildren: [requirementNode, requirement]
+      eventSelector:
+        field: status
+        source: request
+        values:
+          completed: completed
+        default: statusChanged
+    - pattern: POST /internal/v1/tasks/{id}/status
+      emitProfile: taskLifecycleSync
+      emitChildren: [requirementNode, requirement]
+      eventSelector:
+        field: status
+        source: request
+        values:
+          completed: completed
+        default: statusChanged
+    # Agent confirmation only completes the task. Artifact lifecycle events are
+    # emitted by the artifact upload routes when each upload succeeds.
+    - pattern: POST /internal/v1/tasks/{id}/result
+      event: completed
+  events:
+    created: task.created
+    completed: task.completed
+    statusChanged: task.status_changed
+  children:
+    - entityType: requirementNode
+      table: requirement_nodes
+      where: id = $.nodeId
+      event: statusChanged
+      whenProfile: nestedTask
+    - entityType: requirement
+      table: requirements
+      where: id = $.requirementId
+      event: updated
+      whenProfile: nestedTask
+    - entityType: requirementNode
+      table: requirement_nodes
+      where: id = $.nodeId
+      changedAt: updated_at
+      event: statusChanged
+      whenProfile: taskLifecycleSync
+    - entityType: requirement
+      table: requirements
+      where: id = $.requirementId
+      changedAt: updated_at
+      event: updated
+      whenProfile: taskLifecycleSync
+  backfill:
+    updatedAt: updated_at
+  payload:
+    builder: task
+    columns:
+      - name: id
+      - name: taskNo
+        from: task_no
+      - name: requirementId
+        from: requirement_id
+      - name: requirementNodeId
+        from: requirement_node_id
+      - name: nodeId
+        from: requirement_node_id
+      - name: workItemId
+        from: work_item_id
+      - name: skillId
+        from: skill_id
+      - name: triggeredByUserId
+        from: triggered_by_user_id
+      - name: taskType
+        from: task_type
+      - name: prompt
+      - name: inputPayload
+        from: input_payload
+      - name: resultSummaryRaw
+        from: result_summary
+      - name: generatedMaterial
+        from: generated_material
+      - name: triggerSource
+        from: trigger_source
+      - name: status
+      - name: assigneeUserId
+        from: assignee_user_id
+      - name: startedAt
+        from: started_at
+      - name: finishedAt
+        from: finished_at
+      - name: errorMessage
+        from: error_message
+      - name: createdAt
+        from: created_at
+      - name: updatedAt
+        from: updated_at
+    lookups:
+      - table: users
+        where: id = $.assigneeUserId
+        select:
+          - name: assigneeName
+            from: username
+      - table: users
+        where: id = $.triggeredByUserId
+        select:
+          - name: triggeredByName
+            from: username
+      - table: requirements
+        where: id = $.requirementId
+        select:
+          - name: projectId
+            from: project_id
+          - name: businessId
+            from: business_id
+      - table: projects
+        where: id = $.projectId
+        select:
+          - name: spaceId
+            from: space_id
+      - table: spaces
+        where: id = $.spaceId
+        select:
+          - name: spaceName
+            from: name
+      - table: requirement_business
+        where: requirement_id = $.requirementId
+        asArray: true
+        select:
+          - name: businessIds
+            from: business_id
+    fields:
+      - {name: businessId, default: ""}
+      - {name: businessLineId, from: businessId}
+      - {name: businessIds, default: []}
+    objects:
+      - name: metadata
+        fields:
+          - {name: codriveProjectId, from: projectId}
+          - {name: codriveRequirementId, from: requirementId}
+          - {name: codriveNodeId, from: nodeId}
+          - {name: codriveTaskId, from: id}
+          - {name: codriveWorkItemId, from: workItemId}
+          - {name: codriveSpaceId, from: spaceId}
+          - {name: codriveSpaceName, from: spaceName}
+          - {name: assigneeUserId, from: assigneeUserId}
+          - {name: assigneeName, from: assigneeName}
+    omit: [inputPayload, resultSummaryRaw, generatedMaterial, prompt]

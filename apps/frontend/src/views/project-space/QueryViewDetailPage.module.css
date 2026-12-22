@@ -1,0 +1,127 @@
+.body {
+    --query-view-header-bg: color-mix(in srgb, var(--color-bg-primary) 96%, var(--color-text-text-primary));
+    --query-view-row-bg: color-mix(in srgb, var(--color-bg-primary) 96%, var(--color-text-text-primary));
+    padding-top: 12px;
+}
+
+.body > section {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+}
+
+/* Use the same global scrollbar styles and ScrollbarManager as requirement management. */
+
+.body :global(.query-view-detail-table thead > tr > th) {
+    height: 32px !important;
+    background: var(--query-view-header-bg) !important;
+}
+
+.body :global(.query-view-detail-table thead > tr) {
+    height: 32px !important;
+}
+
+/* A decorative table-row gap keeps the first group separate from the sticky header. */
+.groupedTable > tbody::before {
+    content: '';
+    display: table-row;
+    height: 8px;
+}
+
+/* 需求视图与需求管理一致：表头与首个分组之间只保留表格统一的 6px 间隙。 */
+.requirementTable.groupedTable > tbody::before {
+    display: none;
+}
+
+.groupRow {
+    background: transparent;
+}
+
+/* The spanning group cell must not become an overflow/sticky boundary.
+   Its title sticks to the table scroller, independently of frozen data columns. */
+.body .groupRow > td {
+    overflow: visible !important;
+    position: static !important;
+    height: 32px !important;
+    min-height: 32px;
+    border-radius: 8px;
+    padding-block: 0 !important;
+}
+
+/* 需求视图与需求管理列表对齐：表头文字色同 ManagementTableHeader，单元格左右 10px；
+   分组行 46px、上下 7px、无圆角与底色。表格自身的通配内边距优先级更高，需在此覆盖。 */
+.body .requirementTable > thead > tr > th {
+    padding-inline: 10px !important;
+    color: color-mix(in srgb, var(--color-text-text-secondary) 75%, var(--color-text-text-primary)) !important;
+}
+
+.body .requirementTable > tbody > tr > td {
+    padding-inline: 10px !important;
+}
+
+.body .requirementTable .groupRow > td {
+    height: 46px !important;
+    min-height: 46px;
+    border-radius: 0;
+    padding-block: 7px !important;
+    background: transparent !important;
+}
+
+.row {
+    cursor: pointer;
+}
+
+.row > td {
+    background: var(--project-space-content-bg);
+}
+
+.row:hover > td,
+.activeRow > td {
+    background: var(--query-view-row-bg) !important;
+}
+
+/* 仅多行排期表启用；局部覆盖 DataTable 的首尾胶囊，不修改其他列表。 */
+.body .multilineTable > thead > tr > th:first-child,
+.body .multilineTable > tbody > .row > td:first-child {
+    border-start-start-radius: 8px !important;
+    border-end-start-radius: 8px !important;
+}
+
+.rowColorIndicator {
+    flex-shrink: 0;
+    height: 16px;
+    width: 3px;
+    border-radius: 2px;
+    pointer-events: none;
+}
+
+.body .multilineTable > thead > tr > th:last-child,
+.body .multilineTable > tbody > .row > td:last-child {
+    border-start-end-radius: 8px !important;
+    border-end-end-radius: 8px !important;
+}
+
+.body .multilineTable > tbody > .row {
+    border-radius: 8px !important;
+}
+
+.body .pagination {
+    height: 36px;
+    min-height: 36px;
+    box-sizing: border-box;
+    padding: 2px 0;
+    border: 0;
+}
+
+:global(.classic-dark) .body {
+    --query-view-header-bg: color-mix(in srgb, var(--color-bg-primary) 90%, var(--color-text-text-primary));
+    --query-view-row-bg: color-mix(in srgb, var(--color-bg-primary) 93%, var(--color-text-text-primary));
+}
+
+/* 头像内部层级只在各自单元格内生效，避免横滚时盖住固定需求名称列。
+   文字色与需求管理列表一致（其 antd 表格继承 --app-text）。 */
+.requirementTable > tbody > tr > td {
+    isolation: isolate;
+    color: var(--app-text);
+}

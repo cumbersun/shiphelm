@@ -1,0 +1,138 @@
+[data-right-drawer-content][data-node-id='requirement-schedule-drawer'] {
+    top: calc(var(--right-drawer-top-offset, 0px) + 10px) !important;
+    right: 10px !important;
+    height: calc(100dvh - var(--right-drawer-top-offset, 0px) - 20px) !important;
+    max-height: calc(100dvh - var(--right-drawer-top-offset, 0px) - 20px) !important;
+    border-radius: 16px !important;
+    border-start-start-radius: 16px !important;
+    border-end-start-radius: 16px !important;
+    overflow: hidden;
+}
+
+.requirement-schedule-drawer {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    background: var(--color-layer-1);
+    color: var(--color-text-text-primary);
+}
+
+.requirement-schedule-drawer-header {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    box-sizing: border-box;
+    height: 56px;
+    min-height: 56px;
+    padding: 11px 24px;
+    border-bottom: 1px solid var(--color-line-border-subtle);
+}
+
+.requirement-schedule-drawer-heading {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+.requirement-schedule-drawer-heading h2 {
+    flex-shrink: 0;
+    white-space: nowrap;
+    margin: 0;
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 600;
+}
+.requirement-schedule-drawer-heading p {
+    min-width: 0;
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--color-text-text-secondary);
+    font-size: 12px;
+    line-height: 18px;
+}
+
+.requirement-schedule-drawer-scale {
+    --gui-tabs-bg: var(--color-cmpt-input) !important;
+    --gui-tabs-hover-bg: transparent !important;
+    --gui-tabs-py: 2px !important;
+    --gui-tabs-px: 2px !important;
+    --gui-tabs-h: 32px !important;
+    --gui-tabs-fz: 12px !important;
+    --gui-tabs-fw: 400 !important;
+    --gui-tabs-tab-px: 8px !important;
+    --gui-tabs-tab-r: 6px !important;
+    --gui-tabs-r: 8px !important;
+    --gui-tabs-tab-active-bg: var(--color-layer-1, #ffffff) !important;
+    box-sizing: border-box;
+    height: 32px;
+}
+.requirement-schedule-drawer-scale [role='tab'] {
+    min-width: 46px;
+    justify-content: center;
+}
+.requirement-schedule-drawer-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    color: var(--color-text-text-secondary);
+    background: var(--color-cmpt-input);
+    cursor: pointer;
+    transition: color 160ms, background-color 160ms;
+}
+.requirement-schedule-drawer-close:hover { color: var(--color-text-text-primary); background: var(--color-line-border-subtle); }
+.requirement-schedule-drawer-close:focus-visible { outline: 2px solid var(--app-accent); outline-offset: 3px; }
+
+.requirement-schedule-drawer-body {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    padding: 16px 24px 24px;
+    overflow: auto;
+}
+.requirement-schedule-drawer-panel {
+    flex: 1;
+    min-width: 640px;
+    height: 100%;
+}
+.requirement-schedule-drawer .requirement-schedule-gantt-shell { border: 0; box-shadow: none; border-radius: 8px; }
+
+@media (max-width: 640px) {
+    .requirement-schedule-drawer-header { gap: 12px; padding: 11px 16px; }
+    .requirement-schedule-drawer-heading h2 { font-size: 14px; }
+    .requirement-schedule-drawer-body { padding: 12px 16px 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .requirement-schedule-drawer-close { transition: none; }
+}
+
+.requirement-schedule-drawer .requirement-schedule-gantt {
+    --requirement-gantt-surface: var(--color-layer-1);
+    --requirement-gantt-header: var(--color-cmpt-input);
+    --requirement-gantt-line: var(--color-line-border-subtle);
+    --requirement-gantt-text: var(--color-text-text-primary);
+    --requirement-gantt-muted: var(--color-text-text-secondary);
+}
+
+.requirement-schedule-drawer .gantt_scale_cell,
+.requirement-schedule-drawer .gantt_task_cell,
+.requirement-schedule-drawer .gantt_task_scale,
+.requirement-schedule-drawer .gantt_grid_scale {
+    border-color: var(--color-line-border-subtle);
+}
+.requirement-schedule-drawer .gantt_hor_scroll,
+.requirement-schedule-drawer .gantt_ver_scroll,
+.requirement-schedule-drawer .gantt_layout_cell {
+    background-color: var(--color-layer-1);
+    scrollbar-color: var(--color-line-border-subtle) var(--color-layer-1);
+}

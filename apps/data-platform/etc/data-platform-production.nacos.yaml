@@ -1,0 +1,187 @@
+# Nacos Namespace: gateio
+# Nacos DataId: gateai-aicp-data
+# Group: DEFAULT_GROUP
+# 配置格式：YAML。
+# Nacos 地址、Namespace、用户名和密码属于启动引导参数，只能通过环境变量或 Secret 注入，禁止写在这里。
+# ${...} 占位符由 Data 服务拉取本配置后使用进程环境变量展开，不由 Nacos 服务端展开。
+# 当前是“主架构可启动、真实基础设施暂不启用”的安全配置；申请到 PG/Mongo/S3/Kafka 参数后再逐项开启。
+
+server:
+  # Data 服务健康检查和指标接口监听地址；容器内监听全部网卡。
+  addr: :18089
+  manualConsume:
+    # dev/test 临时联调入口。生产环境禁止开启；请求直接进入 Context Consumer。
+    # 主 Kafka Topic 不产生消息；处理失败仍按 Consumer 原逻辑写 Retry/DLQ。
+    # Token 必须由部署 Secret 注入，禁止将明文写入 Nacos 或 Git。
+    enabled: false
+    path: /internal/dev/context/consume
+    maxBodyBytes: 1048576
+    timeout: 3m
+    token: ${DATA_PLATFORM_MANUAL_CONSUME_TOKEN}
+  backfillJobs:
+    # 内部管理接口只创建和查询任务；同一 Data Pod 中的内嵌 Worker 异步执行回填。
+    # Token 仅由 Secret 注入；无需额外部署 backfill worker Pod。
+    enabled: false
+    path: /internal/admin/data/backfill-jobs
+    token: ${DATA_PLATFORM_BACKFILL_JOBS_TOKEN}
+    collection: ctx_backfill_jobs
+    pollInterval: 2s
+    leaseDuration: 2m
+    heartbeatInterval: 20s
+
+runtime:
+  # 用于日志、指标等环境标识。
+  env: dev
+  # 收到 SIGTERM/SIGINT 后，HTTP Server、Consumer 和依赖连接的最长关闭时间。
+  shutdownTimeout: 15s
+
+platform:
+  postgres:
+    # Context 文件处理会从业务 PostgreSQL 回查 task_artifact、requirement_asset 等来源。
+    # DSN 只通过部署环境变量注入；Consumer 关闭时允许暂时留空。
+    sourceDsn: ${DATA_PLATFORM_SOURCE_POSTGRES_DSN}
+    maxOpenConns: 30
+    maxIdleConns: 10
+    connMaxLifetime: 1h
+
+  mongo:
+    # 保存 Context 检索字段以及 ctx_file_parses、ctx_file_chunks 派生数据。
+    # 启用前必须同时提供 MONGODB_URI，并确认 database 与索引已准备完成。
+    enabled: false
+    uri: ${MONGODB_URI}
+    database: ai_product
+
+  redis:
+    # TaskEngine 的 AI 并发许可和每日扫描锁依赖 Redis；启用 TaskEngine 时必须开启。
+    enabled: false
+    type: cluster # node 为单机；cluster 支持单个配置端点或逗号分隔的种子节点。
+    tls: true # 校验证书；目标实例未启用 TLS 时设为 false。
+    addr: ${REDIS_HOST}
+    username: ${REDIS_USER}
+    password: ${REDIS_PASS}
+    db: 0 # Redis Cluster 只支持 DB 0。
+
+  kafka:
+    # Kafka Consumer、Retry 和 DLQ 代码已接入；部署时确认 Broker 和 Topic 后再开启。
+    enabled: false
+    brokers: []
+
+  objectStorage:
+    # Context 文件消费者从 S3 兼容对象存储下载附件；与 Consumer 一起启用时必须配置 Region。
+    # AccessKey/SecretKey 必须成对提供；如使用实例角色，可同时留空。
+    enabled: false
+    region: ${S3_REGION}
+    endpoint: ${S3_ENDPOINT}
+    accessKey: ${S3_ACCESS_KEY}
+    secretKey: ${S3_SECRET_KEY}
+    forcePathStyle: false
+
+  parser:
+    # 单文件最大 50 MiB，单次解析最多执行 2 分钟。
+    maxFileBytes: 52428800
+    timeout: 2m
+    # 留空时使用系统安全临时目录；每个文件仍创建独立子目录。
+    tempDir: ""
+    # Chunk 同时受字符数和行数限制，任一达到上限即切分。
+    chunkMaxRunes: 2000
+    chunkMaxLines: 80
+    legacyOffice:
+      # 旧版 DOC/XLS/PPT 使用隔离的 LibreOffice profile 转为 OOXML 后复用现有 Parser。
+      libreOfficePath: soffice
+    ocr:
+      # 使用镜像内置的本地 OCR 与图片转换命令，不依赖第三方 API Key。
+      enabled: true
+      tesseractPath: tesseract
+      pdfToPpmPath: pdftoppm
+      rsvgConvertPath: rsvg-convert
+      avifDecPath: avifdec
+      languages: chi_sim+eng
+      pageSegMode: 6
+      maxPages: 100
+      dpi: 200
+      maxOutputBytes: 20971520
+
+  observability:
+    # /healthz、/readyz 由服务固定注册；这里只配置 Prometheus 指标路径。
+    metricsPath: /metrics
+
+  defaultWorkers:
+    # 平台默认 worker 配额；业务模块可以在 modules 下配置更严格的并发数。
+    concurrency: 4
+    queueSize: 64
+
+modules:
+  context:
+    # Context 模块总开关。开启模块不等于开启消息消费。
+    enabled: true
+    # 业务数据隔离标识，不是 Nacos Namespace；生产事件必须与此值一致。
+    namespaceId: default
+
+    consumer:
+      # 当前保持关闭。启用时还需同步开启 platform.mongo、platform.objectStorage，
+      # 提供 PostgreSQL DSN，并根据 driver 开启对应消息队列能力。
+      enabled: false
+      # mock 仅用于本地联调；真实部署使用 kafka。
+      driver: mock
+      fileTopic: gateai-aicp-data-context-file
+      fileRetryTopic: gateai-aicp-data-context-file-retry
+      dlqTopic: gateai-aicp-data-context-dlq
+      fileGroup: gateai-aicp-data-context-file
+      # Retry 使用独立消费组，避免主 Topic 与 Retry Topic 的分区分配互相影响。
+      retryGroup: gateai-aicp-data-context-file-retry
+      retryMax: 16
+      # Retry Worker 使用指数退避；从 5 秒开始，单次最长等待 5 分钟。
+      retryBackoff: 5s
+      retryBackoffMax: 5m
+
+    workers:
+      # 文件解析资源较重，默认并发保持较低；Retry 独立限流。
+      fileConcurrency: 2
+      retryConcurrency: 4
+
+    features:
+      # 细粒度能力开关。打开 fileConsumer 前必须先满足 consumer 与基础设施配置。
+      fileConsumer: false
+      # reconcile 用于定期核对 PostgreSQL/S3 当前绑定与 Mongo 派生状态。
+      reconcile: false
+      # historicalWorker 用于历史文件补处理，建议低并发、限速开启。
+      historicalWorker: false
+
+  # 独立灰度开关；启用前先完成双库迁移、Kafka Topic 和密钥配置。
+  taskEngine:
+    enabled: false
+    backend:
+      baseUrl: ${DATA_PLATFORM_TASK_ENGINE_BACKEND_BASE_URL}
+      timeout: 15s
+      headers:
+        X-Service-Token: ${DATA_PLATFORM_TASK_ENGINE_BACKEND_SERVICE_TOKEN}
+    openai:
+      apiKey: ${DATA_PLATFORM_TASK_ENGINE_OPENAI_API_KEY}
+      baseUrl: ${DATA_PLATFORM_TASK_ENGINE_OPENAI_BASE_URL}
+      model: ${DATA_PLATFORM_TASK_ENGINE_OPENAI_MODEL}
+      useResponseApi: false
+      responseFormat: json_schema
+      timeout: 60s
+      maxOutputTokens: 1024
+      headers:
+        X-Gateway-Route: ${DATA_PLATFORM_TASK_ENGINE_OPENAI_GATEWAY_ROUTE}
+    consumer:
+      enabled: false
+      driver: kafka
+      topic: gateai-aicp-task-progress
+      group: gateai-aicp-task-engine
+      dlqTopic: gateai-aicp-task-progress-dlq
+    workers:
+      concurrency: 2
+    aiCooldown: 30m
+    schedule:
+      timezone: Asia/Shanghai
+      hour: 8
+      minute: 0
+      pageSize: 100
+      # HTTP/Cron 只触发异步 Worker；Worker 超时会取消并保留 PostgreSQL 游标供补偿续扫。
+      executionTimeout: 30m
+      # Redis 锁跨 Pod 防止重复全量扫描；仅锁持有者可以续约和释放。
+      lockKey: gateai-aicp:task-engine:daily-scan-lock
+      lockLeaseDuration: 2m
+      lockRenewInterval: 30s

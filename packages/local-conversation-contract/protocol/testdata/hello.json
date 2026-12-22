@@ -1,0 +1,1 @@
+{"version":1,"type":"hello","request_id":"req-hello","gateway_id":"gateway-1","boot_id":"boot-1","sent_at":"2026-09-28T06:00:00Z","payload":{"gateway_version":"1.8.0","protocol_versions":[1],"capabilities":["conversation_ws_v1"],"platform":"darwin","arch":"arm64","max_slots":20,"available_slots":20,"active_runs":[],"orphaned_runs":[],"outbox":[]}}

@@ -1,0 +1,32 @@
+<svg width="1024" height="1024" viewBox="0 0 1024 1024" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="icon-body" x1="512" y1="100" x2="512" y2="924" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#F5F7FB"/>
+    </linearGradient>
+    <filter id="icon-shadow" x="35" y="49" width="954" height="954" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feFlood flood-opacity="0" result="BackgroundImageFix"/>
+      <feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+      <feOffset dy="14"/>
+      <feGaussianBlur stdDeviation="22"/>
+      <feColorMatrix type="matrix" values="0 0 0 0 0.0431373 0 0 0 0 0.121569 0 0 0 0 0.227451 0 0 0 0.18 0"/>
+      <feBlend mode="normal" in2="BackgroundImageFix" result="effect1_dropShadow_1_1"/>
+      <feBlend mode="normal" in="SourceGraphic" in2="effect1_dropShadow_1_1" result="shape"/>
+    </filter>
+    <linearGradient id="paint0_linear" x1="6.51546" y1="13.5077" x2="28.4383" y2="26.5094" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#04CFAF"/>
+      <stop offset="1" stop-color="#0C8DFD"/>
+    </linearGradient>
+    <linearGradient id="paint1_linear" x1="6.51546" y1="13.5077" x2="28.4383" y2="26.5094" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#04CFAF"/>
+      <stop offset="1" stop-color="#0C8DFD"/>
+    </linearGradient>
+  </defs>
+
+  <rect x="100" y="100" width="824" height="824" rx="185" ry="185" fill="url(#icon-body)" filter="url(#icon-shadow)"/>
+
+  <g transform="translate(193.752 199.203) scale(19.893)">
+    <path d="M14.6399 3.92963C16.0561 3.07802 17.8977 3.5318 18.7524 4.94283L29.0689 21.9739C29.9234 23.3849 29.4681 25.2189 28.052 26.0704C26.6358 26.9219 24.7952 26.4682 23.9404 25.0572L13.6239 8.02712C12.7691 6.61607 13.2236 4.78129 14.6399 3.92963Z" fill="url(#paint0_linear)"/>
+    <path d="M8.28677 12.8347C9.44428 10.8699 12.2958 10.8699 13.4533 12.8347L18.81 21.9292C20.3522 24.5475 17.4423 27.5203 14.7764 26.05L14.2548 25.7625C12.1489 24.6012 9.59115 24.6012 7.48532 25.7625L6.96272 26.05C4.29682 27.5203 1.38706 24.5475 2.92914 21.9292L8.28677 12.8347Z" fill="url(#paint1_linear)"/>
+  </g>
+</svg>

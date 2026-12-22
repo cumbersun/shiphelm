@@ -1,0 +1,89 @@
+.stat-calendar {
+    --heat-zero: hsl(var(--muted));
+    --heat-low: var(--stat-green-weak);
+    --heat-medium: var(--stat-green-secondary);
+    --heat-high: var(--stat-green);
+    --heat-peak: var(--stat-green-strong);
+    --heat-stripe: hsl(var(--foreground) / 0.2);
+    color: hsl(var(--muted-foreground));
+    font-size: var(--text-caption);
+}
+
+.stat-calendar .stat-heat {
+    display: grid;
+    grid-template-columns: max-content repeat(var(--calendar-weeks), minmax(0, 1fr));
+    grid-template-rows: 1.25rem repeat(7, 1.25rem);
+    align-items: center;
+    gap: 3px;
+    max-width: 30rem;
+}
+
+.stat-calendar .stat-month {
+    align-self: start;
+    white-space: nowrap;
+}
+
+.stat-calendar .stat-weekday {
+    padding-right: 0.375rem;
+}
+
+.stat-calendar [data-level='0'] {
+    --heat-fill: var(--heat-zero);
+}
+.stat-calendar [data-level='1'] {
+    --heat-fill: var(--heat-low);
+}
+.stat-calendar [data-level='2'] {
+    --heat-fill: var(--heat-medium);
+}
+.stat-calendar [data-level='3'] {
+    --heat-fill: var(--heat-high);
+}
+.stat-calendar [data-level='4'] {
+    --heat-fill: var(--heat-peak);
+}
+
+.stat-calendar .stat-calendar-cell,
+.stat-calendar-key i {
+    background-color: var(--heat-fill, hsl(var(--muted)));
+    border: 0;
+    border-radius: 3px;
+}
+.stat-calendar [data-partial] {
+    background-image: repeating-linear-gradient(135deg, transparent 0 3px, var(--heat-stripe) 3px 4px);
+}
+.stat-calendar .stat-calendar-cell {
+    height: 100%;
+    width: 100%;
+    aspect-ratio: auto;
+    padding: 0;
+    cursor: pointer;
+}
+.stat-calendar-cell:hover,
+.stat-calendar-cell:focus-visible {
+    position: relative;
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 1px;
+}
+.stat-calendar-key {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem 0.7rem;
+    flex-wrap: wrap;
+    margin-top: 0.75rem;
+}
+.stat-calendar-key span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    white-space: nowrap;
+}
+.stat-calendar-key i {
+    width: 0.65rem;
+    height: 0.65rem;
+}
+@media (pointer: coarse) {
+    .stat-calendar .stat-heat {
+        grid-template-rows: 1.25rem repeat(7, 1.5rem);
+    }
+}

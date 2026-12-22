@@ -1,0 +1,54 @@
+/* One focus boundary for the editor, using Console's own form and theme tokens. */
+.console-markdown-editor { min-width: 0; border-radius: 8px; background: hsl(var(--control-subtle)); }
+.console-markdown-editor:has(.ProseMirror:focus, .markdown-source-editor:focus) { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
+.console-markdown-editor[data-invalid] { background: hsl(var(--control-danger-bg)); }
+.console-markdown-editor[data-disabled] { color: hsl(var(--control-disabled-fg)); }
+.markdown-editor-heading { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; padding: 12px; }
+.markdown-visual-editor, .markdown-editor-preview { min-height: var(--editor-height); padding: 16px; font-size: var(--text-reading); line-height: var(--leading-reading); }
+.markdown-visual-editor .ProseMirror { min-height: calc(var(--editor-height) - 32px); white-space: pre-wrap; overflow-wrap: anywhere; outline: none; box-shadow: none; }
+.markdown-visual-editor .ProseMirror p { margin: 0 0 12px; }
+.markdown-visual-editor h1, .markdown-visual-editor h2 { font-size: var(--text-title); line-height: var(--leading-title); font-weight: 600; margin: 20px 0 12px; }
+.markdown-visual-editor h3, .markdown-visual-editor h4 { font-size: var(--text-dialog); line-height: var(--leading-dialog); font-weight: 600; margin: 16px 0 12px; }
+.markdown-visual-editor ul { list-style: disc; padding-left: 24px; }
+.markdown-visual-editor ol { list-style: decimal; padding-left: 24px; }
+.markdown-visual-editor li p { margin-bottom: 4px; }
+.markdown-visual-editor blockquote, .markdown-visual-editor pre { background: hsl(var(--control-bg)); border-radius: 6px; padding: 12px; margin-block: 12px; }
+.markdown-visual-editor pre { white-space: pre-wrap; }
+.markdown-visual-editor a { text-decoration: underline; text-underline-offset: 3px; }
+.markdown-visual-editor img { max-width: 100%; height: auto; }
+.markdown-visual-editor table { table-layout: fixed; width: 100%; border-collapse: collapse; margin-block: 16px; }
+.markdown-visual-editor th, .markdown-visual-editor td { min-width: 0; padding: 8px; border: 1px solid hsl(var(--border)); vertical-align: top; }
+.markdown-visual-editor th { background: hsl(var(--control-bg)); }
+.console-markdown-editor .markdown-source-editor { min-height: var(--editor-height); border: 0; border-radius: 0; padding: 16px; background: transparent; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: var(--text-body); line-height: var(--leading-reading); resize: vertical; }
+.console-markdown-editor .markdown-source-editor:focus-visible { outline: none; box-shadow: none; }
+.markdown-editor-caption { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 12px 16px; color: hsl(var(--muted-foreground)); font-size: var(--text-caption); line-height: var(--leading-caption); }
+@media (forced-colors: active) { .console-markdown-editor { outline: 1px solid ButtonText; } .console-markdown-editor:focus-within { outline: 2px solid Highlight; } }
+
+.markdown-visual-editor { position: relative; }
+.markdown-visual-editor .ProseMirror p.is-empty::before { content: attr(data-placeholder); color: hsl(var(--muted-foreground)); pointer-events: none; float: left; height: 0; }
+.markdown-visual-editor .ProseMirror > :first-child { margin-top: 0; }
+.markdown-visual-editor ul[data-type='taskList'] { list-style: none; padding-left: 0; }
+.markdown-visual-editor li[data-type='taskItem'] { display: flex; gap: 8px; align-items: baseline; }
+.markdown-visual-editor li[data-type='taskItem'] > div { flex: 1; min-width: 0; }
+.markdown-visual-editor hr { margin-block: 16px; border-color: hsl(var(--border)); }
+.markdown-slash-menu { position: absolute; z-index: 30; width: min(248px, calc(100% - 16px)); padding: 4px; border-radius: 8px; background: hsl(var(--surface-overlay)); box-shadow: 0 4px 16px hsl(var(--foreground) / .12); font-size: var(--text-ui); line-height: var(--leading-ui); }
+.markdown-slash-menu .control-button { width: 100%; justify-content: flex-start; background: transparent; padding-inline: 12px; }
+.markdown-slash-menu .control-button[aria-selected='true'], .markdown-slash-menu .control-button:hover { background: hsl(var(--control-hover)); }
+.markdown-slash-menu .control-button svg { width: var(--icon-size); height: var(--icon-size); }
+
+.markdown-selection-toolbar {
+    display: flex; align-items: center; gap: 2px; flex-wrap: wrap;
+    max-width: min(360px, calc(100vw - 24px)); padding: 4px;
+    border-radius: var(--radius); background: hsl(var(--surface-overlay)); color: hsl(var(--foreground));
+    box-shadow: 0 4px 24px hsl(var(--foreground) / .14); z-index: 50;
+}
+.markdown-selection-toolbar .field { width: auto; min-width: 80px; }
+.markdown-image-placeholder { opacity: .65; margin-block: 12px; }
+.markdown-image-placeholder figcaption { font-size: var(--text-caption); color: hsl(var(--muted-foreground)); }
+.markdown-upload-feedback { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px; font-size: var(--text-caption); }
+.console-markdown-editor input[type='file'][hidden] { display: none; }
+@media (max-width: 480px) {
+    .markdown-selection-toolbar { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; width: calc(100vw - 48px); }
+    .markdown-selection-toolbar .field { grid-column: span 3; width: 100%; }
+    .markdown-selection-toolbar .button-icon { width: 100%; }
+}

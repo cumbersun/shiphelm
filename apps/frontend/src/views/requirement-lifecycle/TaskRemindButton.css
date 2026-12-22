@@ -1,0 +1,53 @@
+.task-remind-btn {
+    position: relative;
+    width: 24px;
+    height: 24px;
+    flex: none;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--color-cmpt-button-soft, #f5f6f7);
+    color: var(--color-text-text-primary, #070808);
+    display: inline-grid;
+    place-items: center;
+    cursor: pointer;
+    transition: background-color 120ms ease-out, color 120ms ease-out;
+}
+
+.task-remind-btn:hover,
+.task-remind-btn:active {
+    background: var(--color-cmpt-button-soft-active, #dfe0e2);
+    color: var(--color-text-text-primary, #070808);
+}
+
+.task-remind-btn.is-reminded,
+.task-remind-btn.is-reminded:hover,
+.task-remind-btn.is-reminded:active {
+    background: #fff7e6;
+    color: var(--tag-status-warning-fg, #d46b08);
+}
+
+.task-remind-btn:focus-visible {
+    outline: 2px solid var(--color-text-text-secondary, #84888c);
+    outline-offset: 2px;
+}
+
+.task-remind-btn.is-shaking svg {
+    animation: taskRemindShake .5s ease;
+}
+
+@keyframes taskRemindShake {
+    0%, 100% { transform: rotate(0); }
+    20% { transform: rotate(-18deg); }
+    40% { transform: rotate(14deg); }
+    60% { transform: rotate(-10deg); }
+    80% { transform: rotate(6deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .task-remind-btn,
+    .task-remind-btn.is-shaking svg {
+        transition: none;
+        animation: none;
+    }
+}

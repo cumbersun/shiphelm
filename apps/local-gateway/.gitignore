@@ -1,0 +1,8 @@
+bin/
+.env.dev
+.env*
+pkg/darwin-arm64/
+pkg/darwin-amd64/
+.publish-staging.*/
+# 发布产物通过本地构建或制品存储提供，不进入 Git。
+/publish-artifacts/

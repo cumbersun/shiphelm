@@ -1,0 +1,84 @@
+.workflow-form-hint { color: var(--color-text-text-secondary); font-size: 12px; line-height: 1.6; }
+.workflow-form-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.workflow-output-form-fields > .workflow-form-field-card { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 10px 12px; }
+.workflow-form-field-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
+.workflow-form-field-title { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; min-width: 0; color: var(--color-text-text-primary); font-size: 13px; font-weight: 600; line-height: 20px; overflow-wrap: anywhere; }
+.workflow-form-field-required { flex-shrink: 0; color: var(--color-text-text-secondary); font-size: 11px; font-weight: 400; white-space: nowrap; }
+.workflow-form-field-ai { display: flex; align-items: center; flex-shrink: 0; gap: 8px; margin: 0; color: var(--color-text-text-secondary); font-size: 12px; white-space: nowrap; }
+.workflow-form-field-footer { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; min-width: 0; }
+.workflow-form-field-meta { flex: 1 1 120px; min-width: 0; color: var(--color-text-text-secondary); font-size: 12px; line-height: 18px; overflow-wrap: anywhere; }
+.workflow-form-field-footer .workflow-form-actions { --gui-button-text-xxs-fz: 12px; --gui-h5-button-text-xxs-fz: 12px; flex-shrink: 0; margin-inline-start: auto; gap: 4px; }
+.workflow-field-preview { padding: 16px; border: 1px solid var(--color-line-divider-strong); border-radius: 12px; background: var(--color-bg-primary); }
+.workflow-field-preview h3 { margin-block: 0 16px; padding-inline-start: 10px; border-inline-start: 3px solid var(--color-text-text-primary); }
+.workflow-preview-field { margin-block-end: 20px; }
+.workflow-field-suggestion { display: flex; align-items: center; gap: 12px; padding: 12px; margin-block-start: 8px; border: 1px solid var(--color-line-divider-strong); border-radius: 8px; }
+.workflow-field-suggestion > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.workflow-field-suggestion small { display: block; margin-block-start: 4px; color: var(--color-text-text-secondary); }
+.workflow-field-suggestion button { flex-shrink: 0; }
+
+.workflow-output-form-config.workflow-field-form-summary { min-width: 0; gap: 10px; background: var(--color-bg-primary); }
+.workflow-field-form-summary-header { display: flex; min-width: 0; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.workflow-field-form-summary-header > button { flex-shrink: 0; }
+.workflow-field-form-summary-title { min-width: 0; overflow-wrap: anywhere; color: var(--color-text-text-primary); font-size: 13px; font-weight: 600; line-height: 24px; }
+.workflow-field-form-summary > .workflow-field-form-summary-meta { margin-block-start: -4px; font-size: 11px; line-height: 18px; }
+.workflow-field-form-summary-fields { display: flex; min-width: 0; flex-wrap: wrap; gap: 6px; }
+.workflow-field-form-summary-tag { max-width: 100%; height: auto; min-height: 22px; box-sizing: border-box; text-align: start; white-space: normal; overflow-wrap: anywhere; }
+.workflow-field-form-summary > .workflow-field-form-summary-action { border-block-start: 1px solid var(--color-line-border-subtle); padding-block-start: 10px; color: var(--color-text-text-secondary); font-size: 12px; line-height: 18px; overflow-wrap: anywhere; }
+.workflow-field-form-summary-action > span { color: var(--color-text-text-tertiary); }
+.workflow-field-form-dialog { width: min(960px, calc(100vw - 32px)) !important; min-width: 0 !important; max-width: calc(100vw - 32px) !important; flex: 0 1 960px !important; }
+.workflow-field-form-dialog-body { max-height: calc(100dvh - 180px); overflow: auto; padding: 24px; }
+.workflow-field-form-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+.workflow-field-form-settings { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.workflow-form-submit-settings { display: flex; flex-direction: column; gap: 12px; padding-block-start: 16px; border-block-start: 1px solid var(--color-line-border-subtle); }
+.workflow-form-submit-settings h4 { margin: 0; color: var(--color-text-text-primary); font-size: 13px; font-weight: 600; }
+.workflow-form-submit-settings p { margin: 0; }
+.workflow-form-advanced-settings { color: var(--color-text-text-secondary); font-size: 12px; }
+.workflow-form-advanced-settings summary { width: fit-content; cursor: pointer; padding-block: 4px; }
+.workflow-form-advanced-settings summary:focus-visible { outline: 2px solid var(--color-text-text-primary); outline-offset: 3px; border-radius: 4px; }
+.workflow-form-advanced-body { display: flex; flex-direction: column; gap: 12px; padding-block-start: 12px; }
+.workflow-form-advanced-body p { margin: 0; overflow-wrap: anywhere; }
+.workflow-field-form-layout .workflow-output-form-config { background: transparent; border: 0; padding: 0; min-width: 0; }
+.workflow-field-form-preview-pane { min-width: 0; }
+.workflow-field-form-preview-pane h4 { margin: 0 0 12px; color: var(--color-text-text-secondary); font-size: 12px; font-weight: 500; }
+.workflow-field-form-dialog-footer { display: flex; justify-content: flex-end; gap: 12px; padding: 16px 24px; border-block-start: 1px solid var(--color-line-border-subtle); }
+.workflow-form-target-confirm { padding: 12px; border: 1px solid var(--color-line-border-subtle); border-radius: 8px; background: var(--color-bg-secondary); }
+.workflow-form-target-confirm p { margin: 0 0 8px; }
+@media (max-width: 768px) {
+    .workflow-form-field-card, .workflow-form-advanced-settings {
+        --gui-h5-switch-base-bg: var(--color-h5-cmpt-checkbox-dis-active, var(--color-cmpt-checkbox-dis-active));
+        --gui-h5-switch-base-hover-bg: var(--color-h5-cmpt-checkbox-dis-active, var(--color-cmpt-checkbox-dis-active));
+        --gui-h5-switch-base-disabled-bg: var(--color-h5-cmpt-slider-inactive-line, var(--color-cmpt-button-soft-active));
+        --gui-h5-switch-base-checked-bg: var(--color-h5-cmpt-component-active, var(--color-cmpt-button-primary));
+        --gui-h5-switch-base-checked-hover-bg: var(--color-h5-cmpt-button-primary, var(--color-cmpt-button-primary));
+        --gui-h5-switch-base-checked-disabled-bg: var(--color-h5-cmpt-switch-disable-bg, var(--color-cmpt-switch-disable-bg));
+        --gui-h5-switch-base-thumb-bg: var(--color-h5-text-icon-inverse-primary, var(--color-text-inverse-primary));
+        --gui-h5-switch-base-thumb-hover-bg: var(--color-h5-text-icon-inverse-primary, var(--color-text-inverse-primary));
+        --gui-h5-switch-base-thumb-disabled-bg: var(--color-h5-bg-tertiary, var(--color-bg-secondary));
+        --gui-h5-switch-base-thumb-checked-bg: var(--color-h5-text-icon-inverse-primary, var(--color-text-inverse-primary));
+        --gui-h5-switch-base-thumb-checked-hover-bg: var(--color-h5-text-icon-inverse-primary, var(--color-text-inverse-primary));
+        --gui-h5-switch-base-thumb-checked-disabled-bg: var(--color-h5-cmpt-switch-disable, var(--color-cmpt-switch-disable));
+        --gui-h5-button-text-c: var(--color-h5-text-icon-text-primary, var(--color-text-text-primary));
+        --gui-h5-button-text-hover-c: var(--color-h5-text-icon-text-primary, var(--color-text-text-primary));
+        --gui-h5-button-text-active-c: var(--color-h5-text-icon-text-primary, var(--color-text-text-primary));
+        --gui-h5-button-text-disabled-c: var(--color-h5-text-icon-text-disable, var(--color-text-text-tertiary));
+    }
+    .workflow-field-form-dialog {
+        --gui-h5-button-primary-bg: var(--color-h5-cmpt-button-primary, var(--color-cmpt-button-primary));
+        --gui-h5-button-primary-hover-bg: var(--color-h5-cmpt-button-primary, var(--color-cmpt-button-primary));
+        --gui-h5-button-primary-active-bg: var(--color-h5-cmpt-button-primary, var(--color-cmpt-button-primary));
+        --gui-h5-button-primary-c: var(--color-text-inverse-primary);
+        --gui-h5-button-primary-hover-c: var(--color-text-inverse-primary);
+        --gui-h5-button-primary-active-c: var(--color-text-inverse-primary);
+        --gui-h5-button-secondary-bg: var(--color-h5-cmpt-button-soft, var(--color-cmpt-button-soft));
+        --gui-h5-button-secondary-hover-bg: var(--color-h5-cmpt-button-soft, var(--color-cmpt-button-soft));
+        --gui-h5-button-secondary-active-bg: var(--color-h5-cmpt-button-soft, var(--color-cmpt-button-soft));
+        --gui-h5-button-secondary-c: var(--color-text-text-primary);
+        --gui-h5-button-secondary-hover-c: var(--color-text-text-primary);
+        --gui-h5-button-secondary-active-c: var(--color-text-text-primary);
+    }
+}
+@media (max-width: 720px) {
+    .workflow-field-form-layout { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+    .workflow-field-form-dialog-body { padding: 16px; }
+    .workflow-field-form-dialog-footer { padding: 16px; }
+}

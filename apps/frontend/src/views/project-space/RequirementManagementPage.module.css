@@ -1,0 +1,204 @@
+:global(html):has(.page) {
+    /* The fixed-height list scrolls internally; no document scrollbar gutter is needed. */
+    scrollbar-gutter: auto;
+}
+
+.page {
+    composes: page from "../../ui/ManagementPageFrame.module.css";
+    --requirement-content-bg: var(--management-surface-bg);
+    --requirement-row-active-bg: var(--entity-row-hover-bg);
+}
+
+.surface {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    min-width: 0;
+    overflow: hidden;
+    border-radius: var(--workspace-surface-radius, 14px);
+    background: var(--requirement-content-bg);
+}
+
+.surface > .header {
+    box-sizing: border-box;
+    height: 44px;
+    padding-top: 12px;
+    padding-inline: var(--management-content-inset);
+    background: transparent;
+}
+
+.body {
+    padding: 0 var(--management-content-inset) 10px;
+}
+
+.body :global(.advanced-entity-search-feedback) {
+    margin-inline-start: auto;
+    order: 1;
+}
+
+.body :global(.advanced-entity-column-config) {
+    margin-inline-start: 0;
+    order: 2;
+}
+
+.body :global(.advanced-filter-trigger .mantine-Button-section[data-position='left']) {
+    margin-inline-end: 4px;
+}
+
+.body :global(.advanced-filter-trigger:not([data-filter-active]):not([data-sort-active]):not([data-group-active]):not([data-column-active]):not(:hover):not(:disabled)) {
+    color: var(--filter-hint) !important;
+}
+
+/* The loaded list and its skeleton share one surface with the page title. */
+.body > section {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+}
+
+.body > section,
+.body > section > div {
+    background: var(--requirement-content-bg);
+}
+
+.body :global(div:has(> .advanced-entity-list-pagination)) {
+    height: 36px;
+    padding-block: 2px;
+    align-items: center;
+    border: 0;
+}
+
+.body :global(div:has(> .advanced-entity-list-pagination) .mantine-Input-wrapper),
+.body :global(div:has(> .advanced-entity-list-pagination) .mantine-Input-input) {
+    border-radius: 99px !important;
+}
+
+.body :global(.advanced-entity-list-table .ant-table-placeholder > td) {
+    border-bottom: 0 !important;
+}
+
+/* Fixed and scrolling cells must share the requirement surface in both themes. */
+.body :global(.advanced-entity-list-table .ant-table-tbody > tr > td) {
+    background: var(--requirement-content-bg);
+}
+
+.body :global(.advanced-entity-list-table .ant-table-tbody > tr.ant-table-row:hover > td),
+.body :global(.advanced-entity-list-table .ant-table-tbody > tr.ant-table-row.advanced-entity-list-row-active > td) {
+    background: var(--requirement-row-active-bg) !important;
+}
+
+/* Nonempty schedules need at least 40px plus cell padding, exceeding the 44px row.
+   Keep its radius stable while the hover background fades in or out.
+   Empty schedules and the header stay unchanged. */
+.body :global(.advanced-entity-list-table .ant-table-row:has([data-requirement-schedule-content])) {
+    --management-row-radius: 20px;
+}
+
+/* Only explicit preview triggers get an underline; native title hints do not. */
+.body :global(.advanced-entity-list-table [data-title-overflow]:is(:hover, :focus-visible) > span),
+.body :global(.advanced-entity-list-table .requirement-relation-name[tabindex]:is(:hover, :focus-visible)),
+.body :global(.advanced-entity-list-table time[tabindex]:is(:hover, :focus-visible)),
+.body :global(.advanced-entity-list-table .requirement-status-preview-trigger:is(:hover, :focus-visible) .requirement-field-value > span:last-child),
+.body :global(.advanced-entity-list-table .requirement-people-more:is(:hover, :focus-visible)),
+.body :global(.advanced-entity-list-table .requirement-multi-cell:is(:hover, :focus-within) .requirement-multi-trigger[aria-haspopup] .requirement-multi-tag > span),
+.body :global(.advanced-entity-list-table .requirement-multi-cell:is(:hover, :focus-within) .requirement-multi-trigger[aria-haspopup] .requirement-multi-count) {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+:global(.classic-dark) .page {
+    --requirement-content-bg: color-mix(in srgb, var(--color-bg-primary) 94%, var(--color-text-text-primary));
+    background: color-mix(in srgb, var(--color-bg-primary) 91%, var(--color-text-text-primary));
+}
+
+:global([data-node-id='requirement-create-drawer']),
+:global([data-node-id='feedback-create-drawer']) {
+    --requirement-create-bg: var(--color-bg-primary);
+    top: calc(var(--requirement-create-top-offset, var(--right-drawer-top-offset, 0px)) + 10px) !important;
+    right: 10px !important;
+    height: calc(100dvh - var(--requirement-create-top-offset, var(--right-drawer-top-offset, 0px)) - 20px) !important;
+    max-height: calc(100dvh - var(--requirement-create-top-offset, var(--right-drawer-top-offset, 0px)) - 20px) !important;
+    border: 0 !important;
+    outline: 0 !important;
+    border-radius: 16px !important;
+    overflow: hidden;
+    background: var(--requirement-create-bg) !important;
+    box-shadow: -16px 0 40px var(--app-shadow-pop), -4px 0 12px var(--app-shadow-soft) !important;
+}
+
+:global(.classic-dark [data-node-id='requirement-create-drawer']),
+:global(.classic-dark [data-node-id='feedback-create-drawer']) {
+    --requirement-create-bg: color-mix(in srgb, var(--color-bg-primary) 94%, var(--color-text-text-primary));
+}
+
+:global([data-node-id='requirement-create-drawer'] .requirement-create-content),
+:global([data-node-id='feedback-create-drawer'] .requirement-create-content),
+:global([data-node-id='requirement-create-drawer'] .requirement-create-header),
+:global([data-node-id='feedback-create-drawer'] .requirement-create-header),
+:global([data-node-id='requirement-create-drawer'] .requirement-create-body),
+:global([data-node-id='feedback-create-drawer'] .requirement-create-body),
+:global([data-node-id='requirement-create-drawer'] .requirement-create-footer),
+:global([data-node-id='feedback-create-drawer'] .requirement-create-footer) {
+    background: var(--requirement-create-bg);
+}
+
+:global([data-node-id='requirement-create-drawer'] .requirement-create-header),
+:global([data-node-id='feedback-create-drawer'] .requirement-create-header) {
+    height: 48px !important;
+    border-bottom: 1px solid var(--color-line-border-subtle, var(--app-border));
+}
+
+:global([data-node-id='requirement-create-drawer'] button[aria-label='关闭新建需求']),
+:global([data-node-id='feedback-create-drawer'] button[aria-label='关闭新建反馈']) {
+    border: 0;
+    background: var(--color-cmpt-button-soft, var(--app-surface-alt));
+}
+
+:global([data-node-id='requirement-create-drawer'] button[aria-label='关闭新建需求']:hover),
+:global([data-node-id='feedback-create-drawer'] button[aria-label='关闭新建反馈']:hover) {
+    background: var(--color-cmpt-button-soft-active, var(--app-surface-alt));
+}
+
+@media (max-width: 768px) {
+    .body :global(.advanced-entity-view-tabs [role='tablist']) {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+    }
+
+    .body :global(.advanced-entity-view-tabs [role='tab']) {
+        flex-shrink: 0;
+        white-space: nowrap;
+    }
+
+    /* Pagination wraps below the desktop breakpoint; do not clip its second row. */
+    .body :global(div:has(> .advanced-entity-list-pagination)) {
+        height: auto;
+        min-height: 36px;
+        flex-flow: row wrap;
+        gap: 8px;
+    }
+
+    .body :global(.advanced-entity-list-pagination) {
+        max-width: 100%;
+        order: 1;
+        width: 100%;
+    }
+
+    .body :global(.advanced-entity-list-pagination .mantine-Group-root) {
+        gap: 4px;
+    }
+}
+
+@media (max-width: 600px) {
+    /* A pinned title can cover the entire narrow table viewport. Let every
+       column participate in horizontal scrolling without changing saved pins. */
+    .body :global(.advanced-entity-list-table .ant-table-cell-fix) {
+        position: relative !important;
+        inset-inline: auto !important;
+    }
+
+    .body :global(.advanced-entity-list-table .ant-table-cell-fix::after) {
+        display: none !important;
+    }
+}

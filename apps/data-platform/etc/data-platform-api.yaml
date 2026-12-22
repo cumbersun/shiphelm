@@ -1,0 +1,16 @@
+# Nacos bootstrap only. The complete Data Platform YAML is stored in NACOS_DATA_ID.
+Nacos:
+  Ip: ${NACOS_HOST}
+  Port: ${NACOS_PORT}
+  Configs:
+    default:
+      Username: ${NACOS_USERNAME}
+      Password: ${NACOS_PASSWORD}
+      DataId: ${NACOS_DATA_ID}
+      Group: ${NACOS_GROUP}
+      NamespaceId: ${NACOS_NAMESPACE}
+      TimeoutMs: 10000
+      NotLoadCacheAtStart: true
+      LogDir: /tmp/data-platform-nacos/log
+      CacheDir: /tmp/data-platform-nacos/cache
+      LogLevel: info

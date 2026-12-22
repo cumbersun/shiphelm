@@ -1,0 +1,495 @@
+# ============================================================
+# requirement — 需求
+# 现有事件: requirement.created, requirement.updated, requirement.status_changed,
+#           requirement.deleted
+# 表: requirements (id, requirement_no, title, description, status, project_id,
+#        pm_user_id, proposer_user_id, created_at, updated_at, extra)
+# 复杂字段 (非 DB 直列):
+#   - members, cards, cardDefinitions, phaseDefinitions, phases:
+#       Go struct aggregation，需 custom builder
+#   - snapshot: JSONB 序列化
+#   - businessIds: requirement_business 联查
+#   - spaceName: 二层查询 (requirement → project → space)
+# 建议: 使用 custom builder (requirement) 组装完整 payload
+#
+# 注意: columns/lookups.select.name/objects.fields.name 使用 camelCase（payload 输出格式）
+#       lookups.select.from / lookups.where 左侧使用 snake_case（DB 列名）
+# ============================================================
+requirement:
+  table: requirements
+  scopeFields: [businessId, businessIds, businessLineId, leadBusinessId]
+  group: nexus
+  extractor:
+    rules:
+      - from: path
+        param: id
+      - from: response
+        path: $.data.id
+      - from: response
+        path: $.id
+      # Agent（MCP）响应是统一信封：{code, data:{ok, status, action_id, result:{...}}}，
+      # 业务对象 id 在 data.result 里，人工路径的 $.data.id / $.id 都取不到。
+      # 放在既有规则之后，人工路径的抽取顺序完全不变。
+      - from: response
+        path: $.data.result.requirement_id
+      - from: response
+        path: $.data.result.id
+      # 节点改派的 result 里没有 id，只有它所属需求的 requirement_id。
+      # 批量建单一次请求造出 N 个对象，[*] 让抽取器返回一组 id，
+      # 消费端一条条排队各发一条事件。
+      - from: response
+        path: $.data.result.created[*].id
+    target: aggregateId
+  routes:
+    # 创建需求时 Backend 会在同一事务内生成节点与需求工作项，
+    # 因此两类子资源都从已提交的业务表快照级联发出。
+    - pattern: POST /api/requirements
+      emitProfile: created
+      emitChildren: [requirementNode, workItem]
+    - pattern: PATCH /api/requirements/{id}
+      emitProfile: requirementStatusPatch
+      emitChildren: [requirementNode]
+      eventSelector:
+        field: status
+        source: request
+        whenPresent: statusChanged
+        default: updated
+    - pattern: POST /api/requirements/{id}/members
+      event: updated
+    - pattern: PATCH /api/requirements/{id}/members
+      event: updated
+    - pattern: DELETE /api/requirements/{id}/members/{userId}
+      event: updated
+    - pattern: PUT /api/requirements/{id}/tags
+      event: updated
+      versionSource: occurredAt
+    - pattern: DELETE /api/requirements/{id}
+      payloadProfile: deleted
+      emitChildren: [requirementNode]
+    - pattern: PUT /api/requirements/{id}/start
+      event: statusChanged
+    - pattern: PUT /api/requirements/{id}/terminate
+      event: statusChanged
+    - pattern: POST /api/requirements/{id}/cards/{cardId}/rollback
+      event: updated
+      emitProfile: rollback
+      emitChildren: [requirementNode]
+    - pattern: POST /api/agent/requirements/{requirementRef}/nodes/{nodeRef}/rollback
+      event: updated
+      emitProfile: rollback
+      emitChildren: [requirementNode]
+    - pattern: POST /api/agent/feedbacks/{feedbackRef}/requirements
+      emitProfile: created
+      emitChildren: [requirementNode, workItem]
+    # ===== Agent（MCP）写入 =====
+    # 事件是"状态变了"的推论，与谁发起无关：下面三条与上面的人工路由发同名事件。
+    # 路径参数刻意不叫 {id}：Agent 侧需求引用允许传 REQ-XXXX 编号，从路径抽出来的
+    # 未必是 uuid，必须让抽取器落到响应体里已解析好的 id 上。
+    - pattern: POST /api/agent/requirements
+      emitProfile: created
+      emitChildren: [requirementNode, workItem]
+    - pattern: DELETE /api/agent/requirements/{requirementRef}
+      payloadProfile: deleted
+      emitChildren: [requirementNode]
+    - pattern: PATCH /api/agent/requirements/{requirementRef}
+      emitProfile: requirementStatusPatch
+      emitChildren: [requirementNode]
+      eventSelector:
+        field: status
+        source: request
+        whenPresent: statusChanged
+        default: updated
+    - pattern: POST /api/agent/requirements/{requirementRef}/nodes:assign
+      event: updated
+      emitProfile: agentNodeAssign
+      emitChildren: [requirementNode]
+    - pattern: POST /api/agent/requirements:batch
+      emitProfile: created
+      emitChildren: [requirementNode, workItem]
+  children:
+    - entityType: requirementNode
+      table: requirement_nodes
+      where: requirement_id = @aggregateId
+      event: created
+      whenProfile: created
+    - entityType: requirementNode
+      table: requirement_nodes
+      where: requirement_id = @aggregateId
+      event: deleted
+      payloadProfile: deleted
+      whenProfile: deleted
+    - entityType: workItem
+      table: work_items
+      where: requirement_id = @aggregateId
+      event: created
+      whenProfile: created
+    - entityType: requirementNode
+      table: requirement_nodes
+      where: requirement_id = @aggregateId
+      changedAt: updated_at
+      event: statusChanged
+      whenProfile: rollback
+    - entityType: requirementNode
+      table: requirement_nodes
+      where: requirement_id = @aggregateId
+      changedAt: updated_at
+      event: statusChanged
+      whenProfile: requirementStatusPatch
+      whenRequestField: status
+    # 节点改派一次可以改多个节点，请求体里没有节点清单可依。用请求的执行时间窗
+    # 只挑出本次真的被改写的那几行，未被改派的节点不会跟着发事件。
+    - entityType: requirementNode
+      table: requirement_nodes
+      where: requirement_id = @aggregateId
+      changedAt: updated_at
+      event: updated
+      whenProfile: agentNodeAssign
+  events:
+    created: requirement.created
+    updated: requirement.updated
+    statusChanged: requirement.status_changed
+    deleted: requirement.deleted
+  backfill:
+    updatedAt: updated_at
+  payload:
+    builder: requirement
+    columns:
+      - name: id
+      - name: requirementNo
+        from: requirement_no
+      - name: title
+      - name: name
+        from: title
+      - name: description
+      - name: status
+      - name: projectId
+        from: project_id
+      - name: pmUserId
+        from: pm_user_id
+      - name: ownerUserId
+        from: pm_user_id
+      - name: proposerUserId
+        from: proposer_user_id
+      - name: createdById
+        from: created_by
+      - name: creatorId
+        from: created_by
+      - name: priority
+      - name: proposedAt
+        from: proposed_at
+      - name: templateId
+        from: template_id
+      - name: templateVersionSnapshot
+        from: template_version_snapshot
+      - name: templateName
+        from: template_name_snapshot
+      - name: templateVersion
+        from: template_version_snapshot
+      - name: businessId
+        from: business_id
+      - name: businessLineId
+        from: business_id
+      - name: leadBusinessId
+        from: lead_business_id
+      - name: isUrgent
+        from: is_urgent
+      - name: requirementType
+        from: requirement_type
+      - name: requirementSourceType
+        from: source_type
+      - name: parentRequirementId
+        from: parent_requirement_id
+      - name: terminateReason
+        from: terminate_reason
+      - name: currentPhaseCode
+        from: current_phase_code
+      - name: currentVisibleNodeId
+        from: current_visible_node_id
+      - name: createdAt
+        from: created_at
+      - name: updatedAt
+        from: updated_at
+    lookups:
+      # 第一跳：从 projects 查项目信息 + space_id
+      - table: projects
+        where: id = $.projectId
+        select:
+          - name: projectName
+            from: name
+          - name: spaceId
+            from: space_id
+      # 第二跳：引用上一跳结果 $.spaceId
+      - table: spaces
+        where: id = $.spaceId
+        select:
+          - name: spaceName
+            from: name
+      # 用户名称解析
+      - table: users
+        where: id = $.pmUserId
+        select:
+          - name: ownerName
+            from: username
+      - table: users
+        where: id = $.creatorId
+        select:
+          - name: createdByName
+            from: username
+      - table: users
+        where: id = $.creatorId
+        select:
+          - name: creatorName
+            from: username
+      # 模板名称
+      - table: prompt_templates
+        where: id = $.templateId
+        select:
+          - name: templateName
+            from: description
+      # 业务线 IDs
+      - table: requirement_business
+        where: requirement_id = $.id
+        asArray: true
+        select:
+          - name: businessIds
+            from: business_id
+      - table: business
+        where: id = $.businessId
+        select:
+          - name: businessName
+            from: name
+    fields:
+      - {name: externalType, value: Requirement}
+      - {name: codriveExternalTypeExplicit, value: true}
+      - {name: businessLineId, from: businessId}
+      - {name: businessIds, default: []}
+      - {name: createdById, from: creatorId}
+      - {name: ownerUserId, from: pmUserId}
+      - {name: ownerName, default: ""}
+      - {name: createdByName, default: ""}
+      - {name: creatorName, default: ""}
+    objects:
+      - name: metadata
+        fields:
+          - {name: codriveProjectId, from: projectId}
+          - {name: codriveRequirementId, from: id}
+          - {name: ownerUserId, from: ownerUserId}
+          - {name: ownerName, from: ownerName}
+          - {name: createdById, from: createdById}
+          - {name: createdByName, from: createdByName}
+          - {name: creatorId, from: creatorId}
+          - {name: creatorName, from: creatorName}
+          - {name: requirementSourceType, from: requirementSourceType}
+          - {name: wikiId, from: wikiId}
+          - {name: nexusWikiId, from: nexusWikiId}
+    snapshot:
+      name: snapshot
+      exclude: [metadata]
+  payloadProfiles:
+    deleted:
+      static:
+        - name: status
+          value: deleted
+        - name: deleted
+          value: true
+        - name: archived
+          value: true
+
+# ============================================================
+# comment — 通用评论；entity_type 决定 requirement/bug 事件类型
+# ============================================================
+comment:
+  table: requirement_comments
+  entityType: comment
+  scopeFields: [commentId, entityType, entityId, parentCommentId]
+  links:
+    - name: requirement
+      type: ticket
+      idField: requirementId
+    - name: bug
+      type: bug
+      idField: bugId
+    - name: parentComment
+      type: comment
+      idField: parentId
+  group: nexus
+  extractor:
+    rules:
+      - from: path
+        param: commentId
+      - from: response
+        path: $.data.id
+      - from: response
+        path: $.id
+    target: aggregateId
+  routes:
+    - pattern: POST /api/comments
+      eventSelector:
+        field: entityType
+        values:
+          requirement: requirement.comment_changed
+          bug: bug.comment_changed
+      payloadProfile: created
+    - pattern: PATCH /api/comments/{commentId}
+      eventSelector:
+        field: entityType
+        values:
+          requirement: requirement.comment_changed
+          bug: bug.comment_changed
+      payloadProfile: updated
+    - pattern: DELETE /api/comments/{commentId}
+      eventSelector:
+        field: entityType
+        values:
+          requirement: requirement.comment_changed
+          bug: bug.comment_changed
+      payloadProfile: deleted
+    - pattern: POST /api/requirements/{requirementId}/comments
+      event: requirement.comment_changed
+      payloadProfile: created
+    - pattern: PATCH /api/requirements/{requirementId}/comments/{commentId}
+      event: requirement.comment_changed
+      payloadProfile: updated
+    - pattern: DELETE /api/requirements/{requirementId}/comments/{commentId}
+      event: requirement.comment_changed
+      payloadProfile: deleted
+  events:
+    changed: requirement.comment_changed
+  backfill:
+    updatedAt: updated_at
+  payload:
+    columns:
+      - name: id
+      - name: commentId
+        from: id
+      - name: body
+        from: content
+      - name: entityType
+        from: entity_type
+      - name: entityId
+        from: entity_id
+      - name: parentId
+        from: parent_id
+        type: string
+      - name: actorUserId
+        from: created_by
+      - name: createdBy
+        from: created_by
+      - name: updatedBy
+        from: updated_by
+        type: string
+      - name: mentionedUserIds
+        from: mentioned_user_ids
+        type: stringArray
+      - name: createdAt
+        from: created_at
+      - name: updatedAt
+        from: updated_at
+    lookups:
+      - table: requirements
+        where: id = $.entityId
+        when:
+          field: entityType
+          equals: requirement
+        select:
+          - {name: requirementId, from: id}
+          - {name: projectId, from: project_id}
+          - {name: businessId, from: business_id}
+      - table: bugs
+        where: id = $.entityId
+        when:
+          field: entityType
+          equals: bug
+        select:
+          - {name: bugId, from: id}
+          - {name: projectId, from: project_id}
+          - {name: requirementId, from: requirement_id}
+          - {name: businessId, from: primary_business_id}
+      - table: requirement_business
+        where: requirement_id = $.requirementId
+        asArray: true
+        select:
+          - {name: businessIds, from: business_id}
+      - table: projects
+        where: id = $.projectId
+        select:
+          - {name: spaceId, from: space_id}
+      - table: spaces
+        where: id = $.spaceId
+        select:
+          - {name: spaceName, from: name}
+      - table: users
+        where: id = $.actorUserId
+        filters:
+          - {column: deleted_at, isNull: true}
+        select:
+          - {name: actorName, from: username}
+    fields:
+      - {name: projectId, default: ""}
+      - {name: requirementId, default: ""}
+      - {name: bugId, default: ""}
+      - {name: spaceId, default: ""}
+      - {name: spaceName, default: ""}
+      - {name: nodeId, default: ""}
+      - {name: targetExternalId, from: entityId}
+      - {name: ticketId, from: entityId}
+      - {name: businessId, default: ""}
+      - {name: businessIds, default: []}
+      - {name: businessLineId, from: businessId}
+      - {name: actorName, default: ""}
+      - {name: authorUserId, from: actorUserId}
+      - {name: authorName, from: actorName}
+      - {name: creatorId, from: actorUserId}
+      - {name: creatorName, from: actorName}
+      - {name: createdById, from: actorUserId}
+      - {name: createdByName, from: actorName}
+    objects:
+      - name: metadata
+        fields:
+          - {name: codriveProjectId, from: projectId}
+          - {name: codriveRequirementId, from: requirementId}
+          - {name: codriveBugId, from: bugId}
+          - {name: codriveCommentId, from: id}
+          - {name: codriveNodeId, from: nodeId}
+          - {name: codriveSpaceId, from: spaceId}
+          - {name: codriveSpaceName, from: spaceName}
+          - {name: actorUserId, from: actorUserId}
+          - {name: actorName, from: actorName}
+          - {name: authorUserId, from: authorUserId}
+          - {name: authorName, from: authorName}
+          - {name: creatorId, from: creatorId}
+          - {name: creatorName, from: creatorName}
+          - {name: createdById, from: createdById}
+          - {name: createdByName, from: createdByName}
+  payloadProfiles:
+    created:
+      static:
+        - name: action
+          value: created
+        - name: commentType
+          value: created
+        - name: status
+          value: active
+    updated:
+      static:
+        - name: action
+          value: updated
+        - name: commentType
+          value: updated
+        - name: status
+          value: active
+    deleted:
+      static:
+        - name: action
+          value: deleted
+        - name: commentType
+          value: deleted
+        - name: status
+          value: deleted
+        - name: deleted
+          value: true
+        - name: archived
+          value: true
+
+# requirement_node → 见 node.yaml
+# 待补充: requirement.relation_changed / requirement.material_link_changed

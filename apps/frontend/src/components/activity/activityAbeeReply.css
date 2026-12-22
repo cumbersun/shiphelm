@@ -1,0 +1,43 @@
+/**
+ * Abee「思考中」的文字流光。
+ *
+ * 一道比底色亮一档的高光横向扫过文字（Linear 那种效果）：底色用三级文字色，
+ * 高光用主文字色，两者都是 token，暗色模式跟着翻。
+ * 用 background-clip: text 而不是叠一层伪元素——文字宽度随文案变化，遮罩对不齐。
+ */
+.activity-abee-thinking {
+    background-image: linear-gradient(
+        100deg,
+        var(--color-text-text-tertiary, #a0a3a7) 0%,
+        var(--color-text-text-tertiary, #a0a3a7) 38%,
+        var(--color-text-text-primary, #070808) 50%,
+        var(--color-text-text-tertiary, #a0a3a7) 62%,
+        var(--color-text-text-tertiary, #a0a3a7) 100%
+    );
+    background-size: 200% 100%;
+    /* 必须平铺：no-repeat 时渐变移出文字区域那一段没有底色可裁，
+       文字会整段变透明（看着像变白） */
+    background-repeat: repeat;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: activity-abee-thinking-shimmer 1.6s linear infinite;
+}
+
+@keyframes activity-abee-thinking-shimmer {
+    from {
+        background-position: 200% 0;
+    }
+    to {
+        background-position: 0 0;
+    }
+}
+
+/* 系统开了「减少动态效果」就只保留静态的灰字 */
+@media (prefers-reduced-motion: reduce) {
+    .activity-abee-thinking {
+        animation: none;
+        background-image: none;
+        color: var(--color-text-text-tertiary, #a0a3a7);
+    }
+}

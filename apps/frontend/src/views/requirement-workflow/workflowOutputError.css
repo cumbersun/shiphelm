@@ -1,0 +1,9 @@
+.wf-output-error { display:flex; align-items:flex-start; gap:8px; padding:12px; margin-block-end:12px; border-radius:8px; background:var(--color-bg-secondary); color:var(--color-text-text-secondary); font-size:12px; line-height:1.6; overflow-wrap:anywhere; }
+.wf-output-error > svg { flex-shrink:0; margin-block-start:2px; color:var(--color-text-text-error); }
+.wf-output-error > div { min-width:0; }
+.wf-output-error strong { color:var(--color-text-text-primary); font-weight:500; }
+.wf-output-error p { margin:4px 0 0; }
+.wf-output-error details { margin-block-start:6px; }
+.wf-output-error summary { cursor:pointer; width:fit-content; border-radius:4px; color:var(--color-text-text-primary); }
+.wf-output-error summary:hover { color:var(--color-text-text-secondary); }
+.wf-output-error summary:focus-visible { outline:2px solid var(--color-text-text-primary); outline-offset:2px; }

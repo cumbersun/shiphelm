@@ -1,0 +1,226 @@
+/* 甘特图线框色：浅色沿用设计变量；深色参考 reui gantt，用约 8% 前景色的低对比细线，树形线略深 */
+.project-gantt {
+  --project-gantt-line: var(--color-line-border-subtle);
+  --project-gantt-tree-line-color: var(--color-line-border-strong);
+}
+
+.classic-dark .project-gantt {
+  --project-gantt-line: color-mix(in srgb, var(--color-text-text-primary) 9%, transparent);
+  --project-gantt-tree-line-color: color-mix(in srgb, var(--color-text-text-primary) 18%, transparent);
+}
+
+/* 项目甘特图：SVAR Willow 主题变量映射到项目设计变量，暗色随设计变量自动切换 */
+.project-gantt .wx-willow-theme {
+  --wx-background: var(--detail-drawer-bg, var(--color-bg-primary));
+  --wx-background-alt: var(--detail-drawer-bg, var(--color-bg-primary));
+  --wx-background-hover: var(--detail-drawer-bg, var(--color-bg-primary));
+  --wx-color-font: var(--color-text-text-primary);
+  --wx-color-font-alt: var(--color-text-text-secondary);
+  --wx-color-primary: var(--color-link-default);
+  --wx-font-size: 12px;
+  --wx-font-size-sm: 12px;
+  --wx-border-color: var(--project-gantt-line);
+  --wx-border: 1px solid var(--project-gantt-line);
+  --wx-gantt-border-color: var(--project-gantt-line);
+  --wx-gantt-border: 1px solid var(--project-gantt-line);
+  --wx-gantt-select-color: transparent;
+  --wx-gantt-holiday-background: transparent;
+  --wx-grid-header-text-transform: none;
+  --wx-grid-cell-padding-x: 12px;
+  --wx-timescale-border: 1px solid var(--project-gantt-line);
+  height: 100%;
+  font-family: inherit;
+}
+
+/* SVAR 时间轴网格由 canvas 绘制，线色取 --wx-gantt-border 中第一个「#」之后的十六进制值，
+   无法解析 color-mix；深色下直接给出与 --project-gantt-line 等效的 9% 白色十六进制值 */
+.classic-dark .project-gantt .wx-willow-theme {
+  --wx-gantt-border: 1px solid #ffffff17;
+}
+
+/* 表头：「需求/节点」与周日期均为 12px 半粗次要色，字体沿用页面全局字体 */
+.project-gantt .wx-grid .wx-header .wx-cell,
+.project-gantt .wx-scale .wx-cell {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-text-text-secondary);
+}
+
+/* 排期条外观完全由 taskTemplate 绘制，去掉 SVAR 默认条形底色与阴影 */
+.project-gantt .wx-bar {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  overflow: visible;
+  color: var(--color-text-text-primary);
+}
+
+.project-gantt .project-gantt-bar {
+  position: absolute;
+  inset: 50% 0 auto 0;
+  height: 20px;
+  transform: translateY(-50%);
+  line-height: 20px;
+}
+
+/* 节点条比需求条更细，区分父子层级 */
+.project-gantt .project-gantt-bar.project-gantt-node-bar {
+  height: 16px;
+  line-height: 16px;
+}
+
+/* 未排期占位为时间轴首日格，文字在该日格内水平、垂直居中 */
+.project-gantt .project-gantt-unscheduled {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  line-height: 1;
+  pointer-events: none;
+}
+
+/* 节点行树形连接线：竖线对齐需求状态点中心（展开按钮 20px + 间距 8px + 半个点 4px），横线连到节点状态点 */
+.project-gantt .project-gantt-tree-line {
+  position: absolute;
+  top: 0;
+  bottom: -1px;
+  left: 31.5px;
+  width: 10px;
+  border-left: 1px solid var(--project-gantt-tree-line-color);
+  pointer-events: none;
+}
+
+.project-gantt .project-gantt-tree-line::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 100%;
+  border-top: 1px solid var(--project-gantt-tree-line-color);
+}
+
+.project-gantt .project-gantt-tree-line-last {
+  bottom: 50%;
+}
+
+.project-gantt .project-gantt-tree-line-last::after {
+  top: 100%;
+}
+
+/* SVAR 表格单元格点击后会获得焦点，原实现无单元格焦点框 */
+.project-gantt .wx-grid .wx-cell:focus {
+  outline: none;
+}
+
+/* 左列与时间轴之间的拖拽分隔条：SVAR 按 4px 占位布局，保留 4px 拖拽热区，只在中间画 1px 细线；
+   悬停/拖拽时加粗为 2px 主题色；不提供折叠按钮 */
+.project-gantt .wx-resizer {
+  background: linear-gradient(var(--project-gantt-line), var(--project-gantt-line)) center / 1px 100% no-repeat,
+    var(--detail-drawer-bg, var(--color-bg-primary));
+}
+
+.project-gantt .wx-resizer:hover,
+.project-gantt .wx-resizer:active {
+  background: linear-gradient(var(--color-link-default), var(--color-link-default)) center / 2px 100% no-repeat,
+    var(--detail-drawer-bg, var(--color-bg-primary));
+}
+
+.project-gantt .wx-resizer:hover::before,
+.project-gantt .wx-resizer:hover::after {
+  display: none;
+}
+
+.project-gantt .wx-resizer .wx-button-expand-box {
+  display: none;
+}
+
+/* 行与表头背景跟随详情主题，不显示悬停/选中高亮 */
+.project-gantt .wx-grid .wx-row,
+.project-gantt .wx-grid .wx-row:hover,
+.project-gantt .wx-grid .wx-row.wx-selected {
+  background: var(--detail-drawer-bg, var(--color-bg-primary));
+}
+
+/* 需求行整行加深：左列用 :has 命中需求单元格，时间轴由需求条模板铺出同色底 */
+.project-gantt {
+  --project-gantt-requirement-row-bg: color-mix(in srgb, var(--color-text-text-primary) 4%, transparent);
+  --project-gantt-weekend-hatch: color-mix(in srgb, var(--color-text-text-primary) 7%, transparent);
+}
+
+.project-gantt .wx-grid .wx-row:has(.project-gantt-name-requirement) {
+  background: linear-gradient(var(--project-gantt-requirement-row-bg), var(--project-gantt-requirement-row-bg)),
+    var(--detail-drawer-bg, var(--color-bg-primary));
+}
+
+.project-gantt .project-gantt-requirement-band {
+  position: absolute;
+  pointer-events: none;
+  background: var(--project-gantt-requirement-row-bg);
+}
+
+/* 条宽不足时区间文字显示在条形右侧 */
+.project-gantt .project-gantt-bar-label {
+  position: absolute;
+  top: 50%;
+  left: calc(100% + 6px);
+  transform: translateY(-50%);
+  white-space: nowrap;
+  line-height: 1;
+  pointer-events: none;
+}
+
+/* 周末：时间轴斜线底纹，日刻度文字弱化 */
+.project-gantt .wx-gantt-holidays .project-gantt-weekend {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  pointer-events: none;
+  background: repeating-linear-gradient(135deg, var(--project-gantt-weekend-hatch) 0 1px, transparent 1px 6px);
+}
+
+.project-gantt .wx-scale .wx-cell.project-gantt-weekend {
+  color: var(--color-text-text-tertiary, var(--color-text-text-secondary));
+}
+
+/* 今日线：highlightTime 给当天日格加 project-gantt-today，竖线位于当天中点 */
+.project-gantt .wx-gantt-holidays .project-gantt-today {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.project-gantt .wx-gantt-holidays .project-gantt-today::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 1px;
+  background: var(--color-link-default);
+}
+
+.project-gantt .wx-scale .wx-cell.project-gantt-today {
+  position: relative;
+  overflow: visible;
+  color: var(--color-link-default);
+}
+
+.project-gantt .wx-scale .project-gantt-today::before {
+  content: '今日';
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  z-index: 3;
+  transform: translate(-50%, 50%);
+  white-space: nowrap;
+  border-radius: 4px;
+  background: var(--color-link-default);
+  padding: 2px 6px;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1;
+  color: #fff;
+}

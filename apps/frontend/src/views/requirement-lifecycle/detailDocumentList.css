@@ -1,0 +1,119 @@
+.requirement-documents-panel {
+    min-width: 0;
+    container-type: inline-size;
+}
+
+.requirement-documents-list,
+.requirement-documents-empty {
+    margin-inline: 11px;
+}
+
+.requirement-documents-panel .requirement-document-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-inline: 0;
+}
+
+.requirement-documents-remainder {
+    margin-block-start: 10px;
+}
+
+.requirement-documents-remainder .requirement-document-card:only-child {
+    max-width: none;
+}
+
+.requirement-documents-peek {
+    height: 28px;
+    overflow: hidden;
+    pointer-events: none;
+    mask-image: linear-gradient(to bottom, #000 0%, transparent 100%);
+}
+
+.requirement-documents-expand-row {
+    display: flex;
+    justify-content: center;
+    margin-block-start: 4px;
+}
+
+.requirement-documents-expand {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-height: 28px;
+    padding: 4px 10px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--color-text-text-secondary);
+    font: inherit;
+    font-size: 12px;
+    line-height: 20px;
+    cursor: pointer;
+    transition: color 160ms, background-color 160ms;
+}
+
+.requirement-documents-expand:hover {
+    color: var(--color-text-text-primary);
+    background: var(--color-cmpt-button-soft);
+}
+
+.requirement-documents-expand:active {
+    background: var(--color-cmpt-button-soft-active);
+}
+
+.requirement-documents-expand:focus-visible {
+    outline: 2px solid var(--color-text-text-secondary);
+    outline-offset: 2px;
+}
+
+.requirement-documents-expand svg {
+    transition: transform 180ms;
+}
+
+.requirement-documents-expand .is-expanded {
+    transform: rotate(180deg);
+}
+
+.requirement-documents-empty {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.requirement-documents-panel .requirement-document-more {
+    width: 22px;
+    height: 22px;
+}
+
+.requirement-documents-panel .requirement-document-more > svg {
+    width: 14px;
+    height: 14px;
+}
+
+.requirement-documents-panel .requirement-document-card-content {
+    min-height: 64px;
+    padding-block: 10px;
+    justify-content: center;
+}
+
+.requirement-documents-panel .requirement-document-header {
+    align-items: center;
+}
+
+.requirement-documents-panel .requirement-document-header .requirement-document-type {
+    background: transparent;
+}
+
+@container (max-width: 580px) {
+    .requirement-documents-panel .requirement-document-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .requirement-documents-expand,
+    .requirement-documents-expand svg {
+        transition: none;
+    }
+}

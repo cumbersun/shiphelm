@@ -1,0 +1,531 @@
+/* Acceptance reports render inside the detail drawer and must follow its semantic theme. */
+.acceptance-report-workspace {
+    color: var(--color-text-text-primary);
+}
+
+.acceptance-report-workspace .acceptance-scope-table {
+    background: var(--color-bg-primary);
+    color: var(--color-text-text-primary);
+}
+
+.acceptance-report-workspace .acceptance-checklist-table {
+    background: var(--color-bg-primary);
+    color: var(--color-text-text-primary);
+}
+
+.acceptance-report-workspace .acceptance-checklist-table :is(img, video) {
+    background: var(--color-bg-primary);
+}
+
+/* Basic information is an editable document table, not a nested form. */
+.acceptance-basic-info-editor :is(input, button) {
+    min-height: 32px !important;
+    height: 32px !important;
+    border-color: transparent !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    padding-inline: 4px !important;
+}
+
+.acceptance-basic-info-editor {
+    --gui-date-bg: transparent;
+    --gui-date-hover-bg: transparent;
+    --gui-date-active-bg: transparent;
+    --gui-date-invalid-bg: transparent;
+    --gui-date-disabled-bg: transparent;
+    --gui-date-border-w: 0;
+    --gui-date-hover-border-c: transparent;
+    --gui-date-active-border-c: transparent;
+    --gui-date-disabled-border-c: transparent;
+    --gui-date-px: 4px;
+    --gui-multiSelect-h: 32px;
+    --gui-multiSelect-px: 4px;
+}
+
+.acceptance-basic-info-editor [data-dropdown-open] {
+    box-shadow: none !important;
+}
+
+.acceptance-basic-info-date-display {
+    display: flex;
+    min-height: 32px;
+    align-items: center;
+    padding-inline: 4px;
+    color: var(--color-text-text-primary);
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.5;
+}
+
+.acceptance-basic-info-channel {
+    --gui-multiSelect-bg: transparent !important;
+    --gui-multiSelect-hover-bg: transparent !important;
+    --gui-multiSelect-active-bg: transparent !important;
+    --gui-multiSelect-invalid-bg: transparent !important;
+    --gui-multiSelect-border-w: 0 !important;
+    --gui-multiSelect-hover-border-c: transparent !important;
+    --gui-multiSelect-active-border-c: transparent !important;
+}
+
+.acceptance-checklist-resize-handle {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: -2px;
+    z-index: 1;
+    width: 4px;
+    cursor: col-resize;
+    border: 0;
+    background: transparent;
+}
+
+.acceptance-checklist-resize-handle:hover,
+.acceptance-checklist-resize-handle:focus-visible {
+    background: var(--color-text-text-secondary);
+    outline: none;
+}
+
+.acceptance-basic-info-editor :is(input, button):focus {
+    border-color: transparent !important;
+    box-shadow: none !important;
+    outline: none !important;
+}
+
+/* Gate UI's soft table token currently stays light in the classic dark theme.
+ * Keep the report's document shell and table headers on the dark input surface. */
+.classic-dark .acceptance-report-workspace {
+    background: var(--color-cmpt-input) !important;
+}
+
+.classic-dark .acceptance-report-workspace .acceptance-basic-info-table th,
+.classic-dark .acceptance-report-workspace .acceptance-scope-table thead th,
+.classic-dark .acceptance-report-workspace .acceptance-checklist-table thead th,
+.classic-dark .acceptance-report-workspace .acceptance-checklist-table th[scope='rowgroup'] {
+    background: var(--color-cmpt-input) !important;
+    color: var(--color-text-text-primary) !important;
+}
+
+.acceptance-document .acceptance-basic-info-container {
+    container-type: inline-size;
+}
+
+.acceptance-document {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding: 12px;
+    background: var(--color-bg-primary);
+}
+
+.acceptance-document .acceptance-basic-info-table,
+.acceptance-document .acceptance-scope-table {
+    min-width: 0;
+}
+
+.acceptance-document .acceptance-basic-info-table tbody {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.acceptance-document .acceptance-basic-info-table tr {
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr);
+}
+
+.acceptance-document .acceptance-basic-info-table th {
+    display: flex;
+    align-items: center;
+    width: auto;
+    font-size: 13px;
+}
+
+.acceptance-document .acceptance-basic-info-table td {
+    min-width: 0;
+}
+
+.acceptance-document .acceptance-basic-info-table tr:nth-child(even) {
+    border-inline-start: 1px solid var(--color-line-divider-strong);
+}
+
+.acceptance-document .acceptance-basic-info-table tbody tr:nth-last-child(-n+2) > :is(th, td) {
+    border-bottom: 0 !important;
+}
+
+.acceptance-document :is(td:has([contenteditable="true"], .acceptance-basic-info-editor), th:has(input)):focus-within {
+    outline: 1px solid var(--color-text-text-primary);
+    outline-offset: -1px;
+}
+
+.acceptance-document [data-invalid='true'] {
+    box-shadow: inset 2px 0 var(--color-text-text-error, #c13535);
+}
+
+.acceptance-document .acceptance-validation-block[data-invalid='true'] {
+    position: relative;
+    box-shadow: none;
+}
+
+.acceptance-validation-block[data-invalid='true']::before {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: -8px;
+    width: 2px;
+    background: var(--color-text-text-error);
+    pointer-events: none;
+}
+
+.acceptance-field-error {
+    margin: 2px 8px 4px;
+    color: var(--color-text-text-error, #c13535);
+    font-size: 12px;
+    line-height: 18px;
+}
+
+.acceptance-result-field[data-invalid='true']:has(.detail-description-editor):not(:has(.detail-description-editor .acceptance-field-error)) {
+    box-shadow: none;
+}
+
+.acceptance-result-field:has(.detail-description-editor) .acceptance-preview-error {
+    display: none;
+}
+
+.acceptance-result-field .crte-preview-host[data-editable='true'] {
+    background: color-mix(in srgb, var(--color-text-text-primary) 2%, transparent);
+}
+.acceptance-result-field .crte-preview-host[data-editable='true']:focus-visible {
+    box-shadow: none;
+    background: var(--color-cmpt-button-soft-active);
+}
+
+.acceptance-bug-toggle {
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 32px;
+    padding: 0 8px;
+    border-radius: 6px;
+    color: var(--color-text-text-primary);
+    background: var(--color-cmpt-button-soft);
+    border: 0;
+    cursor: pointer;
+    font: inherit;
+    font-weight: 500;
+}
+
+.acceptance-bug-toggle[aria-expanded='true'] svg {
+    transform: rotate(90deg);
+}
+
+@container (max-width: 680px) {
+    .acceptance-document .acceptance-basic-info-table tbody {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .acceptance-document .acceptance-basic-info-table tr:nth-child(even) {
+        border-inline-start: 0;
+    }
+
+    .acceptance-document .acceptance-basic-info-table tbody tr:nth-last-child(2) > :is(th, td) {
+        border-bottom: 1px solid var(--color-line-divider-strong) !important;
+    }
+}
+
+.acceptance-report-view:has(.acceptance-document) {
+    position: relative;
+}
+
+.acceptance-report-view main:has(.acceptance-floating-footer) {
+    padding-bottom: 96px;
+    scroll-padding-bottom: 96px;
+}
+
+.acceptance-document {
+    gap: 24px;
+    font-size: 14px;
+    line-height: 22px;
+}
+
+.acceptance-document h2 {
+    font-size: 20px;
+}
+
+.acceptance-document h3 {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin: 0 0 12px;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.acceptance-document-body > section.flex { gap: 12px; }
+.acceptance-document-body > section.acceptance-conclusion { row-gap: 20px; }
+.acceptance-document-body > section.flex > h3 { margin-bottom: 0; }
+.acceptance-document section:has(> fieldset) h3 {
+    font-size: 14px;
+    font-weight: 500;
+}
+.acceptance-document section:has(> fieldset) + section,
+.acceptance-document [data-invalid] + section:has(> fieldset) { margin-top: 12px; }
+.acceptance-heading-number {
+    min-width: 1ch;
+    color: var(--color-text-text-secondary);
+    font-size: 14px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+}
+.acceptance-document section:has(> fieldset) .acceptance-heading-number { min-width: 3ch; font-size: 13px; }
+
+.acceptance-document :is(.acceptance-basic-info-container, .acceptance-checklist-table, .acceptance-result-field) {
+    border-radius: 8px;
+}
+.acceptance-document :is(.acceptance-basic-info-container, .acceptance-checklist-table, fieldset:has(> .acceptance-scope-table)) {
+    border: 1px solid var(--color-line-divider-strong);
+    border-radius: 8px;
+}
+.acceptance-document .acceptance-scope-table {
+    border-collapse: separate;
+    border-spacing: 0;
+    /* Round the table background itself without clipping the floating row controls. */
+    border-radius: 7px;
+}
+.acceptance-document .acceptance-scope-table :is(th, td) { border-width: 0 1px 1px 0; }
+.acceptance-document .acceptance-scope-table thead tr:first-child th:first-child { border-top-left-radius: 7px; }
+.acceptance-document .acceptance-scope-table thead tr:first-child th:last-child { border-top-right-radius: 7px; }
+.acceptance-document .acceptance-scope-table tbody tr:last-child td:first-child { border-bottom-left-radius: 7px; }
+.acceptance-document .acceptance-scope-table tbody tr:last-child td:last-child { border-bottom-right-radius: 7px; }
+.acceptance-document-body { display: flex; flex-direction: column; gap: 36px; }
+
+.acceptance-document .acceptance-scope-table tr > :first-child { border-left: 0; }
+.acceptance-document .acceptance-scope-table tr > :last-child { border-right: 0; }
+.acceptance-document .acceptance-scope-table thead tr:first-child > * { border-top: 0; }
+.acceptance-document .acceptance-scope-table tbody tr:last-child > * { border-bottom: 0; }
+.acceptance-document :is(.acceptance-scope-table, .acceptance-basic-info-table) :is(td, [contenteditable]),
+.acceptance-document .acceptance-basic-info-table input,
+.acceptance-document .acceptance-checklist-table tbody td { font-size: 14px; line-height: 22px; }
+.acceptance-document .acceptance-checklist-table table {
+    border-collapse: separate;
+    border-spacing: 0;
+}
+.acceptance-document .acceptance-checklist-table:not(.acceptance-environment-table) tbody:has(~ tbody:not(:empty)) :is(th[scope="rowgroup"], tr:last-child > td) {
+    border-bottom-color: color-mix(in srgb, var(--color-line-divider-strong) 90%, var(--color-text-text-primary));
+}
+.acceptance-document .acceptance-checklist-table tbody:not(:has(~ tbody:not(:empty))) :is(th[scope="rowgroup"], tr:last-child > td) {
+    border-bottom-width: 0;
+}
+.acceptance-document .acceptance-checklist-table th,
+.acceptance-document .acceptance-scope-table thead :is(th, input) {
+    font-size: 13px;
+    font-weight: 500;
+}
+.acceptance-document td:has([contenteditable="true"]) { cursor: text; }
+.acceptance-document [contenteditable] { overflow-wrap: anywhere; }
+.acceptance-document .acceptance-checklist-table td:has(.acceptance-result-choices) { padding-inline: 6px; }
+.acceptance-result-choices, .acceptance-result-static, .acceptance-result-passed {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+.acceptance-result-choices { gap: 8px; }
+.acceptance-choice-check { visibility: hidden; flex-shrink: 0; }
+.acceptance-result-choices input:checked + span .acceptance-choice-check { visibility: visible; }
+.acceptance-checklist-table .acceptance-result-choices {
+    --check-size: 14px;
+    --check-gap: 3px;
+}
+.acceptance-checklist-table .acceptance-result-choices label > span { gap: var(--check-gap); }
+.acceptance-checklist-table .acceptance-choice-check { width: var(--check-size); }
+.acceptance-checklist-table input:not(:checked) + span .acceptance-choice-check { display: none; }
+/* Leave room between the choices for the first button to grow when selected. */
+.acceptance-checklist-table .acceptance-result-choices label:first-child:has(input:not(:checked)) {
+    margin-inline-end: calc(var(--check-size) + var(--check-gap));
+}
+.acceptance-conclusion .acceptance-result-choices { gap: 12px; }
+.acceptance-conclusion .acceptance-result-choices label > span {
+    min-width: 128px;
+    min-height: 42px;
+    gap: 6px;
+    padding-inline: 14px;
+    border-radius: 8px;
+    font-size: 14px;
+}
+.acceptance-conclusion .acceptance-choice-check { order: 1; }
+.acceptance-result-passed { color: var(--acceptance-pass, var(--color-text-text-success, #168550)); }
+.acceptance-result-static, .acceptance-muted { color: var(--color-text-text-secondary); }
+.acceptance-muted { margin-inline-start: 8px; font-size: 13px; }
+.acceptance-result-choices label { position: relative; cursor: pointer; }
+.acceptance-result-choices input {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+}
+.acceptance-result-choices label > span {
+    display: inline-flex;
+    min-height: 30px;
+    padding: 0 7px;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    font-size: 13px;
+    font-weight: 500;
+    white-space: nowrap;
+    color: var(--color-text-text-secondary);
+    border: 0;
+    border-radius: 6px;
+    background: var(--color-cmpt-button-soft);
+}
+.acceptance-result-choices label:hover > span,
+.acceptance-bug-toggle:hover,
+.acceptance-footer-status button:enabled:hover { background: var(--color-cmpt-button-soft-active); }
+.acceptance-result-choices label[data-choice="passed"] { --choice-color: var(--acceptance-pass); }
+.acceptance-result-choices label[data-choice="conditional_passed"] { --choice-color: var(--acceptance-conditional); }
+.acceptance-result-choices input:checked + span {
+    color: var(--choice-color, var(--color-text-text-primary));
+    background: color-mix(in srgb, currentColor 13%, var(--color-bg-primary));
+}
+.acceptance-result-choices input:focus-visible + span,
+.acceptance-document button:focus-visible { outline: 2px solid var(--color-text-text-primary); outline-offset: 1px; }
+
+.acceptance-floating-footer {
+    position: absolute;
+    z-index: 20;
+    bottom: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: max-content;
+    max-width: calc(100% - 32px);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 8px 16px;
+    padding: 8px 12px;
+    background: var(--detail-drawer-bg, var(--color-bg-primary));
+    border: 1px solid var(--color-line-divider-strong);
+    border-radius: 12px;
+    box-shadow: 0 4px 18px color-mix(in srgb, var(--color-text-text-primary) 12%, transparent);
+}
+.acceptance-footer-status, .acceptance-footer-actions { display: flex; align-items: center; gap: 8px; }
+.acceptance-footer-status { color: var(--color-text-text-secondary); font-size: 13px; white-space: nowrap; }
+.acceptance-footer-status button {
+    border: 0;
+    background: var(--color-cmpt-button-soft);
+    color: var(--color-text-text-primary);
+    border-radius: 6px;
+    padding: 4px 8px;
+    font: inherit;
+    cursor: pointer;
+}
+.acceptance-footer-status button:disabled { color: inherit; cursor: default; }
+
+.acceptance-bug-list { margin-block-start: 16px; }
+.acceptance-bug-list > div { gap: 16px; }
+.acceptance-bug-list .bug-filter-toolbar {
+    flex-wrap: wrap;
+    column-gap: 12px;
+    row-gap: 8px;
+}
+.acceptance-bug-list .bug-filter-search { width: 208px; }
+.acceptance-bug-list .bug-filter-multi { width: 144px; }
+.acceptance-bug-list .bug-filter-sort { width: 144px; }
+.acceptance-bug-list div:has(> table) { overflow-x: auto; }
+
+.acceptance-document {
+    --acceptance-pass: color-mix(in srgb, var(--color-function-success, #168550) 62%, var(--color-text-text-primary));
+    --acceptance-conditional: color-mix(in srgb, var(--color-function-warning, #ae790e) 54%, var(--color-text-text-primary));
+}
+.acceptance-document .acceptance-basic-info-editor input::placeholder,
+.acceptance-basic-info-date-display[data-empty] {
+    color: var(--color-text-text-tertiary);
+    font-weight: 400;
+}
+.acceptance-document .acceptance-footer-actions button { border: 0; }
+
+/* Overlay handles on the existing cells so revealing them never moves the table. */
+.acceptance-scope-handle, .acceptance-insert-row {
+    position: absolute;
+    z-index: 1;
+    padding: 0;
+    border: 0;
+    opacity: 0;
+    cursor: pointer;
+    background: var(--color-cmpt-button-soft-active);
+}
+.acceptance-column-handle { inset: 0 0 auto; width: 100%; height: 7px; border-radius: inherit; }
+.acceptance-row-handle { inset: 0 auto 0 0; width: 7px; border-radius: inherit; }
+.acceptance-scope-table th:is(:hover, :focus-within) .acceptance-column-handle,
+.acceptance-scope-table tbody tr:is(:hover, :focus-within) .acceptance-row-handle,
+.acceptance-scope-handle[aria-pressed="true"] { opacity: 1; }
+.acceptance-scope-handle:is(:hover, :focus-visible, [aria-pressed="true"]) { background: var(--color-text-text-secondary); }
+.acceptance-insert-row {
+    left: -7px;
+    bottom: -7px;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    color: var(--color-bg-primary);
+    background: var(--color-text-text-primary);
+    pointer-events: none;
+}
+.acceptance-insert-row svg { width: 12px; height: 12px; }
+.acceptance-scope-table:not(:has([aria-pressed="true"])) td:hover .acceptance-insert-row,
+.acceptance-insert-row:focus-visible { opacity: 1; pointer-events: auto; }
+.acceptance-scope-readonly :is(.acceptance-scope-handle, .acceptance-insert-row) { display: none; }
+
+.acceptance-stage-caption {
+    color: var(--color-text-text-secondary);
+    font-size: 13px;
+}
+.acceptance-stage-caption { margin: 6px 0 0; }
+.acceptance-environment-fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+    border: 1px solid var(--color-line-divider-strong);
+    border-radius: 8px;
+    overflow: hidden;
+}
+.acceptance-environment-fields > div, .acceptance-environment-fields label {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.acceptance-environment-fields > div { padding: 12px 16px; }
+.acceptance-environment-fields > div + div { border-inline-start: 1px solid var(--color-line-divider-strong); }
+.acceptance-environment-fields label, .acceptance-environment-fields > div > span:first-child {
+    font-size: 13px;
+    font-weight: 500;
+}
+.acceptance-environment-fields input:not([type="radio"]) {
+    width: 100%;
+    min-height: 32px;
+    padding: 4px 8px;
+    border: 0;
+    border-radius: 5px;
+    background: var(--color-cmpt-button-soft);
+    color: var(--color-text-text-primary);
+    font-size: 14px;
+    font-weight: 400;
+}
+.acceptance-environment-fields input:not([type="radio"]):focus-visible {
+    outline: 1px solid var(--color-text-text-primary);
+    outline-offset: -1px;
+}
+.acceptance-difference-block { margin-top: 24px; }
+.acceptance-difference-block h4 { margin: 0 0 8px; font-size: 14px; font-weight: 500; }
+.acceptance-environment-table :is(th, td) {
+    padding: 8px 12px;
+    border: 0 solid var(--color-line-divider-strong);
+    border-width: 0 1px 1px 0;
+    overflow-wrap: anywhere;
+}
+.acceptance-environment-table tr > :last-child { border-right-width: 0; }
+.acceptance-environment-table th { background: var(--color-cmpt-bg-soft, #f7f8fa); }
+.acceptance-environment-table tbody td { white-space: pre-wrap; }
+.acceptance-environment-table td.acceptance-environment-remark { padding: 0; }
+.acceptance-result-choices label[data-choice="failed"] { --choice-color: var(--color-text-text-error, #b23939); }

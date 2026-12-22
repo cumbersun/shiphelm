@@ -1,0 +1,16 @@
+# 仅 Nacos 连接；程序按文件名 aicp-api.yaml 走「bootstrap」加载，勿改名除非同步改 gateai_aicp.go 中 isNacosBootstrapYAML
+Nacos:
+  Ip: ${NACOS_HOST}
+  Port: ${NACOS_PORT}
+  Configs:
+    default:
+      Username: ${NACOS_USERNAME}
+      Password: ${NACOS_PASSWORD}
+      DataId: ${NACOS_DATA_ID}
+      NamespaceId: ${NACOS_NAMESPACE}
+      TimeoutMs: 5000 # Nacos SDK 请求超时（毫秒）；超时或无法连接时启动失败并打印错误
+      NotLoadCacheAtStart: true
+      LogDir: "./nacos/log"
+      CacheDir: "./nacos/cache"
+      LogLevel: "debug"
+      Format: "yaml"

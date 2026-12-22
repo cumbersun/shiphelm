@@ -1,0 +1,95 @@
+@import '../detailHeader.css';
+.detail-header-actions {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 6px;
+}
+.detail-header-actions-group {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    height: 24px;
+    overflow: visible;
+    border-radius: 99px;
+    background: var(--color-cmpt-button-soft);
+}
+.detail-header-actions .detail-header-actions-button {
+    display: inline-flex;
+    box-sizing: border-box;
+    flex: 0 0 28px;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 24px;
+    min-width: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: 99px;
+    background: transparent;
+    color: var(--color-icon-icon-secondary);
+    cursor: pointer;
+    transition: background-color 120ms ease-out, color 120ms ease-out;
+}
+.detail-header-actions .detail-header-actions-button svg { width: 14px; height: 14px; }
+.detail-header-actions .detail-header-actions-close {
+    flex-basis: 28px;
+    width: 28px;
+    min-width: 28px;
+    height: 28px;
+    background: radial-gradient(circle, var(--color-cmpt-button-soft) 12px, transparent 12px);
+}
+.detail-header-actions-separator {
+    flex: 0 0 1px;
+    width: 1px;
+    height: 10px;
+    background: var(--app-border);
+}
+.detail-header-actions-menu { display: flex; height: 24px; }
+.detail-header-actions .detail-header-actions-button:enabled:hover,
+.detail-header-actions .detail-header-actions-button:enabled:focus-visible {
+    background: var(--color-cmpt-button-soft-active);
+    color: var(--color-text-text-primary);
+}
+.detail-header-actions .detail-header-actions-button:focus-visible {
+    outline: 2px solid var(--color-text-text-secondary);
+    outline-offset: -2px;
+}
+.detail-header-actions .detail-header-actions-button:disabled {
+    color: var(--color-text-text-tertiary);
+    cursor: not-allowed;
+}
+/* 仅接入本组件的顶栏统一间距，不改变业务工具本身。 */
+.requirement-detail-toolbar.detail-header-toolbar,
+.bug-detail-toolbar.detail-header-toolbar,
+.task-detail-toolbar.detail-header-toolbar,
+.mission-detail-header-actions.detail-header-toolbar { gap: 6px; }
+@media (prefers-reduced-motion: reduce) {
+    .detail-header-actions .detail-header-actions-button { transition: none; }
+}
+
+.detail-header-menu .detail-header-menu-item { height: 32px; min-height: 32px; font-size: 13px; font-weight: 400; }
+.detail-header-menu .detail-header-menu-item > span { font-size: inherit; font-weight: inherit; }
+.detail-header-menu .detail-header-menu-item span[class*="h-10"] { height: auto; font-size: inherit; font-weight: inherit; }
+.detail-header-actions .detail-header-actions-close:enabled:hover { background: radial-gradient(circle, var(--color-cmpt-button-soft-active) 12px, transparent 12px); }
+/* Menus synthesized for narrow headers also need to clear the detail drawer portal. */
+.detail-header-menu { z-index: 1600; max-width: calc(100vw - 24px); }
+.detail-header-menu {
+    min-width: 180px;
+    padding: 8px;
+    border: 1px solid var(--color-line-divider-strong, var(--app-border));
+    border-radius: 8px;
+    background: var(--color-layer-1, var(--app-surface));
+    box-shadow: 0 8px 24px var(--app-shadow-pop);
+}
+.detail-header-menu .detail-header-menu-item {
+    display: flex; box-sizing: border-box; align-items: center; gap: 8px; width: 100%;
+    padding: 0 8px; border: 0; border-radius: 6px; background: transparent;
+    color: var(--color-text-text-primary); text-align: left; line-height: 20px; cursor: pointer;
+    transition: background-color 120ms ease-out;
+}
+.detail-header-menu .detail-header-menu-item > span:first-child:not(:last-child) { display: flex; align-items: center; flex-shrink: 0; }
+.detail-header-menu .detail-header-menu-item:enabled:hover { background: var(--color-cmpt-button-soft-active); }
+.detail-header-menu .detail-header-menu-item:disabled { opacity: .4; cursor: not-allowed; }
+.detail-header-menu .detail-header-menu-item:focus-visible { outline: 2px solid var(--color-text-text-secondary); outline-offset: -2px; }
+@media (prefers-reduced-motion: reduce) { .detail-header-menu .detail-header-menu-item { transition: none; } }

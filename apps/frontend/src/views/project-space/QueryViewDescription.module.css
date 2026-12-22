@@ -1,0 +1,7 @@
+/* The adjacent info icon owns the left gutter; keep save feedback inside the description. */
+.description :global(.detail-heading-feedback) {
+    position: static;
+    order: 1;
+    flex-shrink: 0;
+    transform: none;
+}

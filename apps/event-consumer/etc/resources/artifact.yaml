@@ -1,0 +1,384 @@
+# ============================================================
+# artifact — 制品产物
+# 现有事件: artifact.created, artifact.updated, artifact.deleted
+# 表: task_artifacts (id, task_id, requirement_node_id, artifact_type, title,
+#        file_name, format, mime_type, size_bytes, status, created_by, created_at, updated_at)
+# 注意: ⚠️ publishArtifactWebhookEvent() 是 dead code，handler 未注册到 routes.go
+# 复杂字段:
+#   - spaceId: 四层查询 (artifact → task → requirement → project → space)
+#   - artifactUrl / downloadUrl: 路径函数拼接
+# 建议: 使用 custom builder (artifact) 组装完整 payload
+# ============================================================
+artifact:
+  table: task_artifacts
+  scopeFields: [projectId, spaceId, missionId, requirementId, nodeId, taskId, workItemId, bugId, businessId, businessIds, businessLineId]
+  links:
+    - {name: mission, type: mission, idField: missionId}
+    - {name: artifact, type: artifact, idField: id}
+    - {name: bug, type: bug, idField: bugId}
+    - {name: workItem, type: work_item, idField: workItemId}
+    - {name: node, type: requirement_node, idField: nodeId}
+    - {name: requirement, type: ticket, idField: requirementId}
+    - {name: task, type: task, idField: taskId}
+  group: nexus
+  extractor:
+    rules:
+      - from: path
+        param: id
+      - from: path
+        param: artifactId
+      - from: response
+        path: $.data.id
+      - from: response
+        path: $.data.artifactId
+      - from: response
+        path: $.data.artifact_id
+      - from: response
+        path: $.id
+      # Agent（MCP）响应是统一信封：{code, data:{ok, status, action_id, result:{...}}}，
+      # 业务对象 id 在 data.result 里，人工路径的 $.data.id / $.id 都取不到。
+      # 放在既有规则之后，人工路径的抽取顺序完全不变。
+      # REQ-3560 补了 complete 这条路由，但抽取规则停在 $.data.artifact_id——
+      # Agent 的 artifact_id 实际在 data.result 里，规则不补上，路由挂了也抽不出聚合根。
+      - from: response
+        path: $.data.result.artifact_id
+    target: aggregateId
+  routes:
+    - pattern: POST /api/agent/work-items/{ownerRef}/artifacts
+    - pattern: POST /api/agent/work-items/{ownerRef}/artifacts/links
+    - pattern: PATCH /api/agent/work-items/{ownerRef}/artifacts/{artifactRef}
+    - pattern: POST /api/agent/work-items/{ownerRef}/artifacts/{artifactRef}/finalization
+      event: updated
+    - pattern: POST /api/agent/missions/{ownerRef}/artifacts
+    - pattern: POST /api/agent/missions/{ownerRef}/artifacts/links
+    - pattern: PATCH /api/agent/missions/{ownerRef}/artifacts/{artifactRef}
+    - pattern: POST /api/agent/missions/{ownerRef}/artifacts/{artifactRef}/finalization
+      event: updated
+    - pattern: POST /api/agent/missions/{ownerRef}/artifact-uploads/{uploadId}:complete
+    # Agent 上传成功即代表物料已创建：由上传请求直接产生 artifact.created，
+    # task-complete 只负责产生 task.completed，避免物料事件依赖任务完成时机。
+    - pattern: POST /internal/v1/tasks/{taskId}/artifacts
+    - pattern: PATCH /internal/v1/tasks/{taskId}/artifacts/{id}
+      eventSelector:
+        field: status
+        source: request
+        values:
+          deleted: deleted
+        default: updated
+    - pattern: POST /tasks/{taskId}/artifacts
+    - pattern: PATCH /tasks/{taskId}/artifacts/{id}
+      eventSelector:
+        field: status
+        source: request
+        values:
+          deleted: deleted
+        default: updated
+    # REQ-3560 Agent 直传：complete 才是 Artifact 真正被创建的时刻（prepare 只建 DRAFT，
+    # 不产生任何 Artifact 事件）。响应里带 artifact_id，沿用上面已有的 $.data.artifact_id 抽取规则。
+    - pattern: POST /api/agent/artifact-uploads/{uploadId}:complete
+    # 需求执行页的手动上传同样写入 task_artifacts，必须由本资源消费，
+    # 不能落到 requirement_assets 对应的 requirementArtifact。
+    - pattern: POST /api/requirements/{requirementId}/artifacts
+    # 链接产物同样写入 task_artifacts，但只同步元数据；artifact builder
+    # 不会为 LINK 生成 download/source URL，避免接收方异步抓取用户外链。
+    - pattern: POST /api/requirements/{requirementId}/artifacts/links
+    - pattern: PATCH /api/requirements/{requirementId}/artifacts/{artifactId}
+    - pattern: POST /api/requirements/{requirementId}/artifacts/{artifactId}/finalization
+      event: updated
+    - pattern: POST /api/agent/requirements/{ownerRef}/artifacts/{artifactId}/remove
+      event: deleted
+      payloadProfile: deleted
+    - pattern: POST /api/agent/missions/{ownerRef}/artifacts/{artifactId}/remove
+      event: deleted
+      payloadProfile: deleted
+    - pattern: DELETE /api/requirements/{requirementId}/artifacts/{artifactId}
+      event: deleted
+      payloadProfile: deleted
+  events:
+    created: artifact.created
+    updated: artifact.updated
+    deleted: artifact.deleted
+  backfill:
+    updatedAt: updated_at
+  payload:
+    builder: artifact
+    columns:
+      - name: id
+      - name: taskId
+        from: task_id
+      - name: requirementNodeId
+        from: requirement_node_id
+      - name: nodeId
+        from: requirement_node_id
+      - name: workItemId
+        from: work_item_id
+      - name: storageObjectId
+        from: storage_object_id
+      - name: artifactType
+        from: artifact_type
+      - name: artifactKind
+        from: artifact_kind
+      - name: sourceUrl
+        from: source_url
+      - name: title
+      - name: fileName
+        from: file_name
+      - name: format
+      - name: mimeType
+        from: mime_type
+      - name: sizeBytes
+        from: size_bytes
+      - name: status
+      - name: creatorId
+        from: created_by
+      - name: createdAt
+        from: created_at
+      - name: updatedAt
+        from: updated_at
+    lookups:
+      - table: users
+        where: id = $.creatorId
+        select:
+          - name: creatorName
+            from: username
+      - table: requirement_nodes
+        where: id = $.requirementNodeId
+        select:
+          - name: requirementId
+            from: requirement_id
+      - table: requirement_tasks
+        where: id = $.taskId
+        select:
+          - name: requirementId
+            from: requirement_id
+          - name: nodeId
+            from: requirement_node_id
+          - name: workItemId
+            from: work_item_id
+      - table: requirements
+        where: id = $.requirementId
+        select:
+          - name: projectId
+            from: project_id
+          - name: businessId
+            from: business_id
+      - table: projects
+        where: id = $.projectId
+        select:
+          - name: spaceId
+            from: space_id
+      - table: spaces
+        where: id = $.spaceId
+        select:
+          - name: spaceName
+            from: name
+      - table: requirement_business
+        where: requirement_id = $.requirementId
+        asArray: true
+        select:
+          - name: businessIds
+            from: business_id
+      - table: storage_objects
+        where: id = $.storageObjectId
+        select:
+          - name: bucket
+          - name: objectKey
+            from: object_key
+          - name: storageContentType
+            from: content_type
+          - name: storageSizeBytes
+            from: size_bytes
+          - name: storageChecksum
+            from: checksum
+      # MIS artifacts have an owner binding, never a fake requirement/work item.
+      - table: artifacts_owner_bindings
+        where: artifact_id = $.id
+        filters:
+          - {column: owner_type, equals: mission}
+          - {column: deleted_at, isNull: true}
+        limit: 1
+        select:
+          - {name: missionId, from: owner_id}
+      - table: missions
+        where: id = $.missionId
+        filters:
+          - {column: deleted_at, isNull: true}
+        select:
+          - {name: missionSpaceId, from: space_id}
+      - table: spaces
+        where: id = $.missionSpaceId
+        select:
+          - {name: missionSpaceName, from: name}
+      - table: mission_business
+        where: mission_id = $.missionId
+        filters:
+          - {column: deleted_at, isNull: true}
+        asArray: true
+        select:
+          - {name: missionBusinessIds, from: business_id}
+      - table: mission_business
+        where: mission_id = $.missionId
+        filters:
+          - {column: deleted_at, isNull: true}
+          - {column: business_type, equals: LEAD}
+        limit: 1
+        select:
+          - {name: missionBusinessId, from: business_id}
+  payloadProfiles:
+    deleted:
+      static:
+        - name: status
+          value: deleted
+        - name: deleted
+          value: true
+        - name: archived
+          value: true
+
+# Project/standalone rich-text uploads are artifacts backed directly by
+# storage_objects rather than task_artifacts.
+projectMaterialArtifact:
+  table: storage_objects
+  entityType: artifact
+  aggregateType: artifact
+  objectType: artifact
+  scopeFields: [projectId, spaceId, artifactId, entityType, entityId, bugId]
+  links:
+    - name: artifact
+      type: artifact
+      idField: id
+    - name: project
+      type: project
+      idField: projectId
+    - name: bug
+      type: bug
+      idField: bugId
+  group: nexus
+  extractor:
+    rules:
+      - from: response
+        path: $.data.storage_object_id
+      - from: response
+        path: $.storage_object_id
+      - from: response
+        path: $.data.result.storage_object_id
+    target: aggregateId
+  routes:
+    - pattern: POST /api/agent/projects/{projectRef}/artifact-uploads/{uploadId}:complete
+      event: created
+    - pattern: POST /api/projects/materials
+      event: created
+    - pattern: POST /api/projects/{id}/materials
+      event: created
+  events:
+    created: artifact.created
+  backfill:
+    enabled: false
+    updatedAt: updated_at
+  payload:
+    columns:
+      - name: id
+      - name: url
+      - name: projectId
+        from: project_id
+      - name: entityType
+        from: entity_type
+      - name: entityId
+        from: entity_id
+      - name: fileName
+        from: file_name
+      - name: objectKey
+        from: object_key
+      - name: bucket
+      - name: mimeType
+        from: content_type
+      - name: sizeBytes
+        from: size_bytes
+      - name: checksum
+      - name: status
+      - name: actorUserId
+        from: created_by
+      - name: extra
+      - name: createdAt
+        from: created_at
+      - name: updatedAt
+        from: updated_at
+    prepare:
+      - {name: projectId, coalesce: [projectId, extra.projectId], default: ""}
+      - {name: entityType, coalesce: [entityType, extra.entityType], default: ""}
+      - {name: entityId, coalesce: [entityId, extra.entityId], default: ""}
+      - {name: category, from: extra.category, default: rich-text}
+      - {name: actorUserId, coalesce: [actorUserId, extra.uploaderUserId], default: ""}
+      - {name: targetId, coalesce: [entityId, projectId, id]}
+      - name: fileName
+        from: objectKey
+        op: basename
+        when: {field: fileName, empty: true}
+    lookups:
+      - table: projects
+        where: id = $.projectId
+        select:
+          - {name: spaceId, from: space_id}
+      - table: spaces
+        where: id = $.spaceId
+        select:
+          - {name: spaceName, from: name}
+    fields:
+      - {name: artifactId, from: id}
+      - {name: ticketId, from: targetId}
+      - {name: targetId, from: targetId}
+      - {name: projectId, default: ""}
+      - {name: spaceId, default: ""}
+      - {name: spaceName, default: ""}
+      - {name: entityType, default: ""}
+      - {name: entityId, default: ""}
+      - {name: bugId, default: ""}
+      - name: bugId
+        from: entityId
+        when: {field: entityType, equals: bug}
+      - {name: status, from: status, op: lower, default: active}
+      - {name: artifactType, value: DRAFT}
+      - {name: contextIntent, value: attach}
+      - {name: contextRole, value: reference}
+      - {name: contextSlotKey, value: project-material}
+      - name: contextSlotKey
+        value: shared-material
+        when: {field: projectId, empty: true}
+      - {name: replaceExisting, value: false}
+      - {name: filename, from: fileName}
+      - {name: title, coalesce: [fileName, id]}
+      - {name: format, from: fileName, op: extension}
+      - {name: contentType, from: mimeType}
+      - {name: storageObjectId, from: id}
+      - {name: downloadUrl, from: url}
+      - {name: artifactUrl, from: url}
+      - {name: sourceUrl, from: url}
+      - {name: sourceType, value: codrive_project_material}
+      - {name: materialKind, value: project_material}
+      - {name: standalone, from: projectId, op: empty}
+      - {name: createdBy, from: actorUserId}
+    objects:
+      - name: metadata
+        fields:
+          - {name: codriveProjectId, from: projectId}
+          - {name: codriveSpaceId, from: spaceId}
+          - {name: codriveSpaceName, from: spaceName}
+          - {name: codriveArtifactId, from: id}
+          - {name: codriveTargetId, from: targetId}
+          - {name: codriveStorageObjectId, from: id}
+          - {name: storageObjectId, from: id}
+          - {name: objectKey, from: objectKey}
+          - {name: bucket, from: bucket}
+          - {name: artifactType, value: DRAFT}
+          - {name: contextIntent, value: attach}
+          - {name: contextRole, value: reference}
+          - {name: contextSlotKey, from: contextSlotKey}
+          - {name: replaceExisting, value: false}
+          - {name: category, from: category}
+          - {name: sourceType, value: codrive_project_material}
+          - {name: materialKind, value: project_material}
+          - {name: standalone, from: standalone}
+          - {name: entityType, from: entityType}
+          - {name: entityId, from: entityId}
+          - {name: codriveBugId, from: bugId}
+          - {name: actorUserId, from: actorUserId}
+    omit: [extra]

@@ -1,0 +1,5 @@
+.workspace-conversation-welcome { max-width:620px; margin:clamp(30px,10vh,140px) auto 30px; text-align:center; }
+.workspace-conversation-welcome h2 { font-size:22px; line-height:1.4; margin:0 0 12px; }
+.workspace-conversation-welcome p { color:var(--color-text-text-secondary); font-size:13px; line-height:1.8; margin:0 0 26px; }
+@media(max-width:650px) { .workspace-conversation-welcome { margin-top:24px; } }
+@media(max-height:800px) { .workspace-conversation-welcome { margin-top:12px; } .workspace-conversation-welcome p { margin-bottom:14px; } }

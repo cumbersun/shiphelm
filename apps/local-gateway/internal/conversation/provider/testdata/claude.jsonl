@@ -1,0 +1,8 @@
+{"fixture_kind":"session","type":"system","subtype":"init","session_id":"claude-session-1"}
+{"fixture_kind":"text","type":"assistant","message":{"content":[{"type":"text","text":"hello"}]}}
+{"fixture_kind":"thinking","type":"assistant","message":{"content":[{"type":"thinking","thinking":"checking"}]}}
+{"fixture_kind":"tool_use","type":"assistant","message":{"content":[{"type":"tool_use","id":"call-1","name":"Bash","input":{"command":"pwd"}}]}}
+{"fixture_kind":"tool_result","type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"call-1","content":"/workspace","is_error":false}]}}
+{"fixture_kind":"usage","type":"result","usage":{"input_tokens":3,"output_tokens":2}}
+{"fixture_kind":"completed","type":"result","subtype":"success","result":"done","session_id":"claude-session-1"}
+{"fixture_kind":"resume_rejected","type":"result","subtype":"error","is_error":true,"result":"No conversation found with session ID"}

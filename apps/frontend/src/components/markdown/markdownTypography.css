@@ -1,0 +1,339 @@
+/**
+ * 全站 Markdown 排版事实源。
+ *
+ * 四条渲染链路原本各写一套字号行高，同一段内容在不同地方长相不同：
+ *   1. 动态区编辑   —— Domternal / ProseMirror（.dm-editor.dm-notion-mode）
+ *   2. 动态区预览   —— react-markdown（ActivityContent）
+ *   3. 文档预览编辑 —— Milkdown Crepe（.md-preview-editor .ProseMirror）
+ *   4. 文档预览只读 —— react-markdown（ArtifactPreviewBody 的 .artifact-md）
+ *   5. 文档编辑（Tiptap）—— RichTextEditor markdown 模式（.crte.crte-markdown .tiptap）
+ *
+ * 五处都挂 `.markdown-typography`，排版只在这里定义一次。
+ *
+ * 两个富文本编辑器都自带主题，选择器权重比单独一个 class 高：
+ *   Domternal   `.dm-editor.dm-notion-mode .ProseMirror h3`  → 0,3,1
+ *   Milkdown    `.milkdown .ProseMirror p`                   → 0,2,1
+ *   Tiptap      `:is(.crte .tiptap, …) p`                    → 0,2,1
+ * 所以每条规则都用下面这个 :is() 前缀把权重抬到 0,4,x 压回去。写起来啰嗦，
+ * 但比在两个编辑器的 CSS 里各留一份排版可控得多。
+ *
+ * 标题与正文按 Figma 5121-454538，块间距 h1 24 / h2 16 / 其余 8；
+ * 引用、代码、列表沿用改版前的样式占位，等设计给出规格再替换。
+ */
+
+.markdown-typography {
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 1.5;
+    color: var(--color-text-text-primary, var(--app-text, #070808));
+}
+
+/* ── 标题（Figma 5121-454538）───────────────────────────────────────────── */
+:is(.markdown-typography.dm-editor.dm-notion-mode .ProseMirror,
+    .markdown-typography.md-preview-editor .ProseMirror,
+    .markdown-typography.crte .tiptap,
+    .markdown-typography) h1 {
+    margin: 24px 0 0;
+    padding: 0;
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 1.5;
+    color: var(--color-text-text-primary, var(--app-text, #070808));
+}
+
+:is(.markdown-typography.dm-editor.dm-notion-mode .ProseMirror,
+    .markdown-typography.md-preview-editor .ProseMirror,
+    .markdown-typography.crte .tiptap,
+    .markdown-typography) h2 {
+    margin: 16px 0 0;
+    padding: 0;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.5;
+    color: var(--color-text-text-primary, var(--app-text, #070808));
+}
+
+/* h4-h6 设计稿没给规格，跟三级标题同档，避免落回浏览器默认字号 */
+:is(.markdown-typography.dm-editor.dm-notion-mode .ProseMirror,
+    .markdown-typography.md-preview-editor .ProseMirror,
+    .markdown-typography.crte .tiptap,
+    .markdown-typography) :is(h3, h4, h5, h6) {
+    margin: 8px 0 0;
+    padding: 0;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.5;
+    color: var(--color-text-text-primary, var(--app-text, #070808));
+}
+
+/* ── 正文与块间距 ──────────────────────────────────────────────────────── */
+:is(.markdown-typography.dm-editor.dm-notion-mode .ProseMirror,
+    .markdown-typography.md-preview-editor .ProseMirror,
+    .markdown-typography.crte .tiptap,
+    .markdown-typography) p {
+    margin: 8px 0 0;
+    padding: 0;
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 1.5;
+}
+
+:is(.markdown-typography.dm-editor.dm-notion-mode .ProseMirror,
+    .markdown-typography.md-preview-editor .ProseMirror,
+    .markdown-typography.crte .tiptap,
+    .markdown-typography) :is(ul, ol, pre:not(.markdown-code-block__pre), blockquote) {
+    margin: 8px 0 0;
+}
+
+/* 首块不留上间距，否则每段内容开头都多出一截空白 */
+:is(.markdown-typography.dm-editor.dm-notion-mode .ProseMirror,
+    .markdown-typography.md-preview-editor .ProseMirror,
+    .markdown-typography.crte .tiptap,
+    .markdown-typography) :first-child {
+    margin-top: 0;
+}
+
+/* 正文加粗按稿子的 font-family（Medium=500）；600 会和三级标题撞成同一个样子 */
+:is(.markdown-typography.dm-editor.dm-notion-mode .ProseMirror,
+    .markdown-typography.md-preview-editor .ProseMirror,
+    .markdown-typography.crte .tiptap,
+    .markdown-typography) :is(strong, b) {
+    font-weight: 500;
+}
+
+:is(.markdown-typography.dm-editor.dm-notion-mode .ProseMirror,
+    .markdown-typography.md-preview-editor .ProseMirror,
+    .markdown-typography.crte .tiptap,
+    .markdown-typography) :is(em, i) {
+    font-style: italic;
+}
+
+/* ── 引用：Figma 5121-454527 ────────────────────────────────────────────
+   竖条 3px 圆角胶囊 + 8px 间距，正文用主色不做斜体、不加底色 */
+:is(.markdown-typography.dm-editor.dm-notion-mode .ProseMirror,
+    .markdown-typography.md-preview-editor .ProseMirror,
+    .markdown-typography.crte .tiptap,
+    .markdown-typography) blockquote {
+    position: relative;
+    border: 0;
+    background: none;
+    /* 左内边距 = 3px 竖条 + 8px 间距 */
+    padding: 4px 0 4px 11px;
+    font-size: 14px;
+    font-style: normal;
+    line-height: 1.3;
+    color: var(--color-text-text-primary, var(--app-text, #070808));
+}
+
+/* 竖条用伪元素画：border-left 做不出胶囊圆角 */
+:is(.markdown-typography.dm-editor.dm-notion-mode .ProseMirror,
+    .markdown-typography.md-preview-editor .ProseMirror,
+    .markdown-typography.crte .tiptap,
+    .markdown-typography) blockquote::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 3px;
+    border-radius: 999px;
+    background: var(--color-bg-quaternary, #dfe0e2);
+}
+
+/* 引用内的段落按稿子走 1.3 行高，段间距沿用 8px */
+:is(.markdown-typography.dm-editor.dm-notion-mode .ProseMirror,
+    .markdown-typography.md-preview-editor .ProseMirror,
+    .markdown-typography.crte .tiptap,
+    .markdown-typography) blockquote p {
+    line-height: 1.3;
+    color: inherit;
+}
+
+/* ── 以下沿用改版前的样式占位，等设计规格 ───────────────────────────────── */
+
+:is(.markdown-typography.dm-editor.dm-notion-mode .ProseMirror,
+    .markdown-typography.md-preview-editor .ProseMirror,
+    .markdown-typography.crte .tiptap,
+    .markdown-typography) code {
+    border-radius: 4px;
+    background: var(--color-bg-primary, var(--app-surface-alt));
+    padding: 2px 4px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    font-size: 12px;
+    color: var(--color-text-text-primary, var(--app-text));
+}
+
+/* 裸 pre（编辑器里的代码块、预览里没走 MarkdownCodeBlock 的场景）对齐 Figma 5121-454385 */
+:is(.markdown-typography.dm-editor.dm-notion-mode .ProseMirror,
+    .markdown-typography.md-preview-editor .ProseMirror,
+    .markdown-typography.crte .tiptap,
+    .markdown-typography) pre:not(.markdown-code-block__pre) {
+    overflow-x: auto;
+    border: 0.5px solid var(--color-line-border-subtle, #dcdcd6);
+    border-radius: 8px;
+    background: var(--color-bg-secondary, var(--app-surface-alt, #fafafa));
+    padding: 12px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+/* pre 里的 code 不再叠加行内 code 的底色和内边距 */
+:is(.markdown-typography.dm-editor.dm-notion-mode .ProseMirror,
+    .markdown-typography.md-preview-editor .ProseMirror,
+    .markdown-typography.crte .tiptap,
+    .markdown-typography) pre code {
+    border-radius: 0;
+    background: transparent;
+    padding: 0;
+    font-size: inherit;
+}
+
+/* 任务列表：去掉项目符号，复选框与文字同一行 */
+:is(.markdown-typography.dm-editor.dm-notion-mode .ProseMirror,
+    .markdown-typography.md-preview-editor .ProseMirror,
+    .markdown-typography.crte .tiptap,
+    .markdown-typography) :is(ul[data-type="taskList"], ul.contains-task-list) {
+    display: flex;
+    flex-direction: column;
+    /* 项与项的间距挂在容器上，li 自身不带 margin，避免首尾多出半截空白 */
+    gap: 8px;
+    list-style: none;
+    padding: 0;
+}
+
+:is(.markdown-typography.dm-editor.dm-notion-mode .ProseMirror,
+    .markdown-typography.md-preview-editor .ProseMirror,
+    .markdown-typography.crte .tiptap,
+    .markdown-typography) :is(li.task-list-item, li[data-type="taskItem"]) {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    list-style: none;
+}
+
+/* 检查清单勾完不加删除线，也不压透明度（产品口径，Figma 5121-453742 里也是常规文字） */
+:is(.markdown-typography.dm-editor.dm-notion-mode .ProseMirror,
+    .markdown-typography.md-preview-editor .ProseMirror,
+    .markdown-typography.crte .tiptap,
+    .markdown-typography) :is(li.task-list-item, li[data-type="taskItem"]) {
+    text-decoration: none;
+    opacity: 1;
+}
+
+:is(.markdown-typography.dm-editor.dm-notion-mode .ProseMirror,
+    .markdown-typography.md-preview-editor .ProseMirror,
+    .markdown-typography.crte .tiptap,
+    .markdown-typography) :is(li.task-list-item, li[data-type="taskItem"]) :is(p, span) {
+    text-decoration: none;
+}
+
+/* ── 检查清单方框（Figma 5121-453742 未选 / 5121-453766 勾选）───────────────
+   16px、圆角 2px，未选描边 #dfe0e2、hover 描边 #303236、勾选实心 #303236 + 白勾。
+   图形直接用设计稿导出的两张 SVG，编辑态和预览态共用这一份，避免两边各画一个。 */
+:is(.markdown-typography.dm-editor.dm-notion-mode .ProseMirror,
+    .markdown-typography.md-preview-editor .ProseMirror,
+    .markdown-typography.crte .tiptap,
+    .markdown-typography) :is(li.task-list-item, li[data-type="taskItem"]) input[type="checkbox"] {
+    appearance: none;
+    -webkit-appearance: none;
+    flex: 0 0 auto;
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M14 1.33333C14.3682 1.33333 14.6667 1.63181 14.6667 2V14C14.6667 14.3682 14.3682 14.6667 14 14.6667H2C1.63181 14.6667 1.33333 14.3682 1.33333 14V2C1.33333 1.63181 1.63181 1.33333 2 1.33333H14ZM2 0C0.895431 0 0 0.895431 0 2V14C0 15.1046 0.895431 16 2 16H14C15.1046 16 16 15.1046 16 14V2C16 0.895431 15.1046 0 14 0H2Z" fill="%23DFE0E2"/></svg>') center / 16px 16px no-repeat;
+    cursor: pointer;
+    opacity: 1;
+}
+
+:is(.markdown-typography.dm-editor.dm-notion-mode .ProseMirror,
+    .markdown-typography.md-preview-editor .ProseMirror,
+    .markdown-typography.crte .tiptap,
+    .markdown-typography) :is(li.task-list-item, li[data-type="taskItem"]) input[type="checkbox"]:hover:not(:disabled) {
+    background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M14 1.33333C14.3682 1.33333 14.6667 1.63181 14.6667 2V14C14.6667 14.3682 14.3682 14.6667 14 14.6667H2C1.63181 14.6667 1.33333 14.3682 1.33333 14V2C1.33333 1.63181 1.63181 1.33333 2 1.33333H14ZM2 0C0.895431 0 0 0.895431 0 2V14C0 15.1046 0.895431 16 2 16H14C15.1046 16 16 15.1046 16 14V2C16 0.895431 15.1046 0 14 0H2Z" fill="%23303236"/></svg>');
+}
+
+:is(.markdown-typography.dm-editor.dm-notion-mode .ProseMirror,
+    .markdown-typography.md-preview-editor .ProseMirror,
+    .markdown-typography.crte .tiptap,
+    .markdown-typography) :is(li.task-list-item, li[data-type="taskItem"]) input[type="checkbox"]:checked {
+    background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2 0C0.895431 0 0 0.895431 0 2V14C0 15.1046 0.895431 16 2 16H14C15.1046 16 16 15.1046 16 14V2C16 0.895431 15.1046 0 14 0H2ZM12.7398 6.28225L7.30863 11.4999C7.13778 11.664 6.90849 11.7531 6.67164 11.7475C6.4348 11.7419 6.21001 11.6419 6.04718 11.4698L3.2154 8.47733C3.04669 8.29904 3.05445 8.01774 3.23274 7.84903L3.87838 7.23806C4.05667 7.06935 4.33797 7.07711 4.50668 7.2554L6.72286 9.59737L11.5081 5.00023C11.6851 4.83018 11.9665 4.83582 12.1365 5.01283L12.7524 5.65384C12.9224 5.83085 12.9168 6.1122 12.7398 6.28225Z" fill="%23303236"/></svg>');
+}
+
+/* 只读预览里的方框仍按设计稿显示，不走浏览器默认的禁用灰 */
+:is(.markdown-typography.dm-editor.dm-notion-mode .ProseMirror,
+    .markdown-typography.md-preview-editor .ProseMirror,
+    .markdown-typography.crte .tiptap,
+    .markdown-typography) :is(li.task-list-item, li[data-type="taskItem"]) input[type="checkbox"]:disabled {
+    cursor: default;
+}
+
+/* 文字按 Figma：14px / 1.3 / text-primary，与方框间距 8px */
+:is(.markdown-typography.dm-editor.dm-notion-mode .ProseMirror,
+    .markdown-typography.md-preview-editor .ProseMirror,
+    .markdown-typography.crte .tiptap,
+    .markdown-typography) :is(li.task-list-item, li[data-type="taskItem"]) :is(p, span) {
+    font-size: 14px;
+    line-height: 1.3;
+    color: var(--color-text-text-primary, var(--app-text, #070808));
+}
+
+/* ── 代码块（Figma 5121-454385）：动态区局部覆盖，不动 MarkdownCodeBlock 源头 ── */
+.markdown-typography .markdown-code-block {
+    margin: 8px 0;
+    border: 0.5px solid var(--color-line-border-subtle, #f2f3f4);
+    border-radius: 8px;
+    background: var(--color-bg-secondary, #fafafa);
+}
+
+.markdown-typography .markdown-code-block__header {
+    border-bottom: 0;
+    background: transparent;
+    gap: 10px;
+    padding: 8px 8px 8px 12px;
+}
+
+.markdown-typography .markdown-code-block__header > span:first-child {
+    min-width: 0;
+    flex: 1;
+    font-family: inherit;
+    font-size: 10px;
+    font-weight: 400;
+    line-height: 1.5;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--color-text-text-secondary, #84888c);
+}
+
+/* 稿子里复制按钮只有图标，没有「复制」二字；聊天区仍保留文字，所以在这里局部隐藏 */
+.markdown-typography .markdown-code-block__copy-label {
+    display: none;
+}
+
+.markdown-typography .markdown-code-block__header button {
+    width: 16px;
+    height: 16px;
+    gap: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--color-text-text-secondary, #84888c);
+    cursor: pointer;
+}
+
+.markdown-typography .markdown-code-block__pre {
+    margin-top: 0;
+    border: 0;
+    border-top: 0;
+    border-radius: 0;
+    background: transparent;
+    padding: 0 12px 12px;
+    padding-top: 0;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    font-size: 12px;
+    line-height: 1.5;
+}

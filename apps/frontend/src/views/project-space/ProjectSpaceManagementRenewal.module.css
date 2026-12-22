@@ -1,0 +1,213 @@
+.page {
+    --project-space-content-bg: var(--color-bg-primary);
+    --project-space-row-active-bg: color-mix(in srgb, var(--color-bg-primary) 96%, var(--color-text-text-primary));
+    min-width: 0;
+    min-height: 0;
+    padding: var(--workspace-page-padding, 10px);
+    padding-inline-start: var(--workspace-page-leading-inset, var(--workspace-leading-inset, 14px));
+    background: color-mix(in srgb, var(--color-bg-primary) 94%, var(--color-text-text-primary));
+}
+
+.surface {
+    display: flex;
+    min-width: 0;
+    min-height: 0;
+    flex: 1;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: var(--workspace-surface-radius, 14px);
+    background: var(--project-space-content-bg);
+}
+
+.surface > .header {
+    box-sizing: border-box;
+    height: 44px;
+    padding-top: 12px;
+    padding-inline: 32px;
+    background: transparent;
+}
+
+.body {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    flex: 1;
+    padding: 0 32px 10px;
+    overflow: hidden;
+}
+
+/* Long-form pages own their scroll; list pages keep it inside the table body. */
+.scrollBody {
+    display: block;
+    overflow-y: auto;
+}
+
+.pagination.pagination {
+    box-sizing: border-box;
+    flex-shrink: 0;
+    height: 36px;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+    padding: 2px 16px;
+    border: 0;
+}
+
+.pagination > span:first-child {
+    margin-inline-end: auto;
+    color: var(--color-text-text-tertiary, var(--app-text-muted));
+    white-space: nowrap;
+}
+
+/* Match the requirement list footer without changing pagination elsewhere. */
+.pagination :global(.mantine-Pagination-control),
+.pagination :global(.mantine-Pagination-dots) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 32px !important;
+    min-width: 32px !important;
+    padding-inline: 0 !important;
+    font-size: 14px !important;
+    line-height: 1 !important;
+}
+
+.pagination :global(.mantine-Pagination-control) {
+    border-radius: 99px !important;
+    font-weight: 500 !important;
+}
+
+.pagination :global(.mantine-Pagination-control[data-active='true']) {
+    background: var(--color-bg-secondary, var(--app-surface-alt)) !important;
+    color: var(--color-text-text-primary, var(--app-text)) !important;
+}
+
+.pagination :global(.mantine-Input-wrapper) {
+    width: 104px !important;
+    border-radius: 99px !important;
+}
+
+.pagination :global(.mantine-Input-input) {
+    height: 32px !important;
+    border: 0 !important;
+    border-radius: 99px !important;
+    background: var(--color-bg-secondary, var(--app-surface-alt)) !important;
+    padding-inline: 12px !important;
+    font-size: 12px !important;
+    font-weight: 500 !important;
+    color: var(--color-text-text-primary, var(--app-text)) !important;
+}
+
+.body > section,
+.body > div > section {
+    border: 0;
+}
+
+/* BUG、视图和资源日历数据行对齐需求列表，固定列也随整行变色。 */
+.body :global(.bug-list-table tbody > tr.bug-list-data-row > td),
+.body .listRow > td {
+    background: var(--project-space-content-bg);
+}
+
+.body :global(.bug-list-table tbody > tr.bug-list-data-row:hover > td),
+.body :global(.bug-list-table tbody > tr.bug-list-data-row.bug-list-data-row-active > td),
+.body .listRow:hover > td {
+    background: var(--project-space-row-active-bg) !important;
+}
+
+.body :global(.bug-list-table tbody > tr.bug-list-data-row > td:first-child),
+.body .listRow > td:first-child {
+    border-start-start-radius: 8px;
+    border-end-start-radius: 8px;
+}
+
+.body :global(.bug-list-table tbody > tr.bug-list-data-row > td:last-child),
+.body .listRow > td:last-child {
+    border-start-end-radius: 8px;
+    border-end-end-radius: 8px;
+}
+
+:global(.classic-dark) .body :global(.advanced-entity-list-table .ant-table-thead > tr > th) {
+    background: var(--project-space-table-header-bg) !important;
+}
+
+:global(.classic-dark) .body :global(.advanced-entity-list-table .ant-table-tbody > tr.ant-table-row:hover > td),
+:global(.classic-dark) .body :global(.advanced-entity-list-table .ant-table-tbody > tr.ant-table-row.advanced-entity-list-row-active > td) {
+    background: var(--project-space-row-active-bg) !important;
+}
+
+:global(.classic-dark) .page {
+    --project-space-content-bg: color-mix(in srgb, var(--color-bg-primary) 94%, var(--color-text-text-primary));
+    --project-space-table-header-bg: color-mix(in srgb, var(--color-bg-primary) 90%, var(--color-text-text-primary));
+    --project-space-row-active-bg: color-mix(in srgb, var(--color-bg-primary) 93%, var(--color-text-text-primary));
+    background: color-mix(in srgb, var(--color-bg-primary) 91%, var(--color-text-text-primary));
+}
+
+@media (max-width: 768px) {
+    .surface > .header { padding-inline: 16px; }
+    .body { padding-inline: 16px; }
+
+    /* 与需求列表一致：窄屏把页码移到下一行，容器随内容增高。 */
+    .pagination.pagination {
+        height: auto;
+        min-height: 36px;
+        flex-flow: row wrap;
+        gap: 8px;
+        padding: 4px 8px;
+    }
+
+    .pagination > :not(:global(.mantine-Pagination-root)) {
+        flex-shrink: 0;
+        white-space: nowrap;
+    }
+
+    .pagination :global(.mantine-Pagination-root) {
+        order: 1;
+        width: 100%;
+        max-width: 100%;
+        flex-shrink: 0;
+    }
+
+    .pagination :global(.mantine-Pagination-root > .mantine-Group-root) {
+        gap: 4px;
+    }
+
+    /* 视图管理使用组合 Pagination，其页码与条数选择位于内层。 */
+    .pagination :global([data-testid='ui-pagination']) {
+        width: 100%;
+        min-width: 0;
+        justify-content: flex-end;
+        gap: 8px;
+    }
+}
+
+:global([data-node-id='agent-create-drawer']),
+:global([data-node-id='agent-detail-drawer']),
+:global([data-right-drawer-content][data-node-id='267:9354']) {
+    top: calc(var(--right-drawer-top-offset, 0px) + 10px) !important;
+    right: 10px !important;
+    height: calc(100dvh - var(--right-drawer-top-offset, 0px) - 20px) !important;
+    max-height: calc(100dvh - var(--right-drawer-top-offset, 0px) - 20px) !important;
+    border: 0 !important;
+    border-radius: 16px !important;
+    overflow: hidden;
+    background: var(--color-bg-primary) !important;
+    box-shadow: -16px 0 40px var(--app-shadow-pop), -4px 0 12px var(--app-shadow-soft) !important;
+}
+
+:global(.classic-dark [data-node-id='agent-create-drawer']),
+:global(.classic-dark [data-node-id='agent-detail-drawer']),
+:global(.classic-dark [data-node-id='267:9354']) {
+    background: color-mix(in srgb, var(--color-bg-primary) 91%, var(--color-text-text-primary)) !important;
+}
+
+.summaryCard {
+    border: 0 !important;
+    background: color-mix(in srgb, var(--color-bg-primary) 96%, var(--color-text-text-primary)) !important;
+}
+:global(.classic-dark) .summaryCard {
+    background: color-mix(in srgb, var(--color-bg-primary) 90%, var(--color-text-text-primary)) !important;
+}

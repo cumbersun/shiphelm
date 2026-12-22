@@ -1,0 +1,46 @@
+.detail-preview-navigation {
+    position: fixed;
+    top: 76px;
+    z-index: 1001;
+    display: flex;
+    width: 32px;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid var(--color-line-divider-strong);
+    border-radius: 8px;
+    background: var(--color-bg-primary);
+    box-shadow: 0 4px 7px var(--app-shadow-soft);
+}
+.detail-preview-navigation > button {
+    display: flex;
+    flex: 0 0 32px;
+    width: 32px;
+    height: 32px;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    padding: 0;
+    background: transparent;
+    color: var(--color-text-text-primary);
+    cursor: pointer;
+    transition: background-color 120ms ease-out;
+}
+.detail-preview-navigation > button:enabled:hover,
+.detail-preview-navigation > button:enabled:focus-visible {
+    background: var(--color-cmpt-button-soft);
+}
+.detail-preview-navigation > button:focus-visible {
+    outline: 2px solid var(--color-text-text-secondary);
+    outline-offset: -2px;
+}
+.detail-preview-navigation > button:disabled {
+    color: var(--color-text-text-tertiary);
+    cursor: not-allowed;
+}
+.detail-preview-navigation-divider {
+    height: 1px;
+    background: var(--color-line-divider-strong);
+}
+@media (prefers-reduced-motion: reduce) {
+    .detail-preview-navigation > button { transition: none; }
+}

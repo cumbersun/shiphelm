@@ -1,0 +1,36 @@
+.workspace-panel-frame { --workspace-sidebar-padding:12px; --workspace-sidebar-heading-height:32px; --workspace-sidebar-heading-gap:12px; --workspace-sidebar-row-height:28px; --workspace-sidebar-row-gap:4px; --workspace-sidebar-row-inset:8px; --workspace-sidebar-radius:6px; position:relative; display:flex; flex:1; min-height:0; min-width:0; }
+@media(max-width:650px) { .workspace-panel-frame { --workspace-sidebar-padding:8px; } }
+.workspace-panel-frame > [hidden] { display:none!important; }
+/* Bottom panels participate in layout, leaving the chat visible and interactive. */
+.workspace-panel-frame[data-bottom] { display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(0,3fr) minmax(0,2fr); }
+.workspace-panel-frame[data-bottom] > :not([hidden]):not([data-bottom-panel]):not(.workspace-panel-controls) { grid-area:1 / 1; min-height:0; }
+.workspace-panel-frame[data-bottom] > [data-bottom-panel]:not([hidden]) { grid-area:2 / 1; position:relative; width:100%; min-height:0; overflow:auto; border-inline:0; border-top:1px solid var(--color-line-divider-divider); }
+.workspace-panel-toggle:focus-visible { outline:2px solid var(--color-text-text-primary); outline-offset:2px; }
+.cli-layout-controls { display:flex; align-items:center; justify-content:flex-end; gap:8px; flex:1; padding-inline:8px 16px; }
+.cli-layout-controls button { display:flex; align-items:center; justify-content:center; width:28px; height:28px; border:0; border-radius:6px; color:var(--color-text-text-secondary,#84888c); background:transparent; cursor:pointer; }
+.cli-layout-controls button:hover { background:var(--color-cmpt-button-soft,#f2f3f4); }
+.cli-panel-resize.drawer-resize-handle { inset-block:0; left:auto; z-index:3; }
+.cli-panel-resize.drawer-resize-handle.cli-panel-resize-start { inset-inline-start:-4px; }
+.cli-panel-resize.drawer-resize-handle.cli-panel-resize-end { inset-inline-end:-4px; }
+
+/* Document categories share a stable underline and text-only hover in both modes. */
+:is(.workspace-panel-frame,.wf-workspace,.wf-mobile-result) .workspace-content-tabs { display:flex; flex-shrink:0; gap:16px; min-height:36px; margin-bottom:16px; border-bottom:1px solid var(--color-line-divider-divider); overflow-x:auto; }
+:is(.workspace-panel-frame,.wf-workspace,.wf-mobile-result) .workspace-content-tabs > button { position:relative; flex-shrink:0; justify-content:center; min-height:36px; padding:8px 0; border:0; border-radius:0; background:transparent; color:var(--color-text-text-secondary); font-size:12px; font-weight:400; line-height:20px; white-space:nowrap; transition:color 120ms ease; }
+:is(.workspace-panel-frame,.wf-workspace,.wf-mobile-result) .workspace-content-tabs > button:is(:hover,[aria-selected=true],[aria-pressed=true]):not(:disabled) { background:transparent; color:var(--color-text-text-primary); }
+:is(.workspace-panel-frame,.wf-workspace,.wf-mobile-result) .workspace-content-tabs > button:is([aria-selected=true],[aria-pressed=true])::after { content:''; position:absolute; inset-inline:0; bottom:0; height:2px; border-radius:1px; background:currentColor; }
+:is(.workspace-panel-frame,.wf-workspace,.wf-mobile-result) .workspace-content-tabs > button:focus-visible { outline-offset:-2px; }
+
+.workspace-panel-frame * { --scrollbar-thumb-visible:color-mix(in srgb,var(--color-text-text-secondary) 38%,transparent); }
+.workspace-panel-frame :is(.wf-steps,.wf-result-scroll,.cli-history-list,.cli-message-scroll,.cli-resource-content,.cli-source-code,.cli-source-tree,.cli-git-patch) { overscroll-behavior:contain; scrollbar-gutter:stable; }
+.workspace-panel-frame button { transition:background-color 120ms ease,color 120ms ease,opacity 120ms ease; }
+@media(prefers-reduced-motion:reduce) { .workspace-panel-frame button { transition:none; } }
+
+/* Drawer-header layout controls: compact, shared by chat and Workflow. */
+.workspace-panel-controls { display:inline-flex; align-items:center; flex-shrink:0; gap:2px; padding:2px; border-radius:99px; background:var(--color-cmpt-button-soft); }
+.workspace-panel-controls .workspace-panel-toggle { display:inline-flex; align-items:center; justify-content:center; width:26px; height:26px; min-height:26px; padding:0; border:0; border-radius:99px; background:transparent; color:var(--color-icon-icon-secondary); cursor:pointer; box-sizing:border-box; transition:background-color 120ms ease-out,color 120ms ease-out; }
+.workspace-panel-controls .workspace-panel-toggle:is(:hover,:focus-visible) { background:var(--color-cmpt-button-soft-active); color:var(--color-text-text-primary); }
+.workspace-panel-controls .workspace-panel-toggle:focus-visible { outline:2px solid var(--color-text-text-secondary); outline-offset:-2px; }
+@media(prefers-reduced-motion:reduce) { .workspace-panel-controls .workspace-panel-toggle { transition:none; } }
+.workspace-panel-controls[data-inline] { position:absolute; inset-block-start:8px; inset-inline-end:12px; z-index:8; }
+.task-panel-controls-slot { display:flex; align-items:center; }
+.task-panel-controls-slot:empty { display:none; }

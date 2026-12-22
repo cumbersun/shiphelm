@@ -1,0 +1,163 @@
+.task-delivery-page .task-delivery-body {
+    padding-bottom: 0;
+}
+
+/* Keep the first paint and data arrival on the same baseline, without section entrance fades. */
+.task-delivery-page .task-delivery-content > section {
+    opacity: 1;
+    transform: none;
+    transition: none;
+}
+
+.task-delivery-kpis .mantine-Skeleton-root {
+    display: block;
+    font-size: inherit;
+}
+
+.task-delivery-filter-notes {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 4px 16px;
+    font-size: 11px;
+    line-height: 16px;
+    min-height: 16px;
+    color: var(--color-text-text-secondary);
+}
+
+/* Match the two-line rate cells without changing the shared table skeleton. */
+.task-delivery-page .task-delivery-table > tbody > tr[data-dt-skeleton-row] > td {
+    height: 45px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .task-delivery-content[aria-busy='true'] *,
+    .task-delivery-content[aria-busy='true'] *::before,
+    .task-delivery-content[aria-busy='true'] *::after {
+        animation: none !important;
+    }
+}
+
+.task-delivery-page .metrics-formula-hint-trigger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 12px;
+    height: 12px;
+    color: var(--color-text-text-secondary);
+    cursor: help;
+}
+
+.task-delivery-page .metrics-formula-hint-trigger:focus-visible {
+    outline: 2px solid var(--color-text-text-primary);
+    outline-offset: 3px;
+    border-radius: 50%;
+}
+
+.task-delivery-page .task-delivery-table thead > tr > th {
+    height: 32px;
+    padding-block: 0;
+    background: var(--metrics-subtle-bg);
+}
+
+.task-delivery-page .task-delivery-table thead > tr > th:first-child {
+    border-radius: 8px 0 0 8px;
+}
+
+.task-delivery-page .task-delivery-table thead > tr > th:last-child {
+    border-radius: 0 8px 8px 0;
+}
+
+.task-delivery-page .task-delivery-table tbody > tr > td {
+    font-variant-numeric: tabular-nums;
+    background: var(--metrics-panel-bg);
+}
+
+/* Draw separators independently of the rounded hover background, without adding row height.
+   Only data rows participate: expanded containers and virtual spacers must not draw lines. */
+.task-delivery-page .task-delivery-table > tbody > tr[data-row-id] > td {
+    position: relative;
+}
+
+.task-delivery-page .task-delivery-table > tbody > tr[data-row-id]:not(:last-child) > td::after {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    height: 1px;
+    background: var(--metrics-divider);
+    pointer-events: none;
+}
+
+.task-delivery-page .task-delivery-table > tbody > tr[data-row-id] > td:first-child::after {
+    inset-inline-start: 8px;
+}
+
+.task-delivery-page .task-delivery-table > tbody > tr[data-row-id] > td:last-child::after {
+    inset-inline-end: 8px;
+}
+
+.task-delivery-page .task-delivery-table > tbody > tr[data-row-id]:hover > td::after {
+    opacity: 0;
+}
+
+.task-delivery-page .task-delivery-table tbody > tr > td:first-child {
+    border-start-start-radius: 8px !important;
+    border-end-start-radius: 8px !important;
+}
+
+.task-delivery-page .task-delivery-table tbody > tr > td:last-child {
+    border-start-end-radius: 8px !important;
+    border-end-end-radius: 8px !important;
+}
+
+.task-delivery-detail {
+    padding-inline: 12px;
+    border-radius: 8px;
+    background: var(--metrics-subtle-bg);
+}
+
+@media (min-width: 769px) and (max-width: 1100px) {
+    .task-delivery-page .task-delivery-kpis {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .task-delivery-kpis > :nth-child(3) {
+        border-inline-start: 0;
+    }
+
+    .task-delivery-kpis > :nth-child(n + 3) {
+        border-top: 1px solid var(--metrics-border);
+    }
+}
+
+@media (max-width: 768px) {
+    .task-delivery-filters > *,
+    .task-delivery-filters .task-delivery-search,
+    .task-delivery-filters .task-delivery-business {
+        width: 100%;
+        min-width: 0;
+    }
+}
+
+.task-delivery-filters {
+    --task-delivery-filter-bg: color-mix(in srgb, var(--color-bg-primary) 96%, var(--color-text-text-primary));
+    --task-delivery-filter-active-bg: color-mix(in srgb, var(--task-delivery-filter-bg) 96%, var(--color-text-text-primary));
+}
+
+.classic-dark .task-delivery-filters {
+    --task-delivery-filter-bg: color-mix(in srgb, var(--color-bg-primary) 90%, var(--color-text-text-primary));
+}
+
+/* Gate date draws its border as an outer box-shadow, which the scroll container clips at the top edge. */
+.task-delivery-filters .task-delivery-date-range [class*='gui_date'] {
+    --gui-date-border-w: 0px !important;
+    --gui-date-bg: var(--task-delivery-filter-bg) !important;
+    --gui-date-hover-bg: var(--task-delivery-filter-active-bg) !important;
+    --gui-date-active-bg: var(--task-delivery-filter-active-bg) !important;
+}
+
+.task-delivery-filters .management-search-input:focus-within .mantine-Input-input:not(:disabled):not([aria-invalid='true']) {
+    border-color: transparent !important;
+    background-color: var(--task-delivery-filter-active-bg) !important;
+}

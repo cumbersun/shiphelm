@@ -1,0 +1,222 @@
+.requirement-documents-panel.doc-preview-panel .requirement-document-grid {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 256px), 1fr));
+    gap: 16px;
+}
+
+.doc-preview-panel .requirement-document-grid.doc-skeleton-grid {
+    grid-template-rows: auto;
+    grid-auto-rows: 0;
+    row-gap: 0;
+    overflow: clip;
+}
+
+.doc-preview-panel .requirement-documents-peek {
+    margin-block-start: 16px;
+    height: 80px;
+}
+
+.doc-preview-panel .requirement-document-card {
+    overflow: hidden;
+    max-width: none;
+    border: 1px solid var(--color-line-divider-strong, #dfe2e5);
+    border-radius: 10px;
+    background: var(--color-bg-primary, #fff);
+}
+
+.doc-preview-panel .requirement-document-card:is(:hover, :focus-within) {
+    background: var(--color-bg-secondary, #f0f1f2);
+}
+
+.doc-preview-panel .requirement-document-card:is(:hover, :focus-within) .doc-preview-cover::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: color-mix(in srgb, var(--color-text-text-primary, #070808) 5%, transparent);
+}
+
+.doc-preview-panel .requirement-document-card-main.requirement-document-card-content {
+    width: 100%;
+    height: 100%;
+    justify-content: flex-start;
+    gap: 0;
+    padding: 0;
+}
+
+.doc-preview-panel .requirement-document-card-main:focus-visible {
+    outline-offset: -2px;
+}
+
+.doc-preview-cover {
+    position: relative;
+    display: flex;
+    flex: none;
+    align-items: center;
+    width: 100%;
+    height: 84px;
+    padding: 0 18px;
+    box-sizing: border-box;
+    overflow: hidden;
+    color: var(--color-text-text-secondary, #626973);
+    background: var(--color-cmpt-button-soft, #f5f6f7);
+    pointer-events: none;
+}
+
+.doc-preview-cover[data-format="MD"] {
+    background: color-mix(in srgb, #718db0 16%, var(--color-bg-primary, white));
+}
+
+.doc-preview-cover[data-format="HTML"] {
+    background: color-mix(in srgb, #b49b7c 18%, var(--color-bg-primary, white));
+}
+
+.doc-cover-format {
+    display: inline-flex;
+    gap: 9px;
+    min-width: 0;
+    align-items: center;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.doc-cover-format svg { flex: none; }
+
+.doc-cover-paper {
+    display: grid;
+    gap: 2px;
+    align-content: start;
+    align-self: end;
+    width: 100%;
+    height: 70px;
+    min-width: 0;
+    padding: 8px 14px 0;
+    box-sizing: border-box;
+    overflow: hidden;
+    border: 1px solid var(--color-line-divider-strong);
+    border-bottom: 0;
+    border-radius: 4px 4px 0 0;
+    background: var(--color-bg-primary);
+    font-size: 11px;
+    line-height: 16px;
+}
+
+.doc-cover-paper span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.doc-cover-paper span:first-child { color: var(--color-text-text-primary); }
+
+.doc-preview-cover iframe {
+    position: absolute;
+    top: 12px;
+    left: 5%;
+    width: 300%;
+    max-width: none;
+    height: 248px;
+    border: 0;
+    border-radius: 12px 12px 0 0;
+    background: white;
+    transform: scale(.3);
+    transform-origin: top left;
+}
+
+.doc-preview-panel .requirement-document-header {
+    width: 100%;
+    box-sizing: border-box;
+    flex: 1;
+    align-items: stretch;
+    padding: 10px 12px 8px;
+    border-block-start: 1px solid var(--color-line-divider-strong, #dfe2e5);
+}
+
+.doc-preview-panel .requirement-document-info {
+    display: flex;
+    flex-direction: column;
+    align-self: stretch;
+}
+
+.doc-preview-panel .requirement-document-header .requirement-document-type { display: none; }
+
+.doc-preview-panel .requirement-document-header .requirement-document-title {
+    margin-bottom: 6px;
+    padding: 0;
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 19px;
+}
+
+.doc-preview-panel .requirement-document-footer {
+    gap: 6px;
+    margin-top: auto;
+}
+
+.doc-preview-panel .requirement-document-author { flex: 0 1 auto; }
+.doc-preview-panel .requirement-document-more {
+    background: var(--color-bg-primary, #fff);
+}
+
+.doc-preview-panel .requirement-document-more:is(:hover, :focus-visible, [aria-expanded="true"]) {
+    background: var(--color-cmpt-button-soft-active, #dfe0e2);
+}
+
+.requirement-documents-panel.doc-list-panel .requirement-document-grid {
+    --doc-row-gutter: 8px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    margin-inline: calc(-1 * var(--doc-row-gutter));
+}
+.doc-list-panel .requirement-documents-peek {
+    margin-block-start: 0;
+    height: 40px;
+}
+.doc-list-panel .requirement-document-card {
+    max-width: none;
+    border-radius: 12px;
+    background: transparent;
+}
+.doc-list-panel .requirement-document-card + .requirement-document-card::before,
+.doc-list-panel .requirement-documents-peek .requirement-document-card::before {
+    content: "";
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline: var(--doc-row-gutter);
+    border-block-start: 1px solid var(--color-line-divider-strong);
+    pointer-events: none;
+}
+.doc-list-panel .requirement-document-card:is(:hover, :focus-within) {
+    background: var(--color-cmpt-button-soft);
+}
+.doc-list-panel .requirement-document-card-main.requirement-document-card-content {
+    display: grid;
+    grid-template-columns: 36px minmax(0, 1fr) 16px auto;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 54px;
+    padding-block: 8px;
+    padding-inline: var(--doc-row-gutter) calc(30px + var(--doc-row-gutter));
+}
+.doc-row-format {
+    display: grid;
+    place-items: center;
+    height: 36px;
+    border-radius: 8px;
+    color: var(--color-text-text-secondary);
+    background: color-mix(in srgb, var(--color-cmpt-button-soft) 75%, var(--color-bg-primary));
+}
+.doc-row-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--color-text-text-primary);
+    font-size: 12px;
+    font-weight: 400;
+}
+.doc-row-time {
+    grid-column: 4;
+    color: var(--color-text-text-secondary);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+.doc-list-panel .requirement-document-menu {
+    inset-block-start: 50%;
+    inset-inline-end: var(--doc-row-gutter);
+    transform: translateY(-50%);
+}

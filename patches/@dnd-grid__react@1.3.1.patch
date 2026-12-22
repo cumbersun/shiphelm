@@ -1,0 +1,22 @@
+diff --git a/dist/main.js b/dist/main.js
+index c1548d26fa70150ae28a9580a4fe97fb594a5b72..1289d8e0e1e5ce2bd43aedd9b1d6054f1da13103 100644
+--- a/dist/main.js
++++ b/dist/main.js
+@@ -774,7 +774,7 @@ var Et = () => {
+ 	ariaLive: "polite",
+ 	ariaAtomic: !0,
+ 	ariaRelevant: "additions text"
+-}, mn = process !== void 0 && process.env.NODE_ENV !== "production", hn = /\s+/, gn = !1, _n = (e, t) => {
++}, mn = typeof process !== "undefined" && process.env.NODE_ENV !== "production", hn = /\s+/, gn = !1, _n = (e, t) => {
+ 	if (typeof e == "number") return Math.max(e, 0);
+ 	let n = e?.[t];
+ 	return typeof n == "number" && n > 0 ? n : 0;
+@@ -2701,7 +2701,7 @@ var nr = je(({ containerProps: e, measureBeforeMount: t = !0, initialWidth: n, w
+ nr.displayName = "DndGrid", nr.getDerivedStateFromProps = jn;
+ //#endregion
+ //#region lib/use-dnd-grid-responsive-layout.ts
+-var rr = process !== void 0 && process.env.NODE_ENV !== "production", ir = (e) => {
++var rr = typeof process !== "undefined" && process.env.NODE_ENV !== "production", ir = (e) => {
+ 	let t = {};
+ 	for (let n of Object.keys(e)) {
+ 		let r = e[n];

@@ -1,0 +1,105 @@
+@import '../../ui/detailHeader.css';
+@import '../../ui/SectionHeaderTitle.css';
+@import '../../ui/detailSurfaceTheme.css';
+
+/* AgentHub / SkillHub 详情：几何与需求详情一致（Header 40px + 1px 分割线、正文 32/24/16px、属性栏 284px）。 */
+.hub-detail {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    background: var(--detail-drawer-bg, var(--color-bg-primary));
+    color: var(--color-text-text-primary);
+}
+
+.hub-detail-header {
+    display: flex;
+    align-items: center;
+}
+.hub-detail-title {
+    margin: 0;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--color-text-text-primary);
+}
+.hub-detail-header .hub-detail-meta-tag { flex-shrink: 0; }
+.hub-detail-header time {
+    flex-shrink: 0;
+    font-size: 11px;
+    line-height: 16px;
+    color: var(--color-text-text-tertiary);
+    white-space: nowrap;
+}
+
+.hub-detail-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 284px;
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    /* Header 固定 40px，分割线在其外另计 1px（同需求详情）。 */
+    border-top: 1px solid var(--color-line-border-subtle, var(--app-border));
+}
+.hub-detail-main-column {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+}
+.hub-detail-tabs {
+    flex-shrink: 0;
+    /* 与正文共用 detail-layout-main 的左右留白，并为右侧滚动槽留出同样宽度，保证左右对齐。 */
+    overflow: hidden;
+    scrollbar-gutter: stable;
+}
+.hub-detail-main {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    /* Tab 已提供顶部留白，正文从 Tab 下方 16px 开始。 */
+    padding-top: 0 !important;
+    padding-bottom: 24px;
+    scrollbar-gutter: stable;
+}
+.hub-detail-content {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    min-width: 0;
+    padding-top: 16px;
+}
+.hub-detail-properties {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    padding: 16px 16px 16px var(--detail-properties-inset, 24px);
+    border-left: 1px solid var(--color-line-border-subtle, var(--app-border));
+    background: var(--detail-drawer-bg, var(--color-bg-primary));
+    scrollbar-gutter: stable;
+}
+
+/* 顶部文字工具：24px 胶囊、12px，与同一 Header 的全屏 / 更多等操作按钮同高。 */
+.hub-detail-header .hub-detail-tool-button {
+    height: 24px !important;
+    min-height: 24px;
+    padding-inline: 8px !important;
+    font-size: 12px !important;
+}
+
+@container (max-width: 760px) {
+    .hub-detail-columns { grid-template-columns: minmax(0, 1fr); overflow-y: auto; }
+    .hub-detail-main { overflow: visible; }
+    .hub-detail-properties { overflow: visible; border-left: 0; border-top: 1px solid var(--color-line-border-subtle, var(--app-border)); }
+}
+@container (max-width: 520px) {
+    .hub-detail-header time { display: none; }
+}

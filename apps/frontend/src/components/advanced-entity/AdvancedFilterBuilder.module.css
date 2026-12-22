@@ -1,0 +1,93 @@
+.personnelTriggerInput[readonly] {
+    font-size: 13px !important;
+    font-weight: 400 !important;
+}
+
+.personnelDropdown :global(.mantine-Combobox-header) {
+    padding: 0 !important;
+}
+
+/* Gate nests its search padding inside the Combobox header. */
+.personnelDropdown :global(.mantine-Combobox-header) > div > div {
+    padding: 4px 8px 0;
+}
+
+.personnelDropdown :global(.mantine-Combobox-header) input {
+    height: 28px !important;
+    min-height: 28px !important;
+    max-height: 28px !important;
+    font-size: 13px !important;
+}
+
+.personnelDropdown :global(.mantine-Combobox-header) svg {
+    width: 14px;
+    height: 14px;
+}
+
+.personnelSelectedInput[readonly] {
+    color: transparent !important;
+}
+
+.dateControl {
+    min-width: 0;
+    width: 100%;
+}
+
+/* Scope the date package's independent trigger styles to compact filter rows.
+   Both single/range and date/time pickers inherit these variables. */
+.dateControl > *,
+.dateControl > button > div {
+    --gui-date-h: 28px !important;
+    --gui-date-r: 6px !important;
+    --gui-date-fz: 14px !important;
+    --gui-date-fw: 500 !important;
+    --gui-date-placeholder-fw: 400 !important;
+    --gui-date-border-c: transparent;
+    --gui-date-hover-border-c: var(--color-line-divider-strong);
+    --gui-date-active-border-c: var(--color-line-divider-strong);
+    --gui-date-icon-size: 14px;
+    --gui-date-clear-icon-size: 14px;
+}
+
+.dateControl input {
+    border: 0;
+    padding-block: 0;
+    outline: none;
+    font-family: inherit;
+    font-size: 14px;
+    line-height: 1.3;
+}
+
+.dateControl input::placeholder {
+    font-weight: 400;
+}
+
+.dateControl [aria-haspopup]:focus-visible {
+    outline: 1px solid var(--color-text-text-secondary);
+    outline-offset: 2px;
+    border-radius: 6px;
+}
+
+.scrollArea {
+    overflow-x: auto;
+    scrollbar-color: var(--color-text-text-tertiary, var(--app-text-muted)) var(--color-cmpt-input, var(--app-surface-alt));
+    scrollbar-width: thin;
+}
+
+.scrollArea::-webkit-scrollbar {
+    height: 8px;
+}
+
+.scrollArea::-webkit-scrollbar-track {
+    background: var(--color-cmpt-input, var(--app-surface-alt));
+    border-radius: 4px;
+}
+
+.scrollArea::-webkit-scrollbar-thumb {
+    background: var(--color-text-text-tertiary, var(--app-text-muted));
+    border-radius: 4px;
+}
+
+.scrollArea::-webkit-scrollbar-thumb:hover {
+    background: var(--color-text-text-secondary, var(--app-text));
+}

@@ -1,0 +1,73 @@
+.workflow-output-declarations { display: flex; flex-direction: column; gap: 12px; }
+.workflow-output-declarations > p { margin: 0; }
+.workflow-output-declarations-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.workflow-output-declarations-heading > strong { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
+.workflow-output-count { color: var(--color-text-text-secondary); font-size: 12px; font-weight: 400; }
+.workflow-output-declarations-heading > button { flex-shrink: 0; }
+.workflow-output-declaration { display: flex; flex-direction: column; gap: 12px; padding: 12px; border: 1px solid var(--color-line-border-subtle); border-radius: 10px; background: var(--color-bg-secondary); min-width: 0; }
+.workflow-output-declaration-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.workflow-output-declaration-heading strong { font-size: 12px; font-weight: 600; overflow-wrap: anywhere; }
+.workflow-output-declaration-heading span { flex-shrink: 0; color: var(--color-text-text-secondary); font-size: 11px; }
+.workflow-output-declaration-heading > button { flex-shrink: 0; }
+.workflow-output-basic-fields { display: grid; grid-template-columns: minmax(108px, 0.8fr) minmax(0, 1.2fr); gap: 12px; }
+.workflow-output-type-settings { display: flex; flex-direction: column; gap: 12px; min-width: 0; padding-block: 12px; border-block: 1px solid var(--color-line-border-subtle); }
+.workflow-output-type-settings > p { margin: 0; }
+.workflow-output-declaration .workflow-field { width: 100%; min-width: 0; margin: 0; }
+.workflow-output-declaration .workflow-field > span { font-size: 12px; }
+.workflow-output-declaration .workflow-field textarea { resize: vertical; }
+.workflow-output-declaration-footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.workflow-output-declaration-footer > span { color: var(--color-text-text-secondary); font-size: 11px; line-height: 16px; overflow-wrap: anywhere; }
+.workflow-output-declaration-footer > button { flex-shrink: 0; }
+.workflow-output-declaration-footer > .workflow-output-switch-field { justify-content: flex-start; }
+.workflow-output-submit { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-block: 12px; border-block-start: 1px solid var(--color-line-border-subtle); }
+.workflow-output-submit > div { min-width: 0; }
+.workflow-output-submit strong { font-size: 12px; }
+.workflow-output-submit p { margin: 4px 0 0; font-size: 12px; color: var(--color-text-text-secondary); overflow-wrap: anywhere; }
+.workflow-output-submit > button { flex-shrink: 0; }
+.workflow-output-config-body { display: flex; flex-direction: column; gap: 16px; min-width: 0; max-height: calc(100dvh - 220px); overflow: auto; }
+.workflow-output-config-body p { margin: 0; }
+.workflow-output-switch-field { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 12px; }
+.workflow-output-json-editor textarea { font-family: monospace; }
+.workflow-output-config-footer { display: flex; justify-content: flex-end; gap: 12px; }
+.workflow-output-advanced summary { width: fit-content; cursor: pointer; color: var(--color-text-text-secondary); font-size: 12px; padding-block: 4px; }
+.workflow-output-advanced summary:focus-visible { outline: 2px solid var(--color-text-text-primary); outline-offset: 3px; border-radius: 4px; }
+.workflow-output-advanced-body { display: flex; flex-direction: column; gap: 12px; padding-block-start: 8px; }
+.workflow-output-advanced-body p { overflow-wrap: anywhere; }
+.workflow-output-config-advanced { border-block-start: 1px solid var(--color-line-border-subtle); padding-block-start: 12px; }
+@media (max-width: 768px) {
+    .workflow-output-declarations, .workflow-output-config-body, .workflow-output-config-footer {
+        --gui-h5-switch-base-bg: var(--color-h5-cmpt-checkbox-dis-active, var(--color-cmpt-checkbox-dis-active));
+        --gui-h5-switch-base-hover-bg: var(--color-h5-cmpt-checkbox-dis-active, var(--color-cmpt-checkbox-dis-active));
+        --gui-h5-switch-base-disabled-bg: var(--color-h5-cmpt-slider-inactive-line, var(--color-cmpt-button-soft-active));
+        --gui-h5-switch-base-checked-bg: var(--color-h5-cmpt-component-active, var(--color-cmpt-button-primary));
+        --gui-h5-switch-base-checked-hover-bg: var(--color-h5-cmpt-button-primary, var(--color-cmpt-button-primary));
+        --gui-h5-switch-base-checked-disabled-bg: var(--color-h5-cmpt-switch-disable-bg, var(--color-cmpt-switch-disable-bg));
+        --gui-h5-switch-base-thumb-bg: var(--color-h5-text-icon-inverse-primary, var(--color-text-inverse-primary));
+        --gui-h5-switch-base-thumb-hover-bg: var(--color-h5-text-icon-inverse-primary, var(--color-text-inverse-primary));
+        --gui-h5-switch-base-thumb-disabled-bg: var(--color-h5-bg-tertiary, var(--color-bg-secondary));
+        --gui-h5-switch-base-thumb-checked-bg: var(--color-h5-text-icon-inverse-primary, var(--color-text-inverse-primary));
+        --gui-h5-switch-base-thumb-checked-hover-bg: var(--color-h5-text-icon-inverse-primary, var(--color-text-inverse-primary));
+        --gui-h5-switch-base-thumb-checked-disabled-bg: var(--color-h5-cmpt-switch-disable, var(--color-cmpt-switch-disable));
+        --gui-h5-button-primary-bg: var(--color-h5-cmpt-button-primary, var(--color-cmpt-button-primary));
+        --gui-h5-button-primary-hover-bg: var(--color-h5-cmpt-button-primary, var(--color-cmpt-button-primary));
+        --gui-h5-button-primary-active-bg: var(--color-h5-cmpt-button-primary, var(--color-cmpt-button-primary));
+        --gui-h5-button-primary-c: var(--color-text-inverse-primary);
+        --gui-h5-button-primary-hover-c: var(--color-text-inverse-primary);
+        --gui-h5-button-primary-active-c: var(--color-text-inverse-primary);
+        --gui-h5-button-secondary-bg: var(--color-h5-cmpt-button-soft, var(--color-cmpt-button-soft));
+        --gui-h5-button-secondary-hover-bg: var(--color-h5-cmpt-button-soft, var(--color-cmpt-button-soft));
+        --gui-h5-button-secondary-active-bg: var(--color-h5-cmpt-button-soft, var(--color-cmpt-button-soft));
+        --gui-h5-button-secondary-c: var(--color-text-text-primary);
+        --gui-h5-button-secondary-hover-c: var(--color-text-text-primary);
+        --gui-h5-button-secondary-active-c: var(--color-text-text-primary);
+        --gui-h5-button-text-c: var(--color-h5-text-icon-text-primary, var(--color-text-text-primary));
+        --gui-h5-button-text-hover-c: var(--color-h5-text-icon-text-primary, var(--color-text-text-primary));
+        --gui-h5-button-text-active-c: var(--color-h5-text-icon-text-primary, var(--color-text-text-primary));
+        --gui-h5-button-text-disabled-c: var(--color-h5-text-icon-text-disable, var(--color-text-text-tertiary));
+    }
+    .workflow-output-config-footer { flex-wrap: wrap; gap: 8px; }
+}
+@media (max-width: 420px) {
+    .workflow-output-basic-fields { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+    .workflow-output-declaration-footer { align-items: flex-start; }
+}

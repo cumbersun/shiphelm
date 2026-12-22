@@ -1,0 +1,1104 @@
+.activity-editor {
+    --dm-accent: var(--color-link-default, var(--app-accent, #0068ff));
+    --dm-text: var(--color-text-text-primary, var(--app-text, #070808));
+    --dm-surface: var(--color-layer-1, #fff);
+    --dm-border-color: var(--color-line-divider-strong, #f2f3f4);
+    --dm-mention-border-radius: 8px;
+}
+
+/* Activity content stays compact in compose, reply and edit modes; document previews keep their typography. */
+.activity-editor .dm-editor.dm-notion-mode.markdown-typography .ProseMirror,
+.activity-editor .dm-editor.dm-notion-mode.markdown-typography .ProseMirror :is(p, li, h1, h2, h3, h4, h5, h6, blockquote, summary, th, td, span) {
+    font-size: 12px;
+}
+.activity-editor .dm-ncp-trigger-glyph { font-size: 12px; }
+
+/*
+ * Figma 4431-153474：提及在预览里是品牌蓝，在输入框里是次级灰——
+ * 编辑态还没发布，不需要跟正文抢注意力。
+ * 定义必须落在 .dm-editor 上：Domternal 主题自己在 .dm-editor 里
+ * 把 --dm-mention-color 重设成 #2563eb，写在外层的 .activity-editor 会被它盖掉。
+ */
+.activity-editor .dm-editor {
+    /* Domternal 会在 .dm-editor 自身重置浅色文字变量，这里重新接回应用主题。 */
+    --dm-text: var(--color-text-text-primary, var(--app-text));
+    --dm-editor-text: var(--dm-text);
+    --dm-mention-bg: transparent;
+    --dm-mention-color: var(--color-text-text-secondary, #84888c);
+}
+
+.activity-editor .dm-editor.dm-notion-mode {
+    max-width: none;
+    margin: 0;
+    overflow: visible;
+    /* 字号/行高/颜色由 markdownTypography.css 统一，这里只留编辑器自己的排版变量 */
+    --dm-editor-line-height: 1.5;
+    /* Single lengths only: a 4-value --dm-editor-padding breaks padding-top calc. */
+    --dm-editor-padding: 8px 12px;
+    --dm-editor-padding-top: 8px;
+    /* Theme default is 0.5rem extra for document chrome; comment boxes don't need it. */
+    --dm-editor-padding-top-extra: 0px;
+    --dm-block-handle-gutter: 12px;
+}
+
+.dm-editor--has-block-handle .ProseMirror,
+.activity-editor .dm-editor--has-block-handle .ProseMirror,
+.activity-editor .dm-editor.dm-notion-mode .ProseMirror {
+    min-height: 52px;
+    padding-left: 12px;
+    outline: none;
+}
+
+.activity-editor .dm-editor.dm-notion-mode .ProseMirror .is-empty:not(.is-editor-empty)::before {
+    display: none;
+    content: none;
+}
+
+.activity-editor .dm-editor.dm-notion-mode .ProseMirror :where(p, h1, h2, h3, h4, h5, h6) {
+    padding: 0;
+}
+
+.activity-editor .dm-editor.dm-notion-mode .ProseMirror .dm-slash-command-query {
+    color: var(--color-text-text-primary, var(--app-text, #070808));
+}
+
+
+
+.activity-editor .dm-editor.dm-notion-mode .ProseMirror a {
+    color: var(--color-link-default, var(--app-accent));
+}
+
+.activity-editor .dm-editor.dm-notion-mode .ProseMirror img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    border-radius: 8px;
+}
+
+.activity-editor .dm-editor.dm-notion-mode .ProseMirror .dm-image-resizable,
+.activity-editor .dm-editor.dm-notion-mode .ProseMirror .dm-image-resizable img {
+    margin-top: 0;
+    margin-bottom: 0;
+}
+
+.activity-editor .dm-editor.dm-notion-mode .ProseMirror .dm-image-resizable + .dm-image-resizable {
+    margin-left: 4px;
+}
+
+.activity-editor .dm-editor.dm-notion-mode .ProseMirror .domternal-image-uploading {
+    display: inline-block;
+    width: 150px;
+    height: 150px;
+    line-height: 0;
+    box-sizing: border-box;
+    margin: 0;
+    vertical-align: baseline;
+    border: 1px dashed var(--color-line-border-strong, var(--app-border, #e4e7ec));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-line-border-subtle, var(--app-border, #e4e7ec)) 72%, transparent);
+    border-radius: 8px;
+    background: var(--color-cmpt-input, var(--app-surface-alt, #f5f6f7));
+}
+
+.activity-editor .dm-editor.dm-notion-mode .ProseMirror p.activity-editor__media-upload-placeholder-row,
+.activity-editor .dm-editor.dm-notion-mode .ProseMirror p:has(.domternal-image-uploading) {
+    padding-left: 0;
+}
+
+.activity-editor .dm-editor.dm-notion-mode .ProseMirror p.activity-editor__media-upload-placeholder-row::before,
+.activity-editor .dm-editor.dm-notion-mode .ProseMirror p:has(.domternal-image-uploading)::before {
+    display: none;
+    content: none;
+}
+
+.activity-editor .dm-editor.dm-notion-mode .ProseMirror .dm-image-resizable + .domternal-image-uploading,
+.activity-editor .dm-editor.dm-notion-mode .ProseMirror .domternal-image-uploading + .dm-image-resizable,
+.activity-editor .dm-editor.dm-notion-mode .ProseMirror .domternal-image-uploading + .domternal-image-uploading {
+    margin-left: 4px;
+}
+
+.activity-editor .dm-editor.dm-notion-mode .ProseMirror .domternal-image-uploading::after {
+    content: "";
+    display: block;
+    width: 24px;
+    height: 24px;
+    box-sizing: border-box;
+    margin: 63px auto 0;
+    border: 2px solid var(--color-line-border-subtle, #f2f3f4);
+    border-top-color: var(--color-cmpt-component-active, #303236);
+    border-radius: 999px;
+    animation: activity-media-upload-spin 0.8s linear infinite;
+}
+
+@keyframes activity-media-upload-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.activity-editor--composer .dm-editor.dm-notion-mode .ProseMirror {
+    /* Figma 5597-665：文本区最多 6 行（21px 行高），再多就在框内滚动 */
+    max-height: 126px;
+    overflow-y: auto;
+}
+
+.activity-timeline .markdown-typography li.task-list-item {
+    /* 间距改挂在 ul 的 gap 上（markdownTypography.css），li 自身不带 margin */
+    margin: 0;
+}
+
+/* 详情页动态内容内缩，独立 dock 的输入框保持同一基线。 */
+[data-activity-composer-dock] > .activity-composer {
+    margin-inline: 16px;
+}
+
+@media (max-width: 768px) {
+    /* 主站主题缺少 H5 边框色时，空框沿用 Gate Checkbox 的对应状态色。 */
+    .activity-composer__sync input[type="checkbox"]:not(:checked) {
+        --gui-checkbox-border-c: var(--gui-h5-checkbox-base-border-c, var(--gui-checkbox-base-border-c));
+        --gui-checkbox-hover-border-c: var(--gui-h5-checkbox-base-hover-border-c, var(--gui-checkbox-base-hover-border-c));
+        --gui-checkbox-disabled-border-c: var(--gui-h5-checkbox-base-disabled-border-c, var(--gui-checkbox-base-disabled-border-c));
+    }
+}
+
+/* ── 动态主输入框（Figma 4431-153086 默认 / 5597-1038 输入中 / 5597-665 最大高度）── */
+.activity-composer__box {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 12px;
+}
+
+/* 主评论与回复共用输入框外观；回复保留更紧凑的内容间距。 */
+.activity-composer__box,
+.activity-thread__composer {
+    box-sizing: border-box;
+    border: 1px solid var(--color-line-border-subtle, #f2f3f4);
+    border-radius: 8px;
+    background: var(--activity-composer-bg, var(--color-bg-primary, var(--app-surface)));
+    transition: border-color 0.16s ease;
+}
+
+.activity-composer__box:focus-within,
+.activity-composer__box--active,
+.activity-thread__composer:is(:focus-within, :has(> [data-has-draft="true"])) {
+    /* 输入中描边转深 */
+    border-color: var(--color-text-text-primary, var(--app-text));
+}
+
+.activity-composer__input-row {
+    display: flex;
+    min-width: 0;
+    align-items: flex-start;
+    gap: 8px;
+}
+
+/* 编辑器本体在框内不再自带描边与填充色，边框由外层 __box 承担 */
+.activity-composer__box .activity-editor--composer {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    padding: 0;
+}
+
+.activity-composer__clear {
+    display: inline-flex;
+    width: 14px;
+    height: 14px;
+    flex: 0 0 14px;
+    align-items: center;
+    justify-content: center;
+    margin-top: 3px;
+    border: 0;
+    background: transparent;
+    color: var(--color-text-text-tertiary, #a0a3a7);
+    cursor: pointer;
+    padding: 0;
+    /* 左 8 / 右 16。左侧的 8px 由父容器 gap 提供，这里只补右侧差值 */
+    margin-inline: 0 8px;
+}
+
+/* 主输入框里清空是行内最后一个元素，右侧靠 __box 的 12px padding，补 4px 凑满 16 */
+.activity-composer__input-row .activity-composer__clear {
+    margin-inline-end: 4px;
+}
+
+/* 回复框里清空图标对齐首行文字（发送按钮仍贴底）：
+   内容列 4px padding + 半行高 9px - 半个图标 7px = 6px */
+.activity-composer__clear--thread {
+    align-self: flex-start;
+    margin-top: 6px;
+}
+
+.activity-composer__clear:hover {
+    color: var(--color-text-text-secondary, #84888c);
+}
+
+.activity-composer__clear:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+}
+
+.activity-composer__footer {
+    display: flex;
+    min-height: 32px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.activity-composer__counter {
+    color: var(--color-text-text-tertiary, #a0a3a7);
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 1.3;
+    white-space: nowrap;
+}
+
+.activity-composer__counter--over {
+    color: var(--function-error, var(--app-danger));
+}
+
+.activity-composer__footer-tools { display: flex; align-items: center; gap: 8px; }
+
+/* Detail docks start as one line; the rich-text editor still grows with its content. */
+[data-activity-composer-dock] {
+    container-type: inline-size;
+}
+[data-activity-composer-dock] .activity-composer__box {
+    --composer-input-row: 1;
+    display: grid;
+    grid-template-columns: 26px minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 5px 8px;
+    border-radius: 22px;
+}
+[data-activity-composer-dock] .activity-composer__input-row {
+    grid-column: 2;
+    grid-row: var(--composer-input-row);
+    align-items: center;
+}
+[data-activity-composer-dock] .activity-composer__footer,
+[data-activity-composer-dock] .activity-composer__footer-tools {
+    display: contents;
+}
+[data-activity-composer-dock] .activity-composer__attach {
+    grid-column: 1;
+    grid-row: var(--composer-input-row);
+    align-self: end;
+    margin-bottom: 3px;
+}
+[data-activity-composer-dock] .activity-composer__counter {
+    grid-column: 3;
+    grid-row: var(--composer-input-row);
+    align-self: end;
+    margin-bottom: 8px;
+}
+[data-activity-composer-dock] .activity-composer__box:not(.activity-composer__box--active) .activity-composer__counter {
+    display: none;
+}
+[data-activity-composer-dock] .activity-composer__footer > :last-child {
+    grid-column: 4;
+    grid-row: var(--composer-input-row);
+    align-self: end;
+}
+[data-activity-composer-dock] .activity-composer__input-row .activity-composer__clear {
+    margin: 0;
+}
+@container (max-width: 600px) {
+    [data-activity-composer-dock] .activity-composer__send-mode > span,
+    [data-activity-composer-dock] .activity-composer__counter:not(.activity-composer__counter--over) {
+        display: none;
+    }
+}
+
+[data-activity-composer-dock] .activity-composer__box:has(> .activity-composer__leading) {
+    --composer-input-row: 2;
+}
+[data-activity-composer-dock] .activity-composer__leading {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    padding: 4px 8px;
+}
+
+/* Multiline text uses the full upper row; controls stay in a separate bottom row. */
+[data-activity-composer-dock] .activity-composer__box[data-multiline="true"] {
+    position: relative;
+    padding-top: 10px;
+    row-gap: 4px;
+}
+[data-activity-composer-dock] .activity-composer__box[data-multiline="true"] .activity-composer__input-row {
+    grid-column: 1 / -1;
+    padding-inline: 6px 30px;
+}
+[data-activity-composer-dock] .activity-composer__box[data-multiline="true"] .activity-composer__clear {
+    position: absolute;
+    inset-block-start: 6px;
+    inset-inline-end: 10px;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+}
+[data-activity-composer-dock] .activity-composer__box[data-multiline="true"] .activity-composer__clear:hover {
+    background: var(--color-cmpt-button-soft-active);
+}
+[data-activity-composer-dock] .activity-composer__clear:focus-visible {
+    outline: 1px solid var(--color-text-text-primary);
+    outline-offset: 2px;
+}
+[data-activity-composer-dock] .activity-composer__box[data-multiline="true"] :is(.activity-composer__attach, .activity-composer__counter),
+[data-activity-composer-dock] .activity-composer__box[data-multiline="true"] .activity-composer__footer > .activity-composer__actions {
+    grid-row: calc(var(--composer-input-row) + 1);
+}
+@container (max-width: 600px) {
+    [data-activity-composer-dock] .activity-composer__footer > .activity-composer__actions--with-toolbar {
+        grid-column: 1 / -1;
+        grid-row: auto;
+        justify-content: flex-end;
+        flex-wrap: wrap;
+    }
+}
+
+.activity-composer__attach,
+.activity-composer__send-mode {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    flex-shrink: 0;
+    height: 26px;
+    padding: 0 5px;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--color-text-text-tertiary);
+    font: inherit;
+    font-size: 11px;
+    line-height: 18px;
+    white-space: nowrap;
+    cursor: pointer;
+}
+.activity-composer__attach { width: 26px; padding: 0; color: var(--color-text-text-secondary); }
+.activity-composer__attach:enabled:hover,
+.activity-composer__send-mode:enabled:hover,
+.activity-composer__send-mode[data-state="open"] {
+    background: var(--color-cmpt-button-soft-active, var(--color-cmpt-input));
+    color: var(--color-text-text-primary);
+}
+.activity-composer__attach:focus-visible,
+.activity-composer__send-mode:focus-visible,
+.activity-composer__send-option:focus-visible {
+    outline: 1px solid var(--color-text-text-primary);
+    outline-offset: 2px;
+}
+.activity-composer__attach:disabled,
+.activity-composer__send-mode:disabled { opacity: .5; cursor: not-allowed; }
+.activity-composer__send-option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 7px 8px;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--color-text-text-primary);
+    font: inherit;
+    font-size: 12px;
+    line-height: 18px;
+    text-align: start;
+    cursor: pointer;
+}
+.activity-composer__send-option:hover { background: var(--color-cmpt-input); }
+.activity-composer__send-option small { display: block; font-size: 11px; color: var(--color-text-text-tertiary); }
+.activity-composer__send-option-check { display: flex; flex-shrink: 0; }
+.activity-composer--reply { flex-direction: column; }
+.activity-composer--reply .activity-composer__thread-controls { align-items: center; }
+.activity-composer--reply .activity-composer__thread-controls > .activity-composer__footer-tools { margin-inline-end: auto; }
+.activity-composer--reply .activity-composer__clear--thread { margin-top: 0; align-self: center; }
+
+.activity-composer__send {
+    display: inline-flex;
+    width: 32px;
+    height: 32px;
+    flex: 0 0 32px;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: 99px;
+    /* 可提交时实心深底白箭头，不可提交时浅灰底灰箭头 */
+    background: var(--color-cmpt-button-primary, var(--color-text-text-primary, #070808));
+    color: var(--color-text-inverse-primary, #ffffff);
+    cursor: pointer;
+    padding: 0;
+    transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+.activity-composer__send:disabled {
+    background: var(--color-cmpt-button-soft, #f5f6f7);
+    color: var(--color-icon-icon-disabled, #c4c7ca);
+    cursor: not-allowed;
+}
+
+body:not(.classic-dark) [data-activity-composer-dock],
+body:not(.classic-dark) .activity-thread__composer {
+    --activity-composer-bg: var(--color-cmpt-input);
+}
+
+body:not(.classic-dark) [data-activity-composer-dock] .dm-editor {
+    --dm-placeholder-color: var(--color-text-text-tertiary);
+}
+
+body:not(.classic-dark) [data-activity-composer-dock] .activity-composer__send:disabled {
+    background: var(--color-bg-primary);
+    color: var(--color-text-text-tertiary);
+}
+
+body:not(.classic-dark) [data-activity-composer-dock] .activity-composer__send:enabled:hover {
+    background: color-mix(in srgb, var(--color-cmpt-button-primary) 86%, var(--color-bg-primary));
+}
+
+body:not(.classic-dark) [data-activity-composer-dock] .activity-composer__send:focus-visible {
+    outline: 2px solid var(--color-text-text-secondary);
+    outline-offset: 2px;
+}
+
+.activity-editor--composer .dm-editor.dm-notion-mode .ProseMirror img {
+    max-height: 150px;
+    width: auto;
+    object-fit: contain;
+}
+
+.activity-editor .dm-image-resizable,
+.activity-editor .dm-image-resizable img {
+    -webkit-user-drag: none;
+}
+
+.activity-editor .dm-editor .ProseMirror .dm-image-resizable.ProseMirror-selectednode {
+    outline: none;
+}
+
+.activity-editor .dm-editor.dm-notion-mode .ProseMirror .ProseMirror-gapcursor::after {
+    top: -0.35em;
+    width: 0;
+    height: 1.1em;
+    border-top: 0;
+    border-left: 1px solid var(--color-text-text-primary, var(--app-text, #070808));
+}
+
+.activity-editor .dm-image-resizable .dm-image-handle {
+    display: none !important;
+}
+
+.activity-code-language-control {
+    position: absolute;
+    z-index: 4;
+}
+
+.activity-code-language-select {
+    width: 124px;
+    --gui-input-h: 24px;
+    --gui-input-fz: 12px;
+    --gui-select-h: 24px;
+    --gui-select-fz: 12px;
+}
+
+.activity-editor .dm-editor.dm-notion-mode .ProseMirror pre {
+    padding-top: 40px;
+}
+
+.activity-editor .dm-editor.dm-notion-mode .ProseMirror pre code,
+.activity-editor .dm-editor.dm-notion-mode .ProseMirror pre code .dm-code-token {
+    color: var(--color-link-default, var(--app-accent, #0068ff));
+}
+
+.activity-editor .dm-editor.dm-notion-mode .ProseMirror pre code .dm-code-token--comment {
+    font-style: italic;
+}
+
+.activity-editor .dm-editor.dm-notion-mode .ProseMirror pre code :where(.dm-code-token--keyword, .dm-code-token--boolean) {
+    font-weight: 500;
+}
+
+.activity-editor .dm-editor.dm-notion-mode .ProseMirror ul[data-type="taskList"] {
+    display: flex;
+    flex-direction: column;
+    /* 与预览侧一致：间距挂容器 gap，不挂 li margin */
+    gap: 8px;
+    list-style: none;
+    padding-inline-start: 1.5em;
+}
+
+.activity-editor .dm-editor.dm-notion-mode .ProseMirror ul[data-type="taskList"] li[data-type="taskItem"] {
+    position: relative;
+    /* 间距由 ul 的 gap 提供；这条选择器权重高于共享层，不显式清零会留下主题的 margin */
+    margin: 0;
+}
+
+.activity-editor .dm-editor.dm-notion-mode .ProseMirror ul[data-type="taskList"] li[data-type="taskItem"] > label {
+    position: absolute;
+    inset-inline-start: -1.4em;
+    top: 0.3em;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    user-select: none;
+}
+
+/*
+ * 勾完不加删除线也不压透明度：Domternal 主题默认给
+ * li[data-checked="true"] 加 line-through + opacity .6，产品不要这个效果。
+ * 主题那条是 0,2,2 权重，这里带上 .activity-editor 才压得住。
+ */
+.activity-editor .dm-editor.dm-notion-mode .ProseMirror ul[data-type="taskList"] li[data-type="taskItem"][data-checked="true"] {
+    text-decoration: none;
+    opacity: 1;
+}
+
+.activity-editor .dm-editor.dm-notion-mode .ProseMirror div[data-type="details"] {
+    position: relative;
+    margin: 4px 0;
+    padding-left: 20px;
+    background: transparent;
+    border: none;
+}
+
+.activity-editor .dm-editor.dm-notion-mode .ProseMirror div[data-type="details"] > .dm-details-toggle {
+    position: absolute;
+    left: 0;
+    top: 2px;
+    width: 18px;
+    height: 18px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    background: transparent;
+    color: var(--color-text-text-tertiary, #a0a3a7);
+    cursor: pointer;
+    border-radius: 4px;
+    padding: 0;
+    user-select: none;
+    transition: transform 0.15s cubic-bezier(0.4, 0, 0.2, 1), color 0.15s ease, background-color 0.15s ease;
+}
+
+.activity-editor .dm-editor.dm-notion-mode .ProseMirror div[data-type="details"] > .dm-details-toggle:hover {
+    color: var(--color-text-text-primary, #070808);
+    background: var(--color-cmpt-input, rgba(0, 0, 0, 0.06));
+}
+
+.activity-editor .dm-editor.dm-notion-mode .ProseMirror div[data-type="details"].is-open > .dm-details-toggle {
+    transform: rotate(90deg);
+}
+
+.activity-editor .dm-editor.dm-notion-mode .ProseMirror div[data-type="details"] .dm-details-content-wrapper {
+    display: block;
+    min-width: 0;
+}
+
+.activity-editor .dm-editor.dm-notion-mode .ProseMirror div[data-type="details"] summary {
+    font-weight: 500;
+    font-size: 12px;
+    line-height: 1.5;
+    cursor: text;
+    list-style: none;
+    outline: none;
+    color: var(--color-text-text-primary, #070808);
+}
+
+.activity-editor .dm-editor.dm-notion-mode .ProseMirror div[data-type="details"] summary::-webkit-details-marker {
+    display: none;
+}
+
+.activity-editor .dm-editor.dm-notion-mode .ProseMirror div[data-type="details"] summary p {
+    margin: 0;
+}
+
+.activity-editor .dm-editor.dm-notion-mode .ProseMirror div[data-type="details"] div[data-details-content] {
+    margin-top: 4px;
+    padding-left: 2px;
+}
+
+.activity-editor .dm-editor.dm-notion-mode .ProseMirror div[data-type="details"]:not(.is-open) div[data-details-content] {
+    display: none !important;
+}
+
+.activity-editor .dm-editor.dm-notion-mode .dm-table-container {
+    position: relative;
+}
+
+.activity-editor .dm-editor.dm-notion-mode .activity-table-delete-button {
+    position: absolute;
+    top: -18px;
+    right: 0;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 24px;
+    padding: 0 8px;
+    border: 1px solid var(--color-line-border-subtle, var(--app-border, #e5e7eb));
+    border-radius: 999px;
+    background: var(--color-bg-primary, var(--app-surface, #fff));
+    color: var(--function-error, var(--app-danger, #f04438));
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 22px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 120ms ease;
+}
+
+.activity-editor .dm-editor.dm-notion-mode .dm-table-container:hover .activity-table-delete-button,
+.activity-editor .dm-editor.dm-notion-mode .dm-table-container:focus-within .activity-table-delete-button {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.activity-editor .dm-editor.dm-notion-mode .dm-table-container .tableWrapper,
+.activity-editor .dm-editor.dm-notion-mode .ProseMirror table {
+    background: var(--color-bg-primary, var(--app-surface, #fff));
+}
+
+.activity-editor .dm-editor.dm-notion-mode .ProseMirror table {
+    width: 100%;
+    margin: 8px 0;
+    border: 1px solid var(--color-line-border-subtle, var(--app-border, #e5e7eb));
+    border-collapse: collapse;
+    table-layout: fixed;
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+.activity-editor .dm-editor.dm-notion-mode .dm-table-container .tableWrapper {
+    box-sizing: border-box;
+    border: 1px solid var(--color-line-border-subtle, var(--app-border, #e5e7eb));
+    border-radius: 6px;
+    margin: 8px 0;
+    padding: 6px;
+}
+
+.activity-editor .dm-editor.dm-notion-mode .dm-table-container .tableWrapper > table {
+    margin: 0;
+}
+
+.activity-editor .dm-editor.dm-notion-mode .ProseMirror th {
+    font-weight: 600;
+    background: var(--color-bg-secondary, var(--app-surface-alt, #f6f6f6));
+    text-align: left;
+}
+
+.activity-editor .dm-editor.dm-notion-mode .ProseMirror th,
+.activity-editor .dm-editor.dm-notion-mode .ProseMirror td {
+    border: 1px solid var(--color-line-border-subtle, var(--app-border, #e5e7eb));
+    padding: 8px 10px;
+    vertical-align: top;
+    min-width: 80px;
+    position: relative;
+    font-size: 12px;
+}
+
+.activity-editor .dm-editor.dm-notion-mode td.dm-cell-focused,
+.activity-editor .dm-editor.dm-notion-mode th.dm-cell-focused {
+    border-color: var(--color-icon-icon-secondary, var(--color-text-text-tertiary, #a0a3a7));
+}
+
+.activity-editor .dm-editor.dm-notion-mode .ProseMirror td p,
+.activity-editor .dm-editor.dm-notion-mode .ProseMirror th p {
+    margin: 0;
+}
+
+.activity-editor .dm-editor.dm-notion-mode .ProseMirror .selectedCell {
+    background: color-mix(in srgb, var(--color-link-default, #0068ff) 15%, transparent);
+}
+.activity-editor--compact .dm-editor.dm-notion-mode {
+    --dm-editor-padding: 4px 0;
+    --dm-editor-padding-top: 4px;
+    --dm-editor-padding-top-extra: 0px;
+}
+
+.activity-editor--compact .dm-editor.dm-notion-mode .ProseMirror {
+    min-height: 24px;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 18px;
+    padding-top: 4px;
+    padding-bottom: 4px;
+    padding-left: 0;
+    padding-right: 100px;
+}
+
+.activity-composer .activity-editor .dm-editor.dm-notion-mode .ProseMirror {
+    min-height: 0;
+    padding: 0;
+    color: var(--dm-text);
+    caret-color: var(--dm-text);
+}
+
+/* 上面这条 padding: 0 与 .activity-editor--compact 那条同权重且更靠后，会把 compact 的
+   内边距整个冲掉——右侧 100px 预留没了，字数统计就压在文字上。这里提一级权重写回来。 */
+.activity-composer .activity-editor.activity-editor--compact .dm-editor.dm-notion-mode .ProseMirror {
+    /* 只在右侧留给字数统计，上下不额外留白（高度由 min-height 兜底） */
+    padding: 0 70px 0 0;
+}
+
+/* 回复字数在底部工具行，不占用正文的可输入宽度。 */
+.activity-composer--reply .activity-editor.activity-editor--compact .dm-editor.dm-notion-mode .ProseMirror {
+    padding-right: 0;
+}
+
+/* 编辑态内边距 12px，字数统计跟首行文字同中线；右侧让出 12px 边距 + 20px 清空按钮 + 8px 间距 */
+.activity-editor--editing .activity-editor__counter {
+    top: 12px;
+    right: 40px;
+}
+
+.activity-composer .activity-editor.activity-editor--editing .dm-editor.dm-notion-mode .ProseMirror {
+    /* 12px 上下留白 + 20px 清空按钮 + 8px 间距 + 12px 字数统计。 */
+    min-height: 64px;
+    padding: 12px;
+    /* 为右侧清空按钮和字数预留空间。 */
+    padding-inline-end: 100px;
+}
+
+.activity-composer__attachments {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    min-width: 0;
+    padding-left: 0;
+}
+
+.activity-composer--thread .activity-composer__attachments {
+    padding-left: 0;
+}
+
+
+.activity-composer__attachment-card {
+    display: inline-flex;
+    min-width: 0;
+    max-width: 100%;
+    align-items: center;
+    gap: 8px;
+    height: 28px;
+    padding: 5px 12px;
+    border: 1px solid var(--color-line-divider-divider, #f2f3f4);
+    border-radius: 999px;
+    color: var(--color-text-text-secondary, #84888c);
+    font-size: 12px;
+    line-height: 18px;
+}
+
+.activity-composer__attachment-card--uploading {
+    color: var(--color-text-text-tertiary, #a0a3a7);
+}
+
+
+.activity-composer__attachment-icon {
+    width: 12px;
+    height: 12px;
+    flex: none;
+}
+
+.activity-composer__attachment-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Figma 6156-1324：转圈与「上传中」之间 4px，整组与取消之间沿用卡片的 8px */
+.activity-composer__attachment-uploading {
+    display: inline-flex;
+    min-width: 0;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: 4px;
+}
+
+.activity-composer__attachment-spinner {
+    width: 16px;
+    height: 16px;
+    flex: none;
+    color: var(--color-text-text-primary, #070808);
+    animation: activity-attachment-spin 0.9s linear infinite;
+}
+
+@keyframes activity-attachment-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.activity-composer__attachment-status {
+    flex: none;
+    color: var(--color-text-text-tertiary, #a0a3a7);
+}
+
+
+.activity-composer__attachment-remove {
+    display: inline-flex;
+    width: 12px;
+    height: 12px;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--color-icon-icon-tertiary);
+    cursor: pointer;
+}
+
+.activity-composer__attachment-remove:hover {
+    opacity: 0.75;
+}
+
+
+.activity-editor .dm-block-handle,
+.activity-editor .dm-floating-menu {
+    display: none !important;
+}
+
+.activity-editor .dm-slash-menu,
+.activity-editor .dm-slash-command-menu,
+.activity-editor .dm-mention-suggestion,
+.activity-editor .dm-block-context-menu,
+.activity-mention-suggestion,
+.activity-slash-menu {
+    width: 284px;
+    max-width: calc(100vw - 32px);
+    border: 1px solid var(--color-line-divider-strong, #f2f3f4);
+    border-radius: 8px;
+    background: var(--color-layer-1, #fff);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+}
+
+.activity-mention-suggestion {
+    position: fixed;
+    z-index: 1200;
+    box-sizing: border-box;
+    max-height: min(500px, var(--dm-available-height, 500px));
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+}
+
+.dm-notion-color-picker {
+    position: fixed;
+    z-index: 1100;
+    background: var(--color-layer-1, #fff);
+    border: 1px solid var(--color-line-divider-strong, #f2f3f4);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+}
+
+.dm-block-context-menu {
+    z-index: 1100;
+}
+
+.dm-bubble-menu {
+    background: var(--color-layer-1, #fff);
+    border: 1px solid var(--color-line-divider-strong, #f2f3f4);
+}
+
+.dm-toolbar-button:not(.dm-toolbar-button--active) {
+    color: var(--color-text-text-secondary, #84888c);
+}
+
+.dm-toolbar-button--active {
+    color: var(--color-text-text-primary, var(--app-text, #070808));
+}
+
+.dm-link-popover {
+    background: var(--color-layer-1, #fff);
+    border: 1px solid var(--color-line-divider-strong, #f2f3f4);
+    border-radius: 8px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+}
+
+.dm-link-popover-input {
+    color: var(--color-text-text-primary, var(--app-text, #070808));
+    background: var(--color-bg-secondary, var(--app-surface-alt, #f6f6f6));
+}
+
+.dm-link-popover-btn {
+    color: var(--color-text-text-primary, var(--app-text, #070808));
+}
+
+.dm-block-context-menu-item-label {
+    color: var(--color-text-text-primary, var(--app-text, #070808));
+}
+
+.dm-mention-suggestion-item {
+    display: flex;
+    min-height: 40px;
+    align-items: center;
+    gap: 8px;
+    padding: 0 8px;
+    border: 0;
+    background: transparent;
+    color: var(--color-text-text-primary, var(--app-text, #070808));
+    cursor: pointer;
+    text-align: left;
+}
+
+.dm-mention-suggestion-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 12px;
+}
+
+.dm-mention-suggestion-item:hover,
+.dm-mention-suggestion-item--selected {
+    background: var(--color-cmpt-input, #f5f6f7);
+}
+
+.dm-mention-suggestion-item--disabled,
+.dm-mention-suggestion-item--disabled.dm-mention-suggestion-item--selected,
+.dm-mention-suggestion-item--disabled:hover {
+    cursor: not-allowed;
+    opacity: 0.45;
+    background: transparent;
+}
+
+.activity-mention-suggestion__avatar {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+    border-radius: 999px;
+    object-fit: cover;
+}
+
+.activity-mention-suggestion__abee-divider {
+    height: 0;
+    margin: 4px 8px;
+    border: 0;
+    border-top: 1px solid var(--color-line-divider-divider, #f2f3f4);
+}
+
+.activity-slash-menu {
+    position: fixed;
+    z-index: 1200;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    width: 200px;
+    max-height: min(500px, var(--dm-available-height, 500px));
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+    padding: 8px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-text-text-tips, #c4c7ca) transparent;
+}
+
+.activity-slash-menu::-webkit-scrollbar {
+    width: 12px;
+}
+
+.activity-slash-menu::-webkit-scrollbar-thumb {
+    background: var(--color-text-text-tips, #c4c7ca);
+    border: 4px solid transparent;
+    background-clip: content-box;
+    border-radius: 99px;
+}
+
+.activity-slash-menu__item {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 10px 8px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--color-text-text-primary, #070808);
+    cursor: pointer;
+    text-align: left;
+}
+
+.activity-slash-menu__item[data-selected] {
+    background: var(--color-cmpt-input, #f5f6f7);
+}
+
+.activity-slash-menu__heading-icon,
+.activity-slash-menu__icon {
+    display: flex;
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+}
+
+.activity-slash-menu__heading-icon {
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.3;
+    color: var(--color-text-text-primary, #070808);
+}
+
+.activity-slash-menu__icon {
+    color: currentColor;
+}
+
+.activity-slash-menu__label {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.3;
+}
+
+.activity-slash-menu__shortcut {
+    flex-shrink: 0;
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 1.3;
+    color: var(--color-text-text-tertiary, #a0a3a7);
+}
+
+.activity-slash-menu__divider {
+    height: 0;
+    margin: 8px 0;
+    border: 0;
+    border-top: 1px solid var(--color-line-divider-strong, #f2f3f4);
+}
+
+.activity-slash-menu__empty {
+    padding: 10px 8px;
+    font-size: 12px;
+    color: var(--color-text-text-tertiary, #a0a3a7);
+}
+
+/* Dark editors sit one level above the detail surface instead of a black cutout. */
+.classic-dark .activity-composer,
+.classic-dark .activity-thread__composer {
+    --activity-composer-bg: var(--color-cmpt-input);
+    --activity-composer-selection-bg: var(--color-cmpt-button-soft);
+}
+.classic-dark .activity-composer__box,
+.classic-dark .activity-thread__composer {
+    border-color: var(--color-line-border-strong);
+}
+.classic-dark .activity-composer__box:is(:focus-within, .activity-composer__box--active),
+.classic-dark .activity-thread__composer:is(:focus-within, :has(> [data-has-draft="true"])) {
+    border-color: var(--color-text-text-secondary);
+}
+.classic-dark .activity-composer .activity-editor--editing {
+    background: var(--activity-composer-bg) !important;
+    border-color: var(--color-line-border-strong) !important;
+}
+.classic-dark .activity-composer .activity-editor--editing:focus-within {
+    border-color: var(--color-text-text-secondary) !important;
+}

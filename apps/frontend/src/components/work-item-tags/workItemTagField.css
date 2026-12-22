@@ -1,0 +1,27 @@
+.work-item-tag-picker > div {
+    width: 100%;
+    min-width: 0;
+}
+.work-item-tag-picker .requirement-multi-inline > .requirement-multi-tag:first-child {
+    flex-shrink: 1;
+}
+.work-item-tag-dropdown [role="option"]:focus {
+    outline: 1px solid var(--color-text-text-secondary);
+    outline-offset: -1px;
+    background: var(--color-cmpt-component-hover);
+}
+.classic-dark .work-item-tag-dropdown {
+    background: var(--color-layer-2);
+}
+
+/* Keep single-line fields pill-shaped; wrapped values use compact corners. */
+.work-item-tag-field[data-multiline] .work-item-tag-value-trigger {
+    border-radius: 6px;
+}
+
+/* Separate selected and unselected options without introducing a selectable divider row. */
+.work-item-tag-dropdown [role="option"]:has([data-tag-section-start]) { position: relative; margin-top: 9px; }
+.work-item-tag-dropdown [role="option"]:has([data-tag-section-start])::before {
+    content: ''; position: absolute; top: -5px; left: 0; right: 0; height: 1px;
+    background: var(--color-line-divider-strong); pointer-events: none;
+}

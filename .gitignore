@@ -1,0 +1,52 @@
+# Node / pnpm
+node_modules/
+dist/
+.pnpm-store/
+
+# Go
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+vendor/
+bin/
+build/
+apps/local-gateway/local-gateway
+apps/local-gateway/bin/
+nacos/
+apps/backend/nacos/
+
+# Environment & secrets
+.env
+.env.local
+.env.*.local
+.lark.env
+*.env.remote-backup
+**/.local/
+
+# Logs & temporary files
+*.log
+tmp/
+temp/
+*.tmp
+TEST*.xml
+
+# OS & IDEs
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Generated / local agent artifacts
+apps/frontend/public/inner/docs/product-knowledge/
+outputs/
+artifacts/
+ui-audit/
+.codex-artifacts/
+.antigravitycli/

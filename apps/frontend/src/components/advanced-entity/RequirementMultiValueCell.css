@@ -1,0 +1,43 @@
+.requirement-multi-cell { position: relative; display: flex; width: 100%; min-width: 0; align-items: center; gap: 4px; }
+.requirement-multi-inline, .requirement-multi-trigger { display: flex; width: 100%; min-width: 0; align-items: center; gap: 4px; }
+.requirement-multi-tag { min-width: 0; max-width: 100%; flex-shrink: 0; font-size: 12px; font-weight: 400; }
+.requirement-multi-tag > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.requirement-multi-tag.requirement-business-tag { background: var(--color-cmpt-button-soft); color: var(--color-icon-icon-secondary); }
+.requirement-multi-trigger { padding: 0; border: 0; background: transparent; border-radius: 4px; text-align: left; cursor: pointer; }
+.requirement-multi-trigger .requirement-multi-tag:first-child { flex-shrink: 1; }
+.requirement-multi-count { flex-shrink: 0; padding: 2px 6px; border-radius: 4px; color: var(--color-text-text-secondary); font-size: 12px; font-weight: 400; white-space: nowrap; transition: background-color 140ms ease-out, color 140ms ease-out; }
+.requirement-multi-trigger:hover .requirement-multi-count { background: var(--color-cmpt-component-hover); color: var(--color-text-text-primary); }
+.requirement-multi-trigger:focus-visible, .requirement-multi-close:focus-visible, .requirement-multi-values:focus-visible { outline: 2px solid var(--color-text-text-primary); outline-offset: 2px; }
+.requirement-multi-measure { position: absolute; display: flex; gap: 4px; width: max-content; max-width: 100%; visibility: hidden; pointer-events: none; left: 0; top: 0; height: 0; overflow: hidden; }
+.requirement-multi-measure > span { flex-shrink: 0; }
+.requirement-multi-popup { z-index: 1400; width: min(320px, calc(100vw - 32px)); max-height: var(--radix-popover-content-available-height); display: flex; flex-direction: column; border: 1px solid var(--color-line-divider-strong); border-radius: 8px; background: var(--color-bg-primary); color: var(--color-text-text-primary); box-shadow: 0 4px 14px rgb(0 0 0 / 8%); outline: none; font-size: 12px; font-weight: 400; }
+.classic-dark .requirement-multi-popup { background: var(--color-layer-2); }
+.requirement-multi-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px 6px; flex-shrink: 0; }
+.requirement-multi-close { display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; border: 0; border-radius: 4px; background: transparent; color: var(--color-text-text-secondary); cursor: pointer; }
+.requirement-multi-close:hover { background: var(--color-cmpt-component-hover); color: var(--color-text-text-primary); }
+.requirement-multi-values { display: flex; flex-wrap: wrap; align-content: start; gap: 6px; padding: 4px 12px 12px; overflow: auto; max-height: 240px; min-height: 0; }
+.requirement-multi-values > span { max-width: 100%; }
+.requirement-multi-tag-full { height: auto; min-height: 24px; white-space: normal; overflow-wrap: anywhere; }
+.requirement-multi-tag-full > span { overflow: visible; }
+.requirement-multi-popup[data-state='open'] { animation: requirement-values-in 120ms ease-out; }
+@keyframes requirement-values-in { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) { .requirement-multi-popup, .requirement-multi-count { animation: none !important; transition: none !important; } }
+
+.requirement-multi-wrapped-rows .requirement-multi-inline, .requirement-multi-wrapped-rows > .requirement-multi-trigger, .requirement-multi-wrapped-rows > span > .requirement-multi-trigger { flex-wrap: wrap; row-gap: 4px; }
+.requirement-multi-wrapped-rows .requirement-multi-count { box-sizing: border-box; height: 20px; line-height: 16px; }
+
+/* Reserve +N without letting a long first value push it outside the field. */
+.requirement-multi-cell:not(.requirement-multi-wrapped-rows) .requirement-multi-inline > .requirement-multi-tag:first-child {
+    flex-shrink: 1;
+}
+
+/* Reveal the action and its spacing only while interacting with this tag. */
+.requirement-multi-removable-tag { display: inline-flex; align-items: center; gap: 0; }
+.requirement-multi-remove { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 0; height: 20px; overflow: hidden; border: 0; border-radius: 50%; padding: 0; background: transparent; color: inherit; cursor: pointer; opacity: 0; }
+.requirement-multi-tag-full:hover .requirement-multi-remove,
+.requirement-multi-tag-full:focus-within .requirement-multi-remove { width: 20px; margin-left: 4px; overflow: visible; opacity: 1; }
+.requirement-multi-remove:hover:not(:disabled) { background: var(--color-cmpt-button-soft, #e8e9eb); }
+.requirement-multi-remove:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
+.requirement-multi-remove:disabled { cursor: not-allowed; }
+.requirement-multi-tag-full:hover .requirement-multi-remove:disabled { opacity: .35; }
+@media (hover: none) { .requirement-multi-remove { width: 20px; margin-left: 4px; overflow: visible; opacity: 1; } }

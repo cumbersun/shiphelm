@@ -1,0 +1,30 @@
+.detail-load-state { container: detail-load / inline-size; display: flex; flex: 1; flex-direction: column; min-height: 0; min-width: 0; overflow: hidden; background: var(--detail-drawer-bg, var(--color-bg-primary)); }
+.detail-load-header { box-sizing: border-box; display: flex; flex: 0 0 40px; align-items: center; gap: 12px; padding: 0 24px; border-bottom: 1px solid var(--color-line-divider-strong, var(--app-border)); }
+.detail-load-action { display: inline-flex; width: 28px; height: 28px; flex-shrink: 0; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: 99px; background: var(--color-cmpt-button-soft); color: var(--color-icon-icon-secondary); cursor: pointer; }
+.detail-load-action:hover, .detail-load-retry:hover { background: var(--color-cmpt-button-soft-active); }
+.detail-load-action:focus-visible, .detail-load-retry:focus-visible { outline: 2px solid var(--color-text-text-secondary); outline-offset: 2px; }
+.detail-load-body { display: flex; min-height: 0; min-width: 0; flex: 1; }
+.detail-load-error { display: flex; flex: 1; min-height: 0; overflow: auto; align-items: center; justify-content: center; flex-direction: column; gap: 12px; padding: 24px; }
+.detail-load-retry { border: 0; border-radius: 99px; background: var(--color-cmpt-button-soft); color: var(--color-text-text-primary); padding: 6px 16px; cursor: pointer; }
+.detail-load-retry:disabled { opacity: .5; cursor: wait; }
+@container detail-load (max-width: 760px) { .detail-load-body aside { display: none; } .detail-load-header { padding-inline: 16px; } }
+
+/* Match requirement and BUG detail geometry, including the scrollbar gutter. */
+.detail-load-state:is([data-entity='需求'], [data-entity='BUG'], [data-entity='项目']) .detail-load-header { padding-inline: 32px; }
+.detail-load-state:is([data-entity='需求'], [data-entity='BUG'], [data-entity='项目']) .detail-load-body main {
+    padding-inline: 40px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+}
+.detail-load-state:is([data-entity='需求'], [data-entity='BUG'], [data-entity='项目']) .detail-load-body aside {
+    padding-block: 16px;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+}
+@container detail-load (max-width: 760px) {
+    .detail-load-state:is([data-entity='需求'], [data-entity='BUG'], [data-entity='项目']) .detail-load-header,
+    .detail-load-state:is([data-entity='需求'], [data-entity='BUG'], [data-entity='项目']) .detail-load-body main { padding-inline: 16px; }
+}
+
+.detail-load-action svg { width: 14px; height: 14px; }

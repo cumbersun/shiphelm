@@ -1,0 +1,10 @@
+.requirement-relation-cell { display: inline-flex; max-width: 100%; min-width: 0; align-items: center; gap: 4px; font-size: 13px; font-weight: 400; color: var(--color-text-text-primary); cursor: default; }
+.requirement-relation-icon { display: flex; flex-shrink: 0; align-items: center; justify-content: center; width: 16px; height: 16px; line-height: 0; color: var(--color-text-text-secondary); }
+.requirement-relation-icon > svg { display: block; }
+.requirement-relation-name { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; border-radius: 4px; line-height: 20px; }
+.requirement-project-open { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 4px; color: var(--color-text-text-secondary); opacity: 0; pointer-events: none; transition: opacity 150ms ease-out, background-color 150ms ease-out; }
+.requirement-relation-cell:hover .requirement-project-open, .requirement-relation-cell:focus-within .requirement-project-open { opacity: 1; pointer-events: auto; }
+.requirement-project-open:hover { color: var(--color-text-text-primary); background: var(--color-cmpt-component-hover); }
+.requirement-project-open:focus-visible, .requirement-relation-name:focus-visible { outline: 2px solid var(--color-text-text-primary); outline-offset: 2px; }
+@media (hover: none) { .requirement-project-open { opacity: 1; pointer-events: auto; } }
+@media (prefers-reduced-motion: reduce) { .requirement-project-open { transition: none; } }

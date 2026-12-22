@@ -1,0 +1,71 @@
+/* Loading UI Concentric Ring: outer guide at 25% opacity, inner arc at 83.333%.
+ * Pseudo-elements allow the same geometry to adapt Gate's internal loading slots.
+ * Gate 2.3.x has no loading-icon render prop; its stable CSS-module class is the
+ * sole vendor hook here. Verify it in loadingVendorContract.test.ts on upgrades.
+ */
+.app-concentric-loading,
+.gui_9a4cc0dd.gui-font-face {
+    position: relative;
+    display: inline-block;
+    flex-shrink: 0;
+    box-sizing: border-box;
+    vertical-align: middle;
+    /* Loading is neutral feedback, never a business status or the AntD brand blue.
+     * Override caller text utilities and Gate's internal icon color alike. */
+    color: var(--color-text-text-secondary, #84888c) !important;
+    --app-loading-stroke: 1.5px;
+    animation: app-concentric-rotation 1s linear infinite !important;
+}
+
+.app-concentric-loading::before,
+.app-concentric-loading::after,
+.gui_9a4cc0dd.gui-font-face::before,
+.gui_9a4cc0dd.gui-font-face::after {
+    content: '';
+    position: absolute;
+    box-sizing: border-box;
+    border: var(--app-loading-stroke) solid currentColor;
+    border-radius: 50%;
+    pointer-events: none;
+}
+
+.app-concentric-loading::before,
+.gui_9a4cc0dd.gui-font-face::before {
+    inset: 0;
+    opacity: 0.25;
+}
+
+.app-concentric-loading::after,
+.gui_9a4cc0dd.gui-font-face::after {
+    top: 50%;
+    left: 50%;
+    width: 83.333%;
+    height: 83.333%;
+    border-color: transparent;
+    border-bottom-color: currentColor;
+    transform: translate(-50%, -50%);
+}
+
+/* Preserve Gate's icon size, button hit area and disabled logic. */
+.gui_9a4cc0dd.gui-font-face > svg {
+    visibility: hidden;
+}
+
+/* AntD supplies font-size by Spin size; keep its positioning but not dot motion. */
+.ant-spin .app-concentric-loading {
+    --app-loading-stroke: 2px;
+}
+.ant-spin { --app-spin-size: 24px; }
+.ant-spin-sm { --app-spin-size: 16px; }
+.ant-spin-lg { --app-spin-size: 32px; }
+
+@keyframes app-concentric-rotation {
+    to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .app-concentric-loading,
+    .gui_9a4cc0dd.gui-font-face {
+        animation: none !important;
+    }
+}

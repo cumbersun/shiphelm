@@ -1,0 +1,23 @@
+.detail-page-frame {
+    container: detail-page / inline-size;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+}
+.detail-page-frame-content {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+}
+@container detail-page (max-width: 760px) {
+    .detail-page-frame-content {
+        margin: 12px;
+        border-radius: 16px;
+        overflow: hidden;
+        background: var(--detail-drawer-bg, var(--color-bg-primary, var(--app-surface)));
+    }
+}

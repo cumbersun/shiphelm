@@ -1,0 +1,160 @@
+/* 数据与度量页局部样式：与发布看板一致，模块用线框卡片分隔，面板与页面同色。 */
+.page {
+    --metrics-panel-bg: var(--color-bg-primary);
+    --metrics-subtle-bg: var(--color-bg-secondary);
+    --metrics-row-hover-bg: var(--color-bg-secondary);
+    --metrics-border: var(--color-line-border-strong);
+    --metrics-divider: var(--color-line-divider-strong);
+}
+
+:global(.classic-dark) .page {
+    /* 暗色面板与页面同色，仅用线框分隔，和浅色模式一致。 */
+    --metrics-panel-bg: var(--project-space-content-bg, var(--color-bg-primary));
+    --metrics-subtle-bg: color-mix(in srgb, var(--color-bg-primary) 86%, var(--color-text-text-primary));
+    --metrics-row-hover-bg: var(--metrics-subtle-bg);
+}
+
+.filters { display: flex; flex-direction: column; gap: 8px; padding-block: 4px 16px; }
+.filterHint { margin: 0; font-size: 11px; line-height: 16px; color: var(--color-text-text-secondary); }
+
+.content { display: flex; flex-direction: column; gap: 16px; padding-bottom: 24px; }
+.group { display: flex; min-width: 0; flex-direction: column; gap: 12px; padding-top: 8px; }
+.groupTitle { margin: 0; font-size: 14px; font-weight: 600; line-height: 20px; color: var(--color-text-text-primary); }
+.grid2 { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 16px; }
+@media (min-width: 1248px) {
+    .grid2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.page .card {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px;
+    border: 1px solid var(--metrics-border);
+    border-radius: 12px;
+    background: var(--metrics-panel-bg);
+}
+.page .cardPlain { display: flex; min-width: 0; flex-direction: column; gap: 10px; }
+.cardHeader { display: flex; min-width: 0; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.cardHeading { display: flex; min-width: 0; flex-direction: column; gap: 2px; }
+.cardTitle { display: flex; align-items: center; gap: 4px; margin: 0; font-size: 14px; font-weight: 600; line-height: 20px; color: var(--color-text-text-primary); }
+.cardDesc { margin: 0; font-size: 12px; line-height: 18px; color: var(--color-text-text-secondary); }
+.cardNote { margin: 0; font-size: 11px; line-height: 16px; color: var(--color-text-text-secondary); }
+.cardExtra { flex-shrink: 0; font-size: 11px; line-height: 20px; color: var(--color-text-text-secondary); }
+.callout { padding: 10px 12px; border-radius: 8px; background: var(--metrics-subtle-bg); font-size: 12px; line-height: 20px; color: var(--color-text-text-primary); }
+.callout > :last-child:not(:first-child) { color: var(--color-text-text-secondary); }
+
+/* 指标条：一组指标共用一个线框，单元之间用分隔线。 */
+.metrics {
+    display: grid;
+    grid-template-columns: repeat(var(--metrics-columns, 3), minmax(0, 1fr));
+    overflow: hidden;
+    border: 1px solid var(--metrics-border);
+    border-radius: 12px;
+    background: var(--metrics-panel-bg);
+}
+.metricCell { display: flex; min-width: 0; flex-direction: column; }
+.metricCell + .metricCell { border-inline-start: 1px solid var(--metrics-border); }
+.metricButton { cursor: pointer; border: 0; padding: 0; background: transparent; text-align: start; font: inherit; color: inherit; }
+.metricButton:hover { background: var(--metrics-row-hover-bg); }
+.metricButton:focus-visible { outline: 2px solid var(--color-text-text-primary); outline-offset: -2px; }
+.metric.metric {
+    min-height: 0;
+    flex: 1;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px 20px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+}
+.metricLabel.metricLabel { font-size: 12px; color: var(--color-text-text-secondary); }
+.metricValue.metricValue { font-size: 20px; line-height: 1.25; font-variant-numeric: tabular-nums; }
+.metricDetail.metricDetail { font-size: 12px; line-height: 1.4; }
+.metricIcon.metricIcon {
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--color-text-text-primary) 6%, transparent);
+    color: var(--color-text-text-secondary);
+}
+.metricIcon.metricIcon svg { width: 16px; height: 16px; }
+.metricAction { align-self: flex-end; padding: 0 20px 10px; }
+
+/* 图表无数据时文字在图表区域内垂直居中，保持两栏卡片高度一致。 */
+.chartEmpty { display: flex; flex-direction: column; justify-content: center; }
+
+/* 数据表：与管理页表头一致的浅底圆角表头，行高收紧。 */
+.tableWrap { min-width: 0; overflow-x: auto; }
+.table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 12px; line-height: 18px; color: var(--color-text-text-primary); }
+.table th {
+    height: 32px;
+    padding: 0 12px;
+    background: var(--metrics-subtle-bg);
+    color: var(--color-text-text-secondary);
+    font-weight: 400;
+    white-space: nowrap;
+}
+.table th:first-child { border-start-start-radius: 8px; border-end-start-radius: 8px; }
+.table th:last-child { border-start-end-radius: 8px; border-end-end-radius: 8px; }
+.table td { padding: 8px 12px; border-bottom: 1px solid var(--metrics-divider); font-variant-numeric: tabular-nums; }
+.table tbody tr:last-child td { border-bottom: 0; }
+.table tbody tr:hover td { background: var(--metrics-row-hover-bg); }
+.cellSub { margin-top: 2px; font-size: 11px; line-height: 16px; color: var(--color-text-text-secondary); }
+.positive { color: var(--tag-status-success-fg); }
+.negative { color: var(--tag-priority-p0-fg); }
+.caution { color: var(--tag-status-warning-fg); }
+
+.legend { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; font-size: 12px; line-height: 18px; color: var(--color-text-text-secondary); }
+.legend > span { display: inline-flex; align-items: center; gap: 6px; }
+.legendSwatch { display: inline-block; width: 8px; height: 8px; flex-shrink: 0; border-radius: 2px; }
+.legendLine { display: inline-block; width: 12px; height: 2px; flex-shrink: 0; border-radius: 1px; }
+
+@media (max-width: 768px) {
+    .page .card { padding: 12px; }
+    .metrics { grid-template-columns: minmax(0, 1fr); }
+    .metricCell + .metricCell { border-inline-start: 0; border-top: 1px solid var(--metrics-border); }
+    .metric.metric { padding: 12px 16px; }
+    .metricValue.metricValue { font-size: 18px; }
+}
+
+@media (min-width: 1248px) {
+    .span2 { grid-column: 1 / -1; }
+}
+
+/* 表格内的帮助图标再缩小一档，颜色跟随所在单元格文字。 */
+.table :global(.metrics-formula-hint-trigger) { width: 10px; height: 10px; color: inherit; }
+.table :global(.metrics-formula-hint-trigger) svg { width: 10px; height: 10px; }
+
+/* ─── 动效：统一缓出，交互反馈 150ms，进场 400–700ms ─── */
+.page .card,
+.page .cardPlain { transition: opacity 400ms ease-out, transform 400ms ease-out; }
+/* 卡片首次进入视口前隐藏并下移 8px，进入后淡入；两栏中右侧卡片错开 60ms。 */
+.page [data-inview="false"] { opacity: 0; transform: translateY(8px); }
+.grid2 > :nth-child(2n) { transition-delay: 60ms; }
+
+.metricButton { transition: background-color 150ms ease-out; }
+.table td { transition: background-color 150ms ease-out; }
+
+/* 阶段横条随卡片进场从左侧长出，逐行错开。 */
+.barGrow { transform-origin: left center; transition: transform 700ms cubic-bezier(0.16, 1, 0.3, 1) var(--bar-delay, 0ms); }
+.page [data-inview="false"] .barGrow { transform: scaleX(0); }
+
+/* 展开的二级业务线淡入下移。 */
+.rowEnter { animation: metrics-row-enter 200ms ease-out both; }
+@keyframes metrics-row-enter {
+    from { opacity: 0; transform: translateY(-4px); }
+    to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .page .card,
+    .page .cardPlain,
+    .barGrow { transition: none; }
+    .page [data-inview="false"],
+    .page [data-inview="false"] .barGrow { opacity: 1; transform: none; }
+    .rowEnter { animation: none; }
+}

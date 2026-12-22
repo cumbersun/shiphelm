@@ -1,0 +1,7 @@
+{"fixture_kind":"session","jsonrpc":"2.0","id":2,"result":{"thread":{"id":"codex-session-1"}}}
+{"fixture_kind":"text","method":"item/agentMessage/delta","params":{"delta":"hello"}}
+{"fixture_kind":"tool_use","method":"item/tool/call","params":{"call_id":"call-1","tool":"shell","input":{"cmd":"pwd"}}}
+{"fixture_kind":"tool_result","method":"item/tool/callOutput","params":{"call_id":"call-1","output":"/workspace"}}
+{"fixture_kind":"usage","method":"thread/tokenUsage/updated","params":{"input_tokens":3,"output_tokens":2}}
+{"fixture_kind":"completed","method":"turn/completed","params":{"status":"completed"}}
+{"fixture_kind":"resume_rejected","jsonrpc":"2.0","id":2,"error":{"code":-32000,"message":"thread not found"}}

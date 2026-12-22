@@ -1,0 +1,290 @@
+/* Metrics AI diagnosis uses a report reading surface rather than chat bubbles. */
+.metrics-diagnosis-panel {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--app-border) 78%, var(--app-accent) 22%);
+  border-radius: 10px;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--app-accent) 5%, transparent), transparent 88px),
+    var(--app-surface);
+  box-shadow: 0 10px 28px color-mix(in srgb, var(--app-shadow-soft) 70%, transparent);
+}
+
+.metrics-diagnosis-panel::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 4px;
+  background: linear-gradient(180deg, var(--app-accent), color-mix(in srgb, var(--app-info, #60a5fa) 72%, var(--app-accent)));
+}
+
+.metrics-diagnosis-markdown {
+  width: 100%;
+  max-width: none;
+  padding: 18px 24px 20px 28px;
+  color: var(--app-text-secondary);
+  line-height: 1.76;
+}
+
+.metrics-diagnosis-markdown :where(p, h1, h2, h3, h4, ul, ol, blockquote),
+.metrics-diagnosis-markdown p {
+  max-width: none;
+}
+
+.metrics-diagnosis-markdown h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 20px 0 10px;
+  color: var(--app-text);
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0;
+  border-bottom: 0;
+}
+
+.metrics-diagnosis-markdown h3:first-child {
+  margin-top: 0;
+}
+
+.metrics-diagnosis-markdown h3::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--app-accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--app-accent) 14%, transparent);
+}
+
+.metrics-diagnosis-markdown p {
+  margin: 7px 0;
+  color: color-mix(in srgb, var(--app-text-secondary) 88%, var(--app-text));
+}
+
+.metrics-diagnosis-markdown strong {
+  color: var(--app-text);
+  font-weight: 800;
+}
+
+.metrics-diagnosis-markdown ul,
+.metrics-diagnosis-markdown ol {
+  display: grid;
+  gap: 9px;
+  margin: 8px 0 14px;
+  padding-left: 0;
+  list-style: none;
+}
+
+.metrics-diagnosis-markdown li {
+  position: relative;
+  padding: 8px 12px 8px 28px;
+  border: 1px solid color-mix(in srgb, var(--app-border) 72%, transparent);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--app-surface-alt) 54%, var(--app-surface));
+}
+
+.metrics-diagnosis-markdown li::before {
+  content: "";
+  position: absolute;
+  left: 12px;
+  top: 18px;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--app-accent);
+}
+
+.metrics-diagnosis-markdown blockquote {
+  margin: 12px 0;
+  padding: 10px 14px;
+  border-left: 3px solid var(--app-accent);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--app-accent) 8%, var(--app-surface));
+}
+
+.metrics-formula-hint-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 12px;
+  height: 12px;
+  color: var(--color-text-text-secondary, #84888c);
+  cursor: help;
+}
+
+/* REQ-3919: cards sit on the page surface; surface == card color would hide
+   them, so paint cards with the surface-alt mix used by the management pages. */
+.metrics-business-distribution-card,
+.metrics-section-card,
+.metrics-kpi-strip,
+.metrics-kpi-card {
+  box-shadow: none;
+  background: color-mix(in srgb, var(--color-bg-primary, #fff) 96%, var(--color-text-text-primary, #070808));
+}
+
+.classic-dark .metrics-page .metrics-business-distribution-card,
+.classic-dark .metrics-page .metrics-section-card,
+.classic-dark .metrics-page .metrics-kpi-strip,
+.classic-dark .metrics-page .metrics-kpi-card {
+  background: color-mix(in srgb, var(--color-bg-primary, #fff) 94%, var(--color-text-text-primary, #fff));
+}
+
+.metrics-dashboard .metrics-content-area .ant-table-thead > tr > th,
+.metrics-business-table thead > tr > th {
+  background: color-mix(in srgb, var(--color-bg-primary, #fff) 96%, var(--color-text-text-primary, #070808)) !important;
+}
+
+.classic-dark .metrics-page .metrics-content-area .ant-table-thead > tr > th,
+.classic-dark .metrics-page .metrics-business-table thead > tr > th {
+  background: color-mix(in srgb, var(--color-bg-primary, #fff) 90%, var(--color-text-text-primary, #fff)) !important;
+}
+
+.metrics-dashboard .metrics-content-area .ant-table-tbody > tr.ant-table-row:hover > td,
+.metrics-dashboard .metrics-content-area .ant-table-tbody > tr.ant-table-row.advanced-entity-list-row-active > td {
+  background: color-mix(in srgb, var(--color-bg-primary, #fff) 96%, var(--color-text-text-primary, #070808)) !important;
+}
+
+.classic-dark .metrics-page .metrics-content-area .ant-table-tbody > tr.ant-table-row:hover > td {
+  background: color-mix(in srgb, var(--color-bg-primary, #fff) 93%, var(--color-text-text-primary, #fff)) !important;
+}
+
+.metrics-business-table .metrics-business-row-parent > td {
+  background: var(--project-space-content-bg);
+}
+
+.metrics-business-table .metrics-business-row-parent > td:nth-child(2) {
+  font-weight: 700;
+}
+
+.metrics-business-table .metrics-business-row-child > td {
+  background: var(--project-space-row-active-bg, var(--color-bg-secondary));
+}
+
+.metrics-business-table .metrics-business-row-child > td:nth-child(2) {
+  box-shadow: inset 2px 0 color-mix(in srgb, var(--app-accent) 46%, transparent);
+}
+
+.metrics-business-table thead > tr > th {
+  height: 32px;
+  padding: 0 8px !important;
+  background: var(--color-bg-secondary, #fafafa);
+  color: var(--color-text-text-secondary, #84888c);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.3;
+}
+
+.metrics-business-table tbody > tr > td {
+  height: 72px;
+  padding: 9px 8px !important;
+}
+
+.metrics-business-pagination {
+  margin: 24px 0 0;
+}
+
+@media (min-width: 1280px) {
+  .metrics-kpi-strip {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.metrics-filter-panel .metrics-filter-select input,
+.metrics-filter-panel .metrics-filter-range input {
+  min-height: 32px;
+  border-radius: 99px;
+}
+
+.metrics-filter-panel .metrics-filter-select,
+.metrics-filter-panel .metrics-filter-range {
+  --gui-input-h: 32px;
+  --gui-input-r: 99px;
+}
+
+.metrics-filter-date-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 99px;
+  background: var(--color-bg-secondary, var(--app-surface-alt));
+}
+
+.metrics-filter-panel .metrics-filter-date-group .metrics-filter-range {
+  --gui-input-h: 32px;
+  --gui-input-r: 99px;
+}
+
+.metrics-filter-panel .metrics-filter-date-group input {
+  min-height: 32px;
+  border-color: transparent;
+  border-radius: 99px;
+  background: transparent;
+  box-shadow: none;
+  transition: border-color 120ms ease, background-color 120ms ease, box-shadow 120ms ease;
+}
+
+.metrics-filter-panel .metrics-filter-date-group input:hover {
+  border-color: var(--color-line-border-strong, var(--app-border));
+  background: var(--color-bg-primary, var(--app-surface));
+}
+
+.metrics-filter-panel .metrics-filter-date-group input:focus {
+  border-color: var(--color-cmpt-button-primary-bg, var(--app-accent));
+  outline: none;
+  background: var(--color-bg-primary, var(--app-surface));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--app-accent) 14%, transparent);
+}
+
+.metrics-dashboard .ant-table-thead > tr > th {
+  background: color-mix(in srgb, var(--app-surface-alt) 86%, var(--app-surface)) !important;
+  border-bottom-color: var(--app-border) !important;
+  color: var(--app-text-muted) !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0;
+}
+
+.metrics-dashboard .ant-table-tbody > tr > td {
+  border-bottom-color: color-mix(in srgb, var(--app-border) 74%, transparent) !important;
+  padding-top: 8px !important;
+  padding-bottom: 8px !important;
+}
+
+.metrics-dashboard .ant-table-tbody > tr:hover > td {
+  background: color-mix(in srgb, var(--app-accent) 5%, var(--app-surface)) !important;
+}
+
+.metrics-dashboard .ant-table-container,
+.metrics-dashboard .ant-table-content,
+.metrics-dashboard .ant-table-body {
+  scrollbar-color: color-mix(in srgb, var(--app-text-muted) 34%, transparent) transparent;
+}
+
+.metrics-dashboard .metrics-diagnosis-panel {
+  border-radius: 8px;
+  border: 1px solid var(--app-border);
+  border-left: 4px solid var(--app-accent);
+  background: color-mix(in srgb, var(--app-bg) 64%, var(--app-surface));
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 12px;
+  scrollbar-gutter: stable;
+}
+
+.metrics-dashboard .metrics-diagnosis-panel::before {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .metrics-filter-panel {
+    position: relative;
+  }
+
+  .metrics-dashboard .metrics-diagnosis-markdown {
+    padding: 14px 14px 16px 18px;
+  }
+}

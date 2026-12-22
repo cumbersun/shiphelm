@@ -1,0 +1,6 @@
+/* Shared visual surface for execution files and workflow documents. */
+.workspace-artifact-card { --artifact-radius:6px; --artifact-hover:var(--color-cmpt-button-soft); --artifact-inset:8px; --artifact-title-size:13px; --artifact-meta-size:11px; font-size:var(--artifact-title-size); line-height:20px; }
+.workspace-artifact-card .workspace-artifact-action { display:inline-flex; align-items:center; justify-content:center; flex:none; width:28px; height:28px; padding:7px; border:0; border-radius:6px; background:transparent; color:var(--color-text-text-secondary); cursor:pointer; }
+.workspace-artifact-card .workspace-artifact-action:hover:not(:disabled),.workspace-artifact-card .workspace-artifact-action[aria-expanded=true] { background:var(--color-cmpt-button-soft); color:var(--color-text-text-primary); }
+.workspace-artifact-card button:focus-visible { outline:2px solid var(--color-text-text-primary); outline-offset:-2px; }
+.workspace-artifact-card .workspace-artifact-action:disabled { opacity:.4; cursor:not-allowed; }

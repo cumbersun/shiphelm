@@ -1,0 +1,46 @@
+.preview-close-button {
+    display: inline-flex;
+    flex: 0 0 30px;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--color-cmpt-button-soft, var(--app-surface-alt));
+    color: var(--color-icon-icon-secondary, #85888e);
+    cursor: pointer;
+    transition: background-color 150ms, color 150ms;
+}
+.preview-close-button:hover:not(:disabled),
+.preview-close-button:focus-visible {
+    background: var(--color-cmpt-button-soft-active, var(--app-surface-alt));
+    color: var(--color-text-text-primary, var(--app-text));
+}
+.preview-close-button:active:not(:disabled) { background: var(--color-cmpt-button-soft-active); }
+.preview-close-button:focus-visible { outline: 2px solid var(--color-text-text-secondary); outline-offset: 2px; }
+.preview-close-button:disabled { opacity: .45; cursor: not-allowed; }
+.preview-content-ready { animation: preview-content-in 120ms ease-out both; }
+@keyframes preview-content-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+    .preview-content-ready { animation: none; }
+    .preview-close-button { transition: none; }
+}
+/* Gate's built-in modal forces a 100ms opacity-only transition. Override only previews. */
+.preview-motion-root.preview-motion-root .preview-motion-content {
+    transition-property: opacity, transform !important;
+    transition-duration: 220ms !important;
+    transition-timing-function: cubic-bezier(.22, 1, .36, 1) !important;
+}
+.preview-motion-root.preview-motion-root .preview-motion-overlay {
+    transition-property: opacity !important;
+    transition-duration: 160ms !important;
+    transition-timing-function: ease-out !important;
+}
+.preview-motion-root.preview-motion-exit .preview-motion-content,
+.preview-motion-root.preview-motion-exit .preview-motion-overlay { transition-duration: 150ms !important; }
+@media (prefers-reduced-motion: reduce) {
+    .preview-motion-root.preview-motion-root .preview-motion-content,
+    .preview-motion-root.preview-motion-root .preview-motion-overlay { transition-duration: 0ms !important; }
+}

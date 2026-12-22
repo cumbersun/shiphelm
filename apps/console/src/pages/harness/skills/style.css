@@ -1,0 +1,19 @@
+/* Console-owned layout; functional file/version/preview machinery is retained from ISH/Limen. */
+.skill-library { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.skill-library-list { @apply min-w-0 space-y-3; }
+.skill-library-list header, .skill-library-list footer, .skill-detail-actions, .skill-version-toolbar, .skill-apply, .skill-search { @apply flex flex-wrap items-center gap-2; }
+.skill-library-list .scroll-viewport { max-height: 40dvh; }
+.skill-library-list header { @apply justify-between; }
+.skill-library-list h2, .skill-detail-heading h2 { @apply text-section font-semibold; }
+.skill-detail-heading small, .skill-apply span { @apply text-caption text-muted-foreground; }
+.skill-library-note, .skill-library-empty, .skill-detail-heading p { @apply text-body text-muted-foreground; }
+.skill-library-detail { @apply min-w-0 space-y-4; }
+.skill-detail-heading { @apply flex flex-wrap justify-between gap-3; }
+.skill-archive-filter, .skill-apply label { @apply flex items-center gap-2 text-ui; }
+.skill-explorer-host { display: flex; min-height: 28rem; height: min(65dvh, 48rem); }
+.skill-file-tree { width: 12rem; }
+.skill-library-detail textarea.field { height: auto; }
+.skill-changes { @apply my-3 grid gap-4 sm:grid-cols-3; }
+.skill-changes h3 { @apply text-section font-medium; }
+.skill-changes ul { @apply break-all text-ui; }
+@media (max-width: 767px) { .skill-library { grid-template-columns: minmax(0,1fr); } .skill-file-tree { width: 8rem; } }

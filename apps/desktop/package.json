@@ -1,0 +1,38 @@
+{
+  "name": "@aicp/desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "GateAI AICP desktop client (Electron shell over apps/frontend + local Gateway)",
+  "main": "dist/electron/main.js",
+  "scripts": {
+    "build:main": "node scripts/build-main.mjs",
+    "dev": "node scripts/dev.mjs",
+    "dev:test": "node scripts/dev.mjs -- env=test",
+    "dev:full": "node scripts/dev-full.mjs",
+    "build:app": "pnpm build:main && node scripts/build-app.mjs",
+    "build:app:test": "AICP_BUILD_ENV=test pnpm build:app",
+    "build:app:prod": "AICP_BUILD_ENV=production pnpm build:app",
+    "verify:mac-release": "node scripts/verify-macos-release.mjs",
+    "build:app:test:signed": "AICP_BUILD_ENV=test AICP_BUILD_SIGN=true pnpm build:app",
+    "build:app:prod:signed": "AICP_BUILD_ENV=production AICP_BUILD_SIGN=true pnpm build:app",
+    "publish:gitlab": "node scripts/publish-gitlab-package.mjs",
+    "publish:gitlab:test": "AICP_RELEASE_ENV=test AICP_RELEASE_NOTES_FILE=release-notes.md pnpm publish:gitlab",
+    "publish:gitlab:test:force": "AICP_RELEASE_ENV=test AICP_RELEASE_NOTES_FILE=release-notes.md pnpm publish:gitlab -- --force",
+    "publish:gitlab:prod": "AICP_RELEASE_ENV=production AICP_RELEASE_NOTES_FILE=release-notes.md pnpm publish:gitlab",
+    "publish:gitlab:prod:force": "AICP_RELEASE_ENV=production AICP_RELEASE_NOTES_FILE=release-notes.md pnpm publish:gitlab -- --force",
+    "start": "electron dist/electron/main.js"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "electron": "44.7.0",
+    "electron-builder": "^25.1.8",
+    "esbuild": "^0.24.2",
+    "typescript": "^5"
+  },
+  "dependencies": {
+    "@iarna/toml": "^2.2.5",
+    "electron-log": "^5.4.4",
+    "pino": "^9",
+    "pino-pretty": "^13"
+  }
+}

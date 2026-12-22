@@ -1,0 +1,70 @@
+import { afterEach, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { AuditFilters } from './AuditFilters';
+import { api } from '@/lib/api';
+
+afterEach(() => vi.restoreAllMocks());
+it('associates date errors, focuses the field and clears the error after correction', async () => {
+    const apply = vi.fn();
+    render(<AuditFilters onApply={apply} initialQuery="from=2026-11-15T02:00:00.000Z&to=2026-11-17T02:00:00.000Z" />);
+    const to = screen.getByLabelText('结束时间（不含）');
+    async function chooseEndDay(day: number) {
+        fireEvent.click(to);
+        const grid = await screen.findByRole('grid');
+        fireEvent.click(grid.querySelector(`[data-day="2026-11-${day}"] button`)!);
+        fireEvent.click(screen.getByRole('button', {name: '确定时间'}));
+    }
+    await chooseEndDay(14);
+    await userEvent.click(screen.getByRole('button', { name: '筛选' }));
+    expect(apply).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(to);
+    expect(to.getAttribute('aria-invalid')).toBe('true');
+    expect(document.getElementById(to.getAttribute('aria-describedby')!)?.textContent).toBe('结束时间须晚于开始时间');
+    await chooseEndDay(16);
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(to.getAttribute('aria-invalid')).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: '筛选' }));
+    const query = new URLSearchParams(apply.mock.calls[0][0]);
+    expect(query.get('from')).toBe('2026-11-15T02:00:00.000Z');
+    expect(query.get('to')).toBe('2026-11-16T02:00:00.000Z');
+});
+it('searches and selects existing members as filters without entering the edit flow', async () => {
+    vi.spyOn(api, 'users').mockResolvedValue({ items: [{ id: 'user-a', name: '张三', accountLabel: 'zhang', membershipStatus: 'active' }], total: 1, page: 1, pageSize: 20 });
+    const apply = vi.fn();
+    const view = render(<AuditFilters onApply={apply} />);
+    await userEvent.click(screen.getByRole('button', { name: '更多筛选' }));
+    await userEvent.type(screen.getByLabelText('搜索操作人'), '张');
+    await screen.findByRole('option', { name: /张三 zhang/ });
+    await userEvent.keyboard('{ArrowDown}{Enter}');
+    await userEvent.type(screen.getByLabelText('搜索对象'), '张');
+    await screen.findByRole('option', { name: /张三 zhang/ });
+    await userEvent.keyboard('{ArrowDown}{Enter}');
+    expect(apply).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole('button', { name: '筛选' }));
+    const query = new URLSearchParams(apply.mock.calls[0][0]);
+    expect(query.get('actorId')).toBe('user-a');
+    expect(query.get('resourceId')).toBe('user-a');
+    view.rerender(<AuditFilters onApply={apply} initialQuery={query.toString()} />);
+    expect(screen.getAllByText('已选择：张三')).toHaveLength(2);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: '清除' }));
+    expect(apply).toHaveBeenLastCalledWith('');
+    expect(screen.queryByText('已选择：张三')).toBeNull();
+});
+it('does not silently ignore an unselected search, including when advanced fields are collapsed', async () => {
+    vi.spyOn(api, 'users').mockResolvedValue({ items: [], total: 0, page: 1, pageSize: 20 });
+    const apply = vi.fn();
+    render(<AuditFilters onApply={apply} />);
+    const more = screen.getByRole('button', { name: '更多筛选' });
+    await userEvent.click(more);
+    const input = screen.getByLabelText('搜索操作人');
+    await userEvent.type(input, 'unknown');
+    await userEvent.click(more);
+    await userEvent.click(screen.getByRole('button', { name: '筛选' }));
+    expect(apply).not.toHaveBeenCalled();
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText('搜索操作人')));
+    expect(screen.getByLabelText('搜索操作人').getAttribute('aria-invalid')).toBe('true');
+    await userEvent.click(screen.getByRole('button', { name: '清除' }));
+    expect(screen.queryByRole('alert')).toBeNull();
+});

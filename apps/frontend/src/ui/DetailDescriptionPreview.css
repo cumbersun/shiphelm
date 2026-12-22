@@ -1,0 +1,22 @@
+.detail-description-fold { min-width: 0; }
+.detail-description-fold-viewport[data-clipped] {
+    max-height: 320px;
+    overflow: clip;
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 32px), transparent);
+}
+.detail-description-fold-actions { display: flex; justify-content: center; margin-block-start: 4px; }
+.detail-description-fold-actions button {
+    display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+    min-height: 28px; padding: 4px 10px; border: 0; border-radius: 6px;
+    background: transparent; color: var(--color-text-text-secondary); cursor: pointer;
+    font: inherit; font-size: 12px; line-height: 20px;
+    transition: color 160ms, background-color 160ms;
+}
+.detail-description-fold-actions button:hover { color: var(--color-text-text-primary); background: var(--color-cmpt-button-soft); }
+.detail-description-fold-actions button:active { background: var(--color-cmpt-button-soft-active); }
+.detail-description-fold-actions button:focus-visible { outline: 2px solid var(--color-text-text-secondary); outline-offset: 2px; }
+.detail-description-fold-actions svg { transition: transform 180ms; }
+.detail-description-fold-actions [aria-expanded=true] svg { transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) {
+    .detail-description-fold-actions button, .detail-description-fold-actions svg { transition: none; }
+}

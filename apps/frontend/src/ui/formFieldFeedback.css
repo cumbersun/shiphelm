@@ -1,0 +1,11 @@
+.form-required-label { display: inline-flex; align-items: center; gap: 4px; }
+.form-required-mark { color: var(--color-text-text-error, var(--color-function-error)); font-size: 12px; font-weight: 400; line-height: 1; flex-shrink: 0; }
+.form-feedback-item .ant-form-item-explain { margin-top: 4px; font-size: 12px; font-weight: 400; line-height: 18px; }
+.form-feedback-item .ant-form-item-explain-error { color: var(--color-text-text-error, var(--color-function-error)); }
+.form-feedback-item--sidebar .ant-form-item-explain { padding-inline: 80px 8px; }
+.form-field-feedback { min-width: 0; border-radius: 8px; }
+.form-field-feedback[data-invalid] { --form-field-error-color: var(--color-text-text-error, var(--color-function-error)); }
+.form-feedback-item:not(.form-feedback-item--sidebar) .form-field-feedback[data-invalid],
+.form-feedback-item--sidebar .form-field-feedback[data-invalid] [data-form-field-value] { box-shadow: inset 0 0 0 1px var(--form-field-error-color); }
+.form-feedback-item:not(.form-feedback-item--sidebar) .form-field-feedback[data-invalid] { outline: 1px solid var(--form-field-error-color); outline-offset: -1px; }
+.form-feedback-item:not(.form-feedback-item--sidebar) .form-field-feedback[data-invalid] input { border-color: var(--form-field-error-color) !important; }

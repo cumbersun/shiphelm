@@ -1,0 +1,15 @@
+/* Keep compact density local to the managed-view form, including the custom user picker. */
+.compactForm > div {
+    gap: 6px;
+}
+
+.compactForm :global(.mantine-Input-input) {
+    min-height: 32px;
+    height: 32px;
+    font-size: 13px;
+}
+
+.compactForm :global([role='combobox']) {
+    min-height: 32px;
+    padding-block: 3px;
+}

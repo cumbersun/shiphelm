@@ -1,0 +1,48 @@
+/* The route marker also scopes body portals. Do not change global theme tokens:
+   these shared filter/select components are used by other entity pages. */
+.classic-dark:has([data-requirement-list]) :is(.advanced-filter-panel, .filter-select-menu, .applied-filter-popup, [role='dialog']:has([data-filter-calendar])),
+.classic-dark .requirement-column-panel {
+    --filter-bg: color-mix(in srgb, var(--color-layer-2) 96%, var(--color-text-text-primary));
+    --filter-hover: color-mix(in srgb, var(--color-layer-2) 92%, var(--color-text-text-primary));
+    --color-cmpt-input: var(--filter-bg);
+    --color-cmpt-component-hover: var(--filter-hover);
+    --gui-select-dropdown-bg: var(--color-layer-2);
+    --gui-select-base-item-bg: transparent;
+    --gui-select-base-item-hover-bg: var(--filter-hover);
+    --gui-select-base-item-checked-bg: var(--filter-bg);
+    --gui-h5-select-base-item-bg: transparent;
+    --gui-h5-select-base-item-hover-bg: var(--filter-hover);
+    --gui-h5-select-base-item-checked-bg: var(--filter-bg);
+    --gui-h5-popMenu-item-bg: transparent;
+    --gui-h5-popMenu-item-active-bg: var(--filter-hover);
+    --gui-h5-popMenu-item-checked-bg: var(--filter-bg);
+    background: var(--color-layer-2);
+}
+
+.classic-dark:has([data-requirement-list]) .advanced-filter-panel .management-search-input,
+.classic-dark .requirement-column-panel .management-search-input {
+    --management-search-bg: var(--filter-bg);
+}
+
+.classic-dark:has([data-requirement-list]) .advanced-filter-panel :is(.filter-logic-toggle, .save-view-tag, .filter-value-tag) {
+    background: var(--color-layer-2);
+}
+
+.classic-dark:has([data-requirement-list]) .advanced-filter-panel .filter-logic-toggle:hover,
+.classic-dark:has([data-requirement-list]) .requirement-sort-direction button[aria-checked='true'] {
+    background: var(--filter-hover);
+}
+
+.classic-dark:has([data-requirement-list]) .applied-filter-popup .applied-filter-chip {
+    background: var(--filter-bg);
+}
+
+.classic-dark:has([data-requirement-list]) .applied-filter-popup :is(.applied-filter-chip, .applied-filter-more, .applied-filter-logic):hover {
+    background: var(--filter-hover);
+}
+
+/* Drag previews are cloned into body with an inline row background. */
+.classic-dark:has([data-requirement-list]) :is(.requirement-sort-drag-preview, .requirement-column-drag-preview),
+.classic-dark .requirement-column-drag-preview {
+    background-color: var(--color-layer-2) !important;
+}

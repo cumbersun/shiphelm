@@ -1,0 +1,15 @@
+CREATE TABLE IF NOT EXISTS users(id uuid PRIMARY KEY);
+CREATE TABLE IF NOT EXISTS user_view_pins(user_id uuid,view_id uuid,scope text,pinned_at timestamptz,PRIMARY KEY(user_id,view_id));
+CREATE TABLE IF NOT EXISTS role_assignments(id uuid PRIMARY KEY,user_group_id uuid,resource_id uuid,role_type text,deleted_at timestamptz);
+ CREATE TABLE IF NOT EXISTS spaces(id uuid PRIMARY KEY);
+ CREATE TABLE IF NOT EXISTS business(id uuid PRIMARY KEY,name text,parent_id uuid,status text,deleted_at timestamptz);
+ CREATE TABLE IF NOT EXISTS space_business(space_id uuid,business_id uuid,deleted_at timestamptz);
+ CREATE TABLE IF NOT EXISTS query_views(id uuid PRIMARY KEY,name text,entity text,scope text,visibility text,space_id uuid,filter jsonb,group_by jsonb,sort jsonb,columns jsonb,page_size int,created_by uuid,created_at timestamptz,updated_at timestamptz,deleted_at timestamptz);
+ CREATE TABLE IF NOT EXISTS query_view_members(id uuid PRIMARY KEY,view_id uuid,user_id uuid,group_id uuid,permission text,created_at timestamptz,created_by uuid,updated_by uuid,deleted_at timestamptz);
+ CREATE TABLE IF NOT EXISTS view_spaces(view_id uuid,space_id uuid,created_at timestamptz);
+ CREATE TABLE IF NOT EXISTS query_view_quick_filters(id uuid PRIMARY KEY,view_id uuid,name text,combine_logic text,filter jsonb,created_by uuid,created_at timestamptz,updated_at timestamptz,deleted_at timestamptz);
+CREATE TABLE IF NOT EXISTS user_groups(id uuid PRIMARY KEY,space_id uuid,name text,deleted_at timestamptz);
+CREATE TABLE IF NOT EXISTS user_group_members(id uuid PRIMARY KEY,user_group_id uuid,user_id uuid,deleted_at timestamptz);
+CREATE TABLE IF NOT EXISTS business_user_group_permissions(id uuid PRIMARY KEY,user_group_id uuid,business_id uuid,permission_group_id uuid,deleted_at timestamptz);
+CREATE TABLE IF NOT EXISTS roles(id uuid PRIMARY KEY,role_key text,name text,status text,sort_order int DEFAULT 0,created_at timestamptz DEFAULT now(),deleted_at timestamptz);
+CREATE TABLE IF NOT EXISTS user_roles(id uuid PRIMARY KEY,role_id uuid,user_id uuid,created_at timestamptz DEFAULT now(),updated_at timestamptz DEFAULT now(),deleted_at timestamptz);

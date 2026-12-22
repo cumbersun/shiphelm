@@ -1,0 +1,184 @@
+{
+  "ishCommit": "45975d6c1a5ab9242cb52e89cf03a23395d56ec3",
+  "limenCommit": "8ea3989fb3b0ee81d38ac4c6a32035e7eec28299",
+  "scope": "conversation functional graph; Console-owned primitive/selection/theme adaptations",
+  "files": [
+    {
+      "path": "limen/components/chat/attachment-image.tsx",
+      "sha256": "af18c4451d40ae31f6c8237395f1d1f340cc3c6b85423a911b92dc5cf47c43f1"
+    },
+    {
+      "path": "limen/components/chat/file-preview-bar.tsx",
+      "sha256": "9737d739a221d3421ad6768017a401258a974837f570900040ffb30eed87c144"
+    },
+    {
+      "path": "limen/components/chat/interrupt/ask-user-input-card.tsx",
+      "sha256": "3a846625a926cfb6860e5615bd931a609275e71d870eda9f5ebef79c52b8942e"
+    },
+    {
+      "path": "limen/components/chat/interrupt/interrupt-router.tsx",
+      "sha256": "c65a503a34eb94f2ea56cea4b054d1f06c40ecf930a03cb93e5056149ad2f410"
+    },
+    {
+      "path": "limen/components/chat/stream-text.tsx",
+      "sha256": "c4e2632f9c2ad26f9f25a21c246eb3ec36b5ebe59e2411e142dd94e0637d230c"
+    },
+    {
+      "path": "limen/components/chat/turns/code-block.tsx",
+      "sha256": "cc792914428b01d13fdd30a29126e431f78ac20fed9cfbaab8eb4f443c4e6c5e"
+    },
+    {
+      "path": "limen/components/chat/turns/process-timeline.tsx",
+      "sha256": "f1f9c504e39c10123b481179c1a0a7e2cf012c34a0b7ffddb30249546544a42d"
+    },
+    {
+      "path": "limen/components/markdown/code-block.tsx",
+      "sha256": "b93586ccd39b3a6855e029911c50f80ef95a68e4bee368e8ff60752e126eaed2"
+    },
+    {
+      "path": "limen/components/markdown/markdown.tsx",
+      "sha256": "f073bab677a15a7614b1a9b48bb9bbb3b045dd867d022723014f7ec02511c019"
+    },
+    {
+      "path": "limen/components/markdown/mermaid-block.tsx",
+      "sha256": "effc59d8e30f06e11d6d15557fcb5feb32739bb40841764bcdce31307726ac74"
+    },
+    {
+      "path": "limen/components/markdown/streaming-markdown.tsx",
+      "sha256": "21207dbc4bca5bdb8636ade48cec5202d2b49c8bbefaa5e54e935bac6ce4385c"
+    },
+    {
+      "path": "limen/components/ui/button.tsx",
+      "sha256": "cc36af0f8b5019c33cc039fbf03bb952a513072b15b55b53c592b78af3e5f4c4"
+    },
+    {
+      "path": "limen/components/ui/input.tsx",
+      "sha256": "8c4612a7c41319ac5049daa3b34b080f9784b6245c17780eb87c127e58e473db"
+    },
+    {
+      "path": "limen/core/api/uploads.ts",
+      "sha256": "9f6b240c35b06cf919fc498acfd204566fddf0d76c7f6ab5c2e489663ff7e4f9"
+    },
+    {
+      "path": "limen/core/clarification.ts",
+      "sha256": "d29e3ee3b97e972f464d7dd963f13eba9c6975aa9eed179eaf01c6c945b8b1fd"
+    },
+    {
+      "path": "limen/core/hooks/use-file-upload.ts",
+      "sha256": "74d26d4c3ac8dedc54d96398e973ede6f61ce97bbbc1117717e79fec6925d6c4"
+    },
+    {
+      "path": "limen/core/hooks/use-raf-coalesced.ts",
+      "sha256": "da835ee6686d97870af85dd555d75237a630bbd522257af9476e24cd52c0a898"
+    },
+    {
+      "path": "limen/core/hooks/use-smooth-text.ts",
+      "sha256": "3a0fd89e98144655e17e7a44b806e8321cab83574a14faca941b4ac41c3f767c"
+    },
+    {
+      "path": "limen/core/hooks/use-stick-to-bottom.ts",
+      "sha256": "11c91d3711cb23b1641c39c73e6b0b24e8e5608e6ed3c41a83813288054cae4b"
+    },
+    {
+      "path": "limen/core/types/plan.ts",
+      "sha256": "7e97bd494f3d74ba1aa60562dffa257ab7074b183540f5f047a89d4d7d549e55"
+    },
+    {
+      "path": "limen/core/types/subagent.ts",
+      "sha256": "0456802e2652d8f30abce3a4f98755d687da6a6aecb164eca0116f44478d8054"
+    },
+    {
+      "path": "limen/core/types/thread.ts",
+      "sha256": "2c4dd0f013709cf9307c48a66e9b87d5102475dd2aee0e9e108f155967cceac9"
+    },
+    {
+      "path": "limen/core/types/tool.ts",
+      "sha256": "c827ed51ec70c621afced34b986917781ac77205c1be74afdf2b55dead30c9e8"
+    },
+    {
+      "path": "limen/core/types/turn.ts",
+      "sha256": "2cd9a1896160504f40c5203a1015c8b327cb5ef74d1392b267c379d275f3d289"
+    },
+    {
+      "path": "limen/core/utils/build-turns.ts",
+      "sha256": "b0ddc9bca062164748b1675b11230e3b8534f83a65597e8c0deb17910bef4948"
+    },
+    {
+      "path": "limen/core/utils/classify.ts",
+      "sha256": "c73ca56630b56f70f1c18873052457636fe153d7742fbbf9e326d9fba2bbe43d"
+    },
+    {
+      "path": "limen/core/utils/message-group.ts",
+      "sha256": "0e7fcfeff6375fcb1c82dcd522746b7f001c2d5fa0c29dccf7c31bcdd819986f"
+    },
+    {
+      "path": "limen/core/utils/paint-coalescer.ts",
+      "sha256": "a4879c5763690ba6415381cdfefd03b50da06db772999f5fd785f325f9d2d7a2"
+    },
+    {
+      "path": "limen/core/utils/step-equal.ts",
+      "sha256": "9d1c9548e1795095ad796ef3c4b59f41a6cd33d2362d5745db56bbd7d6b3e7e0"
+    },
+    {
+      "path": "limen/core/utils/streaming-markdown.ts",
+      "sha256": "7829983174faef5da0e9a868c7a85eda28913c5477d05c44a37419a7b8c8bd27"
+    },
+    {
+      "path": "limen/core/utils/usage.ts",
+      "sha256": "d2bad354579ed6094cc153b714bf0a7622d68c0d05ebc722da2deb05e747f2a3"
+    },
+    {
+      "path": "limen/lib/utils.ts",
+      "sha256": "51bbf14cd1f84f49aab2e0dbee420137015d56b6677bb439e83a908cd292cce1"
+    },
+    {
+      "path": "limen/providers/theme-provider.ts",
+      "sha256": "7b524d0ea30276d6fdfcbf4549d03457137c700c75b3dc38f47a95724007cf4c"
+    },
+    {
+      "path": "src/download.ts",
+      "sha256": "7ecf81111a0ef5b1cb67f78b2d0b0e973db5fdf523b480711677764701bc4479"
+    },
+    {
+      "path": "src/live-fold.ts",
+      "sha256": "44c6b8879494e62404b3db168da63f97b099ac4ca4ba1f0b6f26f45da4bb0e65"
+    },
+    {
+      "path": "src/spaces.ts",
+      "sha256": "854d9162258efb788b616bb9134fd17fadbafc1fd4911a1b82768a4984821d0e"
+    },
+    {
+      "path": "src/transcript.tsx",
+      "sha256": "8ab1cf837d469ad4a1922ff08ff28ecb2a0c5d817a128e74301c192cf61992d2"
+    },
+    {
+      "path": "src/trial.tsx",
+      "sha256": "b639d66a3ef9a579dde019e023179e33b3b505b23a56ed5bcb3a0b1baad68555"
+    },
+    {
+      "path": "src/types.ts",
+      "sha256": "6987f1e62993459745c2e911dcd352eae1d3772e2ae5e7fcdd5ddf92e84b01cd"
+    }
+  ],
+  "latestLimenReviewed": "238ebf3171a25e1c3db049f7d97ffd8a485fefb6",
+  "latestDelta": "build-turns adds widget rendering not consumed by the original 12 experts; retain accepted ISH message fold without adding widget capability",
+  "adaptations": [
+    "Console React18 and UI primitives/Tabler/icons/tokens",
+    "same Codrive explicit theme instead of OS-only theme",
+    "entry space preserved; absent context defaults to all authorized spaces",
+    "abort stale browser polling on unmount; persisted run is not cancelled",
+    "original authenticated request/CSRF/multipart/artifact bridge"
+  ],
+  "clarificationAdaptation": {
+    "comparedLimenDevelop": "c75e26fb24089418d596fe4835e9d4141f3d9c5f",
+    "sourceBehavior": "single-select persists choice; explicit Next/Submit",
+    "ishBehavior": "single-select confirms on click; auto advance or final Q/A submission, per accepted Console interaction",
+    "preserved": [
+      "questions and option strings",
+      "Q:/A: formatting",
+      "multi-select, text, ranking and skip semantics",
+      "authenticated thread/expert/space/request admission"
+    ],
+    "consoleControls": "shared Button and Check; CSS must preserve Console variants"
+  }
+}

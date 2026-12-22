@@ -1,0 +1,14 @@
+{
+  "event_id": "local-requirement-asset-001",
+  "module": "context",
+  "event_type": "sync_file",
+  "namespace_id": "default",
+  "occurred_at": "2026-08-19T00:00:00Z",
+  "schema_version": 1,
+  "trace_id": "local-trace-requirement-asset-001",
+  "payload": {
+    "sync_mode": "OBJECT_DIRTY",
+    "object_type": "requirement_asset",
+    "object_id": "replace-with-requirement-asset-id"
+  }
+}

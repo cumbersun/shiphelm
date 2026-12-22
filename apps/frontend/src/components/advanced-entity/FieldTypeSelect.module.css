@@ -1,0 +1,66 @@
+.searchRow {
+    padding: 8px 8px 4px;
+}
+
+.categories {
+    min-width: 0;
+    padding: 6px 8px 8px;
+    margin-bottom: 4px;
+    border-bottom: 1px solid var(--app-border);
+}
+
+.groupLabel {
+    display: block;
+    padding: 6px 8px 4px;
+    color: var(--app-text-muted);
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 18px;
+}
+
+.root {
+    display: block;
+    width: 100% !important;
+}
+
+.list {
+    width: 100% !important;
+    display: flex !important;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 4px;
+    border: 0;
+}
+
+.list::before,
+.tab::before,
+.tab::after,
+.tab > span::before,
+.tab > span::after {
+    display: none !important;
+}
+
+.tab {
+    flex: 0 0 auto;
+    height: 28px !important;
+    min-height: 28px !important;
+    padding: 3px 8px !important;
+    border: 0 !important;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--app-text-secondary);
+    font-size: 12px !important;
+    font-weight: 400 !important;
+    line-height: 20px;
+}
+
+.tab:hover {
+    background: var(--app-surface-alt) !important;
+    color: var(--app-text) !important;
+}
+
+.tab[data-active] {
+    background: var(--app-surface-alt) !important;
+    color: var(--app-text) !important;
+    font-weight: 500 !important;
+}

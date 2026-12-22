@@ -1,0 +1,17 @@
+# 生产启动只读取此 Nacos bootstrap；完整业务配置存放在 NACOS_DATA_ID 中。
+Nacos:
+  Ip: ${NACOS_HOST}
+  Port: ${NACOS_PORT}
+  Configs:
+    default:
+      Username: ${NACOS_USERNAME}
+      Password: ${NACOS_PASSWORD}
+      DataId: ${NACOS_DATA_ID}
+      Group: ${NACOS_GROUP}
+      NamespaceId: ${NACOS_NAMESPACE}
+      TimeoutMs: 5000
+      NotLoadCacheAtStart: true
+      LogDir: /tmp/nacos/log
+      CacheDir: /tmp/nacos/cache
+      LogLevel: info
+      Format: yaml

@@ -1,0 +1,59 @@
+.cli-source-panel { width:58%; min-width:0; flex-shrink:0; display:flex; flex-direction:column; border-inline-start:1px solid var(--color-line-border-subtle); background:var(--detail-drawer-bg,var(--color-bg-primary)); }
+.cli-source-tabs { display:flex; align-items:center; padding:8px; gap:4px; border-bottom:1px solid var(--color-line-divider-divider); }
+.cli-file-toolbar { margin-inline-start:auto; display:flex; align-items:center; }
+.cli-file-toolbar[hidden] { display:none; }
+.cli-resource-tabs:has(.cli-file-toolbar:not([hidden]))>button:last-child { margin-inline-start:0; }
+.cli-source-tabs [role=tablist] { display:flex; flex:1; min-width:0; overflow:auto; gap:6px; }
+.cli-source-tab { display:flex; flex-shrink:0; border:1px solid var(--color-line-divider-divider); border-radius:10px; }
+.cli-source-tab [role=tab] { max-width:190px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.cli-source-tab [aria-selected=true] { background:var(--color-cmpt-button-soft,#f2f3f4); }
+.cli-source-breadcrumb { padding:12px 16px; border-bottom:1px solid var(--color-line-divider-divider); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--color-text-text-secondary,#64686d); }
+.cli-source-body { display:flex; flex:1; min-height:0; }
+.cli-source-view { display:flex; flex-direction:column; flex:1; min-width:0; min-height:0; }
+.cli-source-meta { padding:6px 12px; font-size:11px; color:var(--color-text-text-tertiary,#84888c); display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; }
+.cli-source-code { flex:1; overflow:auto; padding:12px 0; font:12px/22px ui-monospace,SFMono-Regular,Menlo,monospace; tab-size:4; }
+.cli-source-line { display:flex; width:max-content; min-width:100%; min-height:22px; }
+.cli-source-line.selected { background:var(--color-cmpt-button-soft,#f2f3f4); }
+.cli-source-number { flex-shrink:0; width:52px; padding-inline:8px; text-align:end; user-select:none; color:var(--color-text-text-tertiary,#84888c); }
+.cli-source-line code { white-space:pre; font:inherit; padding-inline:12px 24px; }
+.cli-tree-resizable { position:relative; flex-shrink:0; min-width:0; min-height:0; }
+.cli-tree-resizable[hidden] { display:none; }
+.cli-source-tree { box-sizing:border-box; width:100%; height:100%; min-width:0; overflow:auto; border-inline-start:1px solid var(--color-line-divider-divider); padding:12px 8px; }
+.cli-tree-resize-handle.drawer-resize-handle { inset-block:0; left:auto; inset-inline-start:-4px; z-index:1; }
+
+.cli-execution .cli-tree-toggle { width:30px; height:30px; justify-content:center; padding:5px; border-radius:8px; }
+.cli-tree-toggle[aria-expanded=true] { background:var(--color-cmpt-button-soft,#f2f3f4); }
+.cli-file-icon { flex-shrink:0; display:inline-block; vertical-align:middle; color:var(--color-text-text-tertiary,#84888c); }
+.cli-file-icon.icon-folder { color:var(--color-text-text-secondary,#64686d); }
+.cli-file-icon.icon-react,.cli-file-icon.icon-go { color:var(--color-file-cyan,#069bb9); }
+.cli-file-icon.icon-ts,.cli-file-icon.icon-docker { color:var(--color-file-blue,#2589ce); }
+.cli-file-icon.icon-js,.cli-file-icon.icon-json,.cli-file-icon.icon-html { color:var(--color-file-orange,#d77d16); }
+.cli-file-icon.icon-markdown,.cli-file-icon.icon-shell { color:var(--color-file-green,#16a34a); }
+.cli-file-icon.icon-git { color:var(--color-file-git,#f07555); }
+.cli-file-icon.icon-yaml { color:var(--color-file-red,#e34055); }
+.cli-file-name { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.cli-source-tab [role=tab]>span { overflow:hidden; text-overflow:ellipsis; }
+.cli-directory-chevron { width:10px; flex-shrink:0; }
+.cli-source-tree strong { display:block; padding:4px 8px 12px; overflow:hidden; text-overflow:ellipsis; }
+.cli-source-tree input { width:100%; margin-bottom:8px; }
+.cli-source-tree:has(> .cli-directory-empty) { display:flex; flex-direction:column; }
+.cli-source-tree:has(> .cli-directory-empty) > :not(.cli-directory-empty) { flex-shrink:0; }
+.cli-source-tree > .cli-directory-empty { flex:1; display:flex; flex-direction:column; padding:0; }
+.cli-directory-empty > li:first-child { flex:1; display:flex; align-items:center; justify-content:center; text-align:center; }
+.cli-source-tree ul { list-style:none; padding:0 0 0 10px; margin:0; }
+.cli-source-tree li>button { width:100%; text-align:start; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.cli-execution .cli-file-link,.cli-execution .cli-assistant-message a,.cli-execution .cli-process a,.cli-execution .cli-assistant-message a:visited,.cli-execution .cli-process a:visited { color:var(--color-link-default); }
+.cli-execution button.cli-file-link { display:inline; padding:0; border-radius:2px; text-align:inherit; font:inherit; text-decoration:none; overflow-wrap:anywhere; }
+.cli-execution button.cli-file-link:hover { text-decoration:underline; background:transparent; }
+.cli-changed-files { border:1px solid var(--color-line-divider-strong,#dfe0e3); border-radius:14px; margin:18px 0; overflow:hidden; }
+.cli-changed-files header { padding:14px; border-bottom:1px solid var(--color-line-divider-divider); font-weight:500; }
+.cli-execution .cli-changed-files>button { display:flex; width:100%; justify-content:space-between; text-align:start; padding:9px 14px; border-radius:0; gap:12px; }
+.cli-changed-files>button>span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.cli-changed-files small { flex-shrink:0; font-size:inherit; }
+.cli-added { color:var(--color-function-success); }.cli-removed { color:var(--color-text-text-error); }
+.cli-changed-more { background:var(--color-bg-secondary,#fafafa)!important; }
+
+/* Dialog previews have their own scroll area; the CLI sidebar keeps its layout. */
+.cli-source-panel.cli-document-preview { width:100%; height:min(68vh,760px); min-height:240px; border:0; overflow:hidden; }
+.cli-document-preview-content { flex:1; min-height:0; overflow:auto; padding:16px; color:var(--color-text-text-primary); }
+.cli-document-preview-content .cli-markdown { max-width:none; }

@@ -1,0 +1,14 @@
+{
+  "event_id": "data-e2e-kafka-invalid-namespace-001",
+  "module": "context",
+  "event_type": "sync_file",
+  "namespace_id": "unexpected-namespace",
+  "occurred_at": "2026-08-21T07:11:00Z",
+  "schema_version": 1,
+  "trace_id": "data-e2e-kafka-invalid-namespace-trace-001",
+  "payload": {
+    "sync_mode": "OBJECT_DIRTY",
+    "object_type": "task_artifact",
+    "object_id": "00000000-0000-4000-8000-000000000301"
+  }
+}

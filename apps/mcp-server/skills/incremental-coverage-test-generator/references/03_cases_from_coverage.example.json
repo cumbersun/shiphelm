@@ -1,0 +1,62 @@
+{
+  "_comment": "与 03_test_cases.json 同构；供 case-merger、query-generator、case_exporter 消费。case_id 建议 CV 前缀。",
+  "test_case_set": {
+    "project_name": "order-service_coverage_track",
+    "requirement_types": [
+      "api"
+    ],
+    "strategies_applied": [
+      "incremental_coverage"
+    ],
+    "total_cases": 1,
+    "coverage_track_metadata": {
+      "source": "incremental_coverage",
+      "schema_version": "1.0",
+      "service_name": "order-service",
+      "baseline": "main",
+      "is_branch": true,
+      "coverage_report_id": "cr_xxx",
+      "analysis_id": "an_xxx",
+      "task_id": "tk_xxx",
+      "language": "go",
+      "parse_note": null
+    },
+    "test_cases": [
+      {
+        "case_id": "CV001",
+        "title": "未覆盖分支：订单取消后重复回调",
+        "description": "覆盖 OrderService.Cancel 中防重复分支",
+        "module": "增量覆盖率",
+        "priority": "P1",
+        "tag": "scenario",
+        "requirement_type": "api",
+        "from_user_plan": false,
+        "api_endpoint": "/api/v1/order/cancel",
+        "request_params": {},
+        "precondition": "存在可取消订单",
+        "test_steps": [
+          "构造已取消订单上下文",
+          "再次发送取消/回调请求",
+          "校验返回与幂等日志"
+        ],
+        "expected_result": {
+          "description": "返回业务约定的幂等结果，不重复扣款",
+          "type": "functional",
+          "must_contain": []
+        },
+        "pass_criteria": "增量未覆盖行被执行且断言通过",
+        "test_data": {},
+        "strategy_fields": {
+          "coverage": {
+            "source": "incremental_coverage",
+            "service_name": "order-service",
+            "baseline": "main",
+            "coverage_report_id": "cr_xxx",
+            "analysis_id": "an_xxx",
+            "schema_version": "1.0"
+          }
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,279 @@
+.bench {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+    color: var(--color-text-text-primary);
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.panel {
+    min-width: 0;
+    padding: 16px;
+    border: 1px solid var(--color-line-border-subtle);
+    border-radius: 8px;
+    background: var(--color-bg-primary);
+}
+
+.heading {
+    margin: 0 0 12px;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.5;
+}
+
+.description,
+.settings,
+.batchIdentity {
+    color: var(--color-text-text-secondary);
+    font-size: 12px;
+    line-height: 1.7;
+}
+
+.description {
+    margin-bottom: 12px;
+}
+
+.settings {
+    padding: 8px 12px;
+    border-radius: 4px;
+    background: var(--color-bg-secondary);
+}
+
+.formRow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 12px;
+    margin-top: 16px;
+}
+
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 200px;
+    max-width: 100%;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.dateInput {
+    box-sizing: border-box;
+    width: 100%;
+    height: 32px;
+    padding: 0 12px;
+    border: 1px solid var(--color-line-border-subtle);
+    border-radius: 4px;
+    background: var(--color-bg-primary);
+    color: var(--color-text-text-primary);
+    font: inherit;
+    font-size: 13px;
+    color-scheme: inherit;
+}
+
+.batchToolbar,
+.steps,
+.resultToolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.batchToolbar {
+    margin-bottom: 12px;
+}
+
+.batchSelect {
+    flex: 1 1 320px;
+    max-width: 560px;
+    min-width: 0;
+}
+
+.clearAction {
+    margin-left: auto;
+    color: var(--color-text-text-error);
+}
+
+.hints {
+    margin-top: 12px;
+    padding: 12px;
+    border-radius: 4px;
+    background: var(--color-bg-secondary);
+    color: var(--color-text-text-secondary);
+    font-size: 12px;
+    line-height: 1.7;
+}
+
+.nextStep {
+    margin: 0 0 4px;
+    color: var(--color-text-text-primary);
+    font-weight: 500;
+}
+
+.batchIdentity {
+    margin-top: 8px;
+    overflow-wrap: anywhere;
+}
+
+.notice,
+.error {
+    padding: 12px 16px;
+    border: 1px solid var(--color-line-border-subtle);
+    border-radius: 8px;
+    background: var(--color-bg-secondary);
+    overflow-wrap: anywhere;
+}
+
+.error {
+    color: var(--color-text-text-error);
+}
+
+.resultToolbar {
+    margin-bottom: 12px;
+}
+
+.filterSelect {
+    width: 200px;
+    max-width: 100%;
+    margin-left: auto;
+}
+
+.tableViewport {
+    max-height: 430px;
+    overflow: auto;
+    border: 1px solid var(--color-line-border-subtle);
+    border-radius: 8px;
+}
+
+.table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.tableHead {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--color-bg-secondary);
+    color: var(--color-text-text-secondary);
+}
+
+.columnHeading {
+    padding: 8px 12px;
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.columnHeading:last-child {
+    text-align: right;
+}
+
+.dataRow {
+    border-top: 1px solid var(--color-line-border-subtle);
+    vertical-align: top;
+}
+
+.dataRow:hover {
+    background: var(--color-bg-secondary);
+}
+
+.cell,
+.requirementCell,
+.reasonCell {
+    padding: 12px;
+}
+
+.cell {
+    min-width: 140px;
+}
+
+.requirementCell {
+    min-width: 200px;
+    max-width: 320px;
+    overflow-wrap: anywhere;
+    font-weight: 500;
+}
+
+.reasonCell {
+    min-width: 120px;
+    max-width: 200px;
+    overflow-wrap: anywhere;
+    text-align: right;
+    color: var(--color-text-text-secondary);
+}
+
+.executionLog {
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid var(--color-line-border-subtle);
+}
+
+.logGrid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 12px;
+    font-size: 12px;
+    line-height: 1.7;
+}
+
+.logStage {
+    min-width: 0;
+    border: 1px solid var(--color-line-border-subtle);
+    border-radius: 8px;
+}
+
+.logSummary {
+    padding: 8px 12px;
+    border-radius: 8px;
+    background: var(--color-bg-secondary);
+    cursor: pointer;
+    font-weight: 500;
+}
+
+.logList {
+    max-height: 192px;
+    margin: 8px 12px;
+    padding-left: 16px;
+    overflow: auto;
+    overflow-wrap: anywhere;
+}
+
+.logList li + li {
+    margin-top: 8px;
+}
+
+.logList a {
+    color: var(--color-link-default, var(--color-text-text-brand));
+}
+
+@media (max-width: 768px) {
+    .panel {
+        padding: 12px;
+    }
+
+    .field {
+        flex: 1 1 160px;
+    }
+
+    .batchSelect {
+        flex-basis: 100%;
+        max-width: none;
+    }
+
+    .clearAction,
+    .filterSelect {
+        margin-left: 0;
+    }
+
+    .logGrid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

@@ -1,0 +1,21 @@
+.content-skeleton { pointer-events: none; }
+.content-skeleton-gantt {
+    display: grid;
+    grid-template-columns: var(--skeleton-left-width) minmax(320px, 1fr);
+}
+.content-skeleton-gantt-head,
+.content-skeleton-gantt-name { display: flex; align-items: center; min-width: 0; padding-inline: 12px; }
+.content-skeleton-gantt-head,
+.content-skeleton-gantt-dates { height: 30px; background: var(--color-bg-secondary, var(--app-surface-alt)); }
+.content-skeleton-gantt-dates { display: flex; align-items: center; justify-content: space-around; }
+.content-skeleton-gantt-track {
+    background: repeating-linear-gradient(to right, transparent 0, transparent calc(16.6667% - 1px), var(--color-line-divider-strong, var(--app-border)) calc(16.6667% - 1px), var(--color-line-divider-strong, var(--app-border)) 16.6667%);
+}
+/* Match the compact task columns without creating a page-wide horizontal overflow. */
+@media (max-width: 760px) {
+    .content-skeleton-task-owner { width: 72px; }
+    .content-skeleton-task-date { width: 90px; overflow: hidden; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .content-skeleton *, .content-skeleton *::before, .content-skeleton *::after { animation: none !important; }
+}

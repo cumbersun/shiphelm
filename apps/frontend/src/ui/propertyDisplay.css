@@ -1,0 +1,113 @@
+/* Shared detail text token, independent of icon palette. */
+:root, .classic-light { --detail-property-text: #484b51; }
+.classic-dark { --detail-property-text: #c4c7ca; }
+.property-value-weight { font-weight: 500; }
+/* These renderers also appear in menus: only property values become medium weight. */
+.property-value-surface .requirement-field-value,
+.property-value-surface .property-review-value { font-weight: 500; }
+.property-tag {
+    display: inline-flex; align-items: center; min-width: 0; max-width: 100%;
+    height: 20px !important; min-height: 20px; box-sizing: border-box;
+    padding: 0 6px !important; border-radius: 6px !important;
+    font-size: 12px !important; font-weight: 500 !important; line-height: 16px !important; gap: 4px;
+    color: var(--detail-property-text) !important;
+}
+.property-tag > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.property-tag.requirement-multi-tag-full { height: auto !important; min-height: 20px; }
+.property-tag.requirement-multi-tag-full > span { overflow: visible; }
+.property-empty-value { display: inline-block; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: middle; color: var(--color-text-text-tertiary); font-size: 12px; font-weight: 400; line-height: 16px; }
+.property-overflow-popup { z-index: 1700; width: min(320px, calc(100vw - 32px)); max-height: var(--radix-popover-content-available-height); display: flex; flex-direction: column; border: 1px solid var(--color-line-divider-strong); border-radius: 8px; background: var(--color-bg-primary); color: var(--color-text-text-primary); box-shadow: 0 4px 14px rgb(0 0 0 / 8%); outline: none; font-size: 12px; font-weight: 400; }
+.classic-dark .property-overflow-popup { background: var(--color-layer-2); }
+.property-overflow-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px 4px; flex-shrink: 0; }
+.property-overflow-heading button { display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; border: 0; border-radius: 4px; background: transparent; color: var(--color-text-text-secondary); cursor: pointer; }
+.property-overflow-heading button:hover { background: var(--color-cmpt-component-hover); }
+.property-overflow-heading button:focus-visible { outline: 2px solid var(--color-text-text-primary); }
+.property-overflow-popup[data-state='open'] { animation: property-overflow-in 120ms ease-out; }
+@keyframes property-overflow-in { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) { .property-overflow-popup { animation: none !important; } }
+
+/* Scoped to property menus, including their portals; never style all app inputs. */
+.property-search .mantine-Combobox-header input:not([type="checkbox"]):not([type="radio"]),
+.property-search .mantine-Combobox-header input:not([type="checkbox"]):not([type="radio"])::placeholder {
+    font-size: 13px !important;
+    font-weight: 400 !important;
+    line-height: 18px !important;
+}
+.property-search .mantine-Combobox-header input:not([type="checkbox"]):not([type="radio"]) { height: 32px !important; min-height: 32px !important; }
+.property-label { font-size: 11px; font-weight: 400; line-height: 16px; color: var(--color-text-text-secondary, #84888c); }
+.property-count { font-size: 12px !important; font-weight: 500 !important; line-height: 16px !important; color: var(--color-text-text-secondary, #84888c) !important; }
+
+/* Counts retain their own interactive feedback, including keyboard previews. */
+.property-overflow-trigger:is(:hover, :focus-within, [data-preview-open='true']) .property-count {
+    color: var(--color-text-text-primary) !important;
+}
+
+/* Keep neutral tags distinct from the field hover/edit surface. Colored tags opt out. */
+.property-value-surface.property-value-interactive:is(:hover, :focus-within),
+.property-value-surface.property-value-editing {
+    --property-neutral-tag-background: color-mix(in srgb, var(--color-cmpt-button-soft) 92%, var(--color-text-text-primary));
+}
+.property-value-surface .property-tag:is(.requirement-business-tag, .property-neutral-tag) {
+    background: var(--property-neutral-tag-background, var(--color-cmpt-button-soft));
+}
+
+.property-members-list { min-height: 0; max-height: 240px; overflow: auto; padding: 4px 12px 12px; }
+.property-members-list:focus-visible { outline: 2px solid var(--color-text-text-primary); outline-offset: -2px; }
+.property-member-row { display: flex; align-items: flex-start; gap: 8px; padding: 6px 0; font-size: 13px; font-weight: 400; line-height: 20px; color: var(--color-text-text-primary); }
+.property-member-row > span:last-child { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+
+/* Two-line entity names keep their full accessible text and reserve room for selection marks. */
+.property-option-label-wrap {
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+    white-space: normal; overflow: hidden; overflow-wrap: anywhere; line-height: 18px;
+}
+.property-option:has(.property-option-label-wrap) { height: auto !important; padding-block: 6px !important; }
+
+/* Gate's H5 search panel otherwise reserves the full screen even for one result. */
+@media (max-width: 768px) {
+    /* Plain Select has no search header/marker. Its shared option class also
+       identifies property menus. Gate H5 surface tokens are absent in our theme. */
+    .mantine-Combobox-dropdown:has(.property-option),
+    .property-menu.mantine-Combobox-dropdown {
+        background: var(--color-bg-primary);
+    }
+    .classic-dark .mantine-Combobox-dropdown:has(.property-option),
+    .classic-dark .property-menu.mantine-Combobox-dropdown {
+        background: var(--color-layer-2);
+    }
+    /* Preserve Gate's actual checkbox and checked/disabled semantics; supply
+       the desktop tokens instead of unresolved H5 tokens in property portals. */
+    .property-menu .mantine-Checkbox-root {
+        --gui-checkbox-bg: var(--gui-checkbox-base-bg);
+        --gui-checkbox-hover-bg: var(--gui-checkbox-base-hover-bg);
+        --gui-checkbox-disabled-bg: var(--gui-checkbox-base-disabled-bg);
+        --gui-checkbox-checked-bg: var(--gui-checkbox-base-checked-bg);
+        --gui-checkbox-checked-hover-bg: var(--gui-checkbox-base-checked-hover-bg);
+        --gui-checkbox-checked-disabled-bg: var(--gui-checkbox-base-checked-disabled-bg);
+        --gui-checkbox-border-c: var(--gui-checkbox-base-border-c);
+        --gui-checkbox-hover-border-c: var(--gui-checkbox-base-hover-border-c);
+        --gui-checkbox-disabled-border-c: var(--gui-checkbox-base-disabled-border-c);
+        --gui-checkbox-checked-border-c: var(--gui-checkbox-base-checked-border-c);
+        --gui-checkbox-checked-hover-border-c: var(--gui-checkbox-base-checked-hover-border-c);
+        --gui-checkbox-checked-disabled-border-c: var(--gui-checkbox-base-checked-disabled-border-c);
+        --gui-checkbox-checked-c: var(--gui-checkbox-base-checked-c);
+        --gui-checkbox-checked-hover-c: var(--gui-checkbox-base-checked-hover-c);
+        --gui-checkbox-checked-disabled-c: var(--gui-checkbox-base-checked-disabled-c);
+        --gui-checkbox-r: var(--gui-checkbox-base-r);
+    }
+    .property-menu.mantine-Combobox-dropdown {
+        height: auto !important;
+        min-height: 0 !important;
+        max-height: calc(100dvh - 32px) !important;
+        background: var(--color-bg-primary);
+        border: 1px solid var(--color-line-divider-strong);
+        border-radius: 8px;
+    }
+    .property-menu.mantine-Combobox-dropdown > .mantine-Combobox-options {
+        flex: 0 1 auto;
+        min-height: 0;
+        max-height: min(260px, calc(100dvh - 180px));
+        overflow-y: auto;
+    }
+    .property-menu.mantine-Combobox-dropdown > :is(.mantine-Combobox-header, .mantine-Combobox-footer) { flex-shrink: 0; }
+}

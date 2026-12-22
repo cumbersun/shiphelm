@@ -1,0 +1,7 @@
+/** Console-owned text controls; keep field appearance and native accessibility in one place. */
+import { forwardRef, type InputHTMLAttributes, type TextareaHTMLAttributes } from 'react';
+import { cn } from '@/lib/utils';
+export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(({ className, ...props }, ref) => <input ref={ref} className={cn('field', className)} {...props} />);
+Input.displayName = 'Input';
+export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<HTMLTextAreaElement>>(({ className, ...props }, ref) => <textarea ref={ref} className={cn('field field-textarea', className)} {...props} />);
+Textarea.displayName = 'Textarea';

@@ -1,0 +1,14 @@
+/* 间距独立于数据行，不参与虚拟列表的行高计算。 */
+.management-data-table > thead::after {
+    content: '';
+    display: table-row;
+    height: 6px;
+}
+.management-data-table > tbody > tr[data-row-id] > td:first-child:not([colspan]:not([colspan='1'])):not([rowspan]:not([rowspan='1'])) {
+    border-start-start-radius: 99px;
+    border-end-start-radius: 99px;
+}
+.management-data-table > tbody > tr[data-row-id] > td:last-child:not([colspan]:not([colspan='1'])):not([rowspan]:not([rowspan='1'])) {
+    border-start-end-radius: 99px;
+    border-end-end-radius: 99px;
+}

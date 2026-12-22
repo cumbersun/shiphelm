@@ -1,0 +1,219 @@
+# Requirement documents are stored as a document plus a requirement_assets
+# link. Link mutations also emit an artifact event for the linked asset.
+requirementMaterialLink:
+  table: documents
+  entityType: material_link
+  aggregateType: material_link
+  aggregateIdField: materialLinkId
+  objectType: material_link
+  objectIdField: materialLinkId
+  scopeFields: [materialLinkId, documentId]
+  links:
+    - name: material
+      type: artifact
+      idField: documentId
+    - name: node
+      type: requirement_node
+      idField: nodeId
+    - name: requirement
+      type: ticket
+      idField: requirementId
+  group: nexus
+  extractor:
+    rules:
+      - from: response
+        path: $.data.documentId
+      - from: path
+        param: documentId
+      - from: response
+        path: $.data.id
+    target: aggregateId
+  routes:
+    - pattern: PATCH /api/requirements/{requirementId}/cards/{cardId}/documents/{documentId}
+      event: requirement.material_link_changed
+      payloadProfile: active
+      emitChildren: [requirementArtifact]
+    - pattern: POST /api/agent/requirements/{ownerRef}/documents/{documentId}/remove
+      event: requirement.material_link_changed
+      payloadProfile: deleted
+      emitChildren: [requirementArtifact]
+    - pattern: DELETE /api/requirements/{requirementId}/documents/{documentId}
+      event: requirement.material_link_changed
+      payloadProfile: deleted
+      emitChildren: [requirementArtifact]
+  children:
+    - entityType: requirementArtifact
+      table: requirement_assets
+      where: document_id = @aggregateId
+      event: updated
+      whenProfile: active
+    - entityType: requirementArtifact
+      table: requirement_assets
+      where: document_id = @aggregateId
+      event: deleted
+      payloadProfile: deleted
+      whenProfile: deleted
+  events:
+    changed: requirement.material_link_changed
+  backfill:
+    enabled: false
+    updatedAt: updated_at
+  payload:
+    columns:
+      - name: documentId
+        from: id
+      - name: title
+      - name: description
+        from: summary
+    lookups:
+      - table: requirement_assets
+        where: document_id = $.documentId
+        orderBy: updated_at
+        order: desc
+        limit: 1
+        select:
+          - {name: materialLinkId, from: id}
+          - {name: requirementId, from: requirement_id}
+          - {name: projectId, from: project_id}
+          - {name: nodeId, from: requirement_node_id}
+          - {name: taskId, from: requirement_task_id}
+          - {name: assetType, from: asset_type}
+          - {name: assetTitle, from: title}
+          - {name: assetDescription, from: description}
+      - table: projects
+        where: id = $.projectId
+        select:
+          - {name: spaceId, from: space_id}
+      - table: spaces
+        where: id = $.spaceId
+        select:
+          - {name: spaceName, from: name}
+    fields:
+      - {name: id, from: materialLinkId}
+      - {name: name, coalesce: [assetTitle, title]}
+      - {name: title, coalesce: [assetTitle, title]}
+      - {name: description, coalesce: [assetDescription, description]}
+    objects:
+      - name: metadata
+        fields:
+          - {name: codriveProjectId, from: projectId}
+          - {name: codriveRequirementId, from: requirementId}
+          - {name: codriveNodeId, from: nodeId}
+          - {name: codriveTaskId, from: taskId}
+          - {name: codriveDocumentId, from: documentId}
+          - {name: codriveMaterialLinkId, from: materialLinkId}
+  payloadProfiles:
+    active:
+      static:
+        - name: status
+          value: active
+    deleted:
+      static:
+        - name: status
+          value: deleted
+
+requirementArtifact:
+  table: requirement_assets
+  childOnly: true
+  entityType: artifact
+  aggregateType: artifact
+  objectType: artifact
+  scopeFields: [documentId]
+  group: nexus
+  extractor:
+    rules:
+      - from: path
+        param: artifactId
+      - from: response
+        path: $.data.id
+      - from: response
+        path: $.id
+    target: aggregateId
+  # requirement_assets 只承接需求文档关联产生的 child artifact；
+  # /api/requirements/{id}/artifacts 实际写 task_artifacts，由 artifact 资源消费。
+  routes: []
+  events:
+    created: artifact.created
+    updated: artifact.updated
+    deleted: artifact.deleted
+  backfill:
+    updatedAt: updated_at
+  payload:
+    columns:
+      - name: id
+      - name: requirementId
+        from: requirement_id
+      - name: projectId
+        from: project_id
+      - name: nodeId
+        from: requirement_node_id
+      - name: taskId
+        from: requirement_task_id
+      - name: documentId
+        from: document_id
+      - name: artifactType
+        from: asset_type
+      - name: title
+      - name: description
+      - name: status
+      - name: sizeBytes
+        from: size_bytes
+      - name: mimeType
+        from: mime_type
+      - name: createdBy
+        from: created_by
+      - name: createdAt
+        from: created_at
+      - name: updatedAt
+        from: updated_at
+    lookups:
+      - table: projects
+        where: id = $.projectId
+        select:
+          - name: spaceId
+            from: space_id
+      - table: spaces
+        where: id = $.spaceId
+        select:
+          - name: spaceName
+            from: name
+      - table: documents
+        where: id = $.documentId
+        select:
+          - name: fileName
+            from: title
+          - name: format
+            from: format
+          - name: storageObjectId
+            from: storage_object_id
+          - name: sourceUrl
+            from: file_url
+          - name: documentChecksum
+            from: checksum
+    fields:
+      - {name: status, default: active}
+      - {name: checksum, from: documentChecksum}
+      - {name: checksumSha256, from: documentChecksum}
+      - {name: downloadUrl, from: sourceUrl}
+      - {name: artifactUrl, from: sourceUrl}
+    objects:
+      - name: metadata
+        fields:
+          - {name: codriveArtifactId, from: id}
+          - {name: codriveProjectId, from: projectId}
+          - {name: codriveRequirementId, from: requirementId}
+          - {name: codriveNodeId, from: nodeId}
+          - {name: codriveTaskId, from: taskId}
+          - {name: codriveDocumentId, from: documentId}
+          - {name: codriveSpaceId, from: spaceId}
+          - {name: codriveSpaceName, from: spaceName}
+          - {name: codriveStorageObjectId, from: storageObjectId}
+  payloadProfiles:
+    deleted:
+      static:
+        - name: status
+          value: deleted
+        - name: deleted
+          value: true
+        - name: archived
+          value: true

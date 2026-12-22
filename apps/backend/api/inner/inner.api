@@ -1,0 +1,498 @@
+syntax = "v1"
+
+import "bug_progress.api"
+import "competitor_monitor.api"
+
+// REQ-11906: InternalAdminAuth for this recovery route is deferred; keep the existing Inner boundary.
+// Does not confirm reviews or change completed workflow nodes/work items.
+type RecoverInformationReviewReq {
+    WorkItemID string `path:"work_item_id"`
+}
+
+type InformationRecoveryData {
+    WorkItemID string `json:"workItemId"`
+    RoundID string `json:"roundId,optional"`
+    Status string `json:"status"`
+    Recovered bool `json:"recovered"`
+}
+
+type RecoverInformationReviewResp {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data InformationRecoveryData `json:"data"`
+    RID string `json:"rid"`
+}
+
+// REQ-3511: Inner-only provisioning with InternalAdminAuth, independent of platform login and MCP credentials.
+// Same key updates name and replaces the staff role; updateToken defaults to true.
+// updateToken=false requires an existing user and credential, preserving token/hash.
+// The previous token becomes invalid after MongoDB and Redis are synchronized.
+// Only token hashes and metadata are persisted/synchronized; plaintext is returned on creation/rotation only.
+type PutInspectionUserReq {
+	Key string `path:"key"`
+	DisplayName string `json:"displayName"`
+	RoleKey *string `json:"roleKey,optional"`
+	UpdateToken *bool `json:"updateToken,optional"`
+}
+
+type InspectionUserData {
+	CredentialID string `json:"credentialId"`
+	Enabled bool `json:"enabled"`
+	Key string `json:"key"`
+	UserID string `json:"userId"`
+	DisplayName string `json:"displayName"`
+	Created bool `json:"created"`
+	Token string `json:"token"`
+	TokenHash string `json:"tokenHash"`
+}
+
+type PutInspectionUserResp {
+	Code int `json:"code"`
+	Message string `json:"message"`
+	Data InspectionUserData `json:"data"`
+	RID string `json:"rid"`
+}
+
+// Inspection timestamps use RFC3339. List never returns plaintext; update returns metadata.
+type InspectionCredentialData {
+    ID string `json:"id"`
+    Key string `json:"key"`
+    UserID string `json:"userId"`
+    DisplayName string `json:"displayName"`
+    Enabled bool `json:"enabled"`
+    CreatedAt string `json:"createdAt"`
+    UpdatedAt string `json:"updatedAt"`
+}
+
+type ListInspectionCredentialsReq {
+    Enabled string `form:"enabled,optional"` // omitted=all; otherwise exactly true or false
+}
+
+type InspectionRole {
+    RoleKey string `json:"roleKey"`
+    RoleName string `json:"roleName"`
+}
+
+type InspectionCredentialListItem {
+    Roles []InspectionRole `json:"roles"`
+    Token string `json:"token"` // always empty; plaintext is returned only on credential creation or rotation
+    ID string `json:"id"`
+    Key string `json:"key"`
+    UserID string `json:"userId"`
+    DisplayName string `json:"displayName"`
+    Enabled bool `json:"enabled"`
+    CreatedAt string `json:"createdAt"`
+    UpdatedAt string `json:"updatedAt"`
+}
+
+type InspectionCredentialListData {
+    Items []InspectionCredentialListItem `json:"items"`
+    Total int `json:"total"`
+}
+
+type ListInspectionCredentialsResp {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data InspectionCredentialListData `json:"data"`
+    RID string `json:"rid"`
+}
+
+type UpdateInspectionCredentialReq {
+    ID string `path:"id"`
+    Enabled bool `json:"enabled"` // required, including explicit false
+}
+
+type UpdateInspectionCredentialResp {
+    Code int `json:"code"`
+    Message string `json:"message"`
+    Data InspectionCredentialData `json:"data"`
+    RID string `json:"rid"`
+}
+
+// Inner API 与 docs/api/frontend-backend-contract.md 对齐：
+// - 成功（2xx）：{ "code": 与 HTTP 状态码一致, "message": "success", "data": <业务负载> }
+// - 失败（4xx/5xx）：{ "code": 与 HTTP 状态码一致, "message": <错误说明>, "data": null }
+// - 请求/响应 JSON，鉴权默认 Bearer Token（内网加固以实现为准）。
+// - 时间：Task 时间字段为 Unix 秒（与 frontend-backend-contract 默认一致）。
+
+type InnerPingData {
+	Message string `json:"message"`
+}
+
+type InnerPingResp {
+	Code    int           `json:"code"`
+	Message string        `json:"message"`
+	Data    InnerPingData `json:"data"`
+}
+
+type ActivityAttachmentURLData {
+	URL string `json:"url"`
+}
+
+type ActivityAttachmentURLResp {
+	Code    int                       `json:"code"`
+	Message string                    `json:"message"`
+	Data    ActivityAttachmentURLData `json:"data"`
+}
+
+type TaskAttachment {
+	ID          string `json:"id"`
+	Name        string `json:"name"`
+	ContentType string `json:"content_type"`
+	DownloadURL string `json:"download_url"`
+}
+
+type TaskSkillSummary {
+	ID       string `json:"id"`
+	Name     string `json:"name"`
+	SkillKey string `json:"skill_key"`
+}
+
+type TaskNexusContext {
+	Provider            string            `json:"provider"`
+	ExternalID          string            `json:"external_id"`
+	FallbackExternalIDs []string          `json:"fallback_external_ids,optional"`
+	Mode                string            `json:"mode"`
+	QueryHints          map[string]string `json:"query_hints,optional"`
+}
+
+type TaskBusinessObjectRef {
+	ObjectType string `json:"object_type"`
+	ObjectID   string `json:"object_id"`
+}
+
+type TaskBusinessRelation {
+	SourceType string `json:"source_type"`
+	SourceID   string `json:"source_id"`
+	Type       string `json:"type"`
+	TargetType string `json:"target_type"`
+	TargetID   string `json:"target_id"`
+}
+
+type TaskBusinessContext {
+	ObjectType        string                  `json:"object_type"`
+	ObjectID          string                  `json:"object_id"`
+	PrimaryObjectType string                  `json:"primary_object_type,optional"`
+	PrimaryObjectID   string                  `json:"primary_object_id,optional"`
+	WorkItemID        string                  `json:"work_item_id,optional"`
+	BugID             string                  `json:"bug_id,optional"`
+	RequirementID     string                  `json:"requirement_id,optional"`
+	RequirementNodeID string                  `json:"requirement_node_id,optional"`
+	ProjectID         string                  `json:"project_id,optional"`
+	SpaceID           string                  `json:"space_id,optional"`
+	SpaceName         string                  `json:"space_name,optional"`
+	ParentObjectType  string                  `json:"parent_object_type,optional"`
+	ParentObjectID    string                  `json:"parent_object_id,optional"`
+	RelatedObjects    []TaskBusinessObjectRef `json:"related_objects,optional"`
+	Relations         []TaskBusinessRelation  `json:"relations,optional"`
+}
+
+// Task：时间字段为 Unix 秒。
+type Task {
+	ID                     string                 `json:"id"`
+	RequirementID          string                 `json:"requirement_id"`
+	RequirementNodeID      string                 `json:"requirement_node_id"`
+	WorkItemID             string                 `json:"work_item_id"`
+	CardID                 string                 `json:"card_id"`
+	RequirementTitle       string                 `json:"requirement_title"`
+	RequirementDescription string         `json:"-"`
+	SkillID                string                 `json:"skill_id"`
+	SkillIDs               []string               `json:"skill_ids"`
+	AgentID                string                 `json:"agent_id"`
+	Skills                 []TaskSkillSummary     `json:"skills"`
+	SkillKey               string                 `json:"skill_key"`
+	SkillName              string                 `json:"skill_name"`
+	SkillDisplayName       string                 `json:"skill_display_name"`
+	SkillDownloadURL       string                 `json:"skill_download_url"`
+	PromptTemplate         string                 `json:"prompt_template"`
+	ExpectedOutput         string                 `json:"expected_output"`
+	Status                 string                 `json:"status"`
+	StatusNote             string                 `json:"status_note"`
+	ResultText             string                 `json:"result_text"`
+	Summary                string                 `json:"summary"`
+	CreatedAt              int64                  `json:"created_at"`
+	UpdatedAt              int64                  `json:"updated_at"`
+	OpenedAt               int64                  `json:"opened_at"`
+	StartedAt              int64                  `json:"started_at"`
+	CompletedAt            int64                  `json:"completed_at"`
+	FailedAt               int64                  `json:"failed_at"`
+	Metadata               map[string]interface{} `json:"metadata"`
+	Attachments            []TaskAttachment       `json:"attachments"`
+	WorkspaceHint          string                 `json:"workspace_hint"`
+	NexusContext           *TaskNexusContext      `json:"nexus_context,optional"`
+	BusinessContext        *TaskBusinessContext   `json:"business_context,optional"`
+}
+
+type GetTaskResp {
+	Code    int    `json:"code"`
+	Message string `json:"message"`
+	Data    Task   `json:"data"`
+}
+
+// 一次 AI 审查尝试的执行时间，时间均为 Unix 秒。
+type ReviewExecutionTime {
+	CycleID         *string `json:"cycle_id"`
+	RoundID         *string `json:"round_id"`
+	RoundNo         *int    `json:"round_no"`
+	AttemptNo       int     `json:"attempt_no"`
+	Status          string  `json:"status"`
+	StartedAt       *int64  `json:"started_at"`
+	CompletedAt     *int64  `json:"completed_at"`
+	DurationSeconds *int64  `json:"duration_seconds"`
+}
+
+type ReviewExecutionTimes {
+	WorkItemID string                `json:"work_item_id"`
+	ReviewType string                `json:"review_type"`
+	Executions []ReviewExecutionTime `json:"executions"`
+}
+
+type GetReviewExecutionTimesResp {
+	Code    int                  `json:"code"`
+	Message string               `json:"message"`
+	Data    ReviewExecutionTimes `json:"data"`
+}
+
+type UpdateTaskStatusReq {
+	Status string `json:"status"`
+	Note   string `json:"note"`
+}
+
+type TaskStatusPayload {
+	TaskID string `json:"task_id"`
+	Status string `json:"status"`
+}
+
+type TaskStatusResp {
+	Code    int               `json:"code"`
+	Message string            `json:"message"`
+	Data    TaskStatusPayload `json:"data"`
+}
+
+type SubmitTaskResultReq {
+	ResultText  string                 `json:"result_text"`
+	Summary     string                 `json:"summary"`
+	ArtifactIDs []string               `json:"artifact_ids,optional"`
+	Metadata    map[string]interface{} `json:"metadata"`
+}
+
+type TaskResultPayload {
+	TaskID string `json:"task_id"`
+	Status string `json:"status"`
+}
+
+type TaskResultResp {
+	Code    int               `json:"code"`
+	Message string            `json:"message"`
+	Data    TaskResultPayload `json:"data"`
+}
+
+// ---- Task Components (for local-gateway pre-execution setup) ----
+
+type SkillComponent {
+	ID          string `json:"id"`
+	SkillKey    string `json:"skill_key"`
+	Name        string `json:"name"`
+	Checksum    string `json:"checksum"`
+	DownloadURL string `json:"download_url"`
+}
+
+type MCPComponent {
+	Name    string            `json:"name"`
+	Config  map[string]interface{} `json:"config,optional"`
+	Command string            `json:"command,optional"`
+	Args    []string          `json:"args,optional"`
+	Env     map[string]string `json:"env,optional"`
+}
+
+type PluginComponent {
+	Name   string                 `json:"name"`
+	Config map[string]interface{} `json:"config"`
+}
+
+type MCPConfigTarget {
+	Type  string   `json:"type"`
+	Paths []string `json:"paths"`
+}
+
+type TaskComponentsData {
+	ExecutionMode    string             `json:"execution_mode"` // "agent" or "skill"
+	Agent            *AgentInfo         `json:"agent,omitempty"`
+	Skills           []SkillComponent   `json:"skills"`
+	MCPServers       []MCPComponent     `json:"mcp_servers"`
+	MCPConfigTargets []MCPConfigTarget  `json:"mcp_config_targets,omitempty"`
+	PluginServers    []PluginComponent  `json:"plugin_servers,omitempty"`
+	PromptTemplate   string             `json:"prompt_template"`
+}
+
+type AgentInfo {
+	ID          string `json:"id"`
+	Name        string `json:"name"`
+	Instruction string `json:"instruction"`
+}
+
+type GetTaskComponentsResp {
+	Code    int                `json:"code"`
+	Message string             `json:"message"`
+	Data    TaskComponentsData `json:"data"`
+}
+
+type ActivityCommentMigrationReq {
+	MigrateAll bool   `json:"migrateAll"`
+	ObjectType string `json:"objectType,optional"`
+	ObjectID   string `json:"objectId,optional"`
+	DryRun     bool   `json:"dryRun,optional"`
+	Overwrite  bool   `json:"overwrite,optional"`
+}
+
+type ActivityCommentMigrationIssue {
+	CommentID string `json:"commentId,optional"`
+	ObjectType string `json:"objectType,optional"`
+	ObjectID string `json:"objectId,optional"`
+	Message string `json:"message"`
+}
+
+type ActivityCommentMigrationData {
+	DryRun     bool   `json:"dryRun"`
+	MigrateAll bool   `json:"migrateAll"`
+	ObjectType string `json:"objectType,optional"`
+	ObjectID   string `json:"objectId,optional"`
+	Overwrite  bool   `json:"overwrite"`
+	Total      int64  `json:"total"`
+	Inserted   int64  `json:"inserted"`
+	Updated    int64  `json:"updated"`
+	Skipped    int64  `json:"skipped"`
+	Failed     int64  `json:"failed"`
+	Warnings   []ActivityCommentMigrationIssue `json:"warnings,optional"`
+	Errors     []ActivityCommentMigrationIssue `json:"errors,optional"`
+	Duration   string `json:"duration"`
+}
+
+type ActivityCommentMigrationResp {
+	Code    int                              `json:"code"`
+	Message string                           `json:"message"`
+	Data    ActivityCommentMigrationData     `json:"data"`
+}
+
+// ---- Local Gateway bind / Platform WebSocket ----
+
+type LocalGatewayBindReq {
+	InstallToken string `json:"install_token"`
+	DeviceName   string `json:"device_name"`
+	Platform     string `json:"platform"`
+	Arch         string `json:"arch"`
+}
+
+type LocalGatewayBindData {
+	UserID            string `json:"user_id"`
+	GatewayID         string `json:"gateway_id"`
+	DeviceToken       string `json:"device_token"`
+}
+
+type LocalGatewayBindResp {
+	Code    int                  `json:"code"`
+	Message string               `json:"message"`
+	Data    LocalGatewayBindData `json:"data"`
+}
+
+// Gateway device Bearer authentication; the ticket is atomic and single-use.
+type LocalGatewaySetupTicketConsumeReq {
+	Ticket string `json:"ticket"`
+	Provider string `json:"provider"`
+	Origin string `json:"origin"`
+}
+
+type LocalGatewaySetupGrant {
+	UserID string `json:"user_id"`
+	GatewayID string `json:"gateway_id"`
+	Provider string `json:"provider"`
+	Origin string `json:"origin"`
+	BindingRevision string `json:"binding_revision"`
+}
+
+type LocalGatewaySetupTicketConsumeResp {
+	Code int `json:"code"`
+	Message string `json:"message"`
+	Data LocalGatewaySetupGrant `json:"data"`
+}
+
+// Device bearer authentication; no request body or caller-supplied UserID.
+// Credential response bypasses request/audit body capture and uses Cache-Control: no-store.
+type LocalGatewayNexusConfigResp {
+    Enabled *bool             `json:"enabled,optional"`
+    URL     string            `json:"url,optional"`
+    Headers map[string]string `json:"headers,optional"`
+}
+
+// GET /internal/v1/local-gateways/ws 是 HTTP 101 WebSocket Upgrade，消息结构见
+// packages/local-conversation-contract/protocol/schema.json，不能表示为普通 go-zero JSON route。
+
+@server(
+	prefix: /internal/v1
+	group: inner-ping
+)
+service gateai-aicp-inner {
+    // Environment metadata only; no credential issuance.
+    @handler GetLocalGatewayNexusConfigHandler
+    get /local-gateways/nexus-config () returns (LocalGatewayNexusConfigResp)
+
+    @handler PostLocalGatewayNexusConfigHandler
+    post /local-gateways/nexus-config () returns (LocalGatewayNexusConfigResp)
+
+	@handler InnerPingHandler
+	get /ping () returns (InnerPingResp)
+
+	@handler GetInnerTaskHandler
+	get /tasks/:task_id () returns (GetTaskResp)
+
+	@handler UpdateInnerTaskStatusHandler
+	post /tasks/:task_id/status (UpdateTaskStatusReq) returns (TaskStatusResp)
+
+	@handler SubmitInnerTaskResultHandler
+	post /tasks/:task_id/result (SubmitTaskResultReq) returns (TaskResultResp)
+
+	@handler GetInnerTaskComponentsHandler
+	get /tasks/:task_id/components () returns (GetTaskComponentsResp)
+
+	@handler GetInternalActivityAttachmentDownloadURLHandler
+	get /activity/attachments/:attachmentId/download-url () returns (ActivityAttachmentURLResp)
+
+	// REQ-11906: management authentication for review/migration routes is deferred.
+	@handler GetInnerReviewExecutionTimesHandler
+	get /review-work-items/:work_item_id/execution-times () returns (GetReviewExecutionTimesResp)
+
+	@handler RecoverInnerInformationReviewHandler
+	post /review-work-items/:work_item_id/recover (RecoverInformationReviewReq) returns (RecoverInformationReviewResp)
+
+	// Runtime registration preserves the existing unlimited request timeout for this migration.
+	@handler RunActivityCommentMigrationHandler
+	post /migrate/activity-comments (ActivityCommentMigrationReq) returns (ActivityCommentMigrationResp)
+
+	@handler PostLocalGatewayBindHandler
+	post /local-gateways/bind (LocalGatewayBindReq) returns (LocalGatewayBindResp)
+
+	@handler PostLocalGatewaySetupTicketConsumeHandler
+	post /local-gateways/setup-ticket/consume (LocalGatewaySetupTicketConsumeReq) returns (LocalGatewaySetupTicketConsumeResp)
+}
+
+// REQ-11906: only these three inspection routes require exactly one X-Internal-Admin-Token header.
+// InternalAdmin.ServiceToken is read from current configuration on each request; no dev bypass.
+// Empty configuration or unresolved ENC ciphertext: 503 INTERNAL_ADMIN_AUTH_UNAVAILABLE.
+// Missing, incorrect or repeated header: 401 INTERNAL_ADMIN_UNAUTHORIZED.
+// Eight migration/review/system-write routes retain their existing behavior; admin auth is deferred.
+// Current and deferred scopes are documented in docs/security/REQ-11906-internal-admin-auth.md.
+@server(
+	prefix: /internal/v1
+	group: inner-admin
+	middleware: InternalAdminAuth
+)
+service gateai-aicp-inner {
+	@handler PutInspectionUserHandler
+	put /inspection/users/:key (PutInspectionUserReq) returns (PutInspectionUserResp)
+
+	@handler ListInspectionCredentialsHandler
+	get /inspection/credentials (ListInspectionCredentialsReq) returns (ListInspectionCredentialsResp)
+
+	@handler UpdateInspectionCredentialHandler
+	patch /inspection/credentials/:id (UpdateInspectionCredentialReq) returns (UpdateInspectionCredentialResp)
+}

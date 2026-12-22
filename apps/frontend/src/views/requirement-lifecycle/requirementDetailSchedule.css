@@ -1,0 +1,243 @@
+.requirement-schedule-flow[data-regional-suspended="true"] .mindmap-v5-node-status-icon[data-status="active"] {
+    color: var(--color-text-text-warning);
+}
+.requirement-schedule-flow { --requirement-flow-connection-color: color-mix(in srgb, var(--color-line-border-strong, #dfe0e2) 60%, var(--color-text-text-secondary, #84888c)); min-width: 0; margin-inline: 0; }
+.requirement-schedule-flow .mindmap-v5-node[aria-pressed='true']::before {
+    content: '';
+    position: absolute;
+    inset-block-end: calc(-1px / .9);
+    left: 50%;
+    width: 32px;
+    /* Compensate for the schedule renderer's 0.9 zoom: visible thickness is 2px. */
+    height: calc(2px / .9);
+    transform: translateX(-50%);
+    border-radius: 0;
+    background: var(--node-dot);
+    pointer-events: none;
+}
+.requirement-schedule-flow .mindmap-v5-node[data-post-completion-tasks='true']::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(to left, color-mix(in srgb, var(--app-danger, #f04438) 80%, white) 5px, transparent 5px);
+    pointer-events: none;
+}
+.requirement-schedule-track { display: flex; align-items: flex-start; width: max-content; max-width: 100%; margin-inline: auto; }
+.requirement-flow-viewport { flex: 0 1 auto; min-width: 0; overflow-x: auto; overflow-y: hidden; padding-block-end: 2px; scrollbar-width: none; scroll-snap-type: x proximity; }
+.requirement-flow-viewport::-webkit-scrollbar { display: none; }
+.requirement-flow-edge { position: relative; flex: 0 0 40px; height: 25.2px; }
+.requirement-flow-edge::before { content: ''; position: absolute; top: 12.6px; inset-inline: 4px 0; border-top: 1.5px solid var(--requirement-flow-connection-color); }
+.requirement-flow-edge[data-flow-reached='true']::before { border-top-color: var(--color-success, #288f30); }
+.requirement-flow-edge[data-hidden=true]::before { border-top-style: dashed; }
+.requirement-flow-edge-end::before { inset-inline: 0 4px; }
+.requirement-flow-edge-end[data-regional-terminal='true'][data-hidden='false']::before { display: none; }
+.requirement-flow-endpoint { position: absolute; top: 8.6px; inset-inline-start: 0; width: 8px; height: 8px; border-radius: 50%; background: var(--color-text-text-tertiary, #a0a3a7); }
+.requirement-flow-edge-end .requirement-flow-endpoint { inset-inline-start: auto; inset-inline-end: 0; }
+.requirement-flow-edge:not(.requirement-flow-edge-end) .requirement-flow-endpoint,
+.requirement-flow-endpoint[data-completed=true] { background: var(--color-success, #288f30); }
+.requirement-flow-edge button { position: absolute; top: .6px; inset-inline-start: 10px; display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%; cursor: pointer; color: var(--color-text-text-primary, #070808); background: var(--color-cmpt-button-soft, #f5f6f7); }
+.requirement-flow-edge-end button { inset-inline-start: 2px; }
+.requirement-flow-edge button svg { width: 14px; height: 14px; }
+.requirement-flow-edge button svg, .requirement-task-add-icon svg { display: block; flex: none; }
+.requirement-flow-edge button:hover:not(:disabled) { background: var(--color-cmpt-button-soft-active, #dfe0e2); }
+.requirement-flow-edge button:focus-visible, .requirement-task-add:focus-visible { outline: 2px solid var(--color-brand-primary, #1e5efe); outline-offset: 2px; }
+.requirement-flow-divider { position: relative; margin-block: 35px 26px; border-top: 1px solid transparent; }
+/* Match task-row px-2 without moving the flow pointer's coordinate origin. */
+.requirement-flow-divider::before { content: ''; position: absolute; top: -1px; inset-inline: 8px; border-top: 1px dashed var(--color-line-border-strong, #dfe0e2); pointer-events: none; }
+.requirement-flow-pointer { position: absolute; top: -20px; transform: translateX(-50%); overflow: visible; pointer-events: none; transition: left 240ms cubic-bezier(.22,1,.36,1), color 160ms, opacity 160ms; }
+.requirement-flow-pointer path { fill: none; stroke: var(--color-line-border-strong, #c4cad3); stroke-width: 1px; stroke-dasharray: 3 3; stroke-linecap: round; }
+.requirement-flow-pointer circle { fill: currentColor; }
+.requirement-task-content { min-width: 0; margin-inline: 0; }
+.requirement-task-footer { display: flex; align-items: center; padding-block-start: 10px; margin-inline: 4px 0; }
+.requirement-task-add { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; box-sizing: border-box; border: 0; border-radius: 14px; padding-block: 2px; padding-inline: 2px 10px; cursor: pointer; background: transparent; color: var(--color-text-text-secondary, #84888c); font: inherit; font-size: 12px; }
+.requirement-task-add-icon { display: flex; align-items: center; justify-content: center; flex: 0 0 24px; width: 24px; height: 24px; border-radius: 50%; background: var(--color-cmpt-button-soft, #f5f6f7); color: var(--color-text-text-primary, #070808); }
+.requirement-task-add:hover:not(:disabled), .requirement-task-add:focus-visible { background: var(--color-cmpt-button-soft, #f5f6f7); color: var(--color-text-text-primary, #070808); }
+.requirement-task-add:disabled { cursor: not-allowed; opacity: .45; }
+.requirement-schedule-task-row .requirement-task-delete { opacity: 0; }
+.requirement-schedule-task-row:hover .requirement-task-delete,
+.requirement-schedule-task-row:focus-within .requirement-task-delete { opacity: 1; }
+@media (hover: none) { .requirement-schedule-task-row .requirement-task-delete { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .requirement-flow-pointer { transition: none; } }
+
+.requirement-flow-edge:dir(rtl) button { transform: scaleX(-1); }
+
+.requirement-task-add-icon svg { width: 12px; height: 12px; }
+
+.requirement-schedule-flow .mindmap-connector-horizontal {
+    height: 1.5px;
+    background: var(--requirement-flow-connection-color);
+}
+.requirement-schedule-flow .mindmap-connector-horizontal[data-flow-reached='true'] {
+    background: var(--color-success, #288f30);
+}
+.requirement-schedule-flow .mindmap-connector-vertical {
+    width: 1.5px;
+    background: var(--requirement-flow-connection-color);
+}
+.requirement-schedule-flow .mindmap-connector-branch {
+    display: block;
+    flex-shrink: 0;
+    fill: none;
+    stroke: var(--requirement-flow-connection-color);
+    stroke-width: 1.5px;
+    pointer-events: none;
+}
+.requirement-schedule-flow .mindmap-connector-branch:dir(rtl) { transform: scaleX(-1); }
+
+/* Keep the pale fills vivid without changing status icons or selection markers. */
+.requirement-schedule-flow .mindmap-v5-node[data-node-tone='done'] {
+    --node-background-tone: var(--color-success, #2dbd42);
+}
+.requirement-schedule-flow .mindmap-v5-node[data-node-tone='active'] {
+    --node-background-tone: var(--requirement-flow-background-active, #2487ff);
+}
+.requirement-schedule-flow .mindmap-v5-node[data-node-tone='warning'] {
+    --node-background-tone: var(--color-warning, #ff963f);
+}
+.requirement-schedule-flow .mindmap-v5-node:is([data-node-tone='done'], [data-node-tone='active'], [data-node-tone='warning']) {
+    --node-background-fill: 14%;
+    background: color-mix(in srgb, var(--node-background-tone) var(--node-background-fill), var(--color-bg-primary, var(--app-surface)));
+}
+.requirement-schedule-flow .mindmap-v5-node:is([data-node-tone='done'], [data-node-tone='active'], [data-node-tone='warning'])[role='button']:hover:not([aria-pressed='true']) {
+    --node-background-fill: 20%;
+}
+.requirement-schedule-flow .mindmap-v5-node:is([data-node-tone='done'], [data-node-tone='active'], [data-node-tone='warning'])[aria-pressed='true'] {
+    --node-background-fill: 28%;
+}
+
+/* Labels stay neutral; lifecycle colors belong to the node fill and status icon. */
+.requirement-schedule-flow .mindmap-v5-node .mindmap-v5-node-title {
+    color: var(--color-text-text-secondary, #84888c);
+    background: none;
+}
+.requirement-schedule-flow .mindmap-v5-node[data-node-status='pending'] .mindmap-v5-node-title {
+    color: color-mix(in srgb, var(--color-text-text-secondary, #84888c) 75%, var(--color-text-text-primary, #070808));
+}
+.requirement-schedule-flow .mindmap-v5-node[data-node-status='active'] .mindmap-v5-node-title,
+.requirement-schedule-flow .mindmap-v5-node[data-node-status='done'] .mindmap-v5-node-title {
+    color: var(--color-text-text-primary, #070808);
+}
+.requirement-schedule-flow .requirement-flow-terminal[data-node-status='terminated'] {
+    background: var(--app-status-terminated-bg);
+}
+.requirement-schedule-flow .requirement-flow-terminal[data-node-status='terminated'],
+.requirement-schedule-flow .requirement-flow-terminal[data-node-status='terminated'] .mindmap-v5-node-title {
+    color: var(--color-text-text-error, var(--app-status-terminated-text));
+}
+.requirement-schedule-flow .mindmap-v5-node-status-icon {
+    display: inline-flex;
+    flex-shrink: 0;
+    color: color-mix(in srgb, var(--color-line-border-strong, #dfe0e2) 60%, var(--color-text-text-tertiary, #a0a3a7));
+}
+.requirement-schedule-flow .mindmap-v5-node-status-icon[data-status='done'] {
+    color: var(--color-success, #2dbd42);
+}
+.requirement-schedule-flow .mindmap-v5-node-status-icon[data-status='active'] {
+    color: color-mix(in srgb, var(--node-dot) 70%, var(--color-bg-primary, #fff));
+}
+.requirement-schedule-flow .mindmap-v5-node-check {
+    stroke: var(--color-text-text-inverse, #fff);
+}
+
+.requirement-task-groups { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.requirement-task-group-header { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 30px; padding: 4px 8px; border: 0; border-radius: 6px; background: transparent; color: var(--color-text-text-secondary, var(--app-text-muted)); font: inherit; font-size: 12px; font-weight: 400; line-height: 1.3; cursor: pointer; text-align: start; }
+.requirement-task-group-header svg { width: 10px; height: 10px; flex-shrink: 0; opacity: .5; transition: transform 160ms ease-out, opacity 120ms ease-out; }
+.requirement-task-group-header:hover svg, .requirement-task-group-header:focus-visible svg { opacity: .85; }
+.requirement-task-group-header[aria-expanded='true'] svg { transform: rotate(90deg); }
+.requirement-task-group-header[aria-expanded='false']:dir(rtl) svg { transform: rotate(180deg); }
+.requirement-task-group-title { min-width: 0; font-weight: 400; }
+.requirement-task-group-count { flex-shrink: 0; color: var(--color-text-text-secondary, #84888c); font-size: 12px; font-variant-numeric: tabular-nums; }
+.requirement-task-group-header:focus-visible { outline: 2px solid var(--color-brand-primary, #1e5efe); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .requirement-task-group-header svg { transition: none; } }
+
+.requirement-schedule-flow .mindmap-v5-node { scroll-snap-align: start; }
+.requirement-flow-edge button:disabled { opacity: .25; cursor: default; }
+
+/* Preserve a readable title before allowing the task list to scroll on narrow panels. */
+.requirement-task-content { overflow-x: auto; }
+/* Shared tracks keep saved and draft rows aligned across task types. */
+.requirement-task-row {
+    box-sizing: border-box;
+    display: grid;
+    /* Fixed tracks grow to their max before 1fr, so the title needs its own floor to stay editable in narrow details. */
+    grid-template-columns: 24px minmax(160px, 1fr) minmax(88px, 128px) minmax(136px, 148px) minmax(112px, 176px) 28px;
+    min-width: 604px;
+}
+.requirement-task-row .requirement-task-title { min-width: 0; grid-column: 2; }
+.requirement-task-title > .requirement-task-title-editor { flex: 1 1 auto; width: 100%; }
+.requirement-task-title,
+.requirement-task-title > div,
+.requirement-task-title > div > span {
+    display: flex;
+    align-items: center;
+}
+.requirement-task-release-select,
+.requirement-task-release-select:hover:not(:disabled) {
+    border: 0 !important;
+    box-shadow: none !important;
+    background: var(--color-cmpt-button-soft, #f5f6f7) !important;
+}
+.requirement-task-release-select:hover:not(:disabled) {
+    background: var(--color-cmpt-button-soft-active, #dfe0e2) !important;
+}
+.requirement-task-estimate { box-sizing: border-box; min-width: 0; height: 28px; grid-column: 3; }
+.requirement-task-estimate input,
+.requirement-task-estimate > span { line-height: 16px; }
+.requirement-task-estimate input { height: 16px; }
+.requirement-task-date-column { min-width: 0; grid-column: 4; }
+.requirement-task-owner { min-width: 0; grid-column: 5; }
+.requirement-task-operation-fields {
+    display: grid;
+    grid-column: 3 / 5;
+    grid-template-columns: subgrid;
+    min-width: 0;
+}
+.requirement-task-operation-fields > div { min-width: 0; width: auto; }
+.requirement-task-operation-default > div { grid-column: 2; }
+.requirement-task-operation-review > div:first-child { grid-column: 2; grid-row: 1; }
+.requirement-task-operation-review > div:last-child { grid-column: 1; grid-row: 1; }
+.requirement-task-operation-fields > div > div { max-width: 100%; }
+.requirement-task-create-row .requirement-task-owner { padding-inline-end: 40px; }
+.requirement-task-create-row > div:last-child { margin-inline-start: -40px; }
+.requirement-task-date.ant-picker {
+    box-sizing: border-box;
+    width: 100%;
+    height: 28px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--color-cmpt-button-soft, #f5f6f7);
+    color: var(--app-text);
+    box-shadow: none;
+}
+.requirement-task-date.ant-picker .ant-picker-prefix { margin-inline-end: 8px; }
+.requirement-task-date.ant-picker .ant-picker-input > input {
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--app-text);
+}
+.requirement-task-date.ant-picker .ant-picker-input > input::placeholder { color: var(--color-text-text-secondary, var(--app-text-muted)); }
+.requirement-task-date.ant-picker:hover:not(.ant-picker-disabled),
+.requirement-task-date.ant-picker-focused { background: var(--color-cmpt-button-soft-active, #dfe0e2); }
+
+.requirement-task-completion-popover {
+    z-index: 1500;
+    box-sizing: border-box;
+    width: max-content;
+    max-width: min(340px, calc(100vw - 24px));
+    padding: 12px 16px;
+    border: 1px solid var(--color-line-divider-strong, #f2f3f4);
+    border-radius: 8px;
+    background: var(--color-layer-1, var(--app-surface));
+    color: var(--color-text-text-primary, var(--app-text));
+    box-shadow: 0 4px 14px rgba(0, 0, 0, .08);
+    font-size: 13px;
+    line-height: 20px;
+}
+
+.requirement-task-owner-menu .mantine-Combobox-header input {
+    --gui-input-border-c: transparent;
+    --gui-input-hover-border-c: transparent;
+    --gui-input-active-border-c: transparent;
+}

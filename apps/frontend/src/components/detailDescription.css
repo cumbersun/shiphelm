@@ -1,0 +1,86 @@
+.detail-description-preview {
+    position: relative;
+    display: block;
+    box-sizing: border-box;
+    min-width: 0;
+    width: calc(100% - 8px);
+    margin-inline-start: 8px;
+    padding-block: 8px;
+    padding-inline: 8px 48px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    text-align: start;
+    transition: background-color 150ms ease;
+}
+
+.detail-description-preview[data-editable='true']:is(:hover, :focus-visible) {
+    background: color-mix(in srgb, var(--color-text-text-primary) 4%, transparent);
+}
+
+.detail-description-edit-hint {
+    position: absolute;
+    inset-block-start: 10px;
+    inset-inline-end: 12px;
+    pointer-events: none;
+    color: var(--color-text-text-tertiary);
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 20px;
+    opacity: 0;
+    transition: opacity 150ms ease;
+}
+
+.detail-description-preview[data-editable='true']:is(:hover, :focus-visible) > .detail-description-edit-hint {
+    opacity: 1;
+}
+
+.detail-description-editor,
+.detail-description-attachments {
+    min-width: 0;
+    padding-inline-start: 16px;
+}
+
+.detail-description-upload {
+    display: inline-flex;
+    box-sizing: border-box;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--color-text-text-primary);
+    cursor: pointer;
+    transition: background-color 150ms ease, color 150ms ease;
+}
+
+.detail-description-upload:not(:disabled):is(:hover, :focus-visible) {
+    background: var(--color-cmpt-button-soft);
+    color: var(--color-text-text-primary);
+}
+
+.detail-description-upload:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+}
+
+.detail-attachment-chip {
+    transition: background-color 150ms ease;
+}
+
+.detail-attachment-chip:is(:hover, :focus-within) {
+    background: var(--color-cmpt-button-soft);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .detail-description-preview,
+    .detail-description-edit-hint,
+    .detail-description-upload,
+    .detail-attachment-chip {
+        transition: none;
+    }
+}

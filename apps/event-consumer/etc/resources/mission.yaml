@@ -1,0 +1,197 @@
+# ============================================================
+# mission — 临时任务（与 requirement 同级，不复用 work_items）
+# 现有事件: mission.created, mission.updated, mission.status_changed, mission.deleted
+# 表: missions (id, space_id, mission_no, title, description, priority, status,
+#        iteration_id, estimate_days, planned_start_at, planned_end_at,
+#        started_at, completed_at, created_by, updated_by, created_at, updated_at)
+# 联表:
+#   - mission_business: 业务线（LEAD / COLLABORATION），主表不冗余 business_id
+#   - mission_members: OWNER、PARTICIPANT、WATCHER，应用层保证每个 mission 至多一个 OWNER
+# 不发 children：创建 mission 不会级联写 requirement_nodes / work_items。
+# 嵌套 POST /api/missions/{id}/tasks 与 artifacts 不在本资源内，避免误伤历史 task/artifact 路由。
+# ============================================================
+mission:
+  table: missions
+  entityType: mission
+  scopeFields: [spaceId, businessId, businessIds, businessLineId, missionId]
+  links:
+    - name: mission
+      type: mission
+      idField: id
+  group: nexus
+  extractor:
+    rules:
+      - from: path
+        param: id
+      - from: response
+        path: $.data.id
+      - from: response
+        path: $.id
+      - from: response
+        path: $.data.result.id
+    target: aggregateId
+  routes:
+    - pattern: POST /api/agent/missions
+    # Acceptance actions/result mutate an existing Mission, never create one.
+    - pattern: POST /api/agent/missions/{id}/acceptance/actions
+      event: updated
+    - pattern: POST /api/agent/missions/{id}/acceptance/result
+      event: updated
+    - pattern: PATCH /api/agent/missions/{missionRef}
+      eventSelector:
+        field: patch.status
+        source: request
+        whenPresent: statusChanged
+        default: updated
+    - pattern: DELETE /api/agent/missions/{missionRef}
+      payloadProfile: deleted
+    - pattern: POST /api/missions
+    - pattern: PUT /api/missions/{id}/acceptance/result
+      event: updated
+    - pattern: PATCH /api/missions/{id}
+      eventSelector:
+        field: status
+        source: request
+        whenPresent: statusChanged
+        default: updated
+    - pattern: DELETE /api/missions/{id}
+      payloadProfile: deleted
+  events:
+    created: mission.created
+    updated: mission.updated
+    statusChanged: mission.status_changed
+    deleted: mission.deleted
+  backfill:
+    updatedAt: updated_at
+  payload:
+    builder: mission
+    columns:
+      - name: id
+      - name: missionId
+        from: id
+      - name: spaceId
+        from: space_id
+      - name: missionNo
+        from: mission_no
+      - name: title
+      - name: name
+        from: title
+      - name: description
+      - name: priority
+      - name: status
+      - name: iterationId
+        from: iteration_id
+      - name: estimateDays
+        from: estimate_days
+      - name: plannedStartAt
+        from: planned_start_at
+      - name: plannedEndAt
+        from: planned_end_at
+      - name: startedAt
+        from: started_at
+      - name: completedAt
+        from: completed_at
+      - name: createdById
+        from: created_by
+      - name: creatorId
+        from: created_by
+      - name: updatedBy
+        from: updated_by
+      - name: createdAt
+        from: created_at
+      - name: updatedAt
+        from: updated_at
+    lookups:
+      - table: spaces
+        where: id = $.spaceId
+        select:
+          - name: spaceName
+            from: name
+      - table: mission_business
+        where: mission_id = $.id
+        filters:
+          - {column: deleted_at, isNull: true}
+        asArray: true
+        select:
+          - name: businessIds
+            from: business_id
+      - table: mission_business
+        where: mission_id = $.id
+        filters:
+          - {column: deleted_at, isNull: true}
+          - {column: business_type, equals: LEAD}
+        limit: 1
+        select:
+          - name: businessId
+            from: business_id
+      - table: mission_members
+        where: mission_id = $.id
+        filters:
+          - {column: deleted_at, isNull: true}
+          - {column: member_type, equals: OWNER}
+        limit: 1
+        select:
+          - name: ownerUserId
+            from: user_id
+      - table: users
+        where: id = $.ownerUserId
+        select:
+          - name: ownerName
+            from: username
+      - table: users
+        where: id = $.creatorId
+        select:
+          - name: createdByName
+            from: username
+      - table: users
+        where: id = $.creatorId
+        select:
+          - name: creatorName
+            from: username
+      - table: business
+        where: id = $.businessId
+        select:
+          - name: businessName
+            from: name
+    fields:
+      - {name: externalType, value: Mission}
+      - {name: codriveExternalTypeExplicit, value: true}
+      - {name: missionId, from: id}
+      - {name: businessId, default: ""}
+      - {name: businessIds, default: []}
+      - {name: businessLineId, from: businessId}
+      - {name: spaceId, default: ""}
+      - {name: spaceName, default: ""}
+      - {name: assigneeUserId, from: ownerUserId, default: ""}
+      - {name: ownerUserId, default: ""}
+      - {name: ownerName, default: ""}
+      - {name: createdById, from: creatorId}
+      - {name: createdByName, default: ""}
+      - {name: creatorName, default: ""}
+    objects:
+      - name: metadata
+        fields:
+          - {name: codriveMissionId, from: id}
+          - {name: codriveSpaceId, from: spaceId}
+          - {name: codriveSpaceName, from: spaceName}
+          - {name: codriveBusinessId, from: businessId}
+          - {name: codriveBusinessIds, from: businessIds}
+          - {name: businessLineId, from: businessId}
+          - {name: ownerUserId, from: ownerUserId}
+          - {name: ownerName, from: ownerName}
+          - {name: createdById, from: createdById}
+          - {name: createdByName, from: createdByName}
+          - {name: creatorId, from: creatorId}
+          - {name: creatorName, from: creatorName}
+    snapshot:
+      name: snapshot
+      exclude: [metadata]
+  payloadProfiles:
+    deleted:
+      static:
+        - name: status
+          value: deleted
+        - name: deleted
+          value: true
+        - name: archived
+          value: true

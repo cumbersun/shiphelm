@@ -1,0 +1,285 @@
+{
+  "ABEE_BASIC_INFO": {
+    "label": "需求基本信息",
+    "legacyVersion": 1,
+    "latestVersion": 1,
+    "versions": {
+      "1": {
+        "schema": {
+          "mode": "SCENARIO_FIELDS",
+          "profile": "ABEE_BASIC_INFO",
+          "targetType": "REQUIREMENT",
+          "submitMode": "USER_CONFIRM",
+          "aiSuggestions": true,
+          "title": "核对需求基本信息",
+          "description": "采纳建议只更新草稿；明确确认后由业务动作提交。",
+          "fields": [
+            {
+              "key": "title",
+              "label": "需求名称",
+              "type": "TEXT",
+              "required": true,
+              "aiReview": true
+            },
+            {
+              "key": "description",
+              "label": "需求描述",
+              "type": "TEXTAREA",
+              "required": true,
+              "aiReview": false
+            },
+            {
+              "key": "actualProposer",
+              "label": "提出人",
+              "type": "SINGLE_SELECT",
+              "required": true,
+              "aiReview": false,
+              "optionsSource": "USERS"
+            },
+            {
+              "key": "proposedDate",
+              "label": "提出日期",
+              "type": "DATE",
+              "required": true,
+              "aiReview": false
+            },
+            {
+              "key": "priority",
+              "label": "优先级",
+              "type": "SINGLE_SELECT",
+              "required": true,
+              "aiReview": true,
+              "options": [
+                "P0",
+                "P1",
+                "P2",
+                "P3"
+              ]
+            },
+            {
+              "key": "functionalModule",
+              "label": "功能模块",
+              "type": "SINGLE_SELECT",
+              "required": true,
+              "aiReview": true,
+              "optionsSource": "FUNCTIONAL_MODULES"
+            },
+            {
+              "key": "clientTypes",
+              "label": "所属端",
+              "type": "MULTI_SELECT",
+              "required": true,
+              "aiReview": true,
+              "options": [
+                "web",
+                "APP",
+                "H5",
+                "BE"
+              ]
+            },
+            {
+              "key": "complexity",
+              "label": "复杂度",
+              "type": "SINGLE_SELECT",
+              "required": true,
+              "aiReview": true,
+              "options": [
+                "L1",
+                "L2",
+                "L3",
+                "L4"
+              ]
+            },
+            {
+              "key": "requirementType",
+              "label": "需求分类",
+              "type": "SINGLE_SELECT",
+              "required": true,
+              "aiReview": true,
+              "options": [
+                "链上/WEB3/钱包/合约交互",
+                "交易产品/订单/策略",
+                "页面/UI/内容/SEO/多语言",
+                "平台配置/研发基建/统一化",
+                "资产/资金/账户/支付/法币",
+                "增长/营销/触达/运营/活动",
+                "注册/登录/KYC/安全",
+                "行情/数据/币种上下架",
+                "合规/风控/用户治理/清退",
+                "AI/网关/成本中心/内部工具",
+                "其它"
+              ]
+            },
+            {
+              "key": "projectId",
+              "label": "所属项目",
+              "type": "SINGLE_SELECT",
+              "required": true,
+              "aiReview": false,
+              "optionsSource": "PROJECTS"
+            },
+            {
+              "key": "leadBusinessId",
+              "label": "主导业务线",
+              "type": "SINGLE_SELECT",
+              "required": true,
+              "aiReview": false,
+              "optionsSource": "BUSINESS_LINES"
+            },
+            {
+              "key": "collaborationBusinessIds",
+              "label": "协作业务线",
+              "type": "MULTI_SELECT",
+              "required": false,
+              "aiReview": false,
+              "optionsSource": "BUSINESS_LINES"
+            }
+          ]
+        },
+        "requiredFieldKeys": [
+          "title",
+          "description",
+          "actualProposer",
+          "proposedDate",
+          "priority",
+          "functionalModule",
+          "clientTypes",
+          "complexity",
+          "requirementType",
+          "projectId",
+          "leadBusinessId",
+          "collaborationBusinessIds"
+        ]
+      }
+    }
+  },
+  "ABEE_COLLABORATION": {
+    "label": "角色协同确认",
+    "legacyVersion": 1,
+    "latestVersion": 1,
+    "versions": {
+      "1": {
+        "schema": {
+          "mode": "SCENARIO_FIELDS",
+          "profile": "ABEE_COLLABORATION",
+          "targetType": "REQUIREMENT",
+          "submitMode": "USER_CONFIRM",
+          "aiSuggestions": true,
+          "title": "识别协作方",
+          "description": "采纳建议只更新草稿；明确确认后由业务动作提交。",
+          "fields": [
+            {
+              "key": "promotion",
+              "label": "是否需要推广",
+              "type": "SINGLE_SELECT",
+              "required": true,
+              "aiReview": true,
+              "options": [
+                "yes",
+                "no"
+              ],
+              "optionLabels": {
+                "yes": "是",
+                "no": "否"
+              }
+            },
+            {
+              "key": "tsNotificationForms",
+              "label": "TS 通知形式",
+              "type": "MULTI_SELECT",
+              "required": true,
+              "aiReview": true,
+              "options": [
+                "none",
+                "group_message",
+                "announcement",
+                "help_center_doc",
+                "special_training"
+              ],
+              "exclusiveOption": "none",
+              "optionLabels": {
+                "none": "无需通知",
+                "group_message": "群消息",
+                "announcement": "公告",
+                "help_center_doc": "帮助中心文档",
+                "special_training": "专项培训"
+              }
+            },
+            {
+              "key": "seoAcceptance",
+              "label": "是否需要 SEO 验收",
+              "type": "SINGLE_SELECT",
+              "required": true,
+              "aiReview": true,
+              "options": [
+                "yes",
+                "no"
+              ],
+              "optionLabels": {
+                "yes": "是",
+                "no": "否"
+              }
+            },
+            {
+              "key": "riskAcceptance",
+              "label": "是否需要风控验收",
+              "type": "SINGLE_SELECT",
+              "required": true,
+              "aiReview": true,
+              "options": [
+                "yes",
+                "no"
+              ],
+              "optionLabels": {
+                "yes": "是",
+                "no": "否"
+              }
+            },
+            {
+              "key": "securityAcceptance",
+              "label": "是否需要安全验收",
+              "type": "SINGLE_SELECT",
+              "required": true,
+              "aiReview": true,
+              "options": [
+                "yes",
+                "no"
+              ],
+              "optionLabels": {
+                "yes": "是",
+                "no": "否"
+              }
+            },
+            {
+              "key": "gatepayContractChange",
+              "label": "GatePay 合约变更",
+              "type": "SINGLE_SELECT",
+              "required": true,
+              "aiReview": true,
+              "options": [
+                "not_involved",
+                "l0",
+                "l1",
+                "l2"
+              ],
+              "optionLabels": {
+                "not_involved": "不涉及",
+                "l0": "L0",
+                "l1": "L1",
+                "l2": "L2"
+              }
+            }
+          ]
+        },
+        "requiredFieldKeys": [
+          "promotion",
+          "tsNotificationForms",
+          "seoAcceptance",
+          "riskAcceptance",
+          "securityAcceptance",
+          "gatepayContractChange"
+        ]
+      }
+    }
+  }
+}
