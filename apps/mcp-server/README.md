@@ -189,11 +189,14 @@ AI 智能体使用本 MCP 服务时的标准流程：
 ## 开发
 
 ```bash
-# 安装依赖
+# 在已完成工作区依赖配置的环境中安装依赖
 pnpm install
 
 # 开发模式（直接运行 TypeScript）
 pnpm dev
+
+# 类型检查
+pnpm typecheck
 
 # 构建
 pnpm build
@@ -201,6 +204,15 @@ pnpm build
 # 运行测试
 pnpm test
 ```
+
+> **提示（独立安装模式）：** 若当前 monorepo 根工作区存在其他子应用的未完成依赖，直接运行 `pnpm install` 会触发根 `pnpm-workspace.yaml` 解析全部工作区包。可在 `apps/mcp-server` 目录使用独立安装方式执行本地开发与测试：
+>
+> ```bash
+> pnpm install --ignore-workspace --no-frozen-lockfile --lockfile=false --config.strictDepBuilds=false
+> pnpm --config.verifyDepsBeforeRun=false typecheck
+> pnpm --config.verifyDepsBeforeRun=false build
+> pnpm --config.verifyDepsBeforeRun=false test
+> ```
 
 ## 系统要求
 
