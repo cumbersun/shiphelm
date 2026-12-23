@@ -10,7 +10,7 @@
 | [安全与信任边界](security.md) | 当前风险、凭据边界、开源默认行为和安全目标 |
 | [开发指南](development.md) | 环境、启动方式、常用检查及其当前限制 |
 | [Instabox 开发环境搭建手册](instabox-dev-setup.md) | Instabox Free 机器规格限制、Docker 中间件搭建与运维规程 |
-| [路线图](roadmap.md) | v0.1 范围、阶段目标和完成门禁 |
+| [路线图](roadmap.md) | v0.1 范围、阶段目标、Issue 拆分计划与完成门禁 |
 | [技术债务](technical-debt.md) | 当前未解决的发布阻断项和架构风险 |
 | [MultiCA 自动化工作流](automation/multica-workflow.md) | Instabox MultiCA Agent、Workflow 自动交接、资源红线与验收流转规范 |
 | [GitHub + Cloudflare + Instabox 接入指南](automation/github-cloudflare-instabox-setup.md) | Instabox 保活 Worker 改造、GitHub Webhook/Issue 模板配置与排障 FAQ |
