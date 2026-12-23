@@ -48,6 +48,11 @@
 
 - **跨泳道并行，共享文件串行**：泳道 A（Backend）、B（Frontend）、C（Gateway/MCP）、D（Infra/CI/SQL）尽量跨泳道 2 路并行；凡触碰高竞争共享文件（`routes.go`、`service_context.go`、`go.mod`、`apps/frontend/package.json`、`pnpm-lock.yaml`、`docker-compose.yml`、`scripts/sql/shiphelm/manifest.txt`）或 `packages/*` 的任务同一时刻仅派 1 个。
 - **单卡 1 个清晰可见出口**：每张卡控制在单次 Run 可完整闭环的粒度，跨端契约统一按“Backend 契约与实现先行 → Frontend/Gateway/MCP 消费端对接”拆分为两张卡。
+- **Stage 1 认证与 SQL 迁移锁定决策**：
+  - A 组企业模块在 Frontend 的残留引用留待 Stage 2（泳道 B）清理，`S1-1`/`S1-2` 严格保持泳道 A；
+  - 公开认证采用独立表（`user_identities`、`user_local_credentials`），显式本地登录默认关闭且关闭公开自助注册，无 GitHub 模式下通过显式环境变量幂等引导首个本地管理员；
+  - 泳道分工：`S1-4`/`S1-5`（泳道 A）仅在 `apps/backend/sql/migrations/` 新增兼容 `migrate.py` 的递增 SQL 并自测，不碰 `scripts/sql/shiphelm/manifest.txt`；由 `S1-6a`（泳道 D）统一收编；
+  - 迁移基线收口：冻结 `manifest.txt` 已有 `001~010` 不动，以 Backend Go 模型为真源追加干净幂等的开源基线（`011`~`013`），拆分为 `S1-6a`（主链路核心表，立即解锁 Compose 与 MCP）与 `S1-6b`（其余保留业务表 + 全量表对账），避免触碰缺建表语句且近半数冲突的 271 个历史 SQL。
 - **Frontend `@gate/*` 分批替换策略**：源码中 `@gate/gate-ui` 分布在 556 个文件（`src/ui` 45、`src/components` 105、`src/views` 402、根入口与工具 4）但仅收敛于 48 个唯一导出符号。为避免单 PR 改动过大导致 Worker 超时或 Verifier 审查失焦，拆为**三阶段 6 张小卡**：先分 2 批在 `src/ui/` 构建 48 个公开等价原语（`S2-3a` / `S2-3b`），再按业务目录分 3 批切换 import 并抽验真实浏览器页面（`S2-4a` / `S2-4b` / `S2-4c`，切换期间旧包保留以确保全仓随时可编译），最后 1 张卡统一移除私有依赖与冻结公开 `pnpm-lock.yaml`（`S2-4d`）。
 - **可选应用排除出 v0.1 首发构建，但纳入 v0.2+ 跟踪路线**：`apps/desktop`、`apps/console`、`apps/agent-mcp`、`apps/data-platform`、`apps/event-consumer` 在 `S2-4d` 与 `S4-1` 明确排除出 v0.1 公共构建与公开导出清单；同时在本文件下方固化 v0.2+ 分批脱敏开放计划，并在 `S4-1` 收官时于 GitHub 建立不贴 `task-todo` 的 Tracking Issue 防止遗忘。
 - **按 Wave 滚动建卡与 `SH-2` 恢复路径**：按 Wave 分批建卡并手动贴 `task-todo` 派单。`S0-1` 合入 `main` 后，即可将 GitHub #3（`SH-2` / PR #4）从 `blocked` 移回 `in_progress`（GitHub 同步切为 `task-agent-doing`），由 Worker rebase 最新 `main` 并触发 `MCP Server (Node/TS)` CI 转绿后交 Verifier 复审，无需等待 Wave 1 全部完成。
@@ -68,7 +73,7 @@ flowchart LR
   subgraph Wave2["Wave 2 · 认证闭环与前端分批切源"]
     A2["泳道A: S1-4 -> S1-5"]
     B2["泳道B: S2-4a -> S2-4b -> S2-4c -> S2-4d 公开构建冻结"]
-    D2["泳道D: S1-6 完整SQL -> S1-7 Compose"]
+    D2["泳道D: S1-6a 主链路SQL -> S1-7 Compose / S1-6b 全量SQL对账"]
   end
   subgraph Wave3["Wave 3 · Gateway与MCP闭环"]
     A3["泳道A: S3-1 MCP鉴权 -> S3-3 Gateway后端"]
@@ -95,13 +100,14 @@ flowchart LR
 
 | 编号 | 任务主题 | 对应 TD | 泳道 | 涉及共享文件（需串行） | 前置依赖 | 可见出口 |
 | --- | --- | --- | --- | --- | --- | --- |
-| `S1-1` | 物理移除 A 组企业模块：`CompetitorMonitor` | TD-07 | A | `routes.go`, `service_context.go`, `config.go` | 无 | `internal/competitormonitor` 及配置/路由/测试彻底移除，编译与受影响测试通过 |
-| `S1-2` | 物理移除 A 组企业模块：`Cosignal` 与 `ISHAdmin` | TD-07 | A | `routes.go`, `service_context.go`, `config.go` | `S1-1` | `cosignalauth`、`ishadminproxy` 及关联配置/路由彻底移除，编译与测试通过 |
-| `S1-3` | 确立开源 Profile 默认配置：B 组集成默认全关且零非预期出站 | TD-07 | A | `config.go`, `service_context.go`, `etc/` | `S1-2` | 公开默认配置下 TransFlow/Nimbus/Lark/Nexus/Limen/SSO/ProductAcceptance 全关；零非预期出站单测通过 |
-| `S1-4` | Backend 认证闭环（上）：GitHub OAuth 登录与会话签发/撤销 | TD-03 | A | `routes.go`, `service_context.go` | `S1-3` | GitHub OAuth 授权回调复用 Redis `AuthCenter` 签发 Cookie，`logout`/`logout-all` 与跨空间负例通过 |
-| `S1-5` | Backend 认证闭环（下）：显式本地登录开关与首位管理员引导 | TD-03 | A | `routes.go`, `config.go` | `S1-4` | 支持显式开关本地登录与 `SHIPHELM_BOOTSTRAP_ADMIN_GITHUB_ID` 首位管理员初始化，拒绝 `DisableMiddleware`/`SSO.Debug` |
-| `S1-6` | 补齐首发完整 SQL 迁移清单（空间/成员/GitHub 身份/MCP Token/工作项） | TD-06 | D | `scripts/sql/shiphelm/manifest.txt` | `S1-4` | `migrate.py` 可从空 PG16 一次性建出全部首发 schema 并支持幂等升级，`test-migrate.sh` 通过 |
-| `S1-7` | Backend Dockerfile 公开化 + 自托管 `docker-compose.yml` 冷启动闭环 | TD-01 / TD-06 | D | `apps/backend/Dockerfile`, `docker-compose.yml` | `S1-3`, `S1-6` | 切换官方公开镜像；Compose 集成自动迁移、收敛 Inner `:9580` 暴露，空库冷启动通过 |
+| `S1-1` | 物理移除 A 组企业模块：`CompetitorMonitor`（#10） | TD-07 | A | `routes.go`, `service_context.go`, `config.go` | 无 | `internal/competitormonitor` 及配置/路由/测试彻底移除，编译与受影响测试通过 |
+| `S1-2` | 物理移除 A 组企业模块：`Cosignal` 与 `ISHAdmin`（#11） | TD-07 | A | `routes.go`, `service_context.go`, `config.go` | `S1-1` | `cosignalauth`、`ishadminproxy` 及关联配置/路由彻底移除，编译与测试通过 |
+| `S1-3` | 确立开源 Profile 默认配置：B 组集成默认全关且零非预期出站（#12） | TD-07 | A | `config.go`, `service_context.go`, `etc/` | `S1-2` | 公开默认配置下 TransFlow/Nimbus/Lark/Nexus/Limen/SSO/ProductAcceptance 全关；零非预期出站单测通过 |
+| `S1-4` | Backend 认证闭环（上）：GitHub OAuth 登录与会话签发/撤销（#13） | TD-03 | A | `routes.go`, `service_context.go`, `config.go` | `S1-3` | GitHub OAuth 授权回调复用 Redis `AuthCenter` 签发 Cookie，`user_identities` SQL 兼容 `migrate.py`（不碰 `manifest.txt`），`logout`/`logout-all` 与跨空间负例通过 |
+| `S1-5` | Backend 认证闭环（下）：显式本地登录开关与首位管理员引导（#14） | TD-03 | A | `routes.go`, `service_context.go`, `config.go` | `S1-4` | 显式开关本地登录（关自助注册、环境变量引导首个管理员）与 `SHIPHELM_BOOTSTRAP_ADMIN_GITHUB_ID`，开源默认禁用 SSO，`user_local_credentials` SQL 兼容 `migrate.py` |
+| `S1-6a` | 补齐首发主链路核心 SQL 迁移基线（`011~012` + 收编认证 SQL + 升级验收，#15） | TD-06 | D | `scripts/sql/shiphelm/manifest.txt`, `test-migrate.sh` | `S1-4`, `S1-5` | 冻结 `001~010`，补齐 v0.1 主链路核心表（空间/权限/工作项/Gateway/MCP/Webhook）并收编 #13/#14 SQL，空库与 `001~010` 升级通过，立即解锁 `S1-7` 与 `S3-1` |
+| `S1-6b` | 补齐 Backend 其余保留业务模块 SQL 基线（`013`）与全量表对账（#41） | TD-06 | D | `scripts/sql/shiphelm/manifest.txt`, `test-migrate.sh` | `S1-6a` | 补齐缺陷/迭代/反馈/Workflow/查询视图/用例管理等其余保留模块表，通过“Go 声明表 vs PG16 实建表”全量自动对账 |
+| `S1-7` | Backend Dockerfile 公开化 + 自托管 `docker-compose.yml` 冷启动闭环（#16） | TD-01 / TD-06 | D | `apps/backend/Dockerfile`, `docker-compose.yml` | `S1-3`, `S1-4`, `S1-6a` | 切换官方 `golang:1.24-alpine` / `alpine:3.21` 镜像；Compose 集成自动迁移、收敛 Inner `:9580` 公网暴露，空库冷启动 `/ping` 与 `/api/auth/providers` 通过 |
 
 #### Stage 2 · Web 公共构建
 
@@ -122,7 +128,7 @@ flowchart LR
 
 | 编号 | 任务主题 | 对应 TD | 泳道 | 涉及共享文件（需串行） | 前置依赖 | 可见出口 |
 | --- | --- | --- | --- | --- | --- | --- |
-| `S3-1` | Backend 独立 MCP 个人凭据签发/轮换/撤销与 `/internal/v1/*` 鉴权隔离 | TD-05 | A | `routes.go`, `service_context.go` | `S1-4`, `S1-6` | MCP Token CRUD API + 四项工具独立鉴权，撤销即时生效、跨空间负例返回 403 |
+| `S3-1` | Backend 独立 MCP 个人凭据签发/轮换/撤销与 `/internal/v1/*` 鉴权隔离 | TD-05 | A | `routes.go`, `service_context.go` | `S1-4`, `S1-6a` | MCP Token CRUD API + 四项工具独立鉴权，撤销即时生效、跨空间负例返回 403 |
 | `S3-2` | MCP Server 支持独立 MCP 凭据头、配置校验与错误映射回归 | TD-05 | C | 无 | #3（合入）, `S3-1` | `backend-client.ts` 发送独立凭据且不泄露至日志/stdout；覆盖 `initialize → tools/list → tools/call` 与 401/403 回归 |
 | `S3-3` | Backend 解除 Gateway 绑定 Darwin 限制并完善设备凭据撤销接口 | TD-04 | A | `routes.go`, `packages/local-conversation-contract`（按需） | `S1-4` | 支持 Linux/Windows 设备绑定、一次性票据消费与设备凭据撤销（撤销后立即拒绝重连） |
 | `S3-4` | Local Gateway 清除企业默认地址、统一公开命名与 loopback `SharedSecret` fail-closed | TD-04 / TD-08 | C | 无 | `S0-2a` | 零 `*.fulltrust.link`/`codriver-gateway`/`~/.gate-codriver` 默认残留；缺 URL 或 Secret 严格 fail-closed |
