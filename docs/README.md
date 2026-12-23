@@ -11,6 +11,7 @@
 | [开发指南](development.md) | 环境、启动方式、常用检查及其当前限制 |
 | [路线图](roadmap.md) | v0.1 范围、阶段目标和完成门禁 |
 | [技术债务](technical-debt.md) | 当前未解决的发布阻断项和架构风险 |
+| [MultiCA 自动化工作流](automation/multica-workflow.md) | Instabox 配置现状、开发验证分层和待讨论的 Agent/工作流规则 |
 
 项目 Agent 规则在仓库根 [AGENTS.md](../AGENTS.md)。模块内规则和更细入口见各模块 `AGENTS.md` 与 `entry.md`。
 
