@@ -19,7 +19,7 @@ Instabox 与 MultiCA 上已完成以下基础接入（具体 workspace / project
 - **已注册的三个 Agent（反向异构组合）**：
   - `ShipHelm Worker`：绑定本机 `Antigravity` Runtime，单 Agent 并发上限 **`2`**（开发实现、遵循模块规则、交付 `branch`/`base_sha`/`HEAD SHA`、遇阻塞同步 GitHub `task-blocked`）。
   - `ShipHelm Verifier`：绑定本机 `Codex` Runtime，单 Agent 并发上限 **`1`**（`--detach` 检出防分支锁、`in_review` 幂等短路、阶段 A 静态审查 + 阶段 B 动态验证、最大 3 次打回与 GitHub 标签同步）。
-  - `ShipHelm Dispatcher`：绑定本机 `Codex` Runtime，单 Agent 并发上限 **`1`**（GitHub `task-todo` 幂等去重派单、通过 `multica agent tasks` 精准统计活跃 Run 并发配额与状态同步）。
+  - `ShipHelm Dispatcher`：绑定本机 `Codex` Runtime，单 Agent 并发上限 **`1`**（GitHub `task-todo` 幂等去重派单、通过 `multica agent tasks` 统计活跃 Run 配额、巡检并恢复崩溃/超时/断线的孤儿 Run 与状态同步）。
 - **已配置的自动化**：
   - **MultiCA Workflow 状态自动交接（`Default`）**：不新增自定义状态，仅在 `in_progress → ShipHelm Worker`、`in_review → ShipHelm Verifier` 启用 `--route-by-instructions`。
   - **Webhook 触发型 Autopilot**：`ShipHelm GitHub Dispatcher`（`run_only` 模式 + Webhook 触发器，已配置 `event_filters` 仅放行 `issues` 的 `labeled` 且 `label.name == "task-todo"`，防止状态切换触发自激循环；接入 GitHub 时建议前置 Cloudflare Worker 校验 `X-Hub-Signature-256` 并兜底清扫积压的 `task-todo`）。
@@ -171,7 +171,7 @@ Instabox Free 机器存在 **30 分钟固定空闲暂停**与**单次最长 8 �
 
 | 角色 | 并发配额 | 职责边界 | 禁止事项 |
 | --- | --- | --- | --- |
-| **Dispatcher** | **≤ 1** | 负责入站派单：GitHub `task-todo` ↔ MultiCA 去重建单、通过 `multica agent tasks` 统计真实活跃 Run 实施限流（`Worker ≤ 2`、`Verifier ≤ 1`）、拦截共享文件冲突、将 GitHub 切为 `task-agent-doing` 并把 MultiCA 推入 `in_progress`；失联恢复后幂等回读 | 不直接改业务代码；不干预 `in_progress ↔ in_review` 的 Workflow 内部流转；不用静态 `in_review` 数量误判 Verifier 并发 |
+| **Dispatcher** | **≤ 1** | 负责入站派单与异常 Run 恢复：<br>1) **异常中断 Run 巡检（每次运行最先执行）**：检查 `in_progress` / `in_review` 下 `multica issue runs --active` 为空、非 `PASS` 待人工验收、且最新 Run 异常终止的孤儿 Issue，通过 `multica issue rerun-task <run-id>` 最多自动恢复 **1 次**（记录 `DISPATCHER_RECOVERY_ATTEMPT: 1/1`），仍失败则置 `blocked` + GitHub `task-failed`/`task-blocked` 转人工；<br>2) **入站去重派单**：通过 `multica agent tasks` 统计真实活跃 Run 实施限流（`Worker ≤ 2`、`Verifier ≤ 1`）、拦截共享文件冲突、将 GitHub `task-todo` 切为 `task-agent-doing` 并把 MultiCA 推入 `in_progress` | 不直接改业务代码；不干预正常执行中的 `in_progress ↔ in_review` Workflow 流转；对存在活跃 Run 或已 `PASS` 的 Issue 绝不重复触发 |
 | **Worker** | **≤ 2** | 由 Workflow `in_progress` 触发：在干净基线的隔离 worktree 中开发实现、**先读取受影响模块对应规则**、记录 `base_sha`、运行局部检查、**在独立任务分支完成 commit**，发表含 `branch`/`base_sha`/`HEAD SHA`/`rules_read`/实跑证据的交接评论后移至 `in_review`；遇阻塞移至 `blocked` 并同步 GitHub `task-blocked` | 不得未读模块规则盲改；不得跨泳道越界修改共享文件；不得留未提交脏改动给 Verifier；不得直接合入 `main` |
 | **Verifier（审查 + 验证一体化）** | **≤ 1** | 由 Workflow `in_review` 触发（与 Worker 独立会话、异构模型），直接负责审验与结果路由：<br>**阶段 0（幂等短路 + 安全检出）**：若最新 `HEAD SHA` 已有 `VERIFIER_RESULT: PASS` 则立即退出；否则用 **`git checkout --detach <HEAD_SHA>`**（严禁 `git checkout <branch>` 防分支锁）校验 SHA 一致并统计历史 `REJECT` 次数。<br>**阶段 A（静态代码审查）**：基于 `git diff <base_sha>..HEAD` 与受影响模块规则审查公开卫生、安全边界、跨端契约与模块禁令；不通过直接打回，跳过阶段 B。<br>**阶段 B（动态本地验证）**：阶段 A 通过后套 `flock` 跑模块测试与 Playwright 真实浏览器验收；**PASS** 保持 `in_review` 并同步 GitHub `task-reviewing`（正式进入人类验收阶段）；**打回 ≤ 3 次** 退回 `in_progress`；**打回 > 3 次** 或安全/SHA 阻断移至 `blocked` 并同步 GitHub `task-blocked` | 不直接修改业务代码；不得 `git checkout <branch>` 或 `git reset --hard`；不得跳过阶段 A 静态审查；不在每次交接部署共享 dev |
 
@@ -305,7 +305,7 @@ sequenceDiagram
 | Verifier 阶段 A（静态审查）或阶段 B（动态验证）打回（累计 ≤ 3 次） | `in_progress` | `task-agent-doing`；写入违规规则/文件行号/失败命令与复现证据，回派 Worker 修复并重走完整两阶段。 |
 | Verifier 累计打回超过 3 次 | `blocked` | `task-blocked`；停止自动派单，汇总前 3 轮失败根因与最后 `branch`/`SHA`，**转人工介入**。 |
 | Worker 与 Verifier 的分支或 SHA 不一致 | `blocked` | `task-blocked`；停止执行并保留现场，重新建立准确交接，严禁 `reset --hard` 丢弃改动。 |
-| Instabox 休眠、8 小时冷却或网络抖动导致 daemon 失联 / Run `timeout`/`lost` | 保持原状（恢复前不误判失败） | 等待 Cloudflare 唤醒与 systemd 恢复 daemon 后，Dispatcher 先回读 Git/MultiCA 现场再续跑；若连续失联中断超限则置 `blocked` / `task-blocked`。 |
+| Instabox 休眠、8 小时冷却、daemon 断线或 Agent 崩溃/超时导致 Run 异常终止（`failed` / `timed_out` / `cancelled` / `lost`） | 首次自动恢复保持原状态；重试 1 次仍失败则置 `blocked` | 唤醒或触发 Dispatcher 后先查 `multica issue runs --active` 确认无活跃 Run（防重复 Run）且非 `PASS` 待人工态：允许执行 `multica issue rerun-task <run-id>` 自动恢复 **1 次**（记录 `DISPATCHER_RECOVERY_ATTEMPT: 1/1`）；若恢复后仍失败，则置 MultiCA `blocked`、GitHub 切为 `task-failed`（技术崩溃/超时）或 `task-blocked`（环境连续中断）转人工介入。 |
 | 发现真实凭据、内部域名默认值或未授权跨泳道/共享包越界 | `blocked` | `task-blocked`；立即终止提交，报告脱敏路径与风险原因。 |
 | dev 部署因代码缺陷失败 | `in_progress` | `task-agent-doing`；退回 Worker 修复并重走 Verifier 两阶段验证。 |
 | dev 环境不可用、基础设施故障或被其他批次占用 | `blocked` | `task-blocked`；环境恢复后移回 `in_review`（Verifier 阶段 0 命中 `PASS` 幂等短路直接退出，不重复跑测），GitHub 恢复为 `task-reviewing`。 |
