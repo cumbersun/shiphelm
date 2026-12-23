@@ -17,9 +17,9 @@ Instabox 与 MultiCA 上已完成以下基础接入（具体 workspace / project
 
 - **Daemon 与并发**：已安装并授权 MultiCA CLI，连接 MultiCA Cloud；daemon 已配置为 **systemd user unit 开机自启**（`Linger=yes`），`workspaces_root` 为 `/data/home/.worktrees`，daemon 总并发上限 `max_concurrent_tasks = 3`，日志轮转 `10 MB × 3 / 7d`，看门狗 `agent_timeout=45m` / `agent_idle_watchdog=15m` / `agent_tool_watchdog=15m`，并配置 `multica-gc.timer`（每 6 小时 4 GiB 磁盘 GC）与 `multica-quota-recover.timer`（每 5 分钟 0-Token 5h 额度耗尽断点续跑守望）。
 - **项目与仓库绑定**：MultiCA workspace `ShipHelm`（slug：`shiphelm`）、project `ShipHelm` 已绑定本机 `/data/home/shiphelm`（`worktree` 模式）。
-- **已注册的三个 Agent（反向异构组合 + PR 交接模式）**：
-  - `ShipHelm Worker`：绑定本机 `Antigravity` Runtime，单 Agent 并发上限 **`2`**（开发实现、遵循模块规则、本地自检、推送任务分支并创建指向 `main` 的 PR，正文写 `Refs #<N>` 严禁自动关单，交付 `pr_number`/`base_sha`/`head_sha`）。
-  - `ShipHelm Verifier`：绑定本机 `Codex` Runtime，单 Agent 并发上限 **`1`**（全程留在自身 worktree 不切分支，基于 `gh pr view`/`pr diff`/`pr checks` 审验精确 PR commit、GitHub Actions PR CI 与本地证据，最大 3 次打回与 GitHub 标签同步）。
+- **已注册的三个 Agent（反向异构组合 + PR 交接 + 决策卡片模式）**：
+  - `ShipHelm Worker`：绑定本机 `Antigravity` Runtime，单 Agent 并发上限 **`2`**（开发实现、遵循模块规则、本地自检、推送任务分支并创建指向 `main` 的 PR，正文写 `Refs #<N>` 严禁自动关单，交付 `pr_number`/`base_sha`/`head_sha` 及**小白可直接照做的人类验收步骤**）。
+  - `ShipHelm Verifier`：绑定本机 `Codex` Runtime，单 Agent 并发上限 **`1`**（全程留在自身 worktree 不切分支，基于 `gh pr view`/`pr diff`/`pr checks` 审验精确 PR commit、GitHub Actions PR CI 与本地证据，输出**人类验收决策卡片**并双边贴到 MultiCA 与 GitHub PR 评论区，最大 3 次打回与 GitHub 标签同步，绝不关单或合 PR）。
   - `ShipHelm Dispatcher`：绑定本机 `Codex` Runtime，单 Agent 并发上限 **`1`**（GitHub `task-todo` 幂等去重派单、通过 `multica agent tasks` 统计活跃 Run 配额、巡检并恢复崩溃/超时/断线的孤儿 Run 与状态同步）。
 - **已配置的自动化**：
   - **MultiCA Workflow 状态自动交接（`Default`）**：不新增自定义状态，仅在 `in_progress → ShipHelm Worker`、`in_review → ShipHelm Verifier` 启用 `--route-by-instructions`。
@@ -176,8 +176,8 @@ Instabox Free 机器存在 **30 分钟固定空闲暂停**与**单次最长 8 �
 | 角色 | 并发配额 | 职责边界 | 禁止事项 |
 | --- | --- | --- | --- |
 | **Dispatcher** | **≤ 1** | 负责入站派单与异常 Run 恢复：<br>1) **异常中断 Run 巡检（每次运行最先执行）**：检查 `in_progress` / `in_review` 下 `multica issue runs --active` 为空、非 `PASS` 待人工验收、且最新 Run 异常终止的孤儿 Issue，通过 `multica issue rerun-task <run-id>` 最多自动恢复 **1 次**（记录 `DISPATCHER_RECOVERY_ATTEMPT: 1/1`），仍失败则置 `blocked` + GitHub `task-failed`/`task-blocked` 转人工；<br>2) **入站去重派单**：通过 `multica agent tasks` 统计真实活跃 Run 实施限流（`Worker ≤ 2`、`Verifier ≤ 1`）、拦截共享文件冲突、将 GitHub `task-todo` 切为 `task-agent-doing` 并把 MultiCA 推入 `in_progress` | 不直接改业务代码；不干预正常执行中的 `in_progress ↔ in_review` Workflow 流转；对存在活跃 Run 或已 `PASS` 的 Issue 绝不重复触发 |
-| **Worker** | **≤ 2** | 由 Workflow `in_progress` 触发：在隔离 worktree 中开发实现、**先读取受影响模块对应规则**、运行局部自检（前端 UI 变更跑本地 Playwright 真实浏览器并贴证据）、**在任务分支 commit 并推送到 `origin`**（确保不混入无关 `chore(agent): baseline` 脏提交）、创建/更新指向 `main` 的 PR（正文写 `Refs #<N>` 严禁写 `Closes/Fixes`），核对 PR `headRefOid == 本地 HEAD SHA` 后发表交接评论并移至 `in_review`；遇阻塞移至 `blocked` 并同步 GitHub `task-blocked` | 不得未读模块规则盲改；不得跨泳道越界修改共享文件；不得在 PR 正文写自动关单关键字；不得直接合入或推送 `main` |
-| **Verifier（基于 PR 的独立审验官）** | **≤ 1** | 由 Workflow `in_review` 触发（与 Worker 独立会话、异构模型），**全程留在自身 worktree 不切分支、不 checkout Worker 代码**，通过 `/usr/bin/gh` 审验精确 PR：<br>**阶段 0（幂等短路 + PR 核验）**：若最新 `head_sha` 已有 `VERIFIER_RESULT: PASS` 则立即退出；否则用 `gh pr view` 核验 PR 为 `OPEN`、目标为 `main`、`headRefOid == 交付 head_sha` 且正文无自动关单词。<br>**阶段 A（静态代码审查）**：按 `gh pr diff --name-only` 精准读取命中模块的 `AGENTS.md`，审查 `gh pr diff` 的公开卫生、安全边界、改动范围、跨端契约与模块禁令。<br>**阶段 B（PR Checks 与证据复核）**：用 `gh pr checks` 核验 GitHub Actions PR CI 全部通过并复核 Worker 本地自检/浏览器证据；**PASS** 保持 `in_review` 并同步 GitHub `task-reviewing`（进入人类 dev 验收）；**打回 ≤ 3 次** 退回 `in_progress`（Worker 更新同一 PR）；**打回 > 3 次** 或安全阻断移至 `blocked` 并同步 GitHub `task-blocked` | 不直接修改业务代码；不得 `git checkout`/`git switch` 切 Worker 分支；不得声称在本地重跑了 Worker 测试；不得合并 PR 或部署 dev |
+| **Worker** | **≤ 2** | 由 Workflow `in_progress` 触发：在隔离 worktree 中开发实现、**先读取受影响模块对应规则**、运行局部自检（前端 UI 变更跑本地 Playwright 真实浏览器并贴证据）、**在任务分支 commit 并推送到 `origin`**（确保不混入无关 `chore(agent): baseline` 脏提交）、创建/更新指向 `main` 的 PR（正文写 `Refs #<N>` 严禁写 `Closes/Fixes`），并在 PR 正文与交接评论中提供**“人类验收步骤（小白可直接照做）”**（含前置准备、可复制命令/操作路径与预期结果）；核对 PR `headRefOid == 本地 HEAD SHA` 后发表交接评论并移至 `in_review`；遇阻塞移至 `blocked` 并同步 GitHub `task-blocked` | 不得未读模块规则盲改；不得跨泳道越界修改共享文件；不得省略小白版人类验收步骤；不得在 PR 正文写自动关单关键字；不得直接合入或推送 `main` |
+| **Verifier（基于 PR 的独立审验官）** | **≤ 1** | 由 Workflow `in_review` 触发（与 Worker 独立会话、异构模型），**全程留在自身 worktree 不切分支、不 checkout Worker 代码**，通过 `/usr/bin/gh` 审验精确 PR：<br>**阶段 0（幂等短路 + PR 核验）**：若最新 `head_sha` 已有 `VERIFIER_RESULT: PASS` 则立即退出；否则用 `gh pr view` 核验 PR 为 `OPEN`、目标为 `main`、`headRefOid == 交付 head_sha` 且正文无自动关单词。<br>**阶段 A（静态审查 + 验收步骤核查）**：按 `gh pr diff --name-only` 精准读取命中模块的 `AGENTS.md`，审查 `gh pr diff` 的公开卫生、安全边界、改动范围、跨端契约与模块禁令，并检查 Worker 是否给出了清晰可照做的小白版人类验收步骤。<br>**阶段 B（PR Checks、逐条场景核验与决策卡片输出）**：用 `gh pr checks` 核验 GitHub Actions PR CI 全部通过、复核 Worker 本地证据并逐条核验每条验收场景；将结构化**“人类验收决策卡片”**（醒目结论横幅能否合并 PR + 概况表 + 逐条用例通过/失败表 + 小白版 dev 验收步骤）**同时**发到 MultiCA 与 GitHub PR 评论区。**PASS** 保持 `in_review` 并同步 GitHub `task-reviewing`；**打回 ≤ 3 次** 退回 `in_progress`；**打回 > 3 次** 或安全阻断移至 `blocked` + `task-blocked` | 不直接修改业务代码；不得 `git checkout`/`git switch` 切 Worker 分支；不得声称在本地重跑了 Worker 测试；不得合并 PR、不得关闭 GitHub Issue、不得部署 dev |
 
 ### 4.2 按模块强制读取规则与验证路由（Worker 与 Verifier 共同遵守）
 
@@ -246,11 +246,11 @@ flowchart TD
   VB -->|"CI/证据打回"| K
   K -->|"是 (N = 1~3): REJECT"| C
   K -->|"否 (N > 3): BLOCKED"| M["MultiCA: blocked / GitHub: task-blocked (转人工介入)"]
-  VB -->|"全部通过: PASS"| F
-  F --> G["在 dev 拉取 PR 分支部署验收 (验收前不自动合入 main)"]
-  G --> H["用户在 dev 环境最终验收"]
-  H -->|"验收不通过"| C
-  H -->|"验收通过"| I["合并 PR 到 main -> MultiCA done / GitHub wbs-done 并关闭"]
+  VB -->|"全部通过: PASS (发决策卡片到 PR 与 MultiCA)"| F
+  F --> G["人类看 PR 决策卡片 -> 批量合并 PR 进 main -> 发布 main 到 dev"]
+  G --> H["按 shiphelm-uat guide 小白步骤批量验收"]
+  H -->|"单条验收不通过: shiphelm-uat reject"| C
+  H -->|"验收通过: shiphelm-uat close-merged"| I["批量 GitHub wbs-done 并关闭 + MultiCA done"]
   G -->|"dev 环境不可用"| J["MultiCA: blocked / GitHub: task-blocked"]
   J -->|"环境恢复移回 in_review (触发幂等短路)"| F
 ```
@@ -273,30 +273,35 @@ sequenceDiagram
   DP->>WF: 创建/置 MultiCA Issue 为 in_progress
   WF->>WK: 自动触发 in_progress handoff
   WK->>WK: 读模块 AGENTS.md -> 开发 + 本地自检 + commit
-  WK->>GH: 推任务分支 + 建/更新指向 main 的 PR (写 Refs #N)
+  WK->>GH: 推任务分支 + 建/更新指向 main 的 PR (Refs #N + 小白版验收步骤)
   GH->>GH: 自动触发 GitHub Actions PR Checks
-  WK->>WF: 发交接评论 (pr_number/base_sha/head_sha/证据) -> 移至 in_review
+  WK->>WF: 发交接评论 (pr_number/base_sha/head_sha/证据/验收步骤) -> 移至 in_review
   WF->>VF: 自动触发 in_review handoff (留在自身 worktree 不切分支)
-  VF->>GH: gh pr view / pr diff / pr checks 核验精确 head_sha、diff 与 CI
+  VF->>GH: gh pr view / pr diff / pr checks 核验精确 head_sha、diff、CI 与验收步骤
   alt 阶段 A 或 阶段 B 打回 (N <= 3)
+    VF->>GH: 在 PR 评论区贴红色决策卡片 (暂勿合并 + 逐条失败原因)
     VF->>WF: 发 VERIFIER_RESULT: REJECT (N/3) -> 退回 in_progress (Worker 更新同一 PR)
   else 打回超过 3 次 (N > 3) 或安全阻断
+    VF->>GH: 在 PR 评论区贴阻塞卡片 + Issue 切 task-blocked (转人工介入)
     VF->>WF: 发 VERIFIER_RESULT: BLOCKED -> 移至 blocked
-    VF->>GH: 切为 task-blocked (转人工介入)
   else 阶段 A + 阶段 B 全部通过
+    VF->>GH: 在 PR 评论区贴绿色决策卡片 (可合并 + 逐条核验表 + 小白版 dev 步骤) + 切 task-reviewing
     VF->>WF: 发 VERIFIER_RESULT: PASS -> 停留 in_review
-    VF->>GH: 切为 task-reviewing (正式进入人类验收阶段)
-    USR->>DEV: 在 dev 拉取 PR 分支部署并验收
-    USR->>GH: 验收通过 -> 授权合并 PR 到 main -> MultiCA done + wbs-done 关闭 Issue
+    USR->>GH: 查看 PR 卡片 -> 批量合并 PR 到 main
+    USR->>DEV: 发布最新 main 到 dev -> 跑 shiphelm-uat guide 批量实测
+    USR->>GH: 跑 shiphelm-uat close-merged (一键 wbs-done 关 GitHub + 同步 MultiCA done)
   end
 ```
 
 ### 6.3 关键执行契约
 
-1. **PR 交接与防脏提交**：日常保持 `/data/home/shiphelm` 源仓洁净；Worker 推送前须核对 `git log origin/main..HEAD` 不混入无关 `chore(agent): baseline` 提交，创建/更新指向 `main` 的 PR（正文写 `Refs #<N>`，严禁写 `Closes/Fixes` 自动关单），核对 PR `headRefOid == 本地 HEAD SHA` 后再交接。
-2. **Verifier 零切分支审验与校验边界**：MultiCA 平台要求 Agent 停留在各自任务分支上（禁止在当前 worktree 切分支或 detached HEAD）。Verifier 仅通过 `/usr/bin/gh -R cumbersun/shiphelm pr view / pr diff / pr checks` 审验精确 PR 提交，**不在本地 checkout Worker 代码**；动态自动化测试由 [.github/workflows/pr-checks.yml](../../.github/workflows/pr-checks.yml) 在 PR head 上运行，前端真实浏览器验收由 Worker 本地用 `playwright-core` 跑完贴证据、Verifier 复核。
+1. **PR 交接与小白版验收步骤**：日常保持 `/data/home/shiphelm` 源仓洁净；Worker 推送前须核对 `git log origin/main..HEAD` 不混入无关 `chore(agent): baseline` 提交，创建/更新指向 `main` 的 PR（正文写 `Refs #<N>`，严禁写 `Closes/Fixes` 自动关单），并必须在 PR 正文与交接评论中写出**把人类当作初学者、可直接照做的验收步骤**（含前置准备、可复制执行的命令或精确界面点击步骤、以及预期看到的结果），核对 PR `headRefOid == 本地 HEAD SHA` 后再交接。
+2. **Verifier 零切分支审验与“人类验收决策卡片”**：MultiCA 平台要求 Agent 停留在各自任务分支上（禁止在当前 worktree 切分支或 detached HEAD）。Verifier 仅通过 `/usr/bin/gh -R cumbersun/shiphelm pr view / pr diff / pr checks` 审验精确 PR 提交，**不在本地 checkout Worker 代码，也不合 PR 或关 Issue**；动态自动化测试由 [.github/workflows/pr-checks.yml](../../.github/workflows/pr-checks.yml) 在 PR head 上运行，前端真实浏览器验收由 Worker 本地用 `playwright-core` 跑完贴证据、Verifier 复核。Verifier 必须输出**人类验收决策卡片**（首行保留 `VERIFIER_RESULT: PASS/REJECT/BLOCKED`，顶部结论横幅一眼标明能否合并 PR，紧跟概况表、逐条验收场景/用例通过与否及原因表、以及小白版 dev 验收步骤）并**同步发到 MultiCA 与 GitHub PR 评论区**。
 3. **打回计数与人工介入上限（硬规则）**：Verifier 阶段 A 与阶段 B 共享同一 Issue 的累计打回计数 `N = prior_rejections + 1`，**最大允许 3 次打回**。`N <= 3` 时输出 `VERIFIER_RESULT: REJECT`（`rejection_count: N/3`）并退回 `in_progress` 由 Worker 在**同一 PR** 追加提交修复；`N > 3`（超过最大 3 次）时输出 `VERIFIER_RESULT: BLOCKED` 并移至 `blocked` + 同步 GitHub `task-blocked`，汇总前 3 轮根因与 PR 链接**转人工介入**。
-4. **dev 验收与合并顺序**：只有 Verifier 输出 `VERIFIER_RESULT: PASS`（GitHub 切为 `task-reviewing`）的 PR 才进入人类 dev 验收阶段。当前 dev 为本机 Instabox 环境，支持**先在 dev 拉取 PR 分支部署验收 → 验收通过后再由用户授权合并 PR 到 `main` → 标 MultiCA `done` + GitHub `wbs-done` 并关闭 Issue**（严格遵循 [AGENTS.md](../../AGENTS.md#4-资源纪律与-git-规范) 合入主分支前须获用户授权的红线）。
+4. **合并 PR、dev 批量验收与一键双边收单（方案 A）**：
+   - 只有 Verifier 输出 `VERIFIER_RESULT: PASS`（GitHub 切为 `task-reviewing`、PR 评论区贴绿色决策卡片）的 PR 才允许进入人类合并与 dev 验收阶段；**Verifier 绝不代为关闭 Issue**。
+   - **批量验证节奏**：平时 `task-reviewing` 的 PR 保持 `OPEN` 积攒，准备发 dev 批验时集中由维护者在 GitHub 合并进 `main` → 将 `main` 发布到 dev → 本机运行 `shiphelm-uat list` / `shiphelm-uat guide` 获取自动汇总的小白版验收手册并一次性实测 → 测完执行 `shiphelm-uat close-merged`（或 `--exclude <N>` + `shiphelm-uat reject <N> "<现象>"`）一键完成 GitHub `wbs-done` 关单与 MultiCA `done` 同步（脚本见 [scripts/shiphelm/uat.py](../../scripts/shiphelm/uat.py)）。
+   - **零漂移兜底**：本机每 5 分钟运行的 [scripts/shiphelm/multica-quota-recover.py](../../scripts/shiphelm/multica-quota-recover.py) 同时巡检已关闭或已贴 `wbs-done` 的 GitHub Issue，自动将对应 MultiCA Issue 同步为 `done`（并在网页直接关单时自动把残留 `task-reviewing` 归一化为 `wbs-done`）。
 
 ---
 

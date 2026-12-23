@@ -36,7 +36,8 @@ QUOTA_ERROR_RE = re.compile(
     r"resource_exhausted|capacity|resets?\s+(?:at|in)|try again in)",
     re.IGNORECASE,
 )
-GH_ISSUE_NUM_RE = re.compile(r"(?:\[GH\s*#(\d+)\]|/issues/(\d+)\b)")
+GH_ISSUE_NUM_RE = re.compile(r"(?:\[GH\s*#(\d+)\]|/issues/(\d+)(?!\d))")
+TASK_LABELS = ("task-todo", "task-agent-doing", "task-reviewing", "task-blocked", "task-failed")
 ACTIVE_STATUSES = {"queued", "dispatched", "running", "waiting_local_directory"}
 DEFAULT_BACKOFF_MINUTES = [30, 60, 60, 60, 60, 60]
 RESET_BUFFER_SECONDS = 120
@@ -200,6 +201,54 @@ def has_open_gh_task_todo(repo: str) -> bool:
         return False
 
 
+def sync_closed_github_to_multica(repo: str, issues: list[dict[str, Any]], dry_run: bool, verbose: bool) -> None:
+    """0-token drift guard: if a linked GitHub issue was closed / marked wbs-done, sync MultiCA to done/cancelled."""
+    gh_bin = "/usr/bin/gh" if os.path.exists("/usr/bin/gh") else "gh"
+    for issue in issues:
+        status = issue.get("status")
+        if status in {"done", "cancelled"}:
+            continue
+        gh_num = extract_gh_issue_number(issue)
+        if not gh_num:
+            continue
+        proc = run_cmd([gh_bin, "-R", repo, "issue", "view", gh_num, "--json", "state,stateReason,labels"])
+        if proc.returncode != 0:
+            continue
+        try:
+            gi = json.loads(proc.stdout or "{}")
+        except json.JSONDecodeError:
+            continue
+        labels = {l.get("name") for l in (gi.get("labels") or []) if isinstance(l, dict)}
+        is_closed = gi.get("state") == "CLOSED"
+        has_wbs_done = "wbs-done" in labels
+        if not is_closed and not has_wbs_done:
+            continue
+
+        iid = issue["id"]
+        ident = issue.get("identifier") or iid[:8]
+        target = "cancelled" if (is_closed and gi.get("stateReason") == "NOT_PLANNED" and not has_wbs_done) else "done"
+
+        if is_closed and target == "done" and ("task-reviewing" in labels or not has_wbs_done):
+            rm = [lbl for lbl in TASK_LABELS if lbl in labels]
+            edit_cmd = [gh_bin, "issue", "edit", gh_num, "--repo", repo, "--add-label", "wbs-done"]
+            for lbl in rm:
+                edit_cmd.extend(["--remove-label", lbl])
+            if dry_run:
+                print(f"[dry-run] [{ident}] normalize GH #{gh_num} labels -> wbs-done")
+            else:
+                run_cmd(edit_cmd)
+
+        if dry_run:
+            print(f"[dry-run] [{ident}] sync MultiCA {status} -> {target} (GH #{gh_num} closed/wbs-done)")
+        else:
+            res = run_cmd(["multica", "issue", "status", iid, target])
+            if res.returncode == 0:
+                issue["status"] = target
+                print(f"[{ident}] synced MultiCA {status} -> {target} from GitHub #{gh_num}")
+            elif verbose:
+                print(f"[{ident}] failed to sync MultiCA status: {res.stderr.strip()}", file=sys.stderr)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Recover MultiCA runs interrupted by 5h quota limits.")
     parser.add_argument("--project", default=os.environ.get("MULTICA_PROJECT", "ShipHelm"), help="Project title or UUID")
@@ -263,6 +312,7 @@ def main() -> int:
 
         # Scan candidate issues in `in_progress` and `in_review`
         issues = unwrap_list(multica_json(["issue", "list", "--project", project_id]), "issues", "items")
+        sync_closed_github_to_multica(args.repo, issues, dry_run=args.dry_run, verbose=args.verbose)
         active_issue_ids: set[str] = set()
         ready_by_provider: dict[str, list[tuple[dt.datetime, dict[str, Any], dict[str, Any]]]] = {}
 

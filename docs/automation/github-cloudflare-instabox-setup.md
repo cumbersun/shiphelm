@@ -368,6 +368,29 @@ async function maybeSweepBacklog(env, keepaliveOut) {
    - 恢复命令采用 **`multica issue rerun-task <run-id>`（不加 `--fresh`）**，直接复用原 worktree 与断点 session 续跑（仅在原目录丢失时自动回退 `--fresh`）；
    - **独立计数**：额度耗尽**不计入** 3 次审验打回上限，也**不计入** 1 次崩溃重试上限；仅当连续超过 **6 小时**仍无法恢复时，才置 `blocked` 并同步关联 GitHub Issue 为 `task-blocked` 转人工。
 5. **覆盖 Dispatcher 自身限流**：同步检查 `ShipHelm GitHub Dispatcher` 的 `multica autopilot runs`；若最新 Run 因额度耗尽失败且 GitHub 存在开放 `task-todo`，在冷却退避结束后自动执行 `multica autopilot trigger`。
+6. **双边完结状态零漂移同步**：每轮顺手检查未关闭的 MultiCA Issue，若其关联的 GitHub Issue 已被关闭或标记 `wbs-done`，自动同步把 MultiCA 置为 `done`（或 `cancelled`）并把网页端直接关单残留的 `task-reviewing` 归一化为 `wbs-done`。
+
+### 6.4 批量 dev 验收与一键双边收单命令（`shiphelm-uat`）
+
+本机提供 0-Token 批验收单脚本 [scripts/shiphelm/uat.py](../../scripts/shiphelm/uat.py)（软链为 `~/.local/bin/shiphelm-uat`），配合“先看 PR 决策卡片合并进 `main` → 发布 `main` 到 dev 批量手测 → 一键批量收单”节奏使用：
+
+```bash
+# 1. 查看“已合入 main 待 dev 验收”与“Verifier 已过待合并 PR”分组清单
+shiphelm-uat list
+
+# 2. 汇总打印所有已合入 main 待验收任务的小白版 dev 验收步骤（从 PR 决策卡片自动提取）
+shiphelm-uat guide
+
+# 3. dev 全部验收通过 -> 一键批量收单（GitHub 去 task-reviewing、加 wbs-done、关 Issue + MultiCA 置 done）
+shiphelm-uat close-merged
+
+# 4. 若其中某一条（例如 #5）在 dev 测出问题：先排除它批量收掉其余，再单独打回给 Worker
+shiphelm-uat close-merged --exclude 5
+shiphelm-uat reject 5 "在 dev 点击保存按钮后返回 500，控制台报错 xxx"
+
+# 5. 手动触发一次 GitHub 已关单 -> MultiCA done 状态对齐（每 5 分钟 timer 也会自动做）
+shiphelm-uat sync-closed
+```
 
 ### 6.3 本机部署与验证命令
 
