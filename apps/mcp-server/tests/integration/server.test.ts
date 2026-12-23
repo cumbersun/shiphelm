@@ -2,17 +2,17 @@ import { describe, it, expect, vi } from 'vitest';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { createServer } from '../../src/server.js';
-import type { Config } from '../../src/config.js';
+import { loadConfig, type Config } from '../../src/config.js';
 
 const testConfig: Config = {
     backendUrl: 'http://localhost:9090',
     backendTimeoutMs: 5000,
-    serverName: 'gateai-aicp-mcp',
+    serverName: 'shiphelm-mcp',
     serverVersion: '0.1.0',
 };
 
-async function setupIntegration() {
-    const server = createServer(testConfig);
+async function setupIntegration(config: Config = testConfig) {
+    const server = createServer(config);
     const [serverTransport, clientTransport] = InMemoryTransport.createLinkedPair();
     const mcpClient = new Client({ name: 'integration-test', version: '0.0.0' });
 
@@ -25,6 +25,15 @@ async function setupIntegration() {
 }
 
 describe('MCP Server integration', () => {
+    it('reports shiphelm-mcp server info on initialize', async () => {
+        const mcpClient = await setupIntegration(loadConfig());
+
+        expect(mcpClient.getServerVersion()).toEqual({
+            name: 'shiphelm-mcp',
+            version: '0.1.0',
+        });
+    });
+
     it('lists all platform tools including platform_get_skill', async () => {
         const mcpClient = await setupIntegration();
         const { tools } = await mcpClient.listTools();
