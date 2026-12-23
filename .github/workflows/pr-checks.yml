@@ -178,18 +178,41 @@ jobs:
           set -euo pipefail
           BASE_SHA="${{ github.event.pull_request.base.sha }}"
           HEAD_SHA="${{ github.event.pull_request.head.sha }}"
-          PKGS=$(git diff --name-only "$BASE_SHA" "$HEAD_SHA" \
-            | grep -E '^apps/backend/.*\.go$' \
-            | xargs -r -n1 dirname \
-            | sort -u \
-            | sed 's|^apps/backend|.|')
+          CANDIDATE_PKGS=$(git diff --no-renames --name-only "$BASE_SHA" "$HEAD_SHA" \
+            | awk '/^apps\/backend\/.*\.go$/ { sub(/\/[^\/]+$/, ""); sub(/^apps\/backend/, "."); print }' \
+            | sort -u)
           cd apps/backend
+          has_go_files() {
+            local dir="$1"
+            local f
+            for f in "$dir"/*.go; do
+              if [ -f "$f" ]; then
+                return 0
+              fi
+            done
+            return 1
+          }
+          PKGS=()
+          SKIPPED_PKGS=()
+          while IFS= read -r pkg; do
+            if [ -z "$pkg" ]; then
+              continue
+            fi
+            if [ -d "$pkg" ] && has_go_files "$pkg"; then
+              PKGS+=("$pkg")
+            else
+              SKIPPED_PKGS+=("$pkg")
+            fi
+          done <<< "$CANDIDATE_PKGS"
+          if [ "${#SKIPPED_PKGS[@]}" -gt 0 ]; then
+            echo "Skipping removed or non-Go package directories:"
+            printf '%s\n' "${SKIPPED_PKGS[@]}"
+          fi
           go build ./gateai_aicp.go
-          if [ -n "$PKGS" ]; then
+          if [ "${#PKGS[@]}" -gt 0 ]; then
             echo "Running tests for affected packages:"
-            echo "$PKGS"
-            # shellcheck disable=SC2086
-            GOMAXPROCS=2 go test -p 1 -count=1 $PKGS
+            printf '%s\n' "${PKGS[@]}"
+            GOMAXPROCS=2 go test -p 1 -count=1 "${PKGS[@]}"
           else
-            echo "No specific backend .go packages changed; build check passed."
+            echo "No existing backend .go packages changed; build check passed."
           fi
