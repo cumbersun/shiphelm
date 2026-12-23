@@ -13,6 +13,7 @@
 | [路线图](roadmap.md) | v0.1 范围、阶段目标和完成门禁 |
 | [技术债务](technical-debt.md) | 当前未解决的发布阻断项和架构风险 |
 | [MultiCA 自动化工作流](automation/multica-workflow.md) | Instabox MultiCA Agent、Workflow 自动交接、资源红线与验收流转规范 |
+| [GitHub + Cloudflare + Instabox 接入指南](automation/github-cloudflare-instabox-setup.md) | Instabox 保活 Worker 改造、GitHub Webhook/Issue 模板配置与排障 FAQ |
 
 项目 Agent 规则在仓库根 [AGENTS.md](../AGENTS.md)。模块内规则和更细入口见各模块 `AGENTS.md` 与 `entry.md`。
 

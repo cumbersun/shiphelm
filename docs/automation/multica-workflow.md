@@ -6,6 +6,7 @@
 - 仓库硬不变量、泳道与任务卡字段：[AGENTS.md](../../AGENTS.md)
 - 文档治理纲领与编码规范：[doc-rule.md](../../.codex/rules/doc-rule.md)、[code-rule.md](../../.codex/rules/code-rule.md)
 - Instabox Free 机器底座、Docker 与 Playwright 配置：[Instabox 开发环境搭建手册](../instabox-dev-setup.md)
+- GitHub Issue + Cloudflare Worker 保活与 Webhook 接入实操：[GitHub + Cloudflare + Instabox 接入指南](github-cloudflare-instabox-setup.md)
 - 模块检查与验证入口：[开发指南](../development.md)
 
 ---
@@ -22,7 +23,7 @@ Instabox 与 MultiCA 上已完成以下基础接入（具体 workspace / project
   - `ShipHelm Dispatcher`：绑定本机 `Codex` Runtime，单 Agent 并发上限 **`1`**（GitHub `task-todo` 幂等去重派单、通过 `multica agent tasks` 统计活跃 Run 配额、巡检并恢复崩溃/超时/断线的孤儿 Run 与状态同步）。
 - **已配置的自动化**：
   - **MultiCA Workflow 状态自动交接（`Default`）**：不新增自定义状态，仅在 `in_progress → ShipHelm Worker`、`in_review → ShipHelm Verifier` 启用 `--route-by-instructions`。
-  - **Webhook 触发型 Autopilot**：`ShipHelm GitHub Dispatcher`（`run_only` 模式 + Webhook 触发器，已配置 `event_filters` 仅放行 `issues` 的 `labeled` 且 `label.name == "task-todo"`，防止状态切换触发自激循环；接入 GitHub 时建议前置 Cloudflare Worker 校验 `X-Hub-Signature-256` 并兜底清扫积压的 `task-todo`）。
+  - **Webhook 触发型 Autopilot 与 GitHub 挂钩**：`ShipHelm GitHub Dispatcher`（`run_only` 模式 + Webhook 触发器，已配置 `event_filters` 仅放行 `issues` 的 `labeled` 且 `label.name == "task-todo"`）；GitHub 仓库已通过 Cloudflare Worker 网关（验签 + 保活唤醒 + 每 15 分钟积压巡检）打通并完成首轮端到端派单验证，详见 [GitHub + Cloudflare + Instabox 接入指南](github-cloudflare-instabox-setup.md)。
 - **GitHub 标签与 Issue 模板**：仓库已创建 6 个流程标签（`task-todo`、`task-agent-doing`、`task-reviewing`、`task-blocked`、`task-failed`、`wbs-done`），并已配置标准任务卡表单模板 [.github/ISSUE_TEMPLATE/agent-task.yml](../../.github/ISSUE_TEMPLATE/agent-task.yml)（默认不自动加 `task-todo`，人工确认任务卡完备后手动贴 `task-todo` 触发派单）。
 
 ---
@@ -86,12 +87,14 @@ Instabox 机器在冷重启（`stop` / `start` 或 `restart`）后非托管进�
 multica daemon autostart enable
 
 # 2. 注入开发验证所需环境变量（使用 drop-in，避免被 autostart 刷新覆盖）
+# 注：无桌面密钥环的 systemd 后台环境中，注入 SSH_CONNECTION 可让 agy (Antigravity CLI) 直接使用文件型 OAuth 凭据，避免弹出交互登录超时
 mkdir -p ~/.config/systemd/user/multica-daemon.service.d
 cat >~/.config/systemd/user/multica-daemon.service.d/10-dev-env.conf <<'EOF'
 [Service]
 Environment="NODE_PATH=/data/home/.local/lib/playwright/node_modules"
 Environment="TMPDIR=/data/tmp"
 Environment="INSTABOX_HEADLESS=1"
+Environment="SSH_CONNECTION=127.0.0.1 1 127.0.0.1 22"
 EOF
 
 # 3. 设置日志轮转、看门狗与定时 4 GiB 磁盘 GC（避免默认 50 GiB GC 撑满 20 GiB /data）
@@ -319,9 +322,7 @@ sequenceDiagram
 
 ## 8. 后续待定
 
-以下策略待试验任务验证后固化为可执行配置：
+以下策略待首轮试验闭环后按需固化为可执行配置：
 
-- 在 GitHub 仓库 Settings → Webhooks 绑定 `ShipHelm GitHub Dispatcher` 的 Webhook（快速验证可直连 MultiCA Webhook URL；生产化推荐前置 Cloudflare Worker 校验 `X-Hub-Signature-256`、唤醒休眠中的 Instabox 并兜底清扫积压的 `task-todo`），或按需使用 `multica autopilot trigger` 手动触发。
 - 按实际运行表现微调 Worker / Verifier 的具体模型（`--model`）、推理深度（`--thinking-level`）与超时看门狗（`agent_timeout` / `agent_idle_watchdog`）。
-- Cloudflare Worker / Pages 唤醒触发条件与冷却规避时间窗策略。
 - dev 集成/预览分支命名规范、部署脚本与合批触发方式。

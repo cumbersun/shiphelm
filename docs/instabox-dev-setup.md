@@ -224,7 +224,10 @@ docker compose -f docker-compose.yml -f /data/home/.shiphelm-compose.override.ym
 - **有头/无头一键切换**：默认加 `INSTABOX_HEADLESS=1` 走无头模式最省内存；需要实时围观或人工接管登录时去掉该变量，即可借由模板内置的 `/usr/local/lib/instabox/headed-browser.cjs` 自动显示在 Dashboard **Computer** 桌面。
 
 > [!NOTE]
-> 如仍偏好使用个人电脑上的 `ego-lite`，也可通过 [步骤 7](#步骤-7本机联调与端口安全转发) 的 `instabox port-forward` 把页面转发回本地 Mac/Windows 再用 `ego-lite` 验收。
+> **浏览器自动化选型 FAQ**：
+> - **为何本机不装 `ego-lite`**：`citrolabs/ego-lite` 目前仅提供 macOS / Windows 安装包，Linux 仍在路线图中；如仍偏好 `ego-lite`，可通过 [步骤 7](#步骤-7本机联调与端口安全转发) 的 `instabox port-forward` 把页面转回本地电脑验收。
+> - **为何优先 `playwright-core` 而非 `instabox-computer-use`**：`instabox-computer-use` 每步截整屏 PNG 喂视觉模型，单次 10 步验证往往消耗数倍至十倍 Token 且较慢；`playwright-core` 走 DOM/语义与一次性脚本驱动，最省 Token、最快，仅在需视觉检查复杂 Canvas/桌面弹窗时再用 `instabox-computer-use`。
+> - **是否需要长期维护 Playwright 脚本**：不需要。日常 90% 的功能与 UI 验收由 Agent 当场用 `node -e`（或在 `/data/tmp`）跑一次性临时脚本、验完即弃，零仓库维护成本；仅极少数发布级主链路值得沉淀入 CI。
 
 #### 5.1 安装到与 Node 版本解耦的 `/data` 目录
 
@@ -398,7 +401,7 @@ dmesg -T | grep -i oom | tail -n 20
 | **系统内核与文件句柄** | `/etc/sysctl.d/99-shiphelm-dev.conf`（`max_user_watches=524288`、`max_user_instances=512`）；登录 shell `ulimit -n=65536`；systemd 托管 daemon `LimitNOFILE=524288` |
 | **PostgreSQL 16 + Redis 7** | 通过 `/data/home/.shiphelm-compose.override.yml` 启动，`restart: unless-stopped`，内存上限 `512m` / `128m`，端口收口至 `127.0.0.1:5432` 与 `127.0.0.1:6379`，均 `healthy` |
 | **真实浏览器验证底座** | `playwright-core` 安装于 `/data/home/.local/lib/playwright`（跳过浏览器下载），驱动系统 `/usr/bin/chromium`；登录 shell、交互 bash 与 `multica-daemon.service` 均已验证可用 |
-| **MultiCA Daemon 与磁盘 GC** | `multica-daemon.service`（`enabled` + `Linger=yes`），drop-in 注入 `NODE_PATH`、`TMPDIR=/data/tmp`、`INSTABOX_HEADLESS=1`；`max_concurrent_tasks=3`，看门狗 `45m/15m/15m`，日志轮转 `10MB × 3 / 7d`；配套 `multica-gc.timer` 每 6 小时执行 `--max-bytes 4GiB` |
+| **MultiCA Daemon 与磁盘 GC** | `multica-daemon.service`（`enabled` + `Linger=yes`），drop-in 注入 `NODE_PATH`、`TMPDIR=/data/tmp`、`INSTABOX_HEADLESS=1`、`SSH_CONNECTION`（使无头 systemd 下 `agy` 读取文件凭据）；`max_concurrent_tasks=3`，看门狗 `45m/15m/15m`，日志轮转 `10MB × 3 / 7d`；配套 `multica-gc.timer` 每 6 小时执行 `--max-bytes 4GiB` |
 
 **实操纠偏备忘**（已回写正文步骤）：
 1. Docker 29 默认启用 `io.containerd.snapshotter.v1`，必须同时迁移 `containerd` `root` 才不会占用系统盘 `/`。
