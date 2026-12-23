@@ -1,11 +1,10 @@
 {
-  "name": "ai-cp",
+  "name": "shiphelm",
   "version": "1.0.0",
   "private": true,
   "description": "",
   "main": "index.js",
   "scripts": {
-    "D": "bash scripts/dev-all.sh",
     "dev:frontend": "pnpm --filter frontend dev",
     "dev:mcp": "pnpm --filter mcp-server dev",
     "dev:agent-mcp": "pnpm --filter @gateio/aicp-agent-mcp dev",
@@ -16,12 +15,10 @@
     "dev:desktop:full": "pnpm --filter desktop dev:full",
     "docker:up": "make up",
     "docker:down": "make down",
-    "gitlab:auto-mr": "node ./scripts/gitlab/create-test-merge-request.mjs",
     "dev:console": "pnpm --filter console dev",
-    "dev:console-gateway": "node scripts/console-dev-gateway.mjs",
     "build:console": "pnpm --filter console build"
   },
   "keywords": [],
   "author": "",
-  "license": "ISC"
+  "license": "Apache-2.0"
 }

@@ -1,9 +1,9 @@
-SHELL := /bin/zsh
+SHELL := /bin/bash
 .DEFAULT_GOAL := dev
 BACKEND_LOCAL_CONFIG ?= etc/aicp-local.yaml
 AIR ?= $(shell command -v air 2>/dev/null || echo "$(HOME)/go/bin/air")
 
-.PHONY: dev up down logs rebuild clean urls build run run-local dev-local dev-backend dev-backe tidy data-platform-build data-platform-run data-platform-run-nacos data-platform-backfill-worker-run-nacos data-platform-tunnel data-platform-tunnel-check data-platform-test data-platform-contract-test
+.PHONY: dev up down logs rebuild clean urls build run run-local dev-local dev-backend dev-backe tidy data-platform-build data-platform-run data-platform-run-nacos data-platform-backfill-worker-run-nacos data-platform-test data-platform-contract-test
 
 # Docker Compose — 一键部署（构建并启动全部服务）
 dev:
@@ -39,7 +39,7 @@ urls:
 	@echo "  前端: http://localhost:80"
 	@echo "  后端 Outer: http://localhost:3460"
 	@echo "  后端 Inner: http://localhost:9580"
-	@echo "  PostgreSQL: localhost:5432 (database: aicp_dev)"
+	@echo "  PostgreSQL: localhost:5432 (database: gateai_aicp)"
 
 # 本地 Go — 编译后端
 build:
@@ -80,21 +80,6 @@ data-platform-run-nacos:
 
 data-platform-backfill-worker-run-nacos:
 	cd apps/data-platform && go run ./cmd/data-platform-backfill-worker -f etc/data-platform-api.yaml
-
-data-platform-tunnel:
-	@if nc -z -w 3 127.0.0.1 18848 2>/dev/null && nc -z -w 3 127.0.0.1 19848 2>/dev/null; then \
-		echo "Nacos tunnel already active"; \
-	else \
-		ssh -o ExitOnForwardFailure=yes -f -N dev-nat && echo "Nacos tunnel opened (HTTP 18848, gRPC 19848)"; \
-	fi
-
-data-platform-tunnel-check:
-	@if nc -z -w 3 127.0.0.1 18848 2>/dev/null && nc -z -w 3 127.0.0.1 19848 2>/dev/null; then \
-		echo "Nacos tunnel is active (HTTP 18848, gRPC 19848)"; \
-	else \
-		echo "Nacos tunnel is not active. Run 'make data-platform-tunnel'."; \
-		exit 1; \
-	fi
 
 data-platform-test:
 	cd apps/data-platform && go test ./...
