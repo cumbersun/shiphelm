@@ -8,7 +8,7 @@ LDFLAGS = -X gateai_aicp/apps/local-gateway/pkg/version.Version=$(VERSION) \
           -X gateai_aicp/apps/local-gateway/pkg/version.BuildTime=$(BUILD_TIME) \
           -X gateai_aicp/apps/local-gateway/pkg/version.Commit=$(COMMIT)
 
-.PHONY: build build-all build-linux build-windows build-darwin build-local clean prepare run dev prod local
+.PHONY: build build-all build-linux build-windows build-local clean prepare run dev prod local
 
 BIN = shiphelm-gateway
 
@@ -43,12 +43,7 @@ build-windows: prepare
 	CGO_ENABLED=0 GOOS=windows GOARCH=amd64 $(GO) build -ldflags "$(LDFLAGS)" -o bin/$(BIN)-windows-amd64.exe .
 	@echo "已生成: bin/$(BIN)-windows-amd64.exe"
 
-# 编译 macOS 目标平台（darwin/amd64、darwin/arm64，v0.1 后续支持），输出到 bin/
-build-darwin: prepare
-	mkdir -p bin
-	CGO_ENABLED=0 GOOS=darwin GOARCH=amd64 $(GO) build -ldflags "$(LDFLAGS)" -o bin/$(BIN)-darwin-amd64 .
-	CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 $(GO) build -ldflags "$(LDFLAGS)" -o bin/$(BIN)-darwin-arm64 .
-	@echo "已生成: bin/$(BIN)-darwin-{amd64,arm64}"
+# 说明：当前阶段已暂取消 macOS（darwin）平台兼容与编译目标，v0.1 聚焦 Linux + Windows。
 
 # 仅编译当前本地 OS/架构，输出 bin/$(BIN)（Windows 下自动带 .exe，本地开发用）
 build-local: prepare
