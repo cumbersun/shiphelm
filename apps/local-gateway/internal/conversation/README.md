@@ -60,4 +60,4 @@ GOCACHE=/tmp/gateai-aicp-go-cache go test ./internal/conversation/... ./cmd
 
 ## Nexus MCP（2026-10-23）
 
-Gateway 认证成功后异步补齐各 CLI 缺失的个人 Nexus MCP 配置；已有配置（含禁用和测试环境）不覆盖，已绑定设备不重新绑定，补配失败不阻塞会话。插件流程不变。三种 CLI 每轮读取各自的个人 MCP 配置，保留会话存储隔离及单次审批，不导入个人自动允许规则。详见 [变更说明](../../../../docs/local-conversation/nexus-mcp.md)。
+Gateway 认证成功后异步补齐各 CLI 缺失的个人 Nexus MCP 配置；已有配置（含禁用和测试环境）不覆盖，已绑定设备不重新绑定，补配失败不阻塞会话。插件流程不变。三种 CLI 每轮读取各自的个人 MCP 配置，保留会话存储隔离及单次审批，不导入个人自动允许规则。开源 Profile 下 Nexus 属于 B 组企业集成默认关闭，详见根 [AGENTS.md](../../../../AGENTS.md)。

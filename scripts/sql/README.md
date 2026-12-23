@@ -1,6 +1,6 @@
 # SQL
 
-数据库迁移脚本。表结构与字段说明见 **[docs/database/database-design-mvp.md](../../docs/database/database-design-mvp.md)**。
+数据库迁移脚本。数据层概览见 [架构概览](../../docs/architecture/overview.md)，公开迁移骨架说明见 [shiphelm/README.md](./shiphelm/README.md)，具体表结构以本目录 SQL 脚本为准。
 
 ## 文件命名规范
 

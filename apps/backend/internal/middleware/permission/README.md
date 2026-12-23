@@ -184,6 +184,6 @@ func (r *customRepoImpl) GetData(ctx context.Context, id string) (interface{}, e
 
 ## 📖 相关文档
 
-- **架构设计**：[docs/permission-middleware/README.md](../../../docs/permission-middleware/README.md)
-- **实现清单**：[docs/permission-middleware/IMPLEMENTATION.md](../../../docs/permission-middleware/IMPLEMENTATION.md)
-- **快速开始**：[docs/permission-middleware/QUICKSTART.md](../../../docs/permission-middleware/QUICKSTART.md)
+- **安全与信任边界**：[docs/security.md](../../../../../docs/security.md)
+- **Backend 模块规则**：[apps/backend/AGENTS.md](../../../AGENTS.md)
+- **具体实现与验证**：以本目录源码及 `*_test.go` 为准

@@ -13,7 +13,6 @@
 - [`fieldtype/`](./fieldtype/) — 字段类型（日期、枚举、用户等）
 - [`columnresolver/`](./columnresolver/) — 按 entity 的列解析（如 `requirement.go`）
 - [`sources/`](./sources/) — 各 entity 数据源与 SQL 组装（含 `requirement_bug`：需求内缺陷，默认条件为 `requirement_id`）
-- [`新增查询字段 SKILL.md`](./新增查询字段%20SKILL.md) — 扩展字段的操作指引
 - [`AGENTS.md`](./AGENTS.md) — `Filterable` 与 `FilterUIVisible` 的约束，改字段必须遵守
 
 ## 典型业务调用链 / 全栈映射 (Flow / Mapping)
@@ -85,7 +84,7 @@ GET  /api/query/schema|options → 前端筛选项与列配置
 
 ### 富文本描述筛选（1B.2）
 
-`RichTextResolver` 对需求/BUG 描述在 WHERE 内执行正文归一化，支持包含、不包含和空值判断，原 HTML 展示不变；BUG 历史 HTML 等于/不等于继续兼容。实体字典通过 `go generate` 重建。完整口径与验证见 [1B.2](../../../../docs/plans/query-view-rich-text-filter-scope-2026-10-26.md)。
+`RichTextResolver` 对需求/BUG 描述在 WHERE 内执行正文归一化，支持包含、不包含和空值判断，原 HTML 展示不变；BUG 历史 HTML 等于/不等于继续兼容。实体字典通过 `go generate` 重建，细节以对应源码与单元测试为准。
 
 ## 需求属性查询
 

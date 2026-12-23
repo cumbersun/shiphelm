@@ -40,7 +40,7 @@ ProjectSpaceLayout
 
 列表使用 `components/advanced-entity/ViewManagementTable.tsx` 与 `viewManagementTree.ts` 展示两级目录及收藏继承；`useViewManagementData.ts` 管理目录与列表缓存。详情的工具栏、分享、颜色、列菜单和固定清单分别位于 `QueryViewToolbarActions.tsx`、`QueryViewSharePopover.tsx`、`QueryViewAppearancePopover.tsx`、`QueryViewColumnMenu.tsx` 与 `QueryViewFixedItemsDialog.tsx`。
 
-业务规则、权限、部署前置条件与验证边界见[根级视图管理说明](../../../../../.ray/docs/product/modules/query-views/index.md)。`entityViewManagementPage.test.ts` 的旧布局源码断言已由 `viewManagement.interaction.test.tsx` 的实际组件交互测试及 `viewManagementTree.test.ts` 替代。
+视图查询引擎字段能力、筛选与分组口径见后端 [queryengine/README.md](../../../../backend/internal/queryengine/README.md) 及 [queryengine/AGENTS.md](../../../../backend/internal/queryengine/AGENTS.md)。`entityViewManagementPage.test.ts` 的旧布局源码断言已由 `viewManagement.interaction.test.tsx` 的实际组件交互测试及 `viewManagementTree.test.ts` 替代。
 
 ### 视图跨空间数据源
 

@@ -5,7 +5,7 @@ React + TypeScript 前端应用。
 ## 工程导航
 
 - 完整前端导航地图：[entry.md](./entry.md)
-- 设计规范真源：[设计规范统一入口](../../docs/design/README.md)
+- 模块规则与 UI 规范：[AGENTS.md](./AGENTS.md)、[src/ui/README.md](./src/ui/README.md)
 
 ## 目录结构
 
@@ -36,7 +36,7 @@ frontend/
 - `vite.config.ts` - 构建配置
 - `tsconfig.json` - TypeScript 配置
 
-浮层 Compound（`Dialog` / `ActionSheet` / `Popup` / `PopupMenu`）与 Tag 约定见仓库文档：
+浮层 Compound（`Dialog` / `ActionSheet` / `Popup` / `PopupMenu`）与 `Tag` 等 UI 原语约定见：
 
-- [docs/design/ui/README.md](../../docs/design/ui/README.md)
-- [docs/design/ui/overlay-compound.md](../../docs/design/ui/overlay-compound.md)
+- [AGENTS.md](./AGENTS.md)
+- [src/ui/README.md](./src/ui/README.md)

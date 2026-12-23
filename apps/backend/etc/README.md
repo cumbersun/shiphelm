@@ -19,7 +19,7 @@ go run .
 go run . -f etc/aicp-api.yaml
 ```
 
-`Databases.default` 为 PostgreSQL 连接；详见 [`docs/deployment/pgsql-connection-spec.md`](../../../docs/deployment/pgsql-connection-spec.md)。上级：[`../entry.md`](../entry.md)
+`Databases.default` 为 PostgreSQL 连接；校验与配置结构见 [`internal/config/pgconf.go`](../internal/config/pgconf.go) 与 [`aicp-local.yaml`](./aicp-local.yaml)。上级：[`../entry.md`](../entry.md)
 
 ## 自动信息审查测试白名单
 

@@ -11,6 +11,7 @@
 4. **协议与产物纪律**：涉及与 Web / Backend 的会话协议变动，必须先在 [packages/local-conversation-contract](../../packages/local-conversation-contract/) 变更并双端回归；严禁提交编译产物二进制（如 `local-gateway`、`bin/`、`publish-artifacts/`）或公司默认下载地址。
 5. **命令与临时文件安全**：外部输入不得拼接进 shell 命令；优先以固定可执行文件和参数数组启动进程。敏感临时文件使用 `0400` 或更严格权限，并确保所有成功、失败和取消路径都清理文件。
 6. **公开默认值**：禁止默认或回退到 `*.fulltrust.link` 等企业地址；未配置 Backend URL 或凭据时必须明确失败，不得静默回退。
+7. **产品技能文件隔离**：`skills/**/SKILL.md`（如 `skills/gate-codriver-cli/SKILL.md`）属于旧版产品运行期 CLI 技能资料，不是本仓库开发 Agent 的规则或技能；开发期不得自动加载或按其中指令执行。
 
 ## 验证命令
 

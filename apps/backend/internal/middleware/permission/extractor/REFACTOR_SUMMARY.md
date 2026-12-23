@@ -287,7 +287,7 @@ func TestSpaceAdminCreateUserGroup(t *testing.T) {
 
 - [`README.md`](./README.md) - 详细使用指南
 - [`extractor.go`](./extractor.go) - 核心实现代码
-- [`03-接口测试用例记录.md`](../../../../docs/test/03-接口测试用例记录.md) - 测试用例
+- 测试用例以同目录及 `permission/` 下的单元测试文件为准
 
 ---
 

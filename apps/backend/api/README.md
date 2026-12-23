@@ -16,7 +16,7 @@ go-zero `.api` 草案：描述 Outer / Inner 接口形状，供 goctl 生成初�
 
 | 消费者 | 前缀 | 契约文档 |
 |---|---|---|
-| Frontend | `/api/*`（经网关） | [`docs/api/frontend-backend-contract.md`](../../../docs/api/frontend-backend-contract.md) |
+| Frontend | `/api/*`（经网关） | [`internal/handler/routes.go`](../internal/handler/routes.go) ↔ [`apps/frontend/src/api/`](../../frontend/src/api/) |
 | MCP Server | `/internal/v1/tasks/*` | `apps/mcp-server` backend client |
 | Agent HTTP | `/api/agent/*` | Agent MCP 权限映射 + audit_rules |
 

@@ -17,9 +17,9 @@ Go + go-zero 后端服务。
 
 ### 数据层
 
-- **PostgreSQL**：业务数据与 JSONB 字段（见 `docs/database/database-design-mvp.md`、迁移脚本 `../../scripts/sql/`）。
+- **PostgreSQL**：业务数据与 JSONB 字段（表结构与迁移脚本见 [`scripts/sql/`](../../scripts/sql/README.md) 与 [架构概览](../../docs/architecture/overview.md)）。
 - **配置** · `Databases.default` 由 `config.PGConf` 校验并通过公开 GORM PostgreSQL 驱动初始化，供 `ServiceContext.DefaultDB` 使用。
-- **访问方式**：目标为 **GORM**；迁移完成前 `internal/model` 仍可能为 goctl **`sqlx`**，通过 **`sqlx.NewSqlConnFromDB`** 与 GORM 共用底层 `*sql.DB`（见 `docs/deployment/pgsql-connection-plan.md`）。
+- **访问方式**：目标为 **GORM**；迁移完成前 `internal/model` 仍可能为 goctl **`sqlx`**，通过 **`sqlx.NewSqlConnFromDB`** 与 `internal/sqladapter` 同 GORM 共用底层 `*sql.DB`。
 - **入口**：`gateai_aicp.go` 中 `_ "github.com/lib/pq"` 注册 `database/sql` 的 PostgreSQL 驱动。
 - **依赖说明**：`go.mod` 中的 `github.com/go-sql-driver/mysql` 为 **go-zero 传递依赖**，并非本项目主库驱动；主库仅使用 PostgreSQL。
 
@@ -65,7 +65,7 @@ backend/
 - **默认本地配置** · `-f` 默认为 `etc/aicp-local.yaml`，支持环境变量替换。可通过 `-f` 选用另一份完整配置。
 - **可选 Nacos** · 使用 `-f etc/aicp-api.yaml`，或为包含 `Nacos` 段的自定义文件设置 `NACOS_ENABLED=true`。启动时从 `Nacos.Configs.default` 读取完整配置，运行期间应用验证通过的更新。Backend 只消费 `default` 业务文档。Nacos 连接由公开上游 SDK 提供。
 
-`aicp-local.yaml` 须包含 **`Databases.default`**（数据库连接），示例见 `etc/aicp-local.yaml` 与 [pgsql-connection-spec.md](../../docs/deployment/pgsql-connection-spec.md)。
+`aicp-local.yaml` 须包含 **`Databases.default`**（数据库连接），示例与字段校验见 [`etc/aicp-local.yaml`](./etc/aicp-local.yaml) 与 [`internal/config/pgconf.go`](./internal/config/pgconf.go)。
 
 ## 启动方式
 
