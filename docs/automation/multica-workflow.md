@@ -23,7 +23,7 @@ Instabox 与 MultiCA 上已完成以下基础接入（具体 workspace / project
 - **已配置的自动化**：
   - **MultiCA Workflow 状态自动交接（`Default`）**：不新增自定义状态，仅在 `in_progress → ShipHelm Worker`、`in_review → ShipHelm Verifier` 启用 `--route-by-instructions`。
   - **Webhook 触发型 Autopilot**：`ShipHelm GitHub Dispatcher`（`run_only` 模式 + Webhook 触发器，已配置 `event_filters` 仅放行 `issues` 的 `labeled` 且 `label.name == "task-todo"`，防止状态切换触发自激循环；接入 GitHub 时建议前置 Cloudflare Worker 校验 `X-Hub-Signature-256` 并兜底清扫积压的 `task-todo`）。
-- **GitHub 标签**：仓库已创建 6 个流程标签（`task-todo`、`task-agent-doing`、`task-reviewing`、`task-blocked`、`task-failed`、`wbs-done`）。
+- **GitHub 标签与 Issue 模板**：仓库已创建 6 个流程标签（`task-todo`、`task-agent-doing`、`task-reviewing`、`task-blocked`、`task-failed`、`wbs-done`），并已配置标准任务卡表单模板 [.github/ISSUE_TEMPLATE/agent-task.yml](../../.github/ISSUE_TEMPLATE/agent-task.yml)（默认不自动加 `task-todo`，人工确认任务卡完备后手动贴 `task-todo` 触发派单）。
 
 ---
 
@@ -321,8 +321,7 @@ sequenceDiagram
 
 以下策略待试验任务验证后固化为可执行配置：
 
-- 在 GitHub 仓库 Settings → Webhooks 绑定 `ShipHelm GitHub Dispatcher` 的 Webhook URL（监听 `Issues` 事件），或按需使用 `multica autopilot trigger` 手动触发。
+- 在 GitHub 仓库 Settings → Webhooks 绑定 `ShipHelm GitHub Dispatcher` 的 Webhook（快速验证可直连 MultiCA Webhook URL；生产化推荐前置 Cloudflare Worker 校验 `X-Hub-Signature-256`、唤醒休眠中的 Instabox 并兜底清扫积压的 `task-todo`），或按需使用 `multica autopilot trigger` 手动触发。
 - 按实际运行表现微调 Worker / Verifier 的具体模型（`--model`）、推理深度（`--thinking-level`）与超时看门狗（`agent_timeout` / `agent_idle_watchdog`）。
-- 标准化 GitHub Issue / 任务卡模板（对齐 [AGENTS.md](../../AGENTS.md#33-任务卡必备字段) 的 9 项必备字段）。
 - Cloudflare Worker / Pages 唤醒触发条件与冷却规避时间窗策略。
 - dev 集成/预览分支命名规范、部署脚本与合批触发方式。
