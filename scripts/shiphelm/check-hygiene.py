@@ -9,12 +9,14 @@ from __future__ import annotations
 
 import argparse
 import os
+import posixpath
 import re
 import subprocess
 import sys
+import urllib.parse
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Iterable, Sequence
+from typing import Iterable, Literal, Sequence
 
 SECRET_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     ("multica_webhook_token", re.compile(r"awt_[A-Za-z0-9_-]{10,}")),
@@ -41,13 +43,24 @@ MERMAID_BLOCK_RE = re.compile(r"```mermaid[ \t]*\r?\n(.*?)```", re.DOTALL)
 FENCED_CODE_RE = re.compile(r"```[^\n]*\r?\n.*?```", re.DOTALL)
 INLINE_CODE_RE = re.compile(r"`[^`\n]+`")
 
+ContentSource = Literal["disk", "index", "tree"]
+
+
+@dataclass(frozen=True)
+class TreeSnapshot:
+    files: frozenset[str]
+    dirs: frozenset[str]
+    gitlinks: frozenset[str]
+
 
 @dataclass
 class TargetFile:
     display_path: str
     disk_path: Path | None
     repo_rel_path: str | None
-    git_object: str | None = None  # e.g. ":path" for staged or "<ref>:path"
+    source: ContentSource = "disk"
+    git_object: str | None = None  # e.g. ":0:<path>" for index or "<sha>:<path>" for tree
+    is_gitlink: bool = False
 
 
 def detect_repo_root() -> Path:
@@ -55,39 +68,49 @@ def detect_repo_root() -> Path:
         out = subprocess.check_output(
             ["git", "rev-parse", "--show-toplevel"],
             stderr=subprocess.DEVNULL,
-            text=True,
-        ).strip()
+        ).rstrip(b"\r\n")
         if out:
-            return Path(out).resolve()
+            return Path(os.fsdecode(out)).resolve()
     except (subprocess.CalledProcessError, FileNotFoundError):
         pass
     return Path(__file__).resolve().parents[2]
 
 
-def run_git(repo_root: Path, args: Sequence[str]) -> str:
+def run_git_bytes(repo_root: Path, args: Sequence[str]) -> bytes:
     proc = subprocess.run(
         ["git", *args],
         cwd=str(repo_root),
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
-        text=True,
     )
     if proc.returncode != 0:
-        err = proc.stderr.strip() or proc.stdout.strip()
+        err = (
+            proc.stderr.decode("utf-8", errors="replace").strip()
+            or proc.stdout.decode("utf-8", errors="replace").strip()
+        )
         raise RuntimeError(f"git {' '.join(args)} failed (exit {proc.returncode}): {err}")
     return proc.stdout
 
 
-def run_git_bytes(repo_root: Path, args: Sequence[str]) -> bytes | None:
+def run_git_text(repo_root: Path, args: Sequence[str]) -> str:
+    return run_git_bytes(repo_root, args).decode("utf-8", errors="replace")
+
+
+def read_git_blob(repo_root: Path, git_object: str) -> tuple[bytes | None, str | None]:
     proc = subprocess.run(
-        ["git", *args],
+        ["git", "cat-file", "blob", git_object],
         cwd=str(repo_root),
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
     )
     if proc.returncode != 0:
-        return None
-    return proc.stdout
+        err = (
+            proc.stderr.decode("utf-8", errors="replace").strip()
+            or proc.stdout.decode("utf-8", errors="replace").strip()
+            or f"exit {proc.returncode}"
+        )
+        return None, err
+    return proc.stdout, None
 
 
 def normalize_rel(path_str: str) -> str:
@@ -95,6 +118,102 @@ def normalize_rel(path_str: str) -> str:
     while norm.startswith("./"):
         norm = norm[2:]
     return norm
+
+
+def parse_nul_paths(data: bytes) -> list[str]:
+    paths: list[str] = []
+    for chunk in data.split(b"\x00"):
+        if not chunk:
+            continue
+        paths.append(chunk.decode("utf-8", errors="surrogateescape"))
+    return paths
+
+
+def build_tree_snapshot(
+    file_paths: Iterable[str],
+    gitlink_paths: Iterable[str] = (),
+) -> TreeSnapshot:
+    files: set[str] = set()
+    dirs: set[str] = set()
+    gitlinks: set[str] = set()
+
+    for path in gitlink_paths:
+        if not path:
+            continue
+        gitlinks.add(path)
+        files.add(path)
+        dirs.add(path)
+        dirs.add(".")
+        parent = posixpath.dirname(path)
+        while parent and parent != ".":
+            if parent in dirs:
+                break
+            dirs.add(parent)
+            parent = posixpath.dirname(parent)
+
+    for path in file_paths:
+        if not path:
+            continue
+        files.add(path)
+        dirs.add(".")
+        parent = posixpath.dirname(path)
+        while parent and parent != ".":
+            if parent in dirs:
+                break
+            dirs.add(parent)
+            parent = posixpath.dirname(parent)
+
+    return TreeSnapshot(
+        files=frozenset(files),
+        dirs=frozenset(dirs),
+        gitlinks=frozenset(gitlinks),
+    )
+
+
+def load_index_snapshot(repo_root: Path) -> TreeSnapshot:
+    raw = run_git_bytes(repo_root, ["ls-files", "--stage", "-z"])
+    file_paths: list[str] = []
+    gitlink_paths: list[str] = []
+    for record in raw.split(b"\x00"):
+        if not record:
+            continue
+        header, sep, raw_path = record.partition(b"\t")
+        if not sep:
+            continue
+        parts = header.decode("ascii", errors="replace").split()
+        if len(parts) < 3:
+            continue
+        mode, _oid, stage = parts[0], parts[1], parts[2]
+        if stage != "0":
+            continue
+        path = raw_path.decode("utf-8", errors="surrogateescape")
+        if mode == "160000":
+            gitlink_paths.append(path)
+        else:
+            file_paths.append(path)
+    return build_tree_snapshot(file_paths, gitlink_paths)
+
+
+def load_tree_snapshot(repo_root: Path, tree_ref: str) -> TreeSnapshot:
+    raw = run_git_bytes(repo_root, ["ls-tree", "-r", "-z", tree_ref])
+    file_paths: list[str] = []
+    gitlink_paths: list[str] = []
+    for record in raw.split(b"\x00"):
+        if not record:
+            continue
+        header, sep, raw_path = record.partition(b"\t")
+        if not sep:
+            continue
+        parts = header.decode("ascii", errors="replace").split()
+        if len(parts) < 3:
+            continue
+        mode, obj_type = parts[0], parts[1]
+        path = raw_path.decode("utf-8", errors="surrogateescape")
+        if mode == "160000" or obj_type == "commit":
+            gitlink_paths.append(path)
+        else:
+            file_paths.append(path)
+    return build_tree_snapshot(file_paths, gitlink_paths)
 
 
 def to_repo_rel(path: Path, repo_root: Path) -> str | None:
@@ -115,14 +234,122 @@ def line_number_at(text: str, offset: int) -> int:
     return text.count("\n", 0, offset) + 1
 
 
-def load_file_bytes(target: TargetFile, repo_root: Path) -> bytes | None:
-    if target.git_object is not None:
-        data = run_git_bytes(repo_root, ["show", target.git_object])
-        if data is not None:
-            return data
-    if target.disk_path is not None and target.disk_path.is_file():
-        return target.disk_path.read_bytes()
-    return None
+def load_file_bytes(
+    target: TargetFile,
+    repo_root: Path,
+) -> tuple[bytes | None, str | None]:
+    if target.source in ("index", "tree"):
+        if target.is_gitlink:
+            return None, None
+        if target.git_object is None:
+            return (
+                None,
+                f"{target.display_path}: [read_error] missing git object reference for {target.source} target",
+            )
+        data, err = read_git_blob(repo_root, target.git_object)
+        if err is not None:
+            label = "staged git object" if target.source == "index" else "git object"
+            return (
+                None,
+                f"{target.display_path}: [read_error] failed to read {label} '{target.git_object}': {err}",
+            )
+        return data, None
+
+    if target.disk_path is None:
+        return (
+            None,
+            f"{target.display_path}: [read_error] missing disk path for target",
+        )
+    if not target.disk_path.exists():
+        if target.disk_path.is_symlink():
+            return (
+                None,
+                f"{target.display_path}: [read_error] broken symlink cannot be read",
+            )
+        return (
+            None,
+            f"{target.display_path}: [file_not_found] file does not exist",
+        )
+    if target.disk_path.is_dir():
+        return (
+            None,
+            f"{target.display_path}: [read_error] path is a directory, not a regular file",
+        )
+    try:
+        return target.disk_path.read_bytes(), None
+    except OSError as exc:
+        return (
+            None,
+            f"{target.display_path}: [read_error] failed to read file: {exc}",
+        )
+
+
+def resolve_snapshot_link(
+    source_repo_rel: str,
+    rel_part: str,
+    snapshot: TreeSnapshot,
+) -> bool:
+    candidates = [rel_part]
+    if "%" in rel_part:
+        unquoted = urllib.parse.unquote(rel_part)
+        if unquoted != rel_part:
+            candidates.append(unquoted)
+
+    source_dir = posixpath.dirname(source_repo_rel)
+    for cand in candidates:
+        expect_dir = cand.endswith("/")
+        if cand.startswith("/"):
+            joined = cand.lstrip("/")
+        else:
+            joined = posixpath.join(source_dir, cand)
+        norm = posixpath.normpath(joined) if joined else "."
+        if norm == ".." or norm.startswith("../"):
+            continue
+        if expect_dir:
+            if norm in snapshot.dirs:
+                return True
+        else:
+            if norm in snapshot.files or norm in snapshot.dirs:
+                return True
+    return False
+
+
+def resolve_disk_link(
+    target: TargetFile,
+    rel_part: str,
+    repo_root: Path,
+) -> bool:
+    if target.disk_path is None:
+        return False
+
+    candidates = [rel_part]
+    if "%" in rel_part:
+        unquoted = urllib.parse.unquote(rel_part)
+        if unquoted != rel_part:
+            candidates.append(unquoted)
+
+    base_dir = target.disk_path.parent
+    for cand in candidates:
+        expect_dir = cand.endswith("/")
+        if cand.startswith("/"):
+            if target.repo_rel_path is not None:
+                resolved = (repo_root / cand.lstrip("/")).resolve()
+            else:
+                resolved = Path(cand).resolve()
+        else:
+            resolved = (base_dir / cand).resolve()
+
+        if target.repo_rel_path is not None:
+            if resolved != repo_root and to_repo_rel(resolved, repo_root) is None:
+                continue
+
+        if expect_dir:
+            if resolved.is_dir():
+                return True
+        else:
+            if resolved.exists():
+                return True
+    return False
 
 
 def is_packages_go_file(target: TargetFile) -> bool:
@@ -137,8 +364,7 @@ def is_packages_go_file(target: TargetFile) -> bool:
 def check_target_file(
     target: TargetFile,
     repo_root: Path,
-    staged_rel_paths: set[str],
-    require_exists: bool,
+    snapshot: TreeSnapshot | None,
 ) -> list[str]:
     errors: list[str] = []
 
@@ -153,10 +379,11 @@ def check_target_file(
                     f"{target.display_path}: [{rule_name}] forbidden artifact path"
                 )
 
-    raw = load_file_bytes(target, repo_root)
+    raw, read_err = load_file_bytes(target, repo_root)
+    if read_err is not None:
+        errors.append(read_err)
+        return errors
     if raw is None:
-        if require_exists:
-            errors.append(f"{target.display_path}: [file_not_found] file does not exist")
         return errors
 
     # Skip binary content for text-based checks
@@ -176,12 +403,6 @@ def check_target_file(
     # 3. Markdown relative links & Mermaid <br> check
     lower_path = target.display_path.lower()
     if lower_path.endswith(".md") or lower_path.endswith(".markdown"):
-        base_dir = (
-            target.disk_path.parent
-            if target.disk_path is not None
-            else (repo_root / Path(target.display_path).parent)
-        )
-
         # Mask fenced code blocks and inline code spans before checking Markdown links
         masked_text = mask_preserving_newlines(text, FENCED_CODE_RE)
         masked_text = mask_preserving_newlines(masked_text, INLINE_CODE_RE)
@@ -202,12 +423,15 @@ def check_target_file(
             if not rel_part:
                 continue
 
-            resolved = (base_dir / rel_part).resolve()
-            exists = resolved.exists()
-            if not exists and staged_rel_paths:
-                resolved_rel = to_repo_rel(resolved, repo_root)
-                if resolved_rel is not None and resolved_rel in staged_rel_paths:
-                    exists = True
+            if target.source in ("index", "tree"):
+                exists = (
+                    snapshot is not None
+                    and target.repo_rel_path is not None
+                    and resolve_snapshot_link(target.repo_rel_path, rel_part, snapshot)
+                )
+            else:
+                exists = resolve_disk_link(target, rel_part, repo_root)
+
             if not exists:
                 line_no = line_number_at(masked_text, match.start())
                 errors.append(
@@ -233,16 +457,51 @@ def check_target_file(
     return errors
 
 
-def check_packages_boundary_tree(repo_root: Path) -> tuple[int, list[str]]:
+def check_packages_boundary_tree(
+    repo_root: Path,
+    source: ContentSource = "disk",
+    snapshot: TreeSnapshot | None = None,
+    tree_ref: str | None = None,
+) -> tuple[int, list[str]]:
+    errors: list[str] = []
+
+    if source in ("index", "tree") and snapshot is not None:
+        go_rels = sorted(
+            rel
+            for rel in snapshot.files
+            if rel.startswith("packages/")
+            and rel.endswith(".go")
+            and rel not in snapshot.gitlinks
+        )
+        for rel in go_rels:
+            git_obj = f":0:{rel}" if source == "index" else f"{tree_ref}:{rel}"
+            raw, err = read_git_blob(repo_root, git_obj)
+            if err is not None or raw is None:
+                label = "staged git object" if source == "index" else "git object"
+                errors.append(
+                    f"{rel}: [read_error] failed to read {label} '{git_obj}': {err}"
+                )
+                continue
+            text = raw.decode("utf-8", errors="ignore")
+            for line_no, line in enumerate(text.splitlines(), 1):
+                if PACKAGES_REVERSE_IMPORT_MARKER in line:
+                    errors.append(
+                        f"{rel}:{line_no}: [packages_reverse_import] packages/* must not import {PACKAGES_REVERSE_IMPORT_MARKER}"
+                    )
+        return len(go_rels), errors
+
     packages_dir = repo_root / "packages"
     if not packages_dir.is_dir():
         return 0, []
 
     go_files = sorted(packages_dir.rglob("*.go"))
-    errors: list[str] = []
     for go_file in go_files:
         rel = normalize_rel(str(go_file.relative_to(repo_root)))
-        text = go_file.read_text(encoding="utf-8", errors="ignore")
+        try:
+            text = go_file.read_text(encoding="utf-8", errors="ignore")
+        except OSError as exc:
+            errors.append(f"{rel}: [read_error] failed to read file: {exc}")
+            continue
         for line_no, line in enumerate(text.splitlines(), 1):
             if PACKAGES_REVERSE_IMPORT_MARKER in line:
                 errors.append(
@@ -284,77 +543,94 @@ def resolve_explicit_files(paths: Iterable[str], repo_root: Path) -> list[Target
                 display_path=display,
                 disk_path=disk_path,
                 repo_rel_path=repo_rel,
+                source="disk",
             )
         )
     return targets
 
 
-def collect_staged_files(repo_root: Path) -> tuple[list[TargetFile], set[str]]:
-    out = run_git(repo_root, ["diff", "--cached", "--name-only", "--diff-filter=ACMR"])
-    rels = [normalize_rel(line.strip()) for line in out.splitlines() if line.strip()]
+def collect_staged_files(repo_root: Path) -> tuple[list[TargetFile], TreeSnapshot]:
+    raw_diff = run_git_bytes(
+        repo_root, ["diff", "--cached", "--name-only", "-z", "--diff-filter=ACMR"]
+    )
+    rels = parse_nul_paths(raw_diff)
+    snapshot = load_index_snapshot(repo_root)
     targets = [
         TargetFile(
             display_path=rel,
-            disk_path=repo_root / rel,
+            disk_path=None,
             repo_rel_path=rel,
-            git_object=f":{rel}",
+            source="index",
+            git_object=f":0:{rel}",
+            is_gitlink=rel in snapshot.gitlinks,
         )
         for rel in rels
     ]
-    return targets, set(rels)
+    return targets, snapshot
 
 
-def collect_diff_files(repo_root: Path, base: str, head: str) -> list[TargetFile]:
+def collect_diff_files(
+    repo_root: Path, base: str, head: str
+) -> tuple[list[TargetFile], TreeSnapshot, str]:
+    head_sha = run_git_text(repo_root, ["rev-parse", "--verify", head]).strip()
     merge_base_proc = subprocess.run(
-        ["git", "merge-base", base, head],
+        ["git", "merge-base", base, head_sha],
         cwd=str(repo_root),
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         text=True,
     )
     if merge_base_proc.returncode == 0 and merge_base_proc.stdout.strip():
-        diff_range = [f"{base}...{head}"]
+        diff_range = [f"{base}...{head_sha}"]
     else:
-        diff_range = [base, head]
+        diff_range = [base, head_sha]
 
-    out = run_git(
-        repo_root, ["diff", "--name-only", "--diff-filter=ACMR", *diff_range]
+    raw_diff = run_git_bytes(
+        repo_root, ["diff", "--name-only", "-z", "--diff-filter=ACMR", *diff_range]
     )
-    rels = [normalize_rel(line.strip()) for line in out.splitlines() if line.strip()]
+    rels = parse_nul_paths(raw_diff)
+    snapshot = load_tree_snapshot(repo_root, head_sha)
 
-    head_sha = run_git(repo_root, ["rev-parse", head]).strip()
-    current_head_sha = run_git(repo_root, ["rev-parse", "HEAD"]).strip()
-    use_git_object = head_sha != current_head_sha
-
-    return [
+    targets = [
         TargetFile(
             display_path=rel,
-            disk_path=repo_root / rel,
+            disk_path=None,
             repo_rel_path=rel,
-            git_object=f"{head}:{rel}" if use_git_object else None,
+            source="tree",
+            git_object=f"{head_sha}:{rel}",
+            is_gitlink=rel in snapshot.gitlinks,
         )
         for rel in rels
     ]
+    return targets, snapshot, head_sha
 
 
 def collect_all_changed_files(repo_root: Path) -> list[TargetFile]:
-    staged = run_git(repo_root, ["diff", "--cached", "--name-only", "--diff-filter=ACMR"])
-    unstaged = run_git(repo_root, ["diff", "--name-only", "--diff-filter=ACMR"])
-    untracked = run_git(repo_root, ["ls-files", "--others", "--exclude-standard"])
-
-    rels = sorted(
-        {
-            normalize_rel(line.strip())
-            for chunk in (staged, unstaged, untracked)
-            for line in chunk.splitlines()
-            if line.strip()
-        }
+    staged = parse_nul_paths(
+        run_git_bytes(
+            repo_root, ["diff", "--cached", "--name-only", "-z", "--diff-filter=ACMR"]
+        )
     )
+    unstaged = parse_nul_paths(
+        run_git_bytes(repo_root, ["diff", "--name-only", "-z", "--diff-filter=ACMR"])
+    )
+    unstaged_deleted = set(
+        parse_nul_paths(
+            run_git_bytes(repo_root, ["diff", "--name-only", "-z", "--diff-filter=D"])
+        )
+    )
+    untracked = parse_nul_paths(
+        run_git_bytes(repo_root, ["ls-files", "--others", "--exclude-standard", "-z"])
+    )
+
+    staged_present = [rel for rel in staged if rel not in unstaged_deleted]
+    rels = sorted(set(staged_present) | set(unstaged) | set(untracked))
     return [
         TargetFile(
             display_path=rel,
             disk_path=repo_root / rel,
             repo_rel_path=rel,
+            source="disk",
         )
         for rel in rels
     ]
@@ -426,18 +702,22 @@ def main(argv: Sequence[str]) -> int:
 
     repo_root = detect_repo_root()
     targets: list[TargetFile] = []
-    staged_rel_paths: set[str] = set()
-    require_exists = False
+    snapshot: TreeSnapshot | None = None
+    boundary_source: ContentSource = "disk"
+    boundary_tree_ref: str | None = None
 
     try:
         if explicit_files:
             targets = resolve_explicit_files(explicit_files, repo_root)
-            require_exists = True
         elif args.staged:
-            targets, staged_rel_paths = collect_staged_files(repo_root)
+            targets, snapshot = collect_staged_files(repo_root)
+            boundary_source = "index"
         elif args.base:
             head_ref = args.head or "HEAD"
-            targets = collect_diff_files(repo_root, args.base, head_ref)
+            targets, snapshot, boundary_tree_ref = collect_diff_files(
+                repo_root, args.base, head_ref
+            )
+            boundary_source = "tree"
         elif args.all_changed or not args.check_packages_boundary:
             targets = collect_all_changed_files(repo_root)
     except RuntimeError as exc:
@@ -450,14 +730,18 @@ def main(argv: Sequence[str]) -> int:
             check_target_file(
                 target=target,
                 repo_root=repo_root,
-                staged_rel_paths=staged_rel_paths,
-                require_exists=require_exists,
+                snapshot=snapshot,
             )
         )
 
     pkg_go_count = 0
     if args.check_packages_boundary:
-        pkg_go_count, pkg_errors = check_packages_boundary_tree(repo_root)
+        pkg_go_count, pkg_errors = check_packages_boundary_tree(
+            repo_root=repo_root,
+            source=boundary_source,
+            snapshot=snapshot,
+            tree_ref=boundary_tree_ref,
+        )
         # Avoid duplicate lines if a packages/*.go file was also in targets
         existing = set(errors)
         for err in pkg_errors:
