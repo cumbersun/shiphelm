@@ -77,15 +77,17 @@ Gateway 的真实执行还需要所选本地 AI CLI（例如 Codex CLI）。它�
 Frontend（在 `apps/frontend`）：
 
 ```bash
-pnpm exec tsc --noEmit
-pnpm lint
+pnpm typecheck
 pnpm test:ui
 pnpm test:activity
-pnpm test:node <路径>
 pnpm test:task-management
+pnpm test:node <路径>
+pnpm exec vitest run --config vitest.<domain>.config.ts
 ```
 
-Frontend 当前 `build` 脚本会运行 `scripts/sync-product-knowledge.mjs`，并且依赖私有包。公开构建门禁尚未建立；不要把成功的内部构建当作公开冷启动证据。
+- **静态检查与 `lint` 状态**：`apps/frontend` 尚未引入 ESLint 依赖与配置文件，`package.json` 已清理失效的 `eslint` 脚本；当前统一使用 `pnpm typecheck`（`tsc --noEmit`）进行类型与静态检查。
+- **专项 Vitest 配置路由**：除 `package.json` 已暴露的 `test:ui`（`vitest.config.ts`）、`test:activity`、`test:task-management` 外，其余领域专项配置统一存放在 `apps/frontend/vitest.<domain>.config.ts`（可用 `ls vitest.*.config.ts` 查看），按需通过 `pnpm exec vitest run --config vitest.<domain>.config.ts` 运行。
+- **`pnpm build` 阻塞边界**：`pnpm build` 当前受 [TD-02](technical-debt.md) 阻塞（会运行 `scripts/sync-product-knowledge.mjs` 且依赖 `@gate/*` 私有包），公开构建门禁尚未建立，将在 Stage 2（`S2-4d`，见 [开源改造路线](roadmap.md)）解锁；在此之前不要把内部环境构建当作公开冷启动证据。完整按改动类型路由见 [apps/frontend/AGENTS.md](../apps/frontend/AGENTS.md)。
 
 MCP Server（在 `apps/mcp-server`）：
 
