@@ -8,11 +8,11 @@ description: >-
 
 # ShipHelm Issue 需求澄清与初步方案设计
 
-在给 GitHub Issue 打上 `task-todo` 触发 MultiCA Worker 之前，通过**只读源码分析 + 必要澄清**，定位问题/功能模块与影响面、判定任务类型，并按 WBS 原则生成结构化初步实施方案评论（`PLAN_SPEC`）写入 GitHub Issue。
+在给 GitHub Issue 打上 `task-todo` 触发 MultiCA Worker 之前，通过**只读源码分析 + 基线/CI 前提预检 + 必要澄清**，定位问题/功能模块与影响面、核实最新 `main` 的验收前提是否成立、判定任务类型，并按 WBS 原则生成结构化初步实施方案评论（`PLAN_SPEC`）写入 GitHub Issue。
 
 ## 硬约束
 
-1. **严格只读代码库**：本 Skill 只做阅读、检索、澄清与 GitHub Issue 评论，**严禁修改本地任何源码/文档或留下未提交脏文件**，确保 `/data/home/shiphelm` 主仓保持洁净。
+1. **严格只读代码库**：本 Skill 只做阅读、检索、澄清、基线只读验证与 GitHub Issue 评论，**严禁修改本地任何源码/文档或留下未提交脏文件**，确保 `/data/home/shiphelm` 主仓保持洁净。允许执行不写入仓库的验证命令（如 `GOMAXPROCS=2 go test -p 1 -count=1 ...`、`go build -o /dev/null ...`）；执行前后均须核对 `git status --short`，凡会修改 `go.mod`/`go.sum`、生成仓库内产物或切换分支的命令必须在隔离副本/临时目录执行或改用只读方式。
 2. **强制遵循仓库规则**：分析前按受影响路径读取根 [AGENTS.md](../../../AGENTS.md)、[.codex/rules/code-rule.md](../../../.codex/rules/code-rule.md) 及目标模块 `AGENTS.md`；**严禁**加载遗留/产品运行期技能（`apps/mcp-server/skills/**`、`apps/local-gateway/skills/**`、`apps/data-platform/**/SKILL.md`）。
 3. **不擅自贴 `task-todo`**：除非用户在本次对话中明确授权自动贴标，否则只发布 `PLAN_SPEC` 评论并等待用户确认后再打 `task-todo`。
 4. **单泳道与拆卡原则**：如分析发现任务跨多个泳道、触碰高竞争共享文件且过大、或无法在单次 Worker Run（≤ 45 分钟）内闭环，必须主动建议拆分为多张独立 Issue，而不是硬塞进一张卡。
@@ -26,7 +26,7 @@ description: >-
 - 提取：背景/现象、复现或现状、目标、已有评论（含历史 `PLAN_SPEC_VERSION` 或 `PLAN_REVIEW_FEEDBACK`）。
 - 若用户只给了口头/粗略需求，先提炼核心目标与缺失信息，并确认是新建 Issue 还是补充已有 Issue。
 
-### 第 2 步：只读源码调研与影响面定位
+### 第 2 步：只读源码调研、影响面定位与基线预检
 
 1. 使用只读检索工具定位真实代码入口、调用链、配置、测试与关联文档，核实 Issue 描述的现象/前提是否与当前 `main` 源码一致。
 2. 对照根 [AGENTS.md](../../../AGENTS.md) 检查以下 4 项边界：
@@ -36,6 +36,11 @@ description: >-
    - **安全与公开红线**：6 类凭据隔离、企业集成 A/B 组边界、零非预期出站、跨空间隔离。
 3. **检测冲突与待澄清点**：
    - 若源码事实与需求矛盾、存在未消歧的高影响决策（安全边界、公开 API、数据迁移、共享包拆分/重命名）或跨泳道需要拆卡：**立刻向用户提出聚焦的 1~3 个澄清问题**，待用户拍板后再产出方案，禁止自行猜测。
+4. **基线可执行性与 CI 前提预检（必须）**：
+   - 以远端最新 `main`（优先 `origin/main`，必要时只读 `fetch` 更新引用、不切分支）为基准，核对工作区洁净度与当前 HEAD；不得用落后或脏的本地分支代替最新 `main`。
+   - 对拟写入 `PLAN_SPEC` 验收条件的受影响构建/单测命令，先在干净 `main` 执行**最小必要基线**并记录结果：Go 测试统一 `GOMAXPROCS=2 go test -p 1 -count=1`（重型全量套锁按根 `AGENTS.md`），只跑受影响包，不以全量重型测试代替。无法只读实测时，检查最新 `main` CI 结果并在方案中标注“未实测风险”，不得默认全绿。
+   - 涉及**整包/整目录删除、移动、重命名，或批量增删路由/清单/脚本路径**时，必须检查 `.github/workflows/pr-checks.yml` 及相关脚本从 `git diff` 推导待测/构建目标时是否会传入已删除路径，或连带触发与本次改动无关且已失败的包。
+   - 若基线测试已失败、CI 门禁会误伤，或前置修复超出本卡授权：**不得写成“前置依赖：无”**；在 `PLAN_SPEC` 中明确列出预存失败/CI 缺陷、影响范围与建议的前置修复卡（涉及基础设施/工作流时归泳道 D）或扩权选项，并先向用户确认拆卡或调整验收口径。
 
 ### 第 3 步：判定任务类型与文档职责
 
@@ -54,17 +59,18 @@ description: >-
 
 1. **机器可读标记头**：首行固定 `PLAN_SPEC_VERSION: <N>`（首次为 `1`，修订递增）与 `TASK_TYPE: bugfix | chore | feature | architecture`；
 2. **生效授权范围明确**：明确列出「允许修改文件/目录（含需同步更新的 `docs/`）」、「涉及高竞争共享文件（无则填无）」与「严禁触碰范围」——该清单将直接作为 Worker 与 Verifier 的生效授权边界；
-3. **WBS 任务分解完整**：按 `文档编写/更新（按类型）` → `编码与实现` → `自检与回归验证` 清晰拆解，给出精确源码入口与验证命令（Go 测试必须注明 `GOMAXPROCS=2 go test -p 1`，前端可见交互注明真实浏览器 Playwright 验证而非 JSDOM 渲染单测）；
-4. **验收场景清晰**：写清可供人类复核的正常路径、边界/异常路径与安全负例；
-5. **不写死过细实现**：聚焦模块边界、接口契约与可验证退出条件，留出 Worker 接单后 review 与局部细化的空间。
+3. **基线/CI 前提预检结论**：必须列出最新 `main` 上的基线验证命令与结果、预存失败（如有）、CI 门禁适配结论及是否存在前置修复卡；不得把无关预存失败写成 Worker 在本卡内的修复或验收义务；
+4. **WBS 任务分解完整**：按 `文档编写/更新（按类型）` → `编码与实现` → `自检与回归验证` 清晰拆解，给出精确源码入口与验证命令（Go 测试必须注明 `GOMAXPROCS=2 go test -p 1`，前端可见交互注明真实浏览器 Playwright 验证而非 JSDOM 渲染单测）；自检验证须区分“开工前基线复检/预存失败”与“实现后新增改动验证/无新增回归”；
+5. **验收场景清晰**：写清可供人类复核的正常路径、边界/异常路径与安全负例；
+6. **不写死过细实现**：聚焦模块边界、接口契约与可验证退出条件，留出 Worker 接单后 review 与局部细化的空间。
 
 ### 第 5 步：确认与发布 Comment
 
-1. 若存在重要架构取舍、拆卡建议或未决疑问，先将方案摘要呈现给用户确认；若需求清晰无歧义且用户明确要求直接评论到 Issue，可直接写入。
+1. 若存在重要架构取舍、拆卡建议、基线预存失败、CI 前置缺陷或未决疑问，先将问题与方案摘要呈现给用户确认；若需求清晰无歧义且用户明确要求直接评论到 Issue，可直接写入。
 2. 使用临时文件发布评论，避免 shell 引号转义损坏 Markdown：
    ```bash
    gh -R cumbersun/shiphelm issue comment <N> --body-file /tmp/plan-spec-issue-<N>.md
    rm -f /tmp/plan-spec-issue-<N>.md
    ```
-3. 核验评论已成功发布（`gh -R cumbersun/shiphelm issue view <N> --comments`）且 `git status -s` 无任何本地污染。
-4. 提示用户复核评论内容；仅在用户明确确认后，执行 `gh -R cumbersun/shiphelm issue edit <N> --add-label task-todo` 触发 MultiCA 派单。
+3. 核验评论已成功发布（`gh -R cumbersun/shiphelm issue view <N> --comments`），确认包含 `基线/CI 前提预检` 结论，且 `git status -s` 无任何本地污染。
+4. 提示用户复核评论内容；仅在**无未解决的基线/CI 前置阻塞**且用户明确确认后，执行 `gh -R cumbersun/shiphelm issue edit <N> --add-label task-todo` 触发 MultiCA 派单。

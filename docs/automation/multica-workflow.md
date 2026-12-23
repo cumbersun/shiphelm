@@ -179,6 +179,12 @@ Instabox Free 机器存在 **30 分钟固定空闲暂停**与**单次最长 8 �
 | **Worker** | **≤ 2** | 由 Workflow `in_progress` 触发：先读取关联 GitHub Issue 正文及评论，若存在 `PLAN_SPEC_VERSION` 评论则以最新一条 `PLAN_SPEC` 的 `TASK_TYPE`、生效授权范围（含需更新 `docs/`）与 WBS 清单为基准（不再重做任务类型分类），先对照最新 `main` review 并细化方案（局部细节微调在交接评论说明；若方案不合理或需扩权则先发 `PLAN_REVIEW_FEEDBACK` 评论并切 `blocked`/`task-blocked`）；在隔离 worktree 中开发实现、**先读取受影响模块对应规则**、落实方案中的技术文档更新（如有）与局部自检（前端 UI 变更跑本地 Playwright 真实浏览器并贴证据）、**在任务分支 commit 并推送到 `origin`**（确保不混入无关 `chore(agent): baseline` 脏提交）、创建/更新指向 `main` 的 PR（正文写 `Refs #<N>` 严禁写 `Closes/Fixes`），并在 PR 正文与交接评论中提供**“人类验收步骤（小白可直接照做）”**（含前置准备、可复制命令/操作路径与预期结果）；核对 PR `headRefOid == 本地 HEAD SHA` 后发表交接评论并移至 `in_review`；遇阻塞移至 `blocked` 并同步 GitHub `task-blocked` | 不得未读模块规则盲改；不得擅自推翻 `PLAN_SPEC` 或跨泳道越界修改共享文件；不得省略小白版人类验收步骤；不得在 PR 正文写自动关单关键字；不得直接合入或推送 `main` |
 | **Verifier（基于 PR 的独立审验官）** | **≤ 1** | 由 Workflow `in_review` 触发（与 Worker 独立会话、异构模型），**全程留在自身 worktree 不切分支、不 checkout Worker 代码**，通过 `/usr/bin/gh` 审验精确 PR：<br>**阶段 0（幂等短路 + PR 与 PLAN_SPEC 核验）**：读取 GitHub Issue 正文与最新 `PLAN_SPEC_VERSION` 评论（如有）；若最新 `head_sha` 已有 `VERIFIER_RESULT: PASS` 则立即退出；否则用 `gh pr view` 核验 PR 为 `OPEN`、目标为 `main`、`headRefOid == 交付 head_sha` 且正文无自动关单词。<br>**阶段 A（静态审查 + 方案与验收步骤核查）**：按 `gh pr diff --name-only` 精准读取命中模块的 `AGENTS.md`，审查 `gh pr diff` 的公开卫生、安全边界、改动范围（以最新 `PLAN_SPEC` 生效授权为准，核对技术文档编写/更新、编码与验证是否齐全）、跨端契约与模块禁令，并检查 Worker 是否给出了清晰可照做的小白版人类验收步骤。<br>**阶段 B（PR Checks、逐条场景核验与决策卡片输出）**：用 `gh pr checks` 核验 GitHub Actions PR CI 全部通过、复核 Worker 本地证据并逐条核验每条验收场景；将结构化**“人类验收决策卡片”**（醒目结论横幅能否合并 PR + 概况表 + 逐条用例通过/失败表 + 小白版 dev 验收步骤）**同时**发到 MultiCA 与 GitHub PR 评论区。**PASS** 保持 `in_review` 并同步 GitHub `task-reviewing`；**打回 ≤ 3 次** 退回 `in_progress`；**打回 > 3 次** 或安全阻断移至 `blocked` + `task-blocked` | 不直接修改业务代码；不得 `git checkout`/`git switch` 切 Worker 分支；不得声称在本地重跑了 Worker 测试；不得合并 PR、不得关闭 GitHub Issue、不得部署 dev |
 
+**Dispatcher 派单判定硬规则**：
+
+- **全局节流只看活跃 Worker Run**：以 `multica agent tasks` 返回的真实活跃 Worker Run 数为准；`Worker < 2` 有空槽时继续扫描并派发就绪候选，**不得以 `blocked` Issue 数量、依赖链长度或等待队列规模作为整轮停派条件**。仅当活跃 Worker Run 达到上限 `2` 时，本轮才不新增派单。
+- **前置依赖只做单任务准入**：逐个候选核对正文/最新 `PLAN_SPEC` 中的前置依赖；仅跳过自身前置尚未完成的候选并保留 `task-todo`，不得把某个根任务或上游任务的 `blocked` 外推为整个队列阻塞。其他无未完成前置且通过质量门禁与共享文件冲突检查的候选，有空槽就应派发。
+- **Verifier 配额仅用于恢复/异常检查**，不用静态 `in_review` 数量或 `blocked` 数量替代 Worker 真实活跃 Run 来决定入站派单。
+
 ### 4.2 按模块强制读取规则与验证路由（Worker 与 Verifier 共同遵守）
 
 **硬不变量**：无论是 **Worker**（开发自检）还是 **Verifier**（阶段 A 静态审查 + 阶段 B 动态验证），在动手或审查前**必须根据改动路径及其上级目录链读取对应的仓库规范与模块级 `AGENTS.md`**，不得用通用经验替代模块规则，并在交接/验证报告中列出实际依据的规则文件。
