@@ -1,0 +1,50 @@
+# 架构概览
+
+本页描述当前仓库中的应用和连接关系。它不代表开源发布已经就绪；当前仍处于开源改造前期，公开部署和自托管闭环见[路线图](../roadmap.md)及[技术债务](../technical-debt.md)。
+
+## 核心运行拓扑
+
+```mermaid
+flowchart LR
+  Browser[浏览器] --> Web[Frontend]
+  Web -->|HTTP /api/*| Outer[Backend Outer :3460]
+  Web -->|本机 HTTP / WS| Gateway[Local Gateway 127.0.0.1:18082]
+  Gateway -->|设备 WS / internal API| Inner[Backend Inner :9580]
+  IDE[IDE / MCP 客户端] -->|stdio MCP| MCP[MCP Server]
+  MCP -->|HTTP /internal/v1/*| Inner
+  Outer --> PG[(PostgreSQL)]
+  Outer --> Redis[(Redis)]
+  Outer --> Mongo[(MongoDB，可选配置)]
+  Inner --> PG
+  Inner --> Redis
+```
+
+Backend 在同一进程中装配 Outer 和 Inner 两个 HTTP Server。Outer 承载 Web 会话和业务 API；Inner 承载 MCP、设备及内部服务接口。它们使用不同端口，但 Inner 仍须通过部署网络边界限制访问，不能因端口分开而视作已安全隔离。
+
+Local Gateway 作为用户机器上的常驻进程，只应监听 loopback。它连接浏览器本机接口，也以设备身份连接 Backend。MCP Server 是 stdio 进程，由 IDE 或其他 MCP 客户端启动，通过 HTTP 调用 Backend。
+
+## 模块边界
+
+- `apps/backend/`：Go 业务服务、认证和权限、数据库访问、Web API、设备连接及内部 API。路由真源为 [`internal/handler/routes.go`](../../apps/backend/internal/handler/routes.go)，装配入口为 [`internal/svc/service_context.go`](../../apps/backend/internal/svc/service_context.go)。
+- `apps/frontend/`：React + TypeScript Web 工作台。页面、API、UI 原语和状态管理入口见 [`entry.md`](../../apps/frontend/entry.md)。当前仍依赖内部 `@gate/*` 包，尚未达到公共依赖构建条件。
+- `apps/local-gateway/`：本机 CLI、loopback 服务、会话执行、设备 WebSocket 和平台凭据存储。配置默认值和跨平台实现仍有公开化工作，见[技术债务](../technical-debt.md)。
+- `apps/mcp-server/`：轻量 stdio MCP 适配器。当前注册四项 `platform_*` 工具，名称和后端请求以 [`src/tools/`](../../apps/mcp-server/src/tools/) 和 [`backend-client.ts`](../../apps/mcp-server/src/client/backend-client.ts) 为准。
+- `packages/*`：跨应用共享契约和通用库，不依赖 `apps/*`。Backend、Gateway、MCP 对共享契约的改动须同步检查所有消费端。
+- `apps/desktop`、`apps/console`、`apps/agent-mcp`、`apps/data-platform`、`apps/event-consumer`：已迁入源码但不在 v0.1 默认启用范围，除非任务明确指派，不扩大首发改动到这些应用。
+
+## 数据与部署
+
+- PostgreSQL 是核心业务库；Backend 当前使用单主库配置，生成模型与 GORM 共用底层连接池。入口见 [`PGConf`](../../apps/backend/internal/config/pgconf.go)。
+- Redis 支持会话、缓存和分布式协作。MongoDB 由 Backend 配置按需启用，不是当前根 Compose 启动的服务。
+- 根 [`docker-compose.yml`](../../docker-compose.yml) 是本地开发组合，包含 PostgreSQL、Redis、Backend 和 Web。它不是公开生产部署方案：镜像、端口和配置仍带内部环境假设。
+- 数据库脚本分布在 `scripts/sql/` 与 `apps/backend/sql/`；Compose 当前只挂载 V001 初始化脚本，不能据此认定空库可以完成全部首发迁移。
+
+## 契约修改入口
+
+跨端契约变更至少检查以下两端：
+
+- Web ↔ Backend：[`routes.go`](../../apps/backend/internal/handler/routes.go) 与 [`apps/frontend/src/api/`](../../apps/frontend/src/api/)。
+- Web ↔ Gateway ↔ Backend：[`local-conversation-contract`](../../packages/local-conversation-contract/)。
+- MCP ↔ Backend：[`backend-client.ts`](../../apps/mcp-server/src/client/backend-client.ts) 与 Backend 对应 `/internal/v1/` 路由。
+
+具体任务前应阅读目标目录及父目录链上的 `AGENTS.md`；不要在此重复模块规则或完整路由表。

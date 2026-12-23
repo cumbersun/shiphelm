@@ -2,7 +2,7 @@
 
 让 AI 掌舵，把项目从需求推到交付。
 
-> **当前仓库状态**：已完成仓库初始化与 v0.1 目标模块迁入（尚未开始代码层开源改造）。详细改造计划与验收门禁见 [ShipHelm 开源改造详细方案](docs/ShipHelm-开源改造详细方案.md)。
+> **当前仓库状态**：已完成仓库初始化与 v0.1 目标模块迁入（尚未开始代码层开源改造）。当前架构、路线与发布阻断见 [文档地图](docs/README.md)。
 
 ## 目录结构
 
@@ -23,7 +23,7 @@
 - `packages/local-conversation-contract/` — 本地对话与 Gateway 共享协议
 - `packages/safego/`、`packages/context-search/`、`packages/data-platform-contract/` — 共享 Go 契约与工具包
 - `scripts/sql/`、`scripts/shiphelm/` — 数据库脚本与候选导出脚本
-- `docs/` — 开源改造详细方案与基线文档
+- `docs/` — 架构、开发、安全、路线与技术债务文档
 
 ## 开源协议
 

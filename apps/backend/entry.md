@@ -1,4 +1,4 @@
-# GateAI AICP Backend 导航
+# ShipHelm Backend 导航
 
 > Go 1.24 + go-zero REST 平台服务。Outer（Web UI，`3460`）与 Inner（MCP / 运维，`9580`）双 Server 同进程启动。
 
@@ -37,7 +37,7 @@ Agent 检索入口：本文件 → 子目录 [`README.md`](./README.md) → 业�
 | MCP 任务（Inner） | `/internal/v1/tasks/*` | `inner_task_*`、`task_artifact_*` | MCP Server → backend |
 | Limen 代理 | `/api/abee/limen/*` | `limen_proxy_handler.go` | Topic / Agent SSE |
 
-契约详情见 [`docs/api/frontend-backend-contract.md`](../../docs/api/frontend-backend-contract.md)。
+Web ↔ Backend 契约以实际路由和前端 API 为准：[`internal/handler/routes.go`](./internal/handler/routes.go) 与 [`../frontend/src/api/`](../frontend/src/api/)。
 
 ## 3. 基础设施模块
 
@@ -64,7 +64,7 @@ go mod tidy
 NACOS_ENABLED=false go run . -f etc/aicp-local.yaml
 
 # 全量测试
-go test ./...
+GOMAXPROCS=2 go test -p 1 ./...
 
 # 重新生成 model（需 DATABASE_URL）
 # 仓库根：./scripts/sql/regenerate_goctl_model.sh

@@ -1,6 +1,6 @@
-# GateAI AICP Frontend 导航
+# ShipHelm Frontend 导航
 
-> 本目录是 Gate Codrive Web 前端工程，基于 Vite + React 18 + TypeScript + Ant Design 6 + Tailwind CSS 构建。
+> 本目录是 ShipHelm Web 前端工程，基于 Vite + React 18 + TypeScript + Ant Design 6 + Tailwind CSS 构建。
 
 Agent 检索入口：本文件 → [`src/views/README.md`](./src/views/README.md) → 各业务模块 README → 源码。
 
@@ -28,7 +28,6 @@ Agent 检索入口：本文件 → [`src/views/README.md`](./src/views/README.md
 | 工作台 | [`src/views/workbench/README.md`](./src/views/workbench/README.md) |
 | 管理后台 | [`src/views/admin/README.md`](./src/views/admin/README.md) |
 | 管理指标 | [`src/views/metrics/README.md`](./src/views/metrics/README.md) |
-| Agent 可观测 | [`src/views/agent-admin/README.md`](./src/views/agent-admin/README.md) |
 | Activity 预览 | [`src/views/activity-preview/README.md`](./src/views/activity-preview/README.md) |
 | Agent MCP 凭证 | [`src/views/agent-mcp/README.md`](./src/views/agent-mcp/README.md) |
 
@@ -51,10 +50,16 @@ Agent 检索入口：本文件 → [`src/views/README.md`](./src/views/README.md
 ```bash
 pnpm install
 pnpm dev
-pnpm build
+pnpm exec tsc --noEmit
+pnpm lint
 pnpm test:ui
+pnpm test:activity
+pnpm test:node <路径>
+pnpm test:task-management
 ```
+
+`pnpm build` 当前会先运行 `scripts/sync-product-knowledge.mjs`；该钩子依赖的内部知识库内容在 Stage 2 移除前，不能作为干净公开环境的构建验收命令。
 
 ---
 
-> 前端视觉/组件规范真源：[设计规范统一入口](../../docs/design/README.md)
+> UI 组件规范以 [src/ui/README.md](./src/ui/README.md) 及模块级 [AGENTS.md](./AGENTS.md) 为准。

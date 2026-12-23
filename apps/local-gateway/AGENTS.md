@@ -1,0 +1,23 @@
+# Local Gateway AGENTS.md
+
+遵循根 [AGENTS.md](../../AGENTS.md) 与 [.codex/rules/code-rule.md](../../.codex/rules/code-rule.md)。CLI 入口见 [cmd/](cmd/)，核心实现见 [internal/](internal/)。
+
+## 硬不变量
+
+1. **本机安全边界**：本机 HTTP 服务严格监听 `127.0.0.1` loopback；Origin / CORS 校验必须精确匹配 `scheme + host + port`，严禁放宽为通配 `*` 或信任任意来源。
+   - 所有 loopback 管理/会话连接都必须校验本机凭据；`SharedSecret` 缺失或为空时必须 fail closed，不得跳过鉴权。
+2. **凭据与撤销隔离**：设备凭据必须使用目标平台受保护存储（Linux / Windows 分别适配），严禁在 stdout、stderr、日志或错误信息中输出任何票据/令牌/密钥；服务端撤销凭据后必须拒绝重连并停止接收任务。
+3. **跨平台支持矩阵**：v0.1 首发覆盖 **Linux + Windows**（macOS 后续），禁止在公共路径引入 macOS-only API 破坏 Linux/Windows 编译或运行。
+4. **协议与产物纪律**：涉及与 Web / Backend 的会话协议变动，必须先在 [packages/local-conversation-contract](../../packages/local-conversation-contract/) 变更并双端回归；严禁提交编译产物二进制（如 `local-gateway`、`bin/`、`publish-artifacts/`）或公司默认下载地址。
+5. **命令与临时文件安全**：外部输入不得拼接进 shell 命令；优先以固定可执行文件和参数数组启动进程。敏感临时文件使用 `0400` 或更严格权限，并确保所有成功、失败和取消路径都清理文件。
+6. **公开默认值**：禁止默认或回退到 `*.fulltrust.link` 等企业地址；未配置 Backend URL 或凭据时必须明确失败，不得静默回退。
+
+## 验证命令
+
+```bash
+GOMAXPROCS=2 go test -p 1 -count=1 ./...
+GOOS=linux GOARCH=amd64 go build ./...
+GOOS=windows GOARCH=amd64 go build ./...
+```
+
+> 单元测试与交叉编译不替代 Linux / Windows 实机安装、设备绑定、真实 HTTPS 浏览器 loopback 与撤销恢复验收。

@@ -1,5 +1,7 @@
 # QueryEngine 字段能力约束
 
+遵循仓库根 [AGENTS.md](../../../../AGENTS.md) 与 Backend [AGENTS.md](../../AGENTS.md)。
+
 新增或修改 `sources/<entity>/fields.go` 的字段时必须遵守。`Filterable` 和 `FilterUIVisible` 都要显式写出，不能省略后靠零值。
 
 Go 字段名为 `FilterUIVisible`，JSON 名为 `filterUIVisible`，不要加 `omitempty`。没写时 JSON 会输出 `false`。
