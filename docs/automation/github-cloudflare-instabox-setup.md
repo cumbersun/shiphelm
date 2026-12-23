@@ -20,8 +20,8 @@ flowchart LR
   CF -->|"3. 透传 Webhook"| MC["MultiCA Autopilot (ShipHelm GitHub Dispatcher)"]
   CF -->|"Cron */5: 续租 + 8h前主动轮转 + 每15m积压巡检"| IB
   MC -->|"查 agent tasks 活跃 Run + 恢复异常 Run + 去重派单"| WK["ShipHelm Worker (Antigravity, <=2)"]
-  WK -->|"commit branch/base_sha/SHA -> 移至 in_review"| VF["ShipHelm Verifier (Codex, <=1)"]
-  VF -->|"阶段 A 静态审查 + 阶段 B 动态验证"| DEC{"结果"}
+  WK -->|"推分支建 PR (Refs #N) -> 移至 in_review"| VF["ShipHelm Verifier (Codex, <=1)"]
+  VF -->|"gh pr view/diff/checks 审验 (不切分支)"| DEC{"结果"}
   DEC -->|"PASS"| UAT["MultiCA 停留 in_review + GitHub 切 task-reviewing (人类 dev 验收)"]
   DEC -->|"REJECT (N<=3)"| WK
   DEC -->|"超过 3 次 / 阻塞"| BLK["MultiCA blocked + GitHub task-blocked (人工介入)"]

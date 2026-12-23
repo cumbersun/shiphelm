@@ -17,12 +17,13 @@ Instabox 与 MultiCA 上已完成以下基础接入（具体 workspace / project
 
 - **Daemon 与并发**：已安装并授权 MultiCA CLI，连接 MultiCA Cloud；daemon 已配置为 **systemd user unit 开机自启**（`Linger=yes`），`workspaces_root` 为 `/data/home/.worktrees`，daemon 总并发上限 `max_concurrent_tasks = 3`，日志轮转 `10 MB × 3 / 7d`，看门狗 `agent_timeout=45m` / `agent_idle_watchdog=15m` / `agent_tool_watchdog=15m`，并配置 `multica-gc.timer` 每 6 小时按 `4 GiB` 上限自动回收工作区。
 - **项目与仓库绑定**：MultiCA workspace `ShipHelm`（slug：`shiphelm`）、project `ShipHelm` 已绑定本机 `/data/home/shiphelm`（`worktree` 模式）。
-- **已注册的三个 Agent（反向异构组合）**：
-  - `ShipHelm Worker`：绑定本机 `Antigravity` Runtime，单 Agent 并发上限 **`2`**（开发实现、遵循模块规则、交付 `branch`/`base_sha`/`HEAD SHA`、遇阻塞同步 GitHub `task-blocked`）。
-  - `ShipHelm Verifier`：绑定本机 `Codex` Runtime，单 Agent 并发上限 **`1`**（`--detach` 检出防分支锁、`in_review` 幂等短路、阶段 A 静态审查 + 阶段 B 动态验证、最大 3 次打回与 GitHub 标签同步）。
+- **已注册的三个 Agent（反向异构组合 + PR 交接模式）**：
+  - `ShipHelm Worker`：绑定本机 `Antigravity` Runtime，单 Agent 并发上限 **`2`**（开发实现、遵循模块规则、本地自检、推送任务分支并创建指向 `main` 的 PR，正文写 `Refs #<N>` 严禁自动关单，交付 `pr_number`/`base_sha`/`head_sha`）。
+  - `ShipHelm Verifier`：绑定本机 `Codex` Runtime，单 Agent 并发上限 **`1`**（全程留在自身 worktree 不切分支，基于 `gh pr view`/`pr diff`/`pr checks` 审验精确 PR commit、GitHub Actions PR CI 与本地证据，最大 3 次打回与 GitHub 标签同步）。
   - `ShipHelm Dispatcher`：绑定本机 `Codex` Runtime，单 Agent 并发上限 **`1`**（GitHub `task-todo` 幂等去重派单、通过 `multica agent tasks` 统计活跃 Run 配额、巡检并恢复崩溃/超时/断线的孤儿 Run 与状态同步）。
 - **已配置的自动化**：
   - **MultiCA Workflow 状态自动交接（`Default`）**：不新增自定义状态，仅在 `in_progress → ShipHelm Worker`、`in_review → ShipHelm Verifier` 启用 `--route-by-instructions`。
+  - **GitHub Actions PR CI**：[.github/workflows/pr-checks.yml](../../.github/workflows/pr-checks.yml) 对指向 `main` 的 PR 按改动路径自动运行公开卫生、Markdown 链接、根配置、共享 Go 包、Gateway、MCP Server 与 Backend 受影响包测试。
   - **Webhook 触发型 Autopilot 与 GitHub 挂钩**：`ShipHelm GitHub Dispatcher`（`run_only` 模式 + Webhook 触发器，已配置 `event_filters` 仅放行 `issues` 的 `labeled` 且 `label.name == "task-todo"`）；GitHub 仓库已通过 Cloudflare Worker 网关（验签 + 保活唤醒 + 每 15 分钟积压巡检）打通并完成首轮端到端派单验证，详见 [GitHub + Cloudflare + Instabox 接入指南](github-cloudflare-instabox-setup.md)。
 - **GitHub 标签与 Issue 模板**：仓库已创建 6 个流程标签（`task-todo`、`task-agent-doing`、`task-reviewing`、`task-blocked`、`task-failed`、`wbs-done`），并已配置标准任务卡表单模板 [.github/ISSUE_TEMPLATE/agent-task.yml](../../.github/ISSUE_TEMPLATE/agent-task.yml)（默认不自动加 `task-todo`，人工确认任务卡完备后手动贴 `task-todo` 触发派单）。
 
@@ -175,8 +176,8 @@ Instabox Free 机器存在 **30 分钟固定空闲暂停**与**单次最长 8 �
 | 角色 | 并发配额 | 职责边界 | 禁止事项 |
 | --- | --- | --- | --- |
 | **Dispatcher** | **≤ 1** | 负责入站派单与异常 Run 恢复：<br>1) **异常中断 Run 巡检（每次运行最先执行）**：检查 `in_progress` / `in_review` 下 `multica issue runs --active` 为空、非 `PASS` 待人工验收、且最新 Run 异常终止的孤儿 Issue，通过 `multica issue rerun-task <run-id>` 最多自动恢复 **1 次**（记录 `DISPATCHER_RECOVERY_ATTEMPT: 1/1`），仍失败则置 `blocked` + GitHub `task-failed`/`task-blocked` 转人工；<br>2) **入站去重派单**：通过 `multica agent tasks` 统计真实活跃 Run 实施限流（`Worker ≤ 2`、`Verifier ≤ 1`）、拦截共享文件冲突、将 GitHub `task-todo` 切为 `task-agent-doing` 并把 MultiCA 推入 `in_progress` | 不直接改业务代码；不干预正常执行中的 `in_progress ↔ in_review` Workflow 流转；对存在活跃 Run 或已 `PASS` 的 Issue 绝不重复触发 |
-| **Worker** | **≤ 2** | 由 Workflow `in_progress` 触发：在干净基线的隔离 worktree 中开发实现、**先读取受影响模块对应规则**、记录 `base_sha`、运行局部检查、**在独立任务分支完成 commit**，发表含 `branch`/`base_sha`/`HEAD SHA`/`rules_read`/实跑证据的交接评论后移至 `in_review`；遇阻塞移至 `blocked` 并同步 GitHub `task-blocked` | 不得未读模块规则盲改；不得跨泳道越界修改共享文件；不得留未提交脏改动给 Verifier；不得直接合入 `main` |
-| **Verifier（审查 + 验证一体化）** | **≤ 1** | 由 Workflow `in_review` 触发（与 Worker 独立会话、异构模型），直接负责审验与结果路由：<br>**阶段 0（幂等短路 + 安全检出）**：若最新 `HEAD SHA` 已有 `VERIFIER_RESULT: PASS` 则立即退出；否则用 **`git checkout --detach <HEAD_SHA>`**（严禁 `git checkout <branch>` 防分支锁）校验 SHA 一致并统计历史 `REJECT` 次数。<br>**阶段 A（静态代码审查）**：基于 `git diff <base_sha>..HEAD` 与受影响模块规则审查公开卫生、安全边界、跨端契约与模块禁令；不通过直接打回，跳过阶段 B。<br>**阶段 B（动态本地验证）**：阶段 A 通过后套 `flock` 跑模块测试与 Playwright 真实浏览器验收；**PASS** 保持 `in_review` 并同步 GitHub `task-reviewing`（正式进入人类验收阶段）；**打回 ≤ 3 次** 退回 `in_progress`；**打回 > 3 次** 或安全/SHA 阻断移至 `blocked` 并同步 GitHub `task-blocked` | 不直接修改业务代码；不得 `git checkout <branch>` 或 `git reset --hard`；不得跳过阶段 A 静态审查；不在每次交接部署共享 dev |
+| **Worker** | **≤ 2** | 由 Workflow `in_progress` 触发：在隔离 worktree 中开发实现、**先读取受影响模块对应规则**、运行局部自检（前端 UI 变更跑本地 Playwright 真实浏览器并贴证据）、**在任务分支 commit 并推送到 `origin`**（确保不混入无关 `chore(agent): baseline` 脏提交）、创建/更新指向 `main` 的 PR（正文写 `Refs #<N>` 严禁写 `Closes/Fixes`），核对 PR `headRefOid == 本地 HEAD SHA` 后发表交接评论并移至 `in_review`；遇阻塞移至 `blocked` 并同步 GitHub `task-blocked` | 不得未读模块规则盲改；不得跨泳道越界修改共享文件；不得在 PR 正文写自动关单关键字；不得直接合入或推送 `main` |
+| **Verifier（基于 PR 的独立审验官）** | **≤ 1** | 由 Workflow `in_review` 触发（与 Worker 独立会话、异构模型），**全程留在自身 worktree 不切分支、不 checkout Worker 代码**，通过 `/usr/bin/gh` 审验精确 PR：<br>**阶段 0（幂等短路 + PR 核验）**：若最新 `head_sha` 已有 `VERIFIER_RESULT: PASS` 则立即退出；否则用 `gh pr view` 核验 PR 为 `OPEN`、目标为 `main`、`headRefOid == 交付 head_sha` 且正文无自动关单词。<br>**阶段 A（静态代码审查）**：按 `gh pr diff --name-only` 精准读取命中模块的 `AGENTS.md`，审查 `gh pr diff` 的公开卫生、安全边界、改动范围、跨端契约与模块禁令。<br>**阶段 B（PR Checks 与证据复核）**：用 `gh pr checks` 核验 GitHub Actions PR CI 全部通过并复核 Worker 本地自检/浏览器证据；**PASS** 保持 `in_review` 并同步 GitHub `task-reviewing`（进入人类 dev 验收）；**打回 ≤ 3 次** 退回 `in_progress`（Worker 更新同一 PR）；**打回 > 3 次** 或安全阻断移至 `blocked` 并同步 GitHub `task-blocked` | 不直接修改业务代码；不得 `git checkout`/`git switch` 切 Worker 分支；不得声称在本地重跑了 Worker 测试；不得合并 PR 或部署 dev |
 
 ### 4.2 按模块强制读取规则与验证路由（Worker 与 Verifier 共同遵守）
 
@@ -236,20 +237,20 @@ GitHub Issue 标签与 MultiCA Issue 状态各自表达不同信息，不互相�
 flowchart TD
   A["GitHub: task-todo / MultiCA: todo"] --> B["Dispatcher 查 agent tasks 活跃 Run + 去重派单"]
   B --> C["GitHub: task-agent-doing / MultiCA: in_progress"]
-  C --> D["Worker: 读模块规则 -> worktree 开发 -> commit 交付 branch/base_sha/SHA"]
-  D -->|"移至 in_review"| V0["Verifier 阶段 0: 幂等短路检查 + detached HEAD 检出校验 SHA"]
+  C --> D["Worker: 读模块规则 -> 开发自检 -> 推分支建 PR (Refs #N) 交付 pr_number 与 head_sha"]
+  D -->|"移至 in_review"| V0["Verifier 阶段 0: 幂等短路 + gh pr view 核验 OPEN/main/headRefOid==head_sha"]
   V0 -->|"SHA 已 PASS"| F["人工验收态: MultiCA in_review + GitHub task-reviewing"]
-  V0 -->|"校验通过"| VA["Verifier 阶段 A: 读模块规则 -> 静态审查 (卫生/安全/契约/规范)"]
-  VA -->|"审查通过"| VB["Verifier 阶段 B: 套 flock 跑动态测试 / 真实浏览器验证"]
+  V0 -->|"PR 核验通过"| VA["Verifier 阶段 A: 按 pr diff 读命中模块规则 -> 静态审查"]
+  VA -->|"审查通过"| VB["Verifier 阶段 B: gh pr checks 核验 GitHub Actions CI + 复核 Worker 本地证据"]
   VA -->|"审查打回"| K{"累计打回次数 N <= 3 ?"}
-  VB -->|"验证打回"| K
+  VB -->|"CI/证据打回"| K
   K -->|"是 (N = 1~3): REJECT"| C
   K -->|"否 (N > 3): BLOCKED"| M["MultiCA: blocked / GitHub: task-blocked (转人工介入)"]
   VB -->|"全部通过: PASS"| F
-  F --> G["合批部署至共享 dev (独立集成/预览分支)"]
+  F --> G["在 dev 拉取 PR 分支部署验收 (验收前不自动合入 main)"]
   G --> H["用户在 dev 环境最终验收"]
   H -->|"验收不通过"| C
-  H -->|"验收通过"| I["MultiCA: done / GitHub: wbs-done 并关闭"]
+  H -->|"验收通过"| I["合并 PR 到 main -> MultiCA done / GitHub wbs-done 并关闭"]
   G -->|"dev 环境不可用"| J["MultiCA: blocked / GitHub: task-blocked"]
   J -->|"环境恢复移回 in_review (触发幂等短路)"| F
 ```
@@ -258,7 +259,7 @@ flowchart TD
 
 ```mermaid
 sequenceDiagram
-  participant GH as GitHub Issue
+  participant GH as GitHub Issue / PR / CI
   participant DP as Dispatcher (Webhook/<=1)
   participant WF as MultiCA Workflow
   participant WK as Worker (Antigravity/<=2)
@@ -266,36 +267,36 @@ sequenceDiagram
   participant DEV as 共享 dev 环境
   participant USR as 维护者/用户
 
-  GH->>DP: labeled = task-todo (Webhook 过滤放行)
-  DP->>DP: 查 agent tasks 活跃 Run + 去重 + 共享文件检查
+  GH->>DP: labeled = task-todo (CF Worker 验签转发)
+  DP->>DP: 巡检异常 Run + 查 agent tasks 活跃 Run + 去重
   DP->>GH: 切为 task-agent-doing
   DP->>WF: 创建/置 MultiCA Issue 为 in_progress
   WF->>WK: 自动触发 in_progress handoff
-  WK->>WK: 读模块 AGENTS.md -> 开发 + 局部检查 + commit
-  WK->>WF: 发交接评论 (branch/base_sha/SHA/rules_read) -> 移至 in_review
-  WF->>VF: 自动触发 in_review handoff
-  VF->>VF: 阶段 0: 幂等检查 + git checkout --detach SHA
-  VF->>VF: 阶段 A: 静态审查 (卫生/安全/跨端契约/模块禁令)
+  WK->>WK: 读模块 AGENTS.md -> 开发 + 本地自检 + commit
+  WK->>GH: 推任务分支 + 建/更新指向 main 的 PR (写 Refs #N)
+  GH->>GH: 自动触发 GitHub Actions PR Checks
+  WK->>WF: 发交接评论 (pr_number/base_sha/head_sha/证据) -> 移至 in_review
+  WF->>VF: 自动触发 in_review handoff (留在自身 worktree 不切分支)
+  VF->>GH: gh pr view / pr diff / pr checks 核验精确 head_sha、diff 与 CI
   alt 阶段 A 或 阶段 B 打回 (N <= 3)
-    VF->>WF: 发 VERIFIER_RESULT: REJECT (N/3) -> 退回 in_progress (自动重派 Worker)
-  else 打回超过 3 次 (N > 3) 或安全/SHA 阻断
+    VF->>WF: 发 VERIFIER_RESULT: REJECT (N/3) -> 退回 in_progress (Worker 更新同一 PR)
+  else 打回超过 3 次 (N > 3) 或安全阻断
     VF->>WF: 发 VERIFIER_RESULT: BLOCKED -> 移至 blocked
     VF->>GH: 切为 task-blocked (转人工介入)
   else 阶段 A + 阶段 B 全部通过
     VF->>WF: 发 VERIFIER_RESULT: PASS -> 停留 in_review
     VF->>GH: 切为 task-reviewing (正式进入人类验收阶段)
-    USR->>DEV: 合批部署到独立集成/预览分支并验收
-    USR-->>GH: 验收通过 -> MultiCA done + wbs-done 关闭 (合入 main 另行授权)
+    USR->>DEV: 在 dev 拉取 PR 分支部署并验收
+    USR->>GH: 验收通过 -> 授权合并 PR 到 main -> MultiCA done + wbs-done 关闭 Issue
   end
 ```
 
 ### 6.3 关键执行契约
 
-1. **源仓库基线洁净与强制 commit 交付**：创建 worktree 前源仓库应具备干净基线；Worker 交付前**必须在独立任务分支完成 commit**（遵循 Conventional Commits，可推送工作分支），并在 Issue 写入 `branch`、`base_sha`、`HEAD SHA`、改动文件、依据的模块规则、实跑命令与结果。
-2. **跨 worktree 防分支锁与幂等审验**：Verifier 严禁执行 `git checkout <branch>`（历史 worktree 在回收前可能占用同一分支引用），必须以 **`git checkout --detach <HEAD_SHA>`** 检出；并在阶段 0 先执行最新 `HEAD SHA` 已 `PASS` 的幂等短路检查。
-3. **打回计数与人工介入上限（硬规则）**：Verifier 阶段 A 与阶段 B 共享同一 Issue 的累计打回计数 `N = prior_rejections + 1`，**最大允许 3 次打回**。`N <= 3` 时输出 `VERIFIER_RESULT: REJECT`（`rejection_count: N/3`）并退回 `in_progress` 触发 Worker 修复重走完整两阶段；`N > 3`（超过最大 3 次）时输出 `VERIFIER_RESULT: BLOCKED` 并移至 `blocked` + 同步 GitHub `task-blocked`，汇总前 3 轮失败根因与最后 `branch`/`SHA` **转人工介入**。
-4. **合批部署与主分支授权边界**：只有 Verifier 输出 `VERIFIER_RESULT: PASS`（GitHub 切为 `task-reviewing`）的变更才进入人类 dev 验收阶段。共享 dev 环境按批次串行部署，**合批使用独立集成/预览分支**（v0.1 初期建议每批 1 个 Issue 或强相关小组）；合入 `main` 主分支、打 tag 或发布正式制品前，仍须按 [AGENTS.md](../../AGENTS.md#4-资源纪律与-git-规范) 先获用户明确授权。
-5. **落地前置试验**：启用全自动派单前，须先提交当前主仓未提交基线，并用 1 个试验任务验证 `Worker → Verifier` 的 `base_sha` / `--detach` 检出、模块 `AGENTS.md` 读取与 `PASS` 幂等短路链路。
+1. **PR 交接与防脏提交**：日常保持 `/data/home/shiphelm` 源仓洁净；Worker 推送前须核对 `git log origin/main..HEAD` 不混入无关 `chore(agent): baseline` 提交，创建/更新指向 `main` 的 PR（正文写 `Refs #<N>`，严禁写 `Closes/Fixes` 自动关单），核对 PR `headRefOid == 本地 HEAD SHA` 后再交接。
+2. **Verifier 零切分支审验与校验边界**：MultiCA 平台要求 Agent 停留在各自任务分支上（禁止在当前 worktree 切分支或 detached HEAD）。Verifier 仅通过 `/usr/bin/gh -R cumbersun/shiphelm pr view / pr diff / pr checks` 审验精确 PR 提交，**不在本地 checkout Worker 代码**；动态自动化测试由 [.github/workflows/pr-checks.yml](../../.github/workflows/pr-checks.yml) 在 PR head 上运行，前端真实浏览器验收由 Worker 本地用 `playwright-core` 跑完贴证据、Verifier 复核。
+3. **打回计数与人工介入上限（硬规则）**：Verifier 阶段 A 与阶段 B 共享同一 Issue 的累计打回计数 `N = prior_rejections + 1`，**最大允许 3 次打回**。`N <= 3` 时输出 `VERIFIER_RESULT: REJECT`（`rejection_count: N/3`）并退回 `in_progress` 由 Worker 在**同一 PR** 追加提交修复；`N > 3`（超过最大 3 次）时输出 `VERIFIER_RESULT: BLOCKED` 并移至 `blocked` + 同步 GitHub `task-blocked`，汇总前 3 轮根因与 PR 链接**转人工介入**。
+4. **dev 验收与合并顺序**：只有 Verifier 输出 `VERIFIER_RESULT: PASS`（GitHub 切为 `task-reviewing`）的 PR 才进入人类 dev 验收阶段。当前 dev 为本机 Instabox 环境，支持**先在 dev 拉取 PR 分支部署验收 → 验收通过后再由用户授权合并 PR 到 `main` → 标 MultiCA `done` + GitHub `wbs-done` 并关闭 Issue**（严格遵循 [AGENTS.md](../../AGENTS.md#4-资源纪律与-git-规范) 合入主分支前须获用户授权的红线）。
 
 ---
 
@@ -307,7 +308,7 @@ sequenceDiagram
 | Worker 本地构建/测试失败 | `in_progress` | `task-agent-doing`；Worker 自行修复，不计入打回次数，也不标为 `task-failed`。 |
 | Verifier 阶段 A（静态审查）或阶段 B（动态验证）打回（累计 ≤ 3 次） | `in_progress` | `task-agent-doing`；写入违规规则/文件行号/失败命令与复现证据，回派 Worker 修复并重走完整两阶段。 |
 | Verifier 累计打回超过 3 次 | `blocked` | `task-blocked`；停止自动派单，汇总前 3 轮失败根因与最后 `branch`/`SHA`，**转人工介入**。 |
-| Worker 与 Verifier 的分支或 SHA 不一致 | `blocked` | `task-blocked`；停止执行并保留现场，重新建立准确交接，严禁 `reset --hard` 丢弃改动。 |
+| PR `headRefOid` 与 Worker 交付 `head_sha` 不一致、PR 已关闭或目标非 `main` | `in_progress`（`N <= 3`）或 `blocked` | 不悄悄审另一个提交；要求 Worker 重新核对并交接最新精确 PR 与 `head_sha`。 |
 | Instabox 休眠、8 小时冷却、daemon 断线或 Agent 崩溃/超时导致 Run 异常终止（`failed` / `timed_out` / `cancelled` / `lost`） | 首次自动恢复保持原状态；重试 1 次仍失败则置 `blocked` | 唤醒或触发 Dispatcher 后先查 `multica issue runs --active` 确认无活跃 Run（防重复 Run）且非 `PASS` 待人工态：允许执行 `multica issue rerun-task <run-id>` 自动恢复 **1 次**（记录 `DISPATCHER_RECOVERY_ATTEMPT: 1/1`）；若恢复后仍失败，则置 MultiCA `blocked`、GitHub 切为 `task-failed`（技术崩溃/超时）或 `task-blocked`（环境连续中断）转人工介入。 |
 | 发现真实凭据、内部域名默认值或未授权跨泳道/共享包越界 | `blocked` | `task-blocked`；立即终止提交，报告脱敏路径与风险原因。 |
 | dev 部署因代码缺陷失败 | `in_progress` | `task-agent-doing`；退回 Worker 修复并重走 Verifier 两阶段验证。 |
