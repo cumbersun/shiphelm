@@ -99,6 +99,34 @@ pnpm test
 
 仓库根 `make dev` 会执行 `docker compose up --build -d`；`make down` 停止服务，`make clean` 会删除 Compose 卷和镜像。Compose 只挂载 V001 数据库初始化脚本，并把 Backend Inner 端口映射到宿主机；其中镜像基础层也是私有的。因此它只代表现有开发组合，当前不构成可公开发布的自托管安装流程。
 
+## 公开卫生检查与 Git Hooks
+
+仓库提供本地与 CI 复用的卫生守卫脚本 [check-hygiene.py](../scripts/shiphelm/check-hygiene.py)（由 [pr-checks.yml](../.github/workflows/pr-checks.yml) 同步调用），覆盖敏感凭据模式、禁止提交产物路径（`publish-artifacts/`、`apps/local-gateway/local-gateway`）、Markdown 相对链接与 Mermaid `<br>` 拦截，以及 `packages/*` 反向导入检查：
+
+```bash
+# 检查当前全部未提交改动（默认模式）
+python3 scripts/shiphelm/check-hygiene.py --all-changed
+
+# 检查暂存区文件
+python3 scripts/shiphelm/check-hygiene.py --staged
+
+# 按提交区间检查（与 PR CI 一致）
+python3 scripts/shiphelm/check-hygiene.py --base origin/main --head HEAD
+
+# 检查指定文件或全量 packages/* 依赖边界
+python3 scripts/shiphelm/check-hygiene.py --files docs/README.md docs/development.md
+python3 scripts/shiphelm/check-hygiene.py --check-packages-boundary
+```
+
+推荐在仓库根目录启用本地 Git Hooks，在提交前自动拦截卫生与提交信息问题：
+
+```bash
+git config core.hooksPath .githooks
+```
+
+- [pre-commit](../.githooks/pre-commit)：对暂存文件自动执行 `python3 scripts/shiphelm/check-hygiene.py --staged`。
+- [commit-msg](../.githooks/commit-msg)：校验提交标题符合 Conventional Commits 格式（自动放行 `Merge ` 与 `Revert `）。
+
 ## 验证纪律
 
 - 按风险选择现有模块检查；Backend 等重型 Go 测试限核串行运行，不并发执行多套全量测试。
