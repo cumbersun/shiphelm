@@ -14,12 +14,16 @@
 
 ## 验证路由（按改动类型选择，在 `apps/frontend` 执行）
 
-| 改动类型 | 验证命令 |
-| --- | --- |
-| 类型检查（小改快速反馈） | `pnpm exec tsc --noEmit` |
-| 打包兜底（提交前必跑，含资源/依赖变更） | `pnpm build` |
-| `src/ui` 与 Vitest 覆盖模块 | `pnpm test:ui`（可传具体文件路径） |
-| Activity 测试 | `pnpm test:activity` |
-| `node:test` 业务逻辑（API/SSE/reducer/workbench） | `pnpm test:node <路径>` |
-| 任务管理独立用例 | `pnpm test:task-management` |
-| Lint | `pnpm lint` |
+> **当前公开构建与静态检查边界**：
+> - 本目录尚未引入 ESLint 依赖与配置文件，`package.json` 已移除原失效的 `eslint` 版 `lint` 脚本；当前静态检查统一由 `pnpm typecheck`（`tsc --noEmit`）承担。
+> - `pnpm build` 当前受 [TD-02](../../docs/technical-debt.md) 阻塞（依赖 `@gate/*` 私有包且构建前会运行 `scripts/sync-product-knowledge.mjs`），在干净公开环境中尚不可执行，将在 Stage 2（`S2-4d`，见 [roadmap.md](../../docs/roadmap.md)）移除私有依赖并冻结公开锁文件后解锁。
+
+| 改动类型 | 验证命令 | 说明 / 当前状态 |
+| --- | --- | --- |
+| 类型与静态检查（小改快速反馈） | `pnpm typecheck`（等价于 `pnpm exec tsc --noEmit`） | 当前静态检查入口（未引入 ESLint 配置前由 TypeScript 类型检查承担） |
+| `src/ui` 与主 Vitest 套件 | `pnpm test:ui`（可传具体文件路径） | 对应 `vitest.config.ts` |
+| Activity 专项测试 | `pnpm test:activity` | 对应 `vitest.activity.config.ts` |
+| 任务管理专项测试 | `pnpm test:task-management` | 对应 `vitest.task-management.config.ts` |
+| 其他领域专项 Vitest 套件 | `pnpm exec vitest run --config vitest.<domain>.config.ts` | 其余领域专项配置均按 `vitest.<domain>.config.ts` 命名，按需 `ls vitest.*.config.ts` 定位后传入 |
+| `node:test` 业务逻辑（API/SSE/reducer/workbench） | `pnpm test:node <路径>` | 经 `scripts/run-node-tests.mjs` 运行 |
+| 打包兜底（含资源/依赖变更） | `pnpm build` | **当前公开环境阻塞（TD-02）**，待 Stage 2（`S2-4d`）解锁后恢复为提交前必跑门禁 |
