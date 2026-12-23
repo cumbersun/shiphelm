@@ -9,9 +9,10 @@
 | [架构概览](architecture/overview.md) | 应用职责、运行拓扑、核心数据流和代码入口 |
 | [安全与信任边界](security.md) | 当前风险、凭据边界、开源默认行为和安全目标 |
 | [开发指南](development.md) | 环境、启动方式、常用检查及其当前限制 |
+| [Instabox 开发环境搭建手册](instabox-dev-setup.md) | Instabox Free 机器规格限制、Docker 中间件搭建与运维规程 |
 | [路线图](roadmap.md) | v0.1 范围、阶段目标和完成门禁 |
 | [技术债务](technical-debt.md) | 当前未解决的发布阻断项和架构风险 |
-| [MultiCA 自动化工作流](automation/multica-workflow.md) | Instabox 配置现状、开发验证分层和待讨论的 Agent/工作流规则 |
+| [MultiCA 自动化工作流](automation/multica-workflow.md) | Instabox MultiCA Agent、Workflow 自动交接、资源红线与验收流转规范 |
 
 项目 Agent 规则在仓库根 [AGENTS.md](../AGENTS.md)。模块内规则和更细入口见各模块 `AGENTS.md` 与 `entry.md`。
 
