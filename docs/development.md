@@ -2,6 +2,50 @@
 
 ShipHelm 是多语言、多应用仓库。开始修改前阅读根和目标模块的 `AGENTS.md`，再使用该模块入口中的实际命令。下面列出的命令来自当前脚本定义；它们不代表干净公开环境已可构建。
 
+## 开发机环境
+
+| 工具 | 版本/用途 | 是否必需 |
+| --- | --- | --- |
+| Git | 拉取、提交和分支协作 | 必需 |
+| GitHub CLI（`gh`） | 登录 private 仓库；HTTPS credential helper | 推荐 |
+| Go | `apps/backend` 与 `apps/local-gateway` 的 module 声明要求 Go 1.24.0 | 修改或构建 Go 应用时必需 |
+| Node.js | 建议 Node 22 LTS；MCP package 要求 Node >=20 | 修改 Frontend 或 MCP 时必需 |
+| pnpm | 仓库 Docker 构建脚本使用 pnpm 10.12.4 | 修改 JS/TS 应用时必需 |
+| GNU Make + zsh | 根 `Makefile` 声明 `/bin/zsh` | 使用 `make` 目标时必需 |
+| Docker Engine + Compose v2 | 本地启动容器化依赖或 Compose | 选择容器运行依赖时必需 |
+
+安装包版本以仓库声明为准；Node 可从 [Node.js 下载页](https://nodejs.org/en/download)安装，Go 从[官方安装页](https://go.dev/doc/install)安装，Docker 依据目标发行版使用[官方 Engine 安装指南](https://docs.docker.com/engine/install/)。Linux Compose 使用 `docker compose` 插件，不需要旧版独立 `docker-compose`。
+
+pnpm 可用 Node 自带的 npm 安装项目使用的版本：
+
+```bash
+npm install --global pnpm@10.12.4
+```
+
+GitHub HTTPS 登录可用 `gh auth login`，登录后运行 `gh auth setup-git` 配置 Git 凭据帮助器。GitHub CLI 的官方登录方式见[文档](https://docs.github.com/en/github-cli/github-cli/authenticating-with-github-cli)。
+
+常用版本核对：
+
+```bash
+git --version
+go version
+node --version
+pnpm --version
+docker version
+docker compose version
+gh auth status
+```
+
+## 本地依赖服务
+
+Backend 主依赖为 PostgreSQL 16 和 Redis 7。根 Compose 可只启动这两个服务：
+
+```bash
+docker compose up -d postgres redis
+```
+
+当前 Compose 初始化数据库只挂载 V001，不能据此完成全部首发迁移。MongoDB 由 Backend 按功能配置启用，当前 Compose 未包含它；只有开发对应 Topic/协作等功能时才需要单独准备。
+
 ## 常用入口
 
 - 仓库根 `package.json` 提供开发脚本；根 `pnpm-workspace.yaml` 管理 `apps/*` workspace。
@@ -27,6 +71,8 @@ GOOS=windows GOARCH=amd64 go build ./...
 ```
 
 Windows 构建命令目前用于重现/跟踪平台支持缺口，仓库中仍有 Unix 专属实现；在相关技术债关闭前，不能视为应当通过的检查。
+
+Gateway 的真实执行还需要所选本地 AI CLI（例如 Codex CLI）。它不是日常 Backend/Web 开发的前置条件；当前设备绑定流程仍限制 Darwin，Linux 上安装 CLI 也不能跑通完整 Gateway 端到端链路。
 
 Frontend（在 `apps/frontend`）：
 
