@@ -15,7 +15,7 @@
 
 Instabox 与 MultiCA 上已完成以下基础接入（具体 workspace / project / daemon / agent UUID、Webhook URL 与账号凭据不在文档中固化，以本机 `multica` CLI 与 MultiCA 页面为准）：
 
-- **Daemon 与并发**：已安装并授权 MultiCA CLI，连接 MultiCA Cloud；daemon 已配置为 **systemd user unit 开机自启**（`Linger=yes`），`workspaces_root` 为 `/data/home/.worktrees`，daemon 总并发上限 `max_concurrent_tasks = 3`，日志轮转 `10 MB × 3 / 7d`，看门狗 `agent_timeout=45m` / `agent_idle_watchdog=15m` / `agent_tool_watchdog=15m`，并配置 `multica-gc.timer` 每 6 小时按 `4 GiB` 上限自动回收工作区。
+- **Daemon 与并发**：已安装并授权 MultiCA CLI，连接 MultiCA Cloud；daemon 已配置为 **systemd user unit 开机自启**（`Linger=yes`），`workspaces_root` 为 `/data/home/.worktrees`，daemon 总并发上限 `max_concurrent_tasks = 3`，日志轮转 `10 MB × 3 / 7d`，看门狗 `agent_timeout=45m` / `agent_idle_watchdog=15m` / `agent_tool_watchdog=15m`，并配置 `multica-gc.timer`（每 6 小时 4 GiB 磁盘 GC）与 `multica-quota-recover.timer`（每 5 分钟 0-Token 5h 额度耗尽断点续跑守望）。
 - **项目与仓库绑定**：MultiCA workspace `ShipHelm`（slug：`shiphelm`）、project `ShipHelm` 已绑定本机 `/data/home/shiphelm`（`worktree` 模式）。
 - **已注册的三个 Agent（反向异构组合 + PR 交接模式）**：
   - `ShipHelm Worker`：绑定本机 `Antigravity` Runtime，单 Agent 并发上限 **`2`**（开发实现、遵循模块规则、本地自检、推送任务分支并创建指向 `main` 的 PR，正文写 `Refs #<N>` 严禁自动关单，交付 `pr_number`/`base_sha`/`head_sha`）。
@@ -309,6 +309,7 @@ sequenceDiagram
 | Verifier 阶段 A（静态审查）或阶段 B（动态验证）打回（累计 ≤ 3 次） | `in_progress` | `task-agent-doing`；写入违规规则/文件行号/失败命令与复现证据，回派 Worker 修复并重走完整两阶段。 |
 | Verifier 累计打回超过 3 次 | `blocked` | `task-blocked`；停止自动派单，汇总前 3 轮失败根因与最后 `branch`/`SHA`，**转人工介入**。 |
 | PR `headRefOid` 与 Worker 交付 `head_sha` 不一致、PR 已关闭或目标非 `main` | `in_progress`（`N <= 3`）或 `blocked` | 不悄悄审另一个提交；要求 Worker 重新核对并交接最新精确 PR 与 `head_sha`。 |
+| Codex / Antigravity 5h 额度耗尽（`agent_error.provider_capacity_or_rate_limit` / `429`） | 等待期间保持原状态；超过 6 小时仍未恢复则置 `blocked` | **不计入 3 次打回上限，也不计入 1 次崩溃重试上限**，不误标 `task-failed`。由本机 0-Token `multica-quota-recover.timer` 解析重置时间或按 `30m→60m` 阶梯退避，到点后按 Provider 金丝雀放行执行 `multica issue rerun-task <run-id>` 断点续跑（不加 `--fresh`）；超过 6 小时仍不可用再切 `blocked` / `task-blocked` 转人工，详见 [接入指南第 6 节](github-cloudflare-instabox-setup.md#6-codex--antigravity-5h-额度耗尽自动恢复0-token-本机守护)。 |
 | Instabox 休眠、8 小时冷却、daemon 断线或 Agent 崩溃/超时导致 Run 异常终止（`failed` / `timed_out` / `cancelled` / `lost`） | 首次自动恢复保持原状态；重试 1 次仍失败则置 `blocked` | 唤醒或触发 Dispatcher 后先查 `multica issue runs --active` 确认无活跃 Run（防重复 Run）且非 `PASS` 待人工态：允许执行 `multica issue rerun-task <run-id>` 自动恢复 **1 次**（记录 `DISPATCHER_RECOVERY_ATTEMPT: 1/1`）；若恢复后仍失败，则置 MultiCA `blocked`、GitHub 切为 `task-failed`（技术崩溃/超时）或 `task-blocked`（环境连续中断）转人工介入。 |
 | 发现真实凭据、内部域名默认值或未授权跨泳道/共享包越界 | `blocked` | `task-blocked`；立即终止提交，报告脱敏路径与风险原因。 |
 | dev 部署因代码缺陷失败 | `in_progress` | `task-agent-doing`；退回 Worker 修复并重走 Verifier 两阶段验证。 |

@@ -346,7 +346,68 @@ async function maybeSweepBacklog(env, keepaliveOut) {
 
 ---
 
-## 6. 常见问题 FAQ 与排障手册
+## 6. Codex / Antigravity 5h 额度耗尽自动恢复（0-Token 本机守护）
+
+### 6.1 为什么必须跑在本机 `systemd --user timer`，而非 MultiCA Autopilot？
+
+- **MultiCA Autopilot 必须绑定 LLM Agent**：如果用来救火的定时 Autopilot 绑在 Codex 上，Codex 5h 额度耗尽时**它自己也无法启动（死锁）**；而且每 5~10 分钟拉起 LLM 空转巡检会持续白烧 5h 额度。
+- **本机 `systemd --user timer` 零 Token、永不死锁**：与 `multica-gc.timer` 同款机制（用户已开 `Linger=yes`，配合 Cloudflare Worker `instabox-keepalive` 长期在线），纯 Python 脚本调本地 `multica` CLI，**0 Token 消耗**，即使 Codex 与 Antigravity 同时耗尽也能稳态守望，重置后自动拉起。
+
+### 6.2 恢复时如何精准定位要恢复的 Issue、Run 与 Dispatcher？
+
+脚本 [scripts/shiphelm/multica-quota-recover.py](../../scripts/shiphelm/multica-quota-recover.py) 无需人工登记，每 5 分钟通过 MultiCA 结构化 JSON 与持久化状态文件 `/data/home/.local/state/multica-quota-recover.json` 完成精准定位：
+
+1. **筛选候选 Issue**：执行 `multica issue list --project <id> --output json`，仅检查 `in_progress`（Worker 中断）与 `in_review`（Verifier 中断）状态的 Issue。
+2. **排除运行中与已 PASS 待人工验收**：
+   - `multica issue runs <id> --active --output json` 非空 → 跳过；
+   - 处于 `in_review` 且最新 Worker 交接后已有 `VERIFIER_RESULT: PASS` → 跳过。
+3. **识别 5h 额度耗尽的精确 Run 与 Provider**：读取 `multica issue runs <id> --output json` 的最新一条 `runs[0]`，检查 `status == "failed"` 且命中 `failure_reason == "agent_error.provider_capacity_or_rate_limit"`（或 `error` 匹配 `429` / `rate limit` / `usage limit` / `quota` / `resets in` / `try again in`）；从 `runs[0].id` 与 `runs[0].runtime_id` 精确得到要重跑的 `run_id` 与所属 Provider（`antigravity` / `codex`）。
+4. **重置时间解析 + 金丝雀逐个放行 + 断点续跑**：
+   - 优先从 `error` 文本解析重置时间（加 2 分钟缓冲），无明确时间则按阶梯退避（`30m → 60m → 60m`）；
+   - 同一个 Provider 下多个 Issue 同时限流时，按 `first_seen_at` 先来后到，到点后**每轮只先放行队首 1 个金丝雀 Issue**（避免多任务同时撞 429）；
+   - 恢复命令采用 **`multica issue rerun-task <run-id>`（不加 `--fresh`）**，直接复用原 worktree 与断点 session 续跑（仅在原目录丢失时自动回退 `--fresh`）；
+   - **独立计数**：额度耗尽**不计入** 3 次审验打回上限，也**不计入** 1 次崩溃重试上限；仅当连续超过 **6 小时**仍无法恢复时，才置 `blocked` 并同步关联 GitHub Issue 为 `task-blocked` 转人工。
+5. **覆盖 Dispatcher 自身限流**：同步检查 `ShipHelm GitHub Dispatcher` 的 `multica autopilot runs`；若最新 Run 因额度耗尽失败且 GitHub 存在开放 `task-todo`，在冷却退避结束后自动执行 `multica autopilot trigger`。
+
+### 6.3 本机部署与验证命令
+
+```bash
+# 1. 手动 dry-run 验证脚本（0 Token，只读不触发）
+python3 /data/home/shiphelm/scripts/shiphelm/multica-quota-recover.py --dry-run
+
+# 2. 注册用户级 systemd service + timer（每 5 分钟执行一次）
+cat >~/.config/systemd/user/multica-quota-recover.service <<'EOF'
+[Unit]
+Description=Multica 5h quota exhaustion 0-token recovery watcher
+After=multica-daemon.service
+
+[Service]
+Type=oneshot
+Environment="PATH=/data/home/.local/bin:/usr/local/bin:/usr/bin:/bin"
+ExecStart=/usr/bin/python3 /data/home/shiphelm/scripts/shiphelm/multica-quota-recover.py --project ShipHelm --autopilot "ShipHelm GitHub Dispatcher" --repo cumbersun/shiphelm
+EOF
+
+cat >~/.config/systemd/user/multica-quota-recover.timer <<'EOF'
+[Unit]
+Description=Run Multica 5h quota recovery watcher every 5 minutes
+
+[Timer]
+OnBootSec=3m
+OnUnitActiveSec=5m
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+EOF
+
+systemctl --user daemon-reload
+systemctl --user enable --now multica-quota-recover.timer
+systemctl --user list-timers multica-quota-recover.timer --no-pager
+```
+
+---
+
+## 7. 常见问题 FAQ 与排障手册
 
 ### Q1：`worker.js` 的 `fetch` 增加了 `ctx` 参数，代码里其他 `fetch(...)` 需要改吗？不传 `ctx` 会报错吗？
 **不需要改，也不会报错。**
