@@ -11,7 +11,7 @@ ShipHelm 是多语言、多应用仓库。开始修改前阅读根和目标模�
 | Go | `apps/backend` 与 `apps/local-gateway` 的 module 声明要求 Go 1.24.0 | 修改或构建 Go 应用时必需 |
 | Node.js | 建议 Node 22 LTS；MCP package 要求 Node >=20 | 修改 Frontend 或 MCP 时必需 |
 | pnpm | 仓库 Docker 构建脚本使用 pnpm 10.12.4 | 修改 JS/TS 应用时必需 |
-| GNU Make + zsh | 根 `Makefile` 声明 `/bin/zsh` | 使用 `make` 目标时必需 |
+| GNU Make + Bash | 根 `Makefile` 声明 `/bin/bash`（标准 Linux/Bash 环境直接可用） | 使用 `make` 目标时必需 |
 | Docker Engine + Compose v2 | 本地启动容器化依赖或 Compose | 选择容器运行依赖时必需 |
 
 安装包版本以仓库声明为准；Node 可从 [Node.js 下载页](https://nodejs.org/en/download)安装，Go 从[官方安装页](https://go.dev/doc/install)安装，Docker 依据目标发行版使用[官方 Engine 安装指南](https://docs.docker.com/engine/install/)。Linux Compose 使用 `docker compose` 插件，不需要旧版独立 `docker-compose`。
