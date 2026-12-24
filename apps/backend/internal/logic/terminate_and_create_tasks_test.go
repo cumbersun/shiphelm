@@ -124,6 +124,21 @@ func (m *replacementTaskItems) Insert(_ context.Context, row *model.WorkItems) (
 	m.rows = append(m.rows, row)
 	return ruleResult(1), nil
 }
+func (m *replacementTaskItems) FindByRequirementIDs(_ context.Context, requirementIDs []string) ([]*model.WorkItems, error) {
+	wanted := make(map[string]struct{}, len(requirementIDs))
+	for _, id := range requirementIDs {
+		wanted[id] = struct{}{}
+	}
+	var out []*model.WorkItems
+	for _, row := range m.rows {
+		if row != nil {
+			if _, ok := wanted[row.RequirementId]; ok {
+				out = append(out, row)
+			}
+		}
+	}
+	return out, nil
+}
 
 func TestTerminateAndCreateRegeneratesRuleTasksAndQualityReview(t *testing.T) {
 	const actor = "actor-1"

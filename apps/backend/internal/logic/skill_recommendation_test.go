@@ -42,22 +42,62 @@ func TestNormalizeWorkItemSkillQueryCapsPageSizeAndOffset(t *testing.T) {
 }
 
 func TestApplySkillRecommendationPageUsesTwoStageDatabaseOrderAndPaging(t *testing.T) {
-	db, _ := newSkillFavoriteSQLMock(t)
-	query := db.Session(&gorm.Session{DryRun: true}).Table("skills s")
-	var rows []skillRecommendationRow
-	statement := applySkillRecommendationPage(query, nil, 5, 5).Find(&rows).Statement
-	normalized := strings.Join(strings.Fields(statement.SQL.String()), " ")
+	expectedOrder := `ORDER BY default_match DESC, (nu.last_used_at IS NOT NULL) DESC, nu.last_used_at DESC NULLS LAST, recommendation_score DESC, category_match DESC, (my_fav.user_id IS NOT NULL) DESC, normalized_call_score DESC, s.updated_at DESC, s.id ASC`
 
-	expectedOrder := `ORDER BY (nu.last_used_at IS NOT NULL) DESC, nu.last_used_at DESC NULLS LAST, recommendation_score DESC, category_match DESC, (my_fav.user_id IS NOT NULL) DESC, normalized_call_score DESC, s.updated_at DESC, s.id ASC`
-	if !strings.Contains(normalized, expectedOrder) {
-		t.Fatalf("query order = %s, want %s", normalized, expectedOrder)
-	}
-	if !strings.Contains(normalized, "LIMIT $1 OFFSET $2") {
-		t.Fatalf("query paging = %s, want LIMIT/OFFSET", normalized)
-	}
-	if len(statement.Vars) != 2 || statement.Vars[0] != 6 || statement.Vars[1] != 5 {
-		t.Fatalf("paging vars = %#v, want [6 5]", statement.Vars)
-	}
+	t.Run("offset_stage_orders_default_match_first_with_sentinel_limit", func(t *testing.T) {
+		db, _ := newSkillFavoriteSQLMock(t)
+		query := db.Session(&gorm.Session{DryRun: true}).Table("skills s")
+		var rows []skillRecommendationRow
+		statement := applySkillRecommendationPage(query, nil, 5, 5).Find(&rows).Statement
+		normalized := strings.Join(strings.Fields(statement.SQL.String()), " ")
+
+		if !strings.Contains(normalized, expectedOrder) {
+			t.Fatalf("query order = %s, want %s", normalized, expectedOrder)
+		}
+		if strings.Index(normalized, "default_match DESC") >= strings.Index(normalized, "(nu.last_used_at IS NOT NULL) DESC") {
+			t.Fatalf("default_match DESC must outrank node usage in ORDER BY: %s", normalized)
+		}
+		if !strings.HasSuffix(expectedOrder, "s.id ASC") || !strings.Contains(normalized, "s.id ASC LIMIT $1 OFFSET $2") {
+			t.Fatalf("query paging = %s, want stable s.id ASC tie-breaker + LIMIT/OFFSET", normalized)
+		}
+		if len(statement.Vars) != 2 || statement.Vars[0] != 6 || statement.Vars[1] != 5 {
+			t.Fatalf("paging vars = %#v, want [6 5] (limit+1 sentinel with offset)", statement.Vars)
+		}
+	})
+
+	t.Run("exclusion_stage_resets_offset_preserves_default_match_order_and_sentinel", func(t *testing.T) {
+		const loadedA = "00000000-0000-0000-0000-000000000001"
+		const loadedB = "00000000-0000-0000-0000-000000000002"
+		db, _ := newSkillFavoriteSQLMock(t)
+		query := db.Session(&gorm.Session{DryRun: true}).Table("skills s")
+		var rows []skillRecommendationRow
+		statement := applySkillRecommendationPage(query, []string{loadedA, loadedB}, 10, 5).Find(&rows).Statement
+		normalized := strings.Join(strings.Fields(statement.SQL.String()), " ")
+
+		if !strings.Contains(normalized, "s.id NOT IN ($1,$2)") {
+			t.Fatalf("query = %s, want loaded skill exclusion", normalized)
+		}
+		if !strings.Contains(normalized, expectedOrder) {
+			t.Fatalf("exclusion query order = %s, want %s", normalized, expectedOrder)
+		}
+		if !strings.Contains(normalized, "LIMIT $3") || strings.Contains(normalized, "OFFSET") {
+			t.Fatalf("exclusion query paging = %s, want LIMIT without OFFSET (offset reset to 0)", normalized)
+		}
+		if len(statement.Vars) != 3 || statement.Vars[0] != loadedA || statement.Vars[1] != loadedB || statement.Vars[2] != 6 {
+			t.Fatalf("exclusion paging vars = %#v, want [%s %s 6]", statement.Vars, loadedA, loadedB)
+		}
+	})
+
+	t.Run("default_skill_keys_prioritize_dev_node_defaults", func(t *testing.T) {
+		got := defaultSkillKeysForNodeTitle(" 需求开发 ")
+		want := []string{"pipeline", "coder", "qa", "audit", "architect"}
+		if !reflect.DeepEqual(got, want) {
+			t.Fatalf("defaultSkillKeysForNodeTitle(需求开发) = %#v, want %#v", got, want)
+		}
+		if other := defaultSkillKeysForNodeTitle("未知节点"); len(other) != 0 {
+			t.Fatalf("defaultSkillKeysForNodeTitle(未知节点) = %#v, want empty", other)
+		}
+	})
 }
 
 func TestApplySkillRecommendationPageExcludesLoadedAndFetchesSentinel(t *testing.T) {

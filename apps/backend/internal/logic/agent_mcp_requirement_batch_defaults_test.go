@@ -116,7 +116,20 @@ func TestWorkItemDefaultPriorityUnchangedByT30(t *testing.T) {
 	if agentDefaultWorkItemPriority != "P2" {
 		t.Fatalf("work item default must stay P2, got %q", agentDefaultWorkItemPriority)
 	}
-	if agentRequirementBatchDefaultPriority == agentDefaultWorkItemPriority {
-		t.Fatal("batch-requirement default must stay a separate constant from the work-item default")
+	// REQ-9756 aligned requirement batch default with requirementDefaultPriority ("P2"),
+	// while keeping RequirementBatchDefaults override independent of work-item default priority.
+	if agentRequirementBatchDefaultPriority != requirementDefaultPriority {
+		t.Fatalf("batch-requirement default = %q, want requirementDefaultPriority %q", agentRequirementBatchDefaultPriority, requirementDefaultPriority)
+	}
+	overridden := batchDefaultsLogic(config.RequirementBatchDefaultsConf{Priority: "P0"}, nil)
+	if got := overridden.requirementBatchDefaultPriority(); got != "P0" {
+		t.Fatalf("batch-requirement override = %q, want P0", got)
+	}
+	workItemArgs, err := decodeAgentWorkItemCreateArguments([]byte(`{"requirement_id":"req-1","node_id":"node-1","title":"task"}`))
+	if err != nil {
+		t.Fatalf("decodeAgentWorkItemCreateArguments() error = %v", err)
+	}
+	if workItemArgs.Priority != agentDefaultWorkItemPriority {
+		t.Fatalf("work item default priority = %q, want %q independent of requirement batch config", workItemArgs.Priority, agentDefaultWorkItemPriority)
 	}
 }

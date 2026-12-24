@@ -74,8 +74,8 @@ func TestMemberTaskDeletionRechecksNodeAfterCommit(t *testing.T) {
 					WillReturnRows(sqlmock.NewRows([]string{"id", "status", "review_type", "blocks_next"}))
 				mock.ExpectQuery(`SELECT COALESCE.*FROM requirement_nodes n`).WithArgs("node-dev").
 					WillReturnRows(sqlmock.NewRows([]string{"status_text"}).AddRow("开发中"))
-				mock.ExpectQuery(`SELECT r.id,.*AS status_text FROM requirements r`).WithArgs("req-1").
-					WillReturnRows(sqlmock.NewRows([]string{"id", "status_text"}))
+				mock.ExpectQuery(`SELECT r\.id,.*AS status_text,\s*rn_visible\.title AS node_title FROM requirements r`).WithArgs("req-1").
+					WillReturnRows(sqlmock.NewRows([]string{"id", "status_text", "node_title"}))
 			}
 			callbacks := append([]func(*LifecycleAPILogic){}, (*logic.afterCommit)...)
 			committed := *logic
