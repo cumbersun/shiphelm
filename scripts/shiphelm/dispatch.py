@@ -1325,7 +1325,7 @@ def create_multica_todo_issue(
     *,
     dry_run: bool,
 ) -> dict[str, Any]:
-    base_args = [
+    args = [
         "issue",
         "create",
         "--project",
@@ -1339,22 +1339,11 @@ def create_multica_todo_issue(
         "--output",
         "json",
     ]
-    with_no_auto = [*base_args, "--pr-auto-complete", "off"]
     if dry_run:
-        print(f"[dry-run] multica {' '.join(with_no_auto)}")
+        print(f"[dry-run] multica {' '.join(args)}")
         return {"id": "dry-run-id", "identifier": "SH-DRY"}
 
-    try:
-        created = multica_json(with_no_auto, input_text=description)
-    except RuntimeError as exc:
-        if "pr-auto-complete" in str(exc).lower() or "unknown flag" in str(exc).lower():
-            print(
-                f"[warn] --pr-auto-complete off unsupported by server; retrying without it: {exc}",
-                file=sys.stderr,
-            )
-            created = multica_json(base_args, input_text=description)
-        else:
-            raise
+    created = multica_json(args, input_text=description)
     if not isinstance(created, dict) or not created.get("id"):
         raise RuntimeError(f"Unexpected multica issue create response: {created!r}")
     return created

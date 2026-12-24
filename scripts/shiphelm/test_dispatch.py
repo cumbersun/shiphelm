@@ -549,11 +549,11 @@ class ApplyAtomicityTests(unittest.TestCase):
         self.assertEqual(len(results), 1)
         self.assertEqual(results[0]["mc_identifier"], "SH-99")
         self.assertEqual(len(calls), 3)
-        # Step 1: create todo with --no-start and --pr-auto-complete off
+        # Step 1: create todo with --no-start (keep MultiCA default PR auto-complete behavior)
         self.assertEqual(calls[0][:3], ["multica", "issue", "create"])
         self.assertIn("--no-start", calls[0])
         self.assertIn("todo", calls[0])
-        self.assertIn("--pr-auto-complete", calls[0])
+        self.assertNotIn("--pr-auto-complete", calls[0])
         # Step 2: exclusive GitHub label switch
         self.assertIn("issue", calls[1])
         self.assertIn("--add-label", calls[1])
