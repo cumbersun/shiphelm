@@ -643,3 +643,81 @@ func TestSearchProjectsIgnoresPageSpaceIDOnCrossSpaceQueries(t *testing.T) {
 		})
 	}
 }
+
+// 越权管道空间必须经 pipedSpaceIDForRead 丢弃：既不能进入查询过滤条件，也不能绕过空间授权。
+func TestSearchProjectsUnauthorizedPipedSpaceDoesNotFilterOrBypassAuth(t *testing.T) {
+	authPerm := map[string]interface{}{
+		"authorized_space_ids": []string{"space-here"},
+	}
+
+	t.Run("default query drops unauthorized pipe and stays within authorized spaces", func(t *testing.T) {
+		logicSvc, projectRepo := agentProjectScopeTestLogic("space-hidden", authPerm, agentProjectScopeRows())
+		result, err := logicSvc.SearchProjects(&types.AgentProjectListRequest{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if projectRepo.lastFilter.SpaceID != "" {
+			t.Fatalf("unauthorized pipe must not become filter space_id: got %q", projectRepo.lastFilter.SpaceID)
+		}
+		if result.SpaceScope != "all" || result.ScopeNote != "" {
+			t.Fatalf("space_scope=%q scope_note=%q, want all/empty", result.SpaceScope, result.ScopeNote)
+		}
+		ids := make([]string, 0, len(result.Projects))
+		for _, p := range result.Projects {
+			if p.Space != nil && p.Space.ID == "space-hidden" {
+				t.Fatalf("unauthorized space project leaked: %+v", p)
+			}
+			ids = append(ids, p.ID)
+		}
+		sort.Strings(ids)
+		if got := strings.Join(ids, ","); got != "here-fine,here-risk" {
+			t.Fatalf("visible projects=%q, want here-fine,here-risk", got)
+		}
+	})
+
+	t.Run("explicit current rejects unauthorized pipe without querying repository", func(t *testing.T) {
+		logicSvc, projectRepo := agentProjectScopeTestLogic("space-hidden", authPerm, agentProjectScopeRows())
+		_, err := logicSvc.SearchProjects(&types.AgentProjectListRequest{
+			SpaceScope: agentProjectListString("current"),
+		})
+		if !errors.Is(err, ErrAgentValidation) || !strings.Contains(err.Error(), "space_id") {
+			t.Fatalf("err=%v, want ErrAgentValidation pointing at space_id", err)
+		}
+		if projectRepo.lastFilter.CurrentUserID != "" {
+			t.Fatal("repository must not be queried when piped page space is unauthorized")
+		}
+	})
+
+	t.Run("cross-space query ignores unauthorized pipe and enforces authorized_space_ids", func(t *testing.T) {
+		logicSvc, projectRepo := agentProjectScopeTestLogic("space-hidden", authPerm, agentProjectScopeRows())
+		result, err := logicSvc.SearchProjects(&types.AgentProjectListRequest{
+			HealthStatuses: []string{"at_risk", "off_track"},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if projectRepo.lastFilter.SpaceID != "" || result.SpaceScope != "all" || result.ScopeNote != "" {
+			t.Fatalf("filter=%q scope=%q note=%q", projectRepo.lastFilter.SpaceID, result.SpaceScope, result.ScopeNote)
+		}
+		if result.Total != 1 || result.Projects[0].ID != "here-risk" {
+			t.Fatalf("projects=%+v, want only here-risk", result.Projects)
+		}
+	})
+
+	t.Run("explicit space_id matching unauthorized pipe is not rewritten as page space", func(t *testing.T) {
+		logicSvc, projectRepo := agentProjectScopeTestLogic("space-hidden", authPerm, agentProjectScopeRows())
+		result, err := logicSvc.SearchProjects(&types.AgentProjectListRequest{
+			HealthStatuses: []string{"at_risk"},
+			SpaceID:        agentProjectListString("space-hidden"),
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if result.ScopeNote != "" {
+			t.Fatalf("unauthorized pipe must not trigger page-space rewrite note: %q", result.ScopeNote)
+		}
+		if projectRepo.lastFilter.SpaceID != "space-hidden" || result.SpaceScope != "space" {
+			t.Fatalf("filter=%q scope=%q, want explicit space_id preserved without pipe rewrite", projectRepo.lastFilter.SpaceID, result.SpaceScope)
+		}
+	})
+}

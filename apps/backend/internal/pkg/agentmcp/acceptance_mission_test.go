@@ -7,9 +7,18 @@ func TestAcceptanceMissionReadMapping(t *testing.T) {
 	if !ok || method != "GET" || path != "/api/missions/:id" {
 		t.Fatalf("missing Mission read boundary: %s %s %v", method, path, ok)
 	}
-	for _, method := range []string{"POST", "PUT", "PATCH", "DELETE"} {
+	for _, want := range []struct{ method, web string }{
+		{"PATCH", "/api/missions/:id"},
+		{"DELETE", "/api/missions/:id"},
+	} {
+		gotMethod, gotPath, ok := EquivalentPlatformRoute(want.method, "/api/agent/missions/id")
+		if !ok || gotMethod != want.method || gotPath != want.web {
+			t.Fatalf("missing Mission %s boundary: %s %s %v", want.method, gotMethod, gotPath, ok)
+		}
+	}
+	for _, method := range []string{"POST", "PUT"} {
 		if _, _, ok := EquivalentPlatformRoute(method, "/api/agent/missions/id"); ok {
-			t.Fatal("unexpected write mapping")
+			t.Fatalf("unexpected write mapping for %s", method)
 		}
 	}
 }

@@ -51,6 +51,10 @@ func (*replacementPhasesModel) FindByRequirement(context.Context, string) ([]*mo
 
 type replacementNodesModel struct{ model.RequirementNodesModel }
 
+func (*replacementNodesModel) FindByRequirement(context.Context, string) ([]*model.RequirementNodes, error) {
+	return nil, nil
+}
+
 func (*replacementNodesModel) FindByPhases(context.Context, []string) ([]*model.RequirementNodes, error) {
 	return nil, nil
 }
