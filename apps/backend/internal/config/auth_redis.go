@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"strconv"
 	"strings"
 	"time"
 
@@ -30,6 +31,7 @@ type AuthAPI struct {
 
 // AuthSSO holds gateway header names and debug switches (spec §6.2).
 type AuthSSO struct {
+	Enabled             *bool  `json:"Enabled,optional"`
 	UsernameHeader      string `json:"UsernameHeader,optional"`
 	TokenHeader         string `json:"TokenHeader,optional"`
 	DebugUsernameHeader string `json:"DebugUsernameHeader,optional"`
@@ -39,6 +41,84 @@ type AuthSSO struct {
 	UserAllowList []string `json:"UserAllowList,optional"`
 	// VerifyBaseURL optional override for SSO public token API (default hub-compatible URL).
 	VerifyBaseURL string `json:"VerifyBaseURL,optional"`
+}
+
+// AuthLocal configures explicit opt-in local password login and bootstrap local admin creation.
+// Self-registration is locked off; bootstrap admin password is always redacted when formatted.
+type AuthLocal struct {
+	Enabled                bool   `json:"Enabled,optional"`
+	AllowSelfRegister      bool   `json:"AllowSelfRegister,optional"`
+	BootstrapAdminUsername string `json:"BootstrapAdminUsername,optional"`
+	BootstrapAdminPassword string `json:"BootstrapAdminPassword,optional"`
+	RateLimitMaxAttempts   int    `json:"RateLimitMaxAttempts,optional"`
+	RateLimitWindowSeconds int    `json:"RateLimitWindowSeconds,optional"`
+}
+
+// String redacts BootstrapAdminPassword so formatting config structs never leaks credentials.
+func (l AuthLocal) String() string {
+	passState := "<empty>"
+	if l.ResolvedBootstrapAdminPassword() != "" {
+		passState = "[redacted]"
+	}
+	return fmt.Sprintf("AuthLocal{Enabled:%t AllowSelfRegister:%t BootstrapAdminUsername:%q BootstrapAdminPassword:%s}",
+		l.ResolvedEnabled(), l.AllowSelfRegister, l.ResolvedBootstrapAdminUsername(), passState)
+}
+
+// GoString redacts BootstrapAdminPassword for %#v formatting.
+func (l AuthLocal) GoString() string {
+	return l.String()
+}
+
+// ResolvedEnabled returns whether local password login is explicitly enabled via env override or YAML.
+func (l AuthLocal) ResolvedEnabled() bool {
+	if raw := strings.TrimSpace(os.Getenv("SHIPHELM_LOCAL_AUTH_ENABLED")); raw != "" {
+		switch strings.ToLower(raw) {
+		case "1", "true", "yes", "on":
+			return true
+		case "0", "false", "no", "off":
+			return false
+		}
+	}
+	return l.Enabled
+}
+
+// ResolvedBootstrapAdminUsername returns the explicit bootstrap local admin username.
+func (l AuthLocal) ResolvedBootstrapAdminUsername() string {
+	return firstConfiguredString(os.Getenv("SHIPHELM_LOCAL_ADMIN_USERNAME"), l.BootstrapAdminUsername)
+}
+
+// ResolvedBootstrapAdminPassword returns the explicit bootstrap local admin password verbatim
+// (without trimming intentional password whitespace, while ignoring unexpanded ${...} YAML placeholders).
+func (l AuthLocal) ResolvedBootstrapAdminPassword() string {
+	if raw, ok := os.LookupEnv("SHIPHELM_LOCAL_ADMIN_PASSWORD"); ok && raw != "" {
+		return raw
+	}
+	trimmed := strings.TrimSpace(l.BootstrapAdminPassword)
+	if trimmed == "" || strings.HasPrefix(trimmed, "${") {
+		return ""
+	}
+	return l.BootstrapAdminPassword
+}
+
+// HasBootstrapAdmin reports whether both explicit bootstrap local admin credentials are provided.
+func (l AuthLocal) HasBootstrapAdmin() bool {
+	return l.ResolvedBootstrapAdminUsername() != "" && l.ResolvedBootstrapAdminPassword() != ""
+}
+
+// EffectiveRateLimitMaxAttempts returns the failed-login attempt cap per window (default 10).
+func (l AuthLocal) EffectiveRateLimitMaxAttempts() int {
+	if l.RateLimitMaxAttempts <= 0 {
+		return auth.DefaultLocalLoginMaxAttempts
+	}
+	return l.RateLimitMaxAttempts
+}
+
+// EffectiveRateLimitWindow returns the rate-limit window for failed local logins (default 5 minutes).
+func (l AuthLocal) EffectiveRateLimitWindow() time.Duration {
+	if l.RateLimitWindowSeconds <= 0 {
+		return auth.DefaultLocalLoginWindow
+	}
+	return time.Duration(l.RateLimitWindowSeconds) * time.Second
 }
 
 // AuthJWT is JWT settings for pkg/auth.
@@ -188,11 +268,19 @@ type AuthConfig struct {
 	JWT                        AuthJWT    `json:"JWT,optional"`
 	SSO                        AuthSSO    `json:"SSO,optional"`
 	GitHub                     AuthGitHub `json:"GitHub,optional"`
+	Local                      AuthLocal  `json:"Local,optional"`
+	BootstrapAdminGitHubID     string     `json:"BootstrapAdminGitHubID,optional"`
 	// DisableMiddleware: when true, outer skips auth middleware (local rollback only, spec §12).
 	DisableMiddleware bool   `json:"DisableMiddleware,optional"`
 	HookUserId        string `json:"HookUserId,optional"`
 	// AllowDemoUserIDFallback: when true, lifecycle may use X-Demo-User-Id if context has no userId.
 	AllowDemoUserIDFallback bool `json:"AllowDemoUserIDFallback,optional"`
+}
+
+// ResolvedBootstrapAdminGitHubID returns the explicit GitHub user ID allowed to bootstrap
+// platform SYSTEM_ADMIN privileges (env SHIPHELM_BOOTSTRAP_ADMIN_GITHUB_ID takes precedence).
+func (a AuthConfig) ResolvedBootstrapAdminGitHubID() string {
+	return firstConfiguredString(os.Getenv("SHIPHELM_BOOTSTRAP_ADMIN_GITHUB_ID"), a.BootstrapAdminGitHubID)
 }
 
 const defaultSessionTTLSeconds = 16 * 60 * 60
@@ -263,16 +351,28 @@ func (c *Config) NormalizeRedisAddr() {
 	c.Redis.Host = fmt.Sprintf("%s:%d", h, port)
 }
 
-// SSOEnabled reports whether external SSO verification is explicitly configured.
-// Unconfigured public/OSS deployments never fall back to an internal SSO URL.
+// SSOEnabled reports whether external SSO verification is explicitly enabled and configured.
+// Open-source deployments default Auth.SSO.Enabled to false and never fall back to an internal SSO URL.
 func (c *Config) SSOEnabled() bool {
 	if c == nil {
+		return false
+	}
+	if c.Auth.SSO.Enabled != nil {
+		if !*c.Auth.SSO.Enabled {
+			return false
+		}
+		if configuredString(c.Auth.SSO.VerifyBaseURL) {
+			return true
+		}
+		return !c.IsOSSProfile() && c.Mode == "dev" && c.Auth.SSO.Debug
+	}
+	if c.IsOSSProfile() {
 		return false
 	}
 	if configuredString(c.Auth.SSO.VerifyBaseURL) {
 		return true
 	}
-	return !c.IsOSSProfile() && c.Mode == "dev" && c.Auth.SSO.Debug
+	return c.Mode == "dev" && c.Auth.SSO.Debug
 }
 
 // GitHubOAuthEnabled reports whether public GitHub OAuth login is enabled and fully configured.
@@ -286,9 +386,8 @@ func (c *Config) GitHubOAuthEnabled() bool {
 }
 
 // LocalAuthEnabled reports whether explicit local password/account login is enabled.
-// Reserved for Stage 1 S1-5 (#14); remains false until implemented.
 func (c *Config) LocalAuthEnabled() bool {
-	return false
+	return c != nil && c.Auth.Local.ResolvedEnabled()
 }
 
 // LocalAuthBypass requires an explicit non-OSS local development configuration.
@@ -313,7 +412,36 @@ func (c *Config) ValidateRedisAndAuth() error {
 			return errors.New("Auth.AllowDemoUserIDFallback is forbidden in public or non-dev configurations")
 		}
 	}
+	if c.Auth.Local.AllowSelfRegister {
+		return errors.New("Auth.Local.AllowSelfRegister is forbidden: public self-registration is disabled")
+	}
+	if c.Auth.SSO.Enabled != nil && *c.Auth.SSO.Enabled && c.IsOSSProfile() && !configuredString(c.Auth.SSO.VerifyBaseURL) {
+		return errors.New("Auth.SSO.VerifyBaseURL is required when Auth.SSO.Enabled is true in OSS profile")
+	}
+	if rawGHAdminID := c.Auth.ResolvedBootstrapAdminGitHubID(); rawGHAdminID != "" {
+		id, err := strconv.ParseInt(rawGHAdminID, 10, 64)
+		if err != nil || id <= 0 {
+			return errors.New("SHIPHELM_BOOTSTRAP_ADMIN_GITHUB_ID must be a positive numeric GitHub user ID")
+		}
+	}
+	localAdminUser := c.Auth.Local.ResolvedBootstrapAdminUsername()
+	localAdminPass := c.Auth.Local.ResolvedBootstrapAdminPassword()
+	if (localAdminUser != "") != (localAdminPass != "") {
+		return errors.New("both SHIPHELM_LOCAL_ADMIN_USERNAME and SHIPHELM_LOCAL_ADMIN_PASSWORD must be configured together")
+	}
+	if localAdminUser != "" && localAdminPass != "" {
+		normUser, err := auth.ValidateLocalUsername(localAdminUser)
+		if err != nil {
+			return fmt.Errorf("SHIPHELM_LOCAL_ADMIN_USERNAME: %w", err)
+		}
+		if err := auth.ValidateLocalPasswordStrength(localAdminPass, normUser); err != nil {
+			return fmt.Errorf("SHIPHELM_LOCAL_ADMIN_PASSWORD: %w", err)
+		}
+	}
 	c.NormalizeRedisAddr()
+	if c.Auth.Local.ResolvedEnabled() && !c.RedisEnabled() {
+		return errors.New("Redis is required when Auth.Local is enabled")
+	}
 	if c.Auth.GitHub.ResolvedEnabled() {
 		if c.Auth.GitHub.ResolvedClientID() == "" {
 			return errors.New("Auth.GitHub.ClientID is required when GitHub OAuth is enabled")

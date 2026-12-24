@@ -87,13 +87,16 @@ type ServiceContext struct {
 	// AgentMCPCatalog 只读工具目录客户端；未配置 AgentMCP 地址时为 nil，
 	// 对应接口据此返回稳定错误码而不是拼一份错目录。
 	AgentMCPCatalog *agentmcpcatalog.Client
-	// AuthCenter / SSOVerifier / GitHub OAuth：仅当配置启用 Redis 且已初始化默认库时按需装配。
-	AuthCenter        auth.Center
-	SSOVerifier       *sso.Verifier
-	AuthWhitelist     *auth.WhiteList
-	OAuthStateStore   auth.OAuthStateStore
-	GitHubOAuthClient auth.GitHubOAuthClient
-	UserIdentityRepo  repo.UserIdentityRepository
+	// AuthCenter / SSOVerifier / GitHub OAuth / Local Auth：仅当配置启用 Redis 且已初始化默认库时按需装配。
+	AuthCenter              auth.Center
+	SSOVerifier             *sso.Verifier
+	AuthWhitelist           *auth.WhiteList
+	OAuthStateStore         auth.OAuthStateStore
+	GitHubOAuthClient       auth.GitHubOAuthClient
+	LocalLoginRateLimiter   auth.LoginRateLimiter
+	UserIdentityRepo        repo.UserIdentityRepository
+	UserLocalCredentialRepo repo.UserLocalCredentialRepository
+	SystemAdminBootstrapper repo.SystemAdminBootstrapper
 	// Redis 客户端
 	Redis                 *redis.Redis
 	InspectionCredentials *inspectionauth.Service
@@ -504,6 +507,8 @@ func NewServiceContext(c config.Config) *ServiceContext {
 	svcCtx.BusinessLinkRepo = repo.NewBusinessLinkRepository(db)
 	svcCtx.CommentRepo = repo.NewCommentRepository(db)
 	svcCtx.UserIdentityRepo = repo.NewUserIdentityRepository(db)
+	svcCtx.UserLocalCredentialRepo = repo.NewUserLocalCredentialRepository(db)
+	svcCtx.SystemAdminBootstrapper = repo.NewSystemAdminBootstrapper(db)
 
 	if c.RedisEnabled() {
 		rds := redis.MustNewRedis(c.Redis.RedisConf)
@@ -513,6 +518,23 @@ func NewServiceContext(c config.Config) *ServiceContext {
 		store := repo.NewAuthUserStore(svcCtx.UsersModel)
 		svcCtx.AuthCenter = auth.NewAuthCenter(rds, c.Redis.Key, core, store)
 		svcCtx.OAuthStateStore = auth.NewRedisOAuthStateStore(rds, c.Redis.Key)
+		svcCtx.LocalLoginRateLimiter = auth.NewRedisLoginRateLimiter(rds, c.Redis.Key)
+		if c.LocalAuthEnabled() && c.Auth.Local.HasBootstrapAdmin() {
+			adminUser := c.Auth.Local.ResolvedBootstrapAdminUsername()
+			adminPass := c.Auth.Local.ResolvedBootstrapAdminPassword()
+			bound, granted, bootErr := repo.BootstrapLocalAdmin(
+				context.Background(),
+				svcCtx.UserLocalCredentialRepo,
+				svcCtx.SystemAdminBootstrapper,
+				adminUser,
+				adminPass,
+			)
+			if bootErr != nil {
+				log.Printf("[auth/local] bootstrap local admin failed: %v", auth.SanitizeError(bootErr, adminPass))
+			} else {
+				log.Printf("[auth/local] bootstrap local admin ready: user_id=%s created=%t system_admin_granted=%t", bound.UserID, bound.Created, granted)
+			}
+		}
 		if c.SSOEnabled() {
 			svcCtx.SSOVerifier = sso.NewVerifier(c.Auth.SSO)
 		}

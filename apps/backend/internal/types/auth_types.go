@@ -5,6 +5,18 @@ type AuthLoginSSOData struct {
 	Token string `json:"token"`
 }
 
+// AuthLoginLocalRequest is the JSON body for POST /api/auth/login/local.
+type AuthLoginLocalRequest struct {
+	Username string `json:"username"`
+	Password string `json:"password"`
+}
+
+// AuthLoginLocalData is returned by POST /api/auth/login/local on success (session is issued via HttpOnly Cookie).
+type AuthLoginLocalData struct {
+	UserID   string `json:"userId"`
+	Username string `json:"username"`
+}
+
 // AuthGitHubProviderInfo describes GitHub OAuth availability for GET /api/auth/providers.
 type AuthGitHubProviderInfo struct {
 	Enabled  bool   `json:"enabled"`

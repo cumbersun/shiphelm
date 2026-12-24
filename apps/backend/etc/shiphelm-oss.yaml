@@ -93,8 +93,11 @@ Auth:
   JWT:
     HmacSecret: "${SHIPHELM_JWT_SECRET}"
     Issuer: shiphelm
-  # 企业 SSO 默认关闭（不设内部默认 VerifyBaseURL）；仅在显式配置自有 VerifyBaseURL 后启用
+  # 首位平台管理员显式引导（留空则不自动提权任何用户）
+  BootstrapAdminGitHubID: "${SHIPHELM_BOOTSTRAP_ADMIN_GITHUB_ID}"
+  # 企业 SSO 默认关闭（不设内部默认 VerifyBaseURL）；仅在显式开启并配置自有 VerifyBaseURL 后启用
   SSO:
+    Enabled: false
     Debug: false
     VerifyBaseURL: ""
     UserAllowList: []
@@ -113,6 +116,14 @@ Auth:
     APIBaseURL: ""
     StateTTLSeconds: 600
     TimeoutSeconds: 10
+  # 显式本地账号密码登录默认关闭且禁止公开自助注册；无 GitHub 模式下可通过环境变量显式启用并引导首个本地管理员
+  Local:
+    Enabled: false
+    AllowSelfRegister: false
+    BootstrapAdminUsername: "${SHIPHELM_LOCAL_ADMIN_USERNAME}"
+    BootstrapAdminPassword: "${SHIPHELM_LOCAL_ADMIN_PASSWORD}"
+    RateLimitMaxAttempts: 10
+    RateLimitWindowSeconds: 300
   PermissionWhiteList:
     - path: "/*"
       method: "GET"

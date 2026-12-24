@@ -43,7 +43,7 @@ func (l *AuthProvidersLogic) Providers() *types.AuthProvidersData {
 	ssoEnabled := cfg.SSOEnabled() && l.svcCtx.SSOVerifier != nil && l.svcCtx.AuthCenter != nil
 	return &types.AuthProvidersData{
 		GitHub: ghInfo,
-		Local:  types.AuthBasicProviderInfo{Enabled: cfg.LocalAuthEnabled()},
+		Local:  types.AuthBasicProviderInfo{Enabled: isLocalAuthReady(l.svcCtx)},
 		SSO:    types.AuthBasicProviderInfo{Enabled: ssoEnabled},
 	}
 }
@@ -192,9 +192,10 @@ func (l *GitHubOAuthLogic) Callback(code, state, oauthErr string) *GitHubOAuthCa
 		}
 	}
 
+	providerUserID := strconv.FormatInt(ghUser.ID, 10)
 	bound, err := l.svcCtx.UserIdentityRepo.FindOrCreateUserByIdentity(l.ctx, repo.UpsertUserIdentityInput{
 		Provider:       repo.IdentityProviderGitHub,
-		ProviderUserID: strconv.FormatInt(ghUser.ID, 10),
+		ProviderUserID: providerUserID,
 		ProviderLogin:  ghUser.Login,
 		Email:          ghUser.Email,
 		AvatarURL:      ghUser.AvatarURL,
@@ -211,6 +212,25 @@ func (l *GitHubOAuthLogic) Callback(code, state, oauthErr string) *GitHubOAuthCa
 			HTTPStatus:   http.StatusInternalServerError,
 			ErrorMessage: "failed to bind github user identity",
 		}
+	}
+
+	if bootstrapGitHubID := cfg.Auth.ResolvedBootstrapAdminGitHubID(); bootstrapGitHubID != "" && providerUserID == bootstrapGitHubID {
+		if l.svcCtx.SystemAdminBootstrapper == nil {
+			l.Errorf("[auth/github] bootstrap admin matched but SystemAdminBootstrapper is not configured: user_id=%s", bound.UserID)
+			return &GitHubOAuthCallbackResult{
+				HTTPStatus:   http.StatusInternalServerError,
+				ErrorMessage: "failed to bootstrap administrator role",
+			}
+		}
+		granted, bootErr := l.svcCtx.SystemAdminBootstrapper.EnsureSystemAdmin(l.ctx, bound.UserID)
+		if bootErr != nil {
+			l.Errorf("[auth/github] bootstrap admin role grant failed: user_id=%s err=%v", bound.UserID, aicpauth.SanitizeError(bootErr, clientSecret, code, accessToken))
+			return &GitHubOAuthCallbackResult{
+				HTTPStatus:   http.StatusInternalServerError,
+				ErrorMessage: "failed to bootstrap administrator role",
+			}
+		}
+		l.Infof("[auth/github] bootstrap system admin ensured: user_id=%s granted=%t", bound.UserID, granted)
 	}
 
 	sessionToken, err := l.svcCtx.AuthCenter.Login(l.ctx, bound.UserKey, "")
