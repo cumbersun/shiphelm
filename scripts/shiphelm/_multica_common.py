@@ -58,6 +58,9 @@ HUMAN_UAT_REJECT_RE = re.compile(r"^\s*(?:\*\*)?HUMAN_UAT_REJECT\s*:", re.IGNORE
 
 
 def gh_bin() -> str:
+    multica_gh = os.environ.get("MULTICA_GH_PATH", "").strip()
+    if multica_gh and os.path.exists(multica_gh):
+        return multica_gh
     return "/usr/bin/gh" if os.path.exists("/usr/bin/gh") else "gh"
 
 

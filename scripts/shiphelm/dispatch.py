@@ -602,7 +602,7 @@ def build_multica_description(
         f"- `DISPATCH_AUDIT`: `plan_spec={spec_str}` | `gate={meta['dependency_gate']}` | `deps=[{dep_summary}]` | `shared_locks=[{locks_summary}]`",
         "",
         "## 执行要求（Worker 必读）",
-        f"1. 先运行 `/usr/bin/gh -R {repo} issue view {gh_num} --comments` 读取完整正文与最新 `PLAN_SPEC_VERSION` 评论（若存在，以最新 `PLAN_SPEC` 的 `TASK_TYPE`、生效授权范围与 WBS 为基准）。",
+        f"1. 先运行 `\"${{MULTICA_GH_PATH:-/usr/bin/gh}}\" -R {repo} issue view {gh_num} --comments` 读取完整正文与最新 `PLAN_SPEC_VERSION` 评论（若存在，以最新 `PLAN_SPEC` 的 `TASK_TYPE`、生效授权范围与 WBS 为基准）。",
         "2. 按实际改动路径先阅读仓库根 `AGENTS.md`、`.codex/rules/doc-rule.md`、`.codex/rules/code-rule.md` 及命中模块 `AGENTS.md`。",
         f"3. 推送分支并创建/更新指向 `main` 的 PR，正文写 `Refs #{gh_num}`（严禁写 `Closes/Fixes/Resolves` 自动关单）。",
         "4. 在 PR 正文与 MultiCA 交接评论中提供「小白可直接照做」的人类验收步骤（前置准备、可复制命令/操作路径、预期结果）。",

@@ -10,7 +10,7 @@
 
 ## 2. GitHub：`gh`（已安装并登录）
 
-查询/操作 GitHub Issue、PR、标签、评论与 CI 一律用 `/usr/bin/gh`，显式带 `-R cumbersun/shiphelm`，不要靠网页抓取或裸 `curl`。
+查询/操作 GitHub Issue、PR、标签、评论与 CI 一律用 `gh` CLI（在 MultiCA Agent Run 内优先使用 `"$MULTICA_GH_PATH"` 以通过托管凭据代理，未设置时回退 `/usr/bin/gh`），显式带 `-R cumbersun/shiphelm`，不要靠网页抓取或裸 `curl`。
 
 ```bash
 gh -R cumbersun/shiphelm issue view <N> --comments

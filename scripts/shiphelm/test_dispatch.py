@@ -4,9 +4,11 @@
 from __future__ import annotations
 
 import datetime as dt
+import os
 import pathlib
 import subprocess
 import sys
+import tempfile
 import unittest
 from unittest import mock
 
@@ -620,7 +622,8 @@ class ApplyAtomicityTests(unittest.TestCase):
                 repo="otherorg/shiphelm-fork",
             )
         )
-        self.assertIn("/usr/bin/gh -R otherorg/shiphelm-fork issue view 47 --comments", plan["dispatch_actions"][0]["description"])
+        self.assertIn("issue view 47 --comments", plan["dispatch_actions"][0]["description"])
+        self.assertIn("-R otherorg/shiphelm-fork", plan["dispatch_actions"][0]["description"])
 
 
 class CommonHelpersTests(unittest.TestCase):
@@ -654,6 +657,13 @@ class CommonHelpersTests(unittest.TestCase):
             {"created_at": "2026-12-24T02:00:00Z", "content": "VERIFIER_RESULT: BLOCKED"},
         ]
         self.assertFalse(_multica_common.has_verifier_pass_since_last_handover(passed_then_blocked))
+
+    def test_gh_bin_prefers_multica_gh_path_when_present(self) -> None:
+        with tempfile.NamedTemporaryFile() as tmp:
+            with mock.patch.dict(os.environ, {"MULTICA_GH_PATH": tmp.name}, clear=False):
+                self.assertEqual(_multica_common.gh_bin(), tmp.name)
+        with mock.patch.dict(os.environ, {"MULTICA_GH_PATH": "/nonexistent/multica-gh-shim"}, clear=False):
+            self.assertNotEqual(_multica_common.gh_bin(), "/nonexistent/multica-gh-shim")
 
     def test_select_primary_mc_issue_ignores_newer_cancelled(self) -> None:
         items = [
