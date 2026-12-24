@@ -14,7 +14,6 @@ import (
 	"gateai_aicp/apps/backend/internal/localconversation"
 	"gateai_aicp/apps/backend/internal/logic"
 	"gateai_aicp/apps/backend/internal/middleware"
-	"gateai_aicp/apps/backend/internal/pkg/ishadminproxy"
 	"gateai_aicp/apps/backend/internal/svc"
 
 	"github.com/zeromicro/go-zero/rest"
@@ -29,8 +28,6 @@ func RegisterOuterRoutes(server *rest.Server, svcCtx *svc.ServiceContext) {
 		{Method: http.MethodDelete, Path: "/api/agent/bug-read-credentials/:id", Handler: BugReadCredentialManagementHandler(svcCtx)},
 	})
 	authMw := middleware.NewAuthMiddleware(svcCtx)
-	server.AddRoutes(ishAdminRoutes(svcCtx), rest.WithTimeout(20*time.Second), rest.WithMaxBytes(ishadminproxy.MaxUploadBytes))
-	registerCosignalOAuth(server, svcCtx, authMw)
 	permMw := middleware.NewPermissionMiddleware(svcCtx)
 	agentPermMw := middleware.NewAgentMCPPermissionMiddleware(svcCtx)
 	agentUserAuthMw := middleware.NewAgentMCPUserAuthMiddleware(svcCtx)
@@ -55,7 +52,6 @@ func RegisterOuterRoutes(server *rest.Server, svcCtx *svc.ServiceContext) {
 	server.AddRoutes(
 		withRouteMetrics("outer", []rest.Route{
 			{Method: http.MethodGet, Path: "/ping", Handler: PingHandler(svcCtx)},
-			{Method: http.MethodGet, Path: "/api/cosignal/releases/latest", Handler: CosignalReleaseHandler(svcCtx.Config.Cosignal, false)},
 			{Method: http.MethodGet, Path: "/api/desktop/releases/latest", Handler: GetDesktopReleaseLatestHandler(svcCtx)},
 			{Method: http.MethodPost, Path: "/api/auth/login/sso", Handler: LoginSSOHandler(svcCtx)},
 			{Method: http.MethodGet, Path: "/api/quality-review/lark/oauth/callback", Handler: QualityReviewLarkOAuthCallbackHandler(svcCtx)},
@@ -63,7 +59,6 @@ func RegisterOuterRoutes(server *rest.Server, svcCtx *svc.ServiceContext) {
 	)
 	server.AddRoutes(
 		withRouteMetrics("outer", []rest.Route{
-			{Method: http.MethodGet, Path: "/api/cosignal/releases/download", Handler: CosignalReleaseHandler(svcCtx.Config.Cosignal, true)},
 			{Method: http.MethodGet, Path: "/api/desktop/releases/download", Handler: DownloadDesktopReleaseHandler(svcCtx)},
 		}),
 		rest.WithTimeout(0),
@@ -1389,8 +1384,6 @@ func composeContextRouteMiddlewares(
 
 func RegisterInnerRoutes(server *rest.Server, svcCtx *svc.ServiceContext) {
 	server.AddRoutes([]rest.Route{{Method: http.MethodPost, Path: "/internal/v1/mcp-statistics", Handler: middleware.NewAgentMCPServiceAuthMiddleware(svcCtx)(mcpstats.Ingest(svcCtx.McpStatsDB))}}, rest.WithMaxBytes(1<<20))
-	registerCosignalReleaseInner(server, svcCtx.Config.Cosignal)
-	registerCosignalInner(server, svcCtx)
 
 	internalAdminMw := middleware.NewInternalAdminAuthMiddleware(svcCtx)
 	server.AddRoutes(withRouteMetrics("inner", []rest.Route{

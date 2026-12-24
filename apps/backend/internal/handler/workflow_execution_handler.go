@@ -94,36 +94,6 @@ func WorkflowExecutionHandler(sc *svc.ServiceContext, action string) http.Handle
 				return nil, &we.Error{Status: 409, Code: "WORKFLOW_NOT_ASSOCIATED", Message: "任务未关联 Workflow 发布版本"}
 			}
 			switch action {
-			case "research-materials":
-				var req we.ResearchDeliveryRequest
-				if err := decode(&req); err != nil {
-					return nil, err
-				}
-				return rt.RegisterResearchMaterials(id, stepID, req)
-			case "research-delivery-status":
-				var receipt we.ResearchDelivery
-				if err := rt.DB.Where("id=? AND user_id=? AND instance_id=? AND step_id=?", vars["deliveryId"], rt.ActorID, id, stepID).First(&receipt).Error; err != nil {
-					return nil, &we.Error{Status: 404, Code: "NOT_FOUND", Message: "回传记录不存在"}
-				}
-				return receipt.Response, nil
-			case "research-launch":
-				appConfig, configErr := readCosignalAppConfig(sc.Config.Cosignal)
-				if configErr != nil {
-					return nil, &we.Error{Status: 503, Code: "APP_CONFIG_INVALID", Message: configErr.Error()}
-				}
-				var req struct {
-					ExpectedInputRevision int64 `json:"expectedInputRevision"`
-				}
-				if err := decode(&req); err != nil {
-					return nil, err
-				}
-				launch, err := rt.CreateResearchLaunch(id, stepID, req.ExpectedInputRevision)
-				if err != nil {
-					return nil, err
-				}
-				return we.Values{"appConfig": appConfig, "launchId": launch.ID, "launchUrl": appConfig.LaunchURL(launch.Ticket), "expiresAt": launch.ExpiresAt, "downloadPageUrl": cosignalDownloadPath}, nil
-			case "research-launch-status":
-				return rt.ResearchLaunchStatus(id, stepID, vars["launchId"])
 			case "manual-view":
 				return rt.ManualCompletionView()
 			case "manual-complete":

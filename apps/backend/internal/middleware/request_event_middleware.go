@@ -169,10 +169,6 @@ func (m *RequestEventMiddleware) shouldIgnore(method, path string) bool {
 	if path == "/internal/v1/mcp-statistics" || path == "/api/agent/mcp-statistics" {
 		return true
 	}
-	if strings.HasPrefix(path, "/internal/v1/cosignal/") || strings.HasPrefix(path, "/api/oauth/") || path == "/api/integrations/competitive-research/launches/redeem" ||
-		matchIgnoreRule(IgnoreRoute{Method: "POST", Path: "/api/workflow-instances/*/steps/*/research-launches"}, method, path) {
-		return true
-	}
 	// PMO commands contain unpublished role decisions and immutable private
 	// audit receipts. They must never enter the generic downstream request
 	// event stream; committed public task/source events use the domain outbox.
