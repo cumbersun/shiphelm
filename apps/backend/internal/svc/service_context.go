@@ -87,10 +87,16 @@ type ServiceContext struct {
 	// AgentMCPCatalog 只读工具目录客户端；未配置 AgentMCP 地址时为 nil，
 	// 对应接口据此返回稳定错误码而不是拼一份错目录。
 	AgentMCPCatalog *agentmcpcatalog.Client
-	// AuthCenter / SSOVerifier：仅当配置启用 Redis 且已初始化默认库时非 nil。
-	AuthCenter    auth.Center
-	SSOVerifier   *sso.Verifier
-	AuthWhitelist *auth.WhiteList
+	// AuthCenter / SSOVerifier / GitHub OAuth / Local Auth：仅当配置启用 Redis 且已初始化默认库时按需装配。
+	AuthCenter              auth.Center
+	SSOVerifier             *sso.Verifier
+	AuthWhitelist           *auth.WhiteList
+	OAuthStateStore         auth.OAuthStateStore
+	GitHubOAuthClient       auth.GitHubOAuthClient
+	LocalLoginRateLimiter   auth.LoginRateLimiter
+	UserIdentityRepo        repo.UserIdentityRepository
+	UserLocalCredentialRepo repo.UserLocalCredentialRepository
+	SystemAdminBootstrapper repo.SystemAdminBootstrapper
 	// Redis 客户端
 	Redis                 *redis.Redis
 	InspectionCredentials *inspectionauth.Service
@@ -500,6 +506,9 @@ func NewServiceContext(c config.Config) *ServiceContext {
 	}
 	svcCtx.BusinessLinkRepo = repo.NewBusinessLinkRepository(db)
 	svcCtx.CommentRepo = repo.NewCommentRepository(db)
+	svcCtx.UserIdentityRepo = repo.NewUserIdentityRepository(db)
+	svcCtx.UserLocalCredentialRepo = repo.NewUserLocalCredentialRepository(db)
+	svcCtx.SystemAdminBootstrapper = repo.NewSystemAdminBootstrapper(db)
 
 	if c.RedisEnabled() {
 		rds := redis.MustNewRedis(c.Redis.RedisConf)
@@ -508,7 +517,44 @@ func NewServiceContext(c config.Config) *ServiceContext {
 		svcCtx.AuthWhitelist = auth.NewWhiteList(core.APIWhiteList)
 		store := repo.NewAuthUserStore(svcCtx.UsersModel)
 		svcCtx.AuthCenter = auth.NewAuthCenter(rds, c.Redis.Key, core, store)
-		svcCtx.SSOVerifier = sso.NewVerifier(c.Auth.SSO)
+		svcCtx.OAuthStateStore = auth.NewRedisOAuthStateStore(rds, c.Redis.Key)
+		svcCtx.LocalLoginRateLimiter = auth.NewRedisLoginRateLimiter(rds, c.Redis.Key)
+		if c.LocalAuthEnabled() && c.Auth.Local.HasBootstrapAdmin() {
+			adminUser := c.Auth.Local.ResolvedBootstrapAdminUsername()
+			adminPass := c.Auth.Local.ResolvedBootstrapAdminPassword()
+			bound, granted, bootErr := repo.BootstrapLocalAdmin(
+				context.Background(),
+				svcCtx.UserLocalCredentialRepo,
+				svcCtx.SystemAdminBootstrapper,
+				adminUser,
+				adminPass,
+			)
+			if bootErr != nil {
+				log.Printf("[auth/local] bootstrap local admin failed: %v", auth.SanitizeError(bootErr, adminPass))
+			} else {
+				log.Printf("[auth/local] bootstrap local admin ready: user_id=%s created=%t system_admin_granted=%t", bound.UserID, bound.Created, granted)
+			}
+		}
+		if c.SSOEnabled() {
+			svcCtx.SSOVerifier = sso.NewVerifier(c.Auth.SSO)
+		}
+		if c.GitHubOAuthEnabled() {
+			ghClient, ghErr := auth.NewGitHubOAuthClient(auth.GitHubOAuthConfig{
+				ClientID:         c.Auth.GitHub.ResolvedClientID(),
+				ClientSecret:     c.Auth.GitHub.ResolvedClientSecret(),
+				RedirectURL:      c.Auth.GitHub.ResolvedRedirectURL(),
+				Scopes:           c.Auth.GitHub.ResolvedScopes(),
+				AuthorizeBaseURL: c.Auth.GitHub.ResolvedAuthorizeBaseURL(),
+				TokenBaseURL:     c.Auth.GitHub.ResolvedTokenBaseURL(),
+				APIBaseURL:       c.Auth.GitHub.ResolvedAPIBaseURL(),
+				Timeout:          c.Auth.GitHub.EffectiveTimeout(),
+			})
+			if ghErr != nil {
+				log.Printf("github oauth client disabled: %v", ghErr)
+			} else {
+				svcCtx.GitHubOAuthClient = ghClient
+			}
+		}
 		tokenStore := gatewaydevice.NewRedisTokenStore(rds, c.Redis.Key)
 		gatewayDevices, gatewayErr := gatewaydevice.NewService(c.Auth.JWT.HmacSecret, tokenStore, svcCtx.GatewayDeviceRepo)
 		if gatewayErr != nil {

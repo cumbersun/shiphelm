@@ -5,9 +5,38 @@ type AuthLoginSSOData struct {
 	Token string `json:"token"`
 }
 
+// AuthLoginLocalRequest is the JSON body for POST /api/auth/login/local.
+type AuthLoginLocalRequest struct {
+	Username string `json:"username"`
+	Password string `json:"password"`
+}
+
+// AuthLoginLocalData is returned by POST /api/auth/login/local on success (session is issued via HttpOnly Cookie).
+type AuthLoginLocalData struct {
+	UserID   string `json:"userId"`
+	Username string `json:"username"`
+}
+
+// AuthGitHubProviderInfo describes GitHub OAuth availability for GET /api/auth/providers.
+type AuthGitHubProviderInfo struct {
+	Enabled  bool   `json:"enabled"`
+	LoginURL string `json:"login_url,omitempty"`
+}
+
+// AuthBasicProviderInfo describes boolean provider availability for GET /api/auth/providers.
+type AuthBasicProviderInfo struct {
+	Enabled bool `json:"enabled"`
+}
+
+// AuthProvidersData is returned by GET /api/auth/providers without exposing secrets.
+type AuthProvidersData struct {
+	GitHub AuthGitHubProviderInfo `json:"github"`
+	Local  AuthBasicProviderInfo  `json:"local"`
+	SSO    AuthBasicProviderInfo  `json:"sso"`
+}
+
 // AuthMeFeatures holds feature flag data returned in AuthMeData.
 type AuthMeFeatures struct {
-	ISHAdmin bool `json:"ishAdmin"`
 	// McpSkillMenuVisible controls visibility of "MCP&Skill配置" menu; defaults true for backward compatibility.
 	McpSkillMenuVisible bool `json:"mcpSkillConfig"`
 }

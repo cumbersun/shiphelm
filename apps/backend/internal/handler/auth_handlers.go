@@ -13,6 +13,7 @@ import (
 
 func LoginSSOHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-store")
 		res := logic.NewLoginSSOLogic(r.Context(), svcCtx).LoginSSO(r)
 		if res.SetCookie != nil {
 			http.SetCookie(w, res.SetCookie)

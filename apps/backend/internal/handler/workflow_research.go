@@ -7,7 +7,7 @@ import (
 	"gateai_aicp/apps/backend/internal/workflowexecution"
 )
 
-// Research runs in Cosignal; its detail must not depend on local AI conversation tables.
+// External research steps do not depend on local AI conversation tables.
 func researchStepView(view workflowexecution.Values) bool {
 	node, ok := view["config"].(workflowexecution.Node)
 	if !ok || node.Type != "competitive-research" {

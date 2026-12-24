@@ -8,6 +8,11 @@
 - Gateway HTTP 服务应绑定 `127.0.0.1`，Origin 校验精确匹配协议、主机和端口。loopback 不代表可信：敏感操作仍需校验本机凭据。
 - 用户、空间和资源授权由 Backend 从已验证会话或凭据派生。不得从请求体或未验证 Header 接受调用者身份。
 - 外部集成默认关闭或要求部署方显式配置；自托管默认运行不得请求企业域名或无关第三方服务。
+- Backend 公开自托管默认配置为 [`apps/backend/etc/shiphelm-oss.yaml`](../apps/backend/etc/shiphelm-oss.yaml)（`Profile: oss`、`Mode: pro`）：
+  - 默认关闭 Nacos、OTLP Telemetry 与全部 B 组/深耦合企业集成（`TransFlow`、`Nimbus`、`Lark/ABee`、`Nexus`、`Limen`、`SSO`、`ProductAcceptance`），不初始化外部客户端、不启动企业外呼定时任务；保留能力（`GitLab`、`Meegle`、`Multica`、用例导入）无内部默认地址，仅在显式配置后启用；
+  - Inner 默认仅绑定 `127.0.0.1:9580`；
+  - 启动期强制 fail-closed 校验：公开/开源 Profile 或任意非 `dev` 模式下若开启 `Auth.DisableMiddleware: true`、`Auth.SSO.Debug: true` 或 `Auth.AllowDemoUserIDFallback: true`，Backend 将直接报错并拒绝启动；
+  - 公开自托管认证闭环已在 Backend 落地（默认均关闭，按需显式开启）：GitHub OAuth（`/api/auth/providers`、`/api/auth/github/login`、`/api/auth/github/callback`、`user_identities`）、显式本地账号密码登录（`POST /api/auth/login/local`、`user_local_credentials` `bcrypt` 加盐哈希、禁止公开自助注册、失败限流与防枚举）、首位平台管理员显式引导（`SHIPHELM_BOOTSTRAP_ADMIN_GITHUB_ID` 与 `SHIPHELM_LOCAL_ADMIN_USERNAME` + `SHIPHELM_LOCAL_ADMIN_PASSWORD`）及开源 Profile 默认封堵 `/api/auth/login/sso`（返回 `403`），详见[认证与会话架构](architecture/auth.md)。
 - 真实凭据不得进入源码、测试夹具、日志、错误消息或发布制品。测试凭据必须合成且作用域隔离。
 
 ## 凭据隔离目标
@@ -25,7 +30,7 @@
 
 ## 当前尚未闭合的边界
 
-- 当前 Backend 登录路由仍包含 `/api/auth/login/sso`；GitHub OAuth 和显式本地登录不是已交付的公开登录闭环。
+- Backend 侧公开认证闭环（GitHub OAuth、显式本地登录开关、首位平台管理员显式引导及开源 Profile 默认关闭 `/api/auth/login/sso`）已闭合；Frontend 公开登录页与会话流接入仍在 Stage 2（`S2-5`）交付中。
 - MCP HTTP 客户端当前未附带独立、可撤销的 MCP 凭据；不能将 MCP 使用视为已完成凭据隔离。
 - Gateway 默认配置仍含企业 Backend/Registry 地址，部分本地凭据配置允许空值走开发路径。
 - 根 Compose 映射 Inner 端口到宿主机，且使用开发凭据和本地配置；不得作为面向公网的部署模板。

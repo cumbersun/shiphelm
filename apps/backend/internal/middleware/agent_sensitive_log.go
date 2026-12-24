@@ -24,7 +24,7 @@ func NewAgentSafeHTTPLogMiddleware(verbose bool) rest.Middleware {
 		return func(w http.ResponseWriter, r *http.Request) {
 			// go-zero matches the cleaned path but passes the original URL to middleware.
 			cleanPath := path.Clean(r.URL.Path)
-			sensitive := cleanPath == "/api/ish/admin" || strings.HasPrefix(cleanPath, "/api/ish/admin/") || strings.HasPrefix(cleanPath, "/api/agent/bug-read-credentials") || agentcredential.HasSecretPrefix(readBearerToken(r))
+			sensitive := strings.HasPrefix(cleanPath, "/api/agent/bug-read-credentials") || agentcredential.HasSecretPrefix(readBearerToken(r))
 			var route string
 			switch {
 			case cleanPath == "/api/console" || strings.HasPrefix(cleanPath, "/api/console/"):
