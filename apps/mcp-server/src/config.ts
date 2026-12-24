@@ -13,7 +13,7 @@ export function loadConfig(): Config {
     return {
         backendUrl: process.env.BACKEND_URL ?? 'http://127.0.0.1:9090',
         backendTimeoutMs: Number(process.env.BACKEND_TIMEOUT_MS) || 10_000,
-        serverName: 'gateai-aicp-mcp',
+        serverName: 'shiphelm-mcp',
         serverVersion: '0.1.0',
     };
 }
