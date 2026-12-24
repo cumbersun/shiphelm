@@ -139,19 +139,38 @@ func (c *Config) NormalizeRedisAddr() {
 	c.Redis.Host = fmt.Sprintf("%s:%d", h, port)
 }
 
-// LocalAuthBypass requires an explicit local development configuration.
-func (c *Config) LocalAuthBypass() bool {
-	return c != nil && c.Mode == "dev" && c.Auth.DisableMiddleware && strings.TrimSpace(c.Auth.HookUserId) != ""
+// SSOEnabled reports whether external SSO verification is explicitly configured.
+// Unconfigured public/OSS deployments never fall back to an internal SSO URL.
+func (c *Config) SSOEnabled() bool {
+	if c == nil {
+		return false
+	}
+	if configuredString(c.Auth.SSO.VerifyBaseURL) {
+		return true
+	}
+	return !c.IsOSSProfile() && c.Mode == "dev" && c.Auth.SSO.Debug
 }
 
-// ValidateRedisAndAuth enforces Redis、Key、默认库与 JWT 最小集（启用 Redis 时 JWT 必填，避免运行时 panic）。
+// LocalAuthBypass requires an explicit non-OSS local development configuration.
+func (c *Config) LocalAuthBypass() bool {
+	return c != nil && !c.IsOSSProfile() && c.Mode == "dev" && c.Auth.DisableMiddleware && strings.TrimSpace(c.Auth.HookUserId) != ""
+}
+
+// ValidateRedisAndAuth enforces Redis、Key、默认库与 JWT 最小集（启用 Redis 时 JWT 必填，避免运行时 panic），
+// 并在公开/生产配置下 fail-closed 拒绝危险认证调试旁路。
 func (c *Config) ValidateRedisAndAuth() error {
 	if c == nil {
 		return errors.New("authentication configuration is required")
 	}
-	if c.Mode != "dev" {
-		if c.Auth.DisableMiddleware || c.Auth.SSO.Debug || c.Auth.AllowDemoUserIDFallback {
-			return errors.New("authentication bypass is restricted to local development")
+	if c.IsOSSProfile() || c.Mode != "dev" {
+		if c.Auth.DisableMiddleware {
+			return errors.New("Auth.DisableMiddleware is forbidden in public or non-dev configurations")
+		}
+		if c.Auth.SSO.Debug {
+			return errors.New("Auth.SSO.Debug is forbidden in public or non-dev configurations")
+		}
+		if c.Auth.AllowDemoUserIDFallback {
+			return errors.New("Auth.AllowDemoUserIDFallback is forbidden in public or non-dev configurations")
 		}
 	}
 	c.NormalizeRedisAddr()

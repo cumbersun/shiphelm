@@ -14,7 +14,7 @@
    - 修改 `internal/queryengine` 字段或筛选行为必须遵守 [internal/queryengine/AGENTS.md](internal/queryengine/AGENTS.md)；
    - 写入 `requirement_business` 时必须在同一事务双写 `requirement_business_line`，删除需求时软删新表有效行；
    - 数据库变更只新增递增迁移脚本，不静默修改已发布历史 SQL。
-5. **公开边界与测试守卫**：开源 Profile 下 B 组与深耦合企业集成默认关闭且零非预期出站；严禁删减权限守卫（如 `internal/pkg/agentmcp/permissions_test.go`、`internal/logic/agent_mcp_caller_space_test.go`）或迎合脏数据（如历史调试别名）刷绿测试。
+5. **公开边界与测试守卫**：公开自托管默认配置为 [etc/shiphelm-oss.yaml](etc/shiphelm-oss.yaml)（`Profile: oss`、`Mode: pro`），开源 Profile 下 B 组与深耦合企业集成默认关闭且零非预期出站，启动校验对 `Auth.DisableMiddleware` / `Auth.SSO.Debug` / `Auth.AllowDemoUserIDFallback` 执行 fail-closed 拒绝；严禁删减权限守卫（如 `internal/pkg/agentmcp/permissions_test.go`、`internal/logic/agent_mcp_caller_space_test.go`）或迎合脏数据（如历史调试别名）刷绿测试。
 
 ## 验证命令
 

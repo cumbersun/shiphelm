@@ -258,13 +258,17 @@ func main() {
 	logic.StartActivityAttachmentCleanupWorker(workerCtx, svcCtx)
 	logic.StartLarkChatMemberSyncWorker(workerCtx, svcCtx)
 	logic.StartTransflowSyncWorker(workerCtx, svcCtx)
-	logic.LogAbeeRuntimeConfiguration(svcCtx)
-	logic.StartAbeeBackgroundWorkers(workerCtx, svcCtx)
+	if useNacos || c.LarkAbee.Enabled || c.LarkDocUnfurl.Enabled {
+		logic.LogAbeeRuntimeConfiguration(svcCtx)
+		logic.StartAbeeBackgroundWorkers(workerCtx, svcCtx)
+	}
 	logic.StartNimbusStatusConsumer(workerCtx, svcCtx)
 	logic.StartResourcePoolSyncWorker(workerCtx, svcCtx)
 	logic.StartCaseReconcileWorker(workerCtx, svcCtx)
-	logic.StartProductAcceptanceWorker(workerCtx, svcCtx)
-	logic.StartProductAcceptanceNotificationWorker(workerCtx, svcCtx)
+	if useNacos || c.ProductAcceptanceReview.Enabled {
+		logic.StartProductAcceptanceWorker(workerCtx, svcCtx)
+		logic.StartProductAcceptanceNotificationWorker(workerCtx, svcCtx)
+	}
 
 	// Outer server — 处理外部用户请求
 	outerConfig := c.RestConf
