@@ -124,6 +124,9 @@ func TestOSSProfileServiceContextZeroOutboundAndBGroupDisabled(t *testing.T) {
 	if svcCtx.SSOVerifier != nil {
 		t.Fatal("expected SSOVerifier == nil when SSO VerifyBaseURL is unconfigured")
 	}
+	if svcCtx.GitHubOAuthClient != nil {
+		t.Fatal("expected GitHubOAuthClient == nil when GitHub OAuth is disabled")
+	}
 	if svcCtx.StorageClient != nil || svcCtx.ImageBed != nil {
 		t.Fatal("expected StorageClient and ImageBed == nil when disabled")
 	}

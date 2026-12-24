@@ -98,6 +98,21 @@ Auth:
     Debug: false
     VerifyBaseURL: ""
     UserAllowList: []
+  # 公开自托管 GitHub OAuth 默认关闭（零非预期出站）；显式启用并配置 OAuth App 凭据后开放
+  GitHub:
+    Enabled: false
+    ClientID: "${SHIPHELM_GITHUB_CLIENT_ID}"
+    ClientSecret: "${SHIPHELM_GITHUB_CLIENT_SECRET}"
+    RedirectURL: "${SHIPHELM_GITHUB_REDIRECT_URL}"
+    FrontendRedirectURL: "${SHIPHELM_GITHUB_FRONTEND_REDIRECT_URL}"
+    Scopes:
+      - read:user
+      - user:email
+    AuthorizeBaseURL: ""
+    TokenBaseURL: ""
+    APIBaseURL: ""
+    StateTTLSeconds: 600
+    TimeoutSeconds: 10
   PermissionWhiteList:
     - path: "/*"
       method: "GET"
