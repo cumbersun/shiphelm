@@ -311,6 +311,10 @@ func isBuiltInSelfServiceAPI(apiPath, httpMethod string) bool {
 		Path   string
 		Method string
 	}{
+		// 认证自服务接口：任何已登录用户始终可查询自身信息与撤销自己的会话。
+		{Path: "/api/auth/logout", Method: http.MethodPost},
+		{Path: "/api/auth/logout-all", Method: http.MethodPost},
+		{Path: "/api/user/me", Method: http.MethodGet},
 		// 个人 Webhook（REQ-3732）：每个人自己登记的收件地址，与 Agent 个人凭证同一性质。
 		// 归属校验在 logic 层（findOwnedUserSubscription 只认 ctx 里的当前用户，
 		// 拿别人的 id 一律按 not_found 处理），这里只要求"已登录"。

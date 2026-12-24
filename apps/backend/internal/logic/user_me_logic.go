@@ -147,7 +147,6 @@ func (l *UserMeLogic) Me(userID string) (*types.AuthMeData, error) {
 		LastUsedAt:       last,
 		Features: types.AuthMeFeatures{
 			McpSkillMenuVisible: l.svcCtx.ConfPtr().ShowMcpSkillMenu(),
-			ISHAdmin:            l.svcCtx.Conf().ISHAdmin.Enabled,
 		},
 	}, nil
 }
@@ -174,7 +173,6 @@ func (l *UserMeLogic) localAuthDisabledUser(userID string) *types.AuthMeData {
 		OwnerSpaceIDs:    []string{},
 		Features: types.AuthMeFeatures{
 			McpSkillMenuVisible: l.svcCtx.ConfPtr().ShowMcpSkillMenu(),
-			ISHAdmin:            l.svcCtx.Conf().ISHAdmin.Enabled,
 		},
 	}
 }

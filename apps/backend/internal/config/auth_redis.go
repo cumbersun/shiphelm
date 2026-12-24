@@ -3,7 +3,9 @@ package config
 import (
 	"errors"
 	"fmt"
+	"os"
 	"strings"
+	"time"
 
 	"gateai_aicp/apps/backend/internal/pkg/auth"
 
@@ -45,7 +47,128 @@ type AuthJWT struct {
 	Issuer     string `json:"Issuer,optional"`
 }
 
-// AuthConfig is outer auth: cookie, SSO headers, JWT, whitelist (spec §6).
+// AuthGitHub configures public self-hosted GitHub OAuth login.
+// All sensitive fields support environment variable overrides and are redacted when formatted.
+type AuthGitHub struct {
+	Enabled             bool     `json:"Enabled,optional"`
+	ClientID            string   `json:"ClientID,optional"`
+	ClientSecret        string   `json:"ClientSecret,optional"`
+	RedirectURL         string   `json:"RedirectURL,optional"`
+	FrontendRedirectURL string   `json:"FrontendRedirectURL,optional"`
+	Scopes              []string `json:"Scopes,optional"`
+	AuthorizeBaseURL    string   `json:"AuthorizeBaseURL,optional"`
+	TokenBaseURL        string   `json:"TokenBaseURL,optional"`
+	APIBaseURL          string   `json:"APIBaseURL,optional"`
+	StateTTLSeconds     int      `json:"StateTTLSeconds,optional"`
+	TimeoutSeconds      int      `json:"TimeoutSeconds,optional"`
+}
+
+// String redacts ClientSecret so formatting config structs never leaks OAuth secrets.
+func (g AuthGitHub) String() string {
+	secretState := "<empty>"
+	if configuredString(g.ResolvedClientSecret()) {
+		secretState = "[redacted]"
+	}
+	return fmt.Sprintf("AuthGitHub{Enabled:%t ClientID:%q ClientSecret:%s RedirectURL:%q FrontendRedirectURL:%q}",
+		g.ResolvedEnabled(), g.ResolvedClientID(), secretState, g.ResolvedRedirectURL(), g.ResolvedFrontendRedirectURL())
+}
+
+// GoString redacts ClientSecret for %#v formatting.
+func (g AuthGitHub) GoString() string {
+	return g.String()
+}
+
+// ResolvedEnabled returns whether GitHub OAuth is requested via env override or YAML config.
+func (g AuthGitHub) ResolvedEnabled() bool {
+	if raw := strings.TrimSpace(os.Getenv("SHIPHELM_GITHUB_OAUTH_ENABLED")); raw != "" {
+		switch strings.ToLower(raw) {
+		case "1", "true", "yes", "on":
+			return true
+		case "0", "false", "no", "off":
+			return false
+		}
+	}
+	return g.Enabled
+}
+
+// ResolvedClientID returns the GitHub OAuth App client ID (env SHIPHELM_GITHUB_CLIENT_ID takes precedence).
+func (g AuthGitHub) ResolvedClientID() string {
+	return firstConfiguredString(os.Getenv("SHIPHELM_GITHUB_CLIENT_ID"), g.ClientID)
+}
+
+// ResolvedClientSecret returns the GitHub OAuth App client secret (env SHIPHELM_GITHUB_CLIENT_SECRET takes precedence).
+func (g AuthGitHub) ResolvedClientSecret() string {
+	return firstConfiguredString(os.Getenv("SHIPHELM_GITHUB_CLIENT_SECRET"), g.ClientSecret)
+}
+
+// ResolvedRedirectURL returns the OAuth callback URL registered in GitHub OAuth App.
+func (g AuthGitHub) ResolvedRedirectURL() string {
+	return firstConfiguredString(os.Getenv("SHIPHELM_GITHUB_REDIRECT_URL"), g.RedirectURL)
+}
+
+// ResolvedFrontendRedirectURL returns the post-login frontend redirect URL (defaults to "/").
+func (g AuthGitHub) ResolvedFrontendRedirectURL() string {
+	if u := firstConfiguredString(os.Getenv("SHIPHELM_GITHUB_FRONTEND_REDIRECT_URL"), g.FrontendRedirectURL); u != "" {
+		return u
+	}
+	return "/"
+}
+
+// ResolvedAuthorizeBaseURL returns the GitHub OAuth authorize host (defaults to https://github.com).
+func (g AuthGitHub) ResolvedAuthorizeBaseURL() string {
+	if u := firstConfiguredString(os.Getenv("SHIPHELM_GITHUB_AUTHORIZE_BASE_URL"), g.AuthorizeBaseURL); u != "" {
+		return u
+	}
+	return "https://github.com"
+}
+
+// ResolvedTokenBaseURL returns the GitHub OAuth token host (defaults to https://github.com).
+func (g AuthGitHub) ResolvedTokenBaseURL() string {
+	if u := firstConfiguredString(os.Getenv("SHIPHELM_GITHUB_TOKEN_BASE_URL"), g.TokenBaseURL); u != "" {
+		return u
+	}
+	return "https://github.com"
+}
+
+// ResolvedAPIBaseURL returns the GitHub REST API base URL (defaults to https://api.github.com).
+func (g AuthGitHub) ResolvedAPIBaseURL() string {
+	if u := firstConfiguredString(os.Getenv("SHIPHELM_GITHUB_API_BASE_URL"), g.APIBaseURL); u != "" {
+		return u
+	}
+	return "https://api.github.com"
+}
+
+// ResolvedScopes returns the OAuth scopes to request (defaults to read:user, user:email).
+func (g AuthGitHub) ResolvedScopes() []string {
+	out := make([]string, 0, len(g.Scopes))
+	for _, s := range g.Scopes {
+		if trimmed := strings.TrimSpace(s); trimmed != "" {
+			out = append(out, trimmed)
+		}
+	}
+	if len(out) == 0 {
+		return []string{"read:user", "user:email"}
+	}
+	return out
+}
+
+// EffectiveStateTTL returns the Redis TTL for one-time CSRF state tokens (default 10 minutes).
+func (g AuthGitHub) EffectiveStateTTL() time.Duration {
+	if g.StateTTLSeconds <= 0 {
+		return 10 * time.Minute
+	}
+	return time.Duration(g.StateTTLSeconds) * time.Second
+}
+
+// EffectiveTimeout returns the HTTP client timeout for GitHub OAuth API calls (default 10 seconds).
+func (g AuthGitHub) EffectiveTimeout() time.Duration {
+	if g.TimeoutSeconds <= 0 {
+		return 10 * time.Second
+	}
+	return time.Duration(g.TimeoutSeconds) * time.Second
+}
+
+// AuthConfig is outer auth: cookie, SSO headers, GitHub OAuth, JWT, whitelist (spec §6).
 type AuthConfig struct {
 	CookieName           string `json:"CookieName,optional"`
 	CookieDomain         string `json:"CookieDomain,optional"`
@@ -61,9 +184,10 @@ type AuthConfig struct {
 	PermissionOnlySystemAdmin []AuthAPI `json:"PermissionOnlySystemAdmin,optional"`
 	// PermissionEnforcedPrefixes 强制权限前缀：命中前缀的路径不吃 PermissionWhiteList
 	// （含 Nacos 的 `/* GET` 全量白名单），必须走权限项/能力位校验（用例域 §4.0）。
-	PermissionEnforcedPrefixes []string `json:"PermissionEnforcedPrefixes,optional"`
-	JWT                       AuthJWT   `json:"JWT,optional"`
-	SSO                       AuthSSO   `json:"SSO,optional"`
+	PermissionEnforcedPrefixes []string   `json:"PermissionEnforcedPrefixes,optional"`
+	JWT                        AuthJWT    `json:"JWT,optional"`
+	SSO                        AuthSSO    `json:"SSO,optional"`
+	GitHub                     AuthGitHub `json:"GitHub,optional"`
 	// DisableMiddleware: when true, outer skips auth middleware (local rollback only, spec §12).
 	DisableMiddleware bool   `json:"DisableMiddleware,optional"`
 	HookUserId        string `json:"HookUserId,optional"`
@@ -139,22 +263,71 @@ func (c *Config) NormalizeRedisAddr() {
 	c.Redis.Host = fmt.Sprintf("%s:%d", h, port)
 }
 
-// LocalAuthBypass requires an explicit local development configuration.
-func (c *Config) LocalAuthBypass() bool {
-	return c != nil && c.Mode == "dev" && c.Auth.DisableMiddleware && strings.TrimSpace(c.Auth.HookUserId) != ""
+// SSOEnabled reports whether external SSO verification is explicitly configured.
+// Unconfigured public/OSS deployments never fall back to an internal SSO URL.
+func (c *Config) SSOEnabled() bool {
+	if c == nil {
+		return false
+	}
+	if configuredString(c.Auth.SSO.VerifyBaseURL) {
+		return true
+	}
+	return !c.IsOSSProfile() && c.Mode == "dev" && c.Auth.SSO.Debug
 }
 
-// ValidateRedisAndAuth enforces Redis、Key、默认库与 JWT 最小集（启用 Redis 时 JWT 必填，避免运行时 panic）。
+// GitHubOAuthEnabled reports whether public GitHub OAuth login is enabled and fully configured.
+func (c *Config) GitHubOAuthEnabled() bool {
+	if c == nil || !c.Auth.GitHub.ResolvedEnabled() {
+		return false
+	}
+	return c.Auth.GitHub.ResolvedClientID() != "" &&
+		c.Auth.GitHub.ResolvedClientSecret() != "" &&
+		c.Auth.GitHub.ResolvedRedirectURL() != ""
+}
+
+// LocalAuthEnabled reports whether explicit local password/account login is enabled.
+// Reserved for Stage 1 S1-5 (#14); remains false until implemented.
+func (c *Config) LocalAuthEnabled() bool {
+	return false
+}
+
+// LocalAuthBypass requires an explicit non-OSS local development configuration.
+func (c *Config) LocalAuthBypass() bool {
+	return c != nil && !c.IsOSSProfile() && c.Mode == "dev" && c.Auth.DisableMiddleware && strings.TrimSpace(c.Auth.HookUserId) != ""
+}
+
+// ValidateRedisAndAuth enforces Redis、Key、默认库与 JWT 最小集（启用 Redis 时 JWT 必填，避免运行时 panic），
+// 并在公开/生产配置下 fail-closed 拒绝危险认证调试旁路。
 func (c *Config) ValidateRedisAndAuth() error {
 	if c == nil {
 		return errors.New("authentication configuration is required")
 	}
-	if c.Mode != "dev" {
-		if c.Auth.DisableMiddleware || c.Auth.SSO.Debug || c.Auth.AllowDemoUserIDFallback {
-			return errors.New("authentication bypass is restricted to local development")
+	if c.IsOSSProfile() || c.Mode != "dev" {
+		if c.Auth.DisableMiddleware {
+			return errors.New("Auth.DisableMiddleware is forbidden in public or non-dev configurations")
+		}
+		if c.Auth.SSO.Debug {
+			return errors.New("Auth.SSO.Debug is forbidden in public or non-dev configurations")
+		}
+		if c.Auth.AllowDemoUserIDFallback {
+			return errors.New("Auth.AllowDemoUserIDFallback is forbidden in public or non-dev configurations")
 		}
 	}
 	c.NormalizeRedisAddr()
+	if c.Auth.GitHub.ResolvedEnabled() {
+		if c.Auth.GitHub.ResolvedClientID() == "" {
+			return errors.New("Auth.GitHub.ClientID is required when GitHub OAuth is enabled")
+		}
+		if c.Auth.GitHub.ResolvedClientSecret() == "" {
+			return errors.New("Auth.GitHub.ClientSecret is required when GitHub OAuth is enabled")
+		}
+		if c.Auth.GitHub.ResolvedRedirectURL() == "" {
+			return errors.New("Auth.GitHub.RedirectURL is required when GitHub OAuth is enabled")
+		}
+		if !c.RedisEnabled() {
+			return errors.New("Redis is required when Auth.GitHub is enabled")
+		}
+	}
 	if !c.RedisEnabled() {
 		return nil
 	}
