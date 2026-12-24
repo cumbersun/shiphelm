@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-func TestBusinessHierarchyResolver_SortUsesBaseNotParent(t *testing.T) {
+func TestBusinessHierarchyResolver_ResolvesLeafNameAndJoins(t *testing.T) {
 	r := BusinessHierarchyResolver{
 		BaseResolver: DirectColumnResolver{Expression: "p.lead_business_id"},
 		LeafAlias:    "p_lead_business_leaf",
@@ -18,17 +18,29 @@ func TestBusinessHierarchyResolver_SortUsesBaseNotParent(t *testing.T) {
 	if resolved == nil {
 		t.Fatal("resolved is nil")
 	}
-	if !strings.Contains(resolved.Expression, "p_lead_business_parent.id") {
-		t.Fatalf("filter/group Expression should prefer parent, got %s", resolved.Expression)
+	wantExpr := "COALESCE(NULLIF(p_lead_business_leaf.name, ''), '')"
+	if !strings.Contains(resolved.Expression, wantExpr) {
+		t.Fatalf("Expression should use leaf business name, want %q in %q", wantExpr, resolved.Expression)
 	}
-	sortExpr := strings.TrimSpace(resolved.SortExpression)
-	if sortExpr == "" {
-		t.Fatal("SortExpression must be set")
+	if strings.Contains(resolved.Expression, "p_lead_business_parent") {
+		t.Fatalf("Expression must not reference parent alias, got %q", resolved.Expression)
 	}
-	if strings.Contains(sortExpr, "p_lead_business_parent") {
-		t.Fatalf("SortExpression must not use parent coalesce, got %s", sortExpr)
+	if strings.Contains(resolved.Expression, ".id") {
+		t.Fatalf("Expression must not reference .id column, got %q", resolved.Expression)
 	}
-	if !strings.Contains(sortExpr, "p.lead_business_id") {
-		t.Fatalf("SortExpression should use base column, got %s", sortExpr)
+	if resolved.SortExpression != "" {
+		t.Fatalf("SortExpression should be empty, got %q", resolved.SortExpression)
+	}
+	if len(resolved.Joins) != 2 {
+		t.Fatalf("expected 2 business hierarchy joins, got %d: %+v", len(resolved.Joins), resolved.Joins)
+	}
+	leafJoin, parentJoin := resolved.Joins[0], resolved.Joins[1]
+	if leafJoin.Type != "LEFT" || leafJoin.Table != "business" || leafJoin.Alias != "p_lead_business_leaf" ||
+		!strings.Contains(leafJoin.On, "p_lead_business_leaf.id::text = (p.lead_business_id)::text") {
+		t.Fatalf("unexpected leaf join: %+v", leafJoin)
+	}
+	if parentJoin.Type != "LEFT" || parentJoin.Table != "business" || parentJoin.Alias != "p_lead_business_parent" ||
+		!strings.Contains(parentJoin.On, "p_lead_business_parent.id = p_lead_business_leaf.parent_id") {
+		t.Fatalf("unexpected parent join: %+v", parentJoin)
 	}
 }

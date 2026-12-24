@@ -476,6 +476,7 @@ func TestConfiguredNexusWebhookSubscriptionExcludesArtifactImports(t *testing.T)
 		"requirement.created",
 		"requirement.updated",
 		"requirement.status_changed",
+		"requirement.type_changed",
 		"requirement.relation_changed",
 		"requirement.comment_changed",
 		"requirement.material_link_changed",
@@ -506,7 +507,7 @@ func TestConfiguredNexusWebhookSubscriptionExcludesArtifactImports(t *testing.T)
 			t.Fatalf("Nexus preset must not deliver %s: %#v", event, events)
 		}
 	}
-	if len(events) != 33 {
-		t.Fatalf("Nexus allowlist has %d events, want 33: %#v", len(events), events)
+	if len(events) != 34 {
+		t.Fatalf("Nexus allowlist has %d events, want 34: %#v", len(events), events)
 	}
 }
