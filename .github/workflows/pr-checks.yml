@@ -59,62 +59,13 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Public hygiene & Markdown link check on changed files
+      - name: Public hygiene, Markdown & boundary check on changed files
         shell: bash
         run: |
-          python3 - <<'PY'
-          import os, re, subprocess, sys
-
-          base = "${{ github.event.pull_request.base.sha }}"
-          head = "${{ github.event.pull_request.head.sha }}"
-          changed = [
-              p.strip()
-              for p in subprocess.check_output(["git", "diff", "--name-only", "--diff-filter=ACMR", base, head]).decode().splitlines()
-              if p.strip()
-          ]
-
-          secret_patterns = [
-              ("multica_webhook_token", r"awt_[A-Za-z0-9_-]{10,}"),
-              ("github_token", r"\b(ghp|gho|ghu|ghs|github_pat)_[A-Za-z0-9_]{10,}\b"),
-              ("instabox_api_key", r"\bibk_[A-Za-z0-9_-]{10,}\b"),
-              ("private_key", r"BEGIN [A-Z ]*PRIVATE KEY"),
-              ("instabox_machine_id", r"\bm_[a-z0-9]{18,}\b"),
-          ]
-          forbidden_paths = [
-              r"^publish-artifacts/",
-              r"^apps/local-gateway/local-gateway$",
-          ]
-
-          errors = []
-          for p in changed:
-              for fp in forbidden_paths:
-                  if re.search(fp, p):
-                      errors.append(f"forbidden artifact path: {p}")
-              if not os.path.isfile(p):
-                  continue
-              text = open(p, encoding="utf-8", errors="ignore").read()
-              for name, pat in secret_patterns:
-                  if re.search(pat, text):
-                      errors.append(f"{p}: matched hygiene rule '{name}'")
-              if p.endswith(".md"):
-                  base_dir = os.path.dirname(p)
-                  for m in re.finditer(r"\[[^\]]+\]\(([^)]+)\)", text):
-                      link = m.group(1)
-                      if link.startswith(("http://", "https://", "mailto:", "#")):
-                          continue
-                      target = os.path.normpath(os.path.join(base_dir, link.split("#", 1)[0]))
-                      if not os.path.exists(target):
-                          errors.append(f"{p}: broken relative link -> {link}")
-                  for i, blk in enumerate(re.findall(r"```mermaid\n(.*?)```", text, re.S), 1):
-                      if "<br" in blk.lower():
-                          errors.append(f"{p}: mermaid block {i} contains HTML <br> tag")
-
-          if errors:
-              print("HYGIENE / DOCS CHECK FAILED:")
-              print("\n".join(errors))
-              sys.exit(1)
-          print(f"Hygiene & Markdown check passed across {len(changed)} changed file(s).")
-          PY
+          set -euo pipefail
+          python3 scripts/shiphelm/check-hygiene.py \
+            --base "${{ github.event.pull_request.base.sha }}" \
+            --head "${{ github.event.pull_request.head.sha }}"
 
       - name: Validate root Makefile & package.json
         if: needs.detect-changes.outputs.root_cfg == 'true'
@@ -143,10 +94,8 @@ jobs:
       - name: Enforce packages/* no reverse dependency on apps/*
         shell: bash
         run: |
-          if grep -rn 'gateai_aicp/apps/' packages/ --include='*.go'; then
-            echo "ERROR: packages/* must not import apps/*"
-            exit 1
-          fi
+          set -euo pipefail
+          python3 scripts/shiphelm/check-hygiene.py --check-packages-boundary
 
       - name: Test shared Go packages
         shell: bash
@@ -201,10 +150,10 @@ jobs:
           set -euo pipefail
           corepack enable
           corepack prepare pnpm@10.12.4 --activate
-          pnpm install --no-frozen-lockfile
-          pnpm typecheck
-          pnpm build
-          pnpm test
+          pnpm install --ignore-workspace --no-frozen-lockfile --lockfile=false --config.strictDepBuilds=false
+          pnpm --config.verifyDepsBeforeRun=false typecheck
+          pnpm --config.verifyDepsBeforeRun=false build
+          pnpm --config.verifyDepsBeforeRun=false test
 
   backend-affected:
     name: Backend Affected Packages (Go)
@@ -229,18 +178,41 @@ jobs:
           set -euo pipefail
           BASE_SHA="${{ github.event.pull_request.base.sha }}"
           HEAD_SHA="${{ github.event.pull_request.head.sha }}"
-          PKGS=$(git diff --name-only "$BASE_SHA" "$HEAD_SHA" \
-            | grep -E '^apps/backend/.*\.go$' \
-            | xargs -r -n1 dirname \
-            | sort -u \
-            | sed 's|^apps/backend|.|')
+          CANDIDATE_PKGS=$(git diff --no-renames --name-only "$BASE_SHA" "$HEAD_SHA" \
+            | awk '/^apps\/backend\/.*\.go$/ { sub(/\/[^\/]+$/, ""); sub(/^apps\/backend/, "."); print }' \
+            | sort -u)
           cd apps/backend
+          has_go_files() {
+            local dir="$1"
+            local f
+            for f in "$dir"/*.go; do
+              if [ -f "$f" ]; then
+                return 0
+              fi
+            done
+            return 1
+          }
+          PKGS=()
+          SKIPPED_PKGS=()
+          while IFS= read -r pkg; do
+            if [ -z "$pkg" ]; then
+              continue
+            fi
+            if [ -d "$pkg" ] && has_go_files "$pkg"; then
+              PKGS+=("$pkg")
+            else
+              SKIPPED_PKGS+=("$pkg")
+            fi
+          done <<< "$CANDIDATE_PKGS"
+          if [ "${#SKIPPED_PKGS[@]}" -gt 0 ]; then
+            echo "Skipping removed or non-Go package directories:"
+            printf '%s\n' "${SKIPPED_PKGS[@]}"
+          fi
           go build ./gateai_aicp.go
-          if [ -n "$PKGS" ]; then
+          if [ "${#PKGS[@]}" -gt 0 ]; then
             echo "Running tests for affected packages:"
-            echo "$PKGS"
-            # shellcheck disable=SC2086
-            GOMAXPROCS=2 go test -p 1 -count=1 $PKGS
+            printf '%s\n' "${PKGS[@]}"
+            GOMAXPROCS=2 go test -p 1 -count=1 "${PKGS[@]}"
           else
-            echo "No specific backend .go packages changed; build check passed."
+            echo "No existing backend .go packages changed; build check passed."
           fi

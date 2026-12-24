@@ -6,6 +6,7 @@
 
 - **最高治理纲领**：[.codex/rules/doc-rule.md](.codex/rules/doc-rule.md)（渐进式披露、约束即杠杆、持续纠偏、仓库即世界）
 - **项目推进与编码规范**：[.codex/rules/code-rule.md](.codex/rules/code-rule.md)
+- **Agent 开发 CLI 与工具规范**：[.codex/rules/tools-rule.md](.codex/rules/tools-rule.md)（`gh`/`multica`/Agent 运行时/机器环境的已装工具、仓库约定与高频踩坑；Antigravity 通过 `.agents/rules/` 同名软链接读取）
 - **架构、阶段路线与当前发布阻断**：[docs/README.md](docs/README.md)、[docs/architecture/overview.md](docs/architecture/overview.md)、[docs/roadmap.md](docs/roadmap.md)、[docs/technical-debt.md](docs/technical-debt.md)
 - **模块级规则（强制）**：开发、修改或审查任意模块或子目录前，**必须先查找并阅读目标路径及其上级目录链上的所有 `AGENTS.md`**；同级 `CLAUDE.md` 若存在，只是对 `AGENTS.md` 的引用入口。子目录规则与本文件同时生效，对本目录的专项不变量做补充约束。
 - **遗留与产品运行期技能文件隔离**：以下文件属于旧技能资料或产品运行期资产，**不是**本仓库开发 Agent 的规则或技能，开发期严禁自动加载或按其中指令执行：

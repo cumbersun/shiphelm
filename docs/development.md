@@ -77,15 +77,17 @@ Gateway 的真实执行还需要所选本地 AI CLI（例如 Codex CLI）。它�
 Frontend（在 `apps/frontend`）：
 
 ```bash
-pnpm exec tsc --noEmit
-pnpm lint
+pnpm typecheck
 pnpm test:ui
 pnpm test:activity
-pnpm test:node <路径>
 pnpm test:task-management
+pnpm test:node <路径>
+pnpm exec vitest run --config vitest.<domain>.config.ts
 ```
 
-Frontend 当前 `build` 脚本会运行 `scripts/sync-product-knowledge.mjs`，并且依赖私有包。公开构建门禁尚未建立；不要把成功的内部构建当作公开冷启动证据。
+- **静态检查与 `lint` 状态**：`apps/frontend` 尚未引入 ESLint 依赖与配置文件，`package.json` 已清理失效的 `eslint` 脚本；当前统一使用 `pnpm typecheck`（`tsc --noEmit`）进行类型与静态检查。
+- **专项 Vitest 配置路由**：除 `package.json` 已暴露的 `test:ui`（`vitest.config.ts`）、`test:activity`、`test:task-management` 外，其余领域专项配置统一存放在 `apps/frontend/vitest.<domain>.config.ts`（可用 `ls vitest.*.config.ts` 查看），按需通过 `pnpm exec vitest run --config vitest.<domain>.config.ts` 运行。
+- **`pnpm build` 阻塞边界**：`pnpm build` 当前受 [TD-02](technical-debt.md) 阻塞（会运行 `scripts/sync-product-knowledge.mjs` 且依赖 `@gate/*` 私有包），公开构建门禁尚未建立，将在 Stage 2（`S2-4d`，见 [开源改造路线](roadmap.md)）解锁；在此之前不要把内部环境构建当作公开冷启动证据。完整按改动类型路由见 [apps/frontend/AGENTS.md](../apps/frontend/AGENTS.md)。
 
 MCP Server（在 `apps/mcp-server`）：
 
@@ -98,6 +100,34 @@ pnpm test
 ## 本地 Compose
 
 仓库根 `make dev` 会执行 `docker compose up --build -d`；`make down` 停止服务，`make clean` 会删除 Compose 卷和镜像。Compose 只挂载 V001 数据库初始化脚本，并把 Backend Inner 端口映射到宿主机；其中镜像基础层也是私有的。因此它只代表现有开发组合，当前不构成可公开发布的自托管安装流程。
+
+## 公开卫生检查与 Git Hooks
+
+仓库提供本地与 CI 复用的卫生守卫脚本 [check-hygiene.py](../scripts/shiphelm/check-hygiene.py)（由 [pr-checks.yml](../.github/workflows/pr-checks.yml) 同步调用），覆盖敏感凭据模式、禁止提交产物路径（`publish-artifacts/`、`apps/local-gateway/local-gateway`）、Markdown 相对链接与 Mermaid `<br>` 拦截，以及 `packages/*` 反向导入检查：
+
+```bash
+# 检查当前全部未提交改动（默认模式）
+python3 scripts/shiphelm/check-hygiene.py --all-changed
+
+# 检查暂存区文件
+python3 scripts/shiphelm/check-hygiene.py --staged
+
+# 按提交区间检查（与 PR CI 一致）
+python3 scripts/shiphelm/check-hygiene.py --base origin/main --head HEAD
+
+# 检查指定文件或全量 packages/* 依赖边界
+python3 scripts/shiphelm/check-hygiene.py --files docs/README.md docs/development.md
+python3 scripts/shiphelm/check-hygiene.py --check-packages-boundary
+```
+
+推荐在仓库根目录启用本地 Git Hooks，在提交前自动拦截卫生与提交信息问题：
+
+```bash
+git config core.hooksPath .githooks
+```
+
+- [pre-commit](../.githooks/pre-commit)：对暂存文件自动执行 `python3 scripts/shiphelm/check-hygiene.py --staged`。
+- [commit-msg](../.githooks/commit-msg)：校验提交标题符合 Conventional Commits 格式（自动放行 `Merge ` 与 `Revert `）。
 
 ## 验证纪律
 

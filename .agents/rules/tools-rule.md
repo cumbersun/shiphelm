@@ -1,0 +1,1 @@
+../../.codex/rules/tools-rule.md
