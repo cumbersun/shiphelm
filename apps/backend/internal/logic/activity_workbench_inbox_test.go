@@ -13,6 +13,7 @@ import (
 	"gateai_aicp/apps/backend/internal/types"
 	"github.com/DATA-DOG/go-sqlmock"
 	"go.mongodb.org/mongo-driver/bson"
+	"go.mongodb.org/mongo-driver/bson/primitive"
 	"go.mongodb.org/mongo-driver/mongo/integration/mtest"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
@@ -86,6 +87,7 @@ func TestActivityAbeeInboxQueryAndReadContract(t *testing.T) {
 					"item_type":        bson.M{"$in": bson.A{"comment", "topic", "reply"}},
 					"occurred_at":      bson.M{"$gte": now.Add(-7 * 24 * time.Hour)},
 					"deleted_at":       bson.M{"$exists": false},
+					"publish_ready":    bson.M{"$ne": false},
 					"mentions.user_id": "user-1",
 				}
 				if assigned {
@@ -122,6 +124,7 @@ func TestActivityAbeeInboxQueryAndReadContract(t *testing.T) {
 					}
 					event := mt.GetStartedEvent()
 					assertInboxBSON(mt.T, event.Command.Lookup("filter").Document(), filter)
+					assertInboxPublishReadyAndOwnershipSemantics(mt.T, event.Command.Lookup("filter").Document(), now, "task", "task-owned", "task_progress_comment", assigned)
 				} else {
 					matches := 0
 					if assigned {
@@ -135,6 +138,7 @@ func TestActivityAbeeInboxQueryAndReadContract(t *testing.T) {
 					filter["id"] = "abee-1"
 					update := mt.GetStartedEvent().Command.Lookup("updates").Array().Index(0).Value().Document()
 					assertInboxBSON(mt.T, update.Lookup("q").Document(), filter)
+					assertInboxPublishReadyAndOwnershipSemantics(mt.T, update.Lookup("q").Document(), now, "task", "task-owned", "task_progress_comment", assigned)
 					assertInboxBSON(mt.T, update.Lookup("u").Document(), bson.M{"$addToSet": bson.M{"workbench_read_by": "user-1"}})
 				}
 				if err := mock.ExpectationsWereMet(); err != nil {
@@ -241,6 +245,7 @@ func TestActivityBugAbeeInboxQueryAndReadContract(t *testing.T) {
 					"item_type":        bson.M{"$in": bson.A{"comment", "topic", "reply"}},
 					"occurred_at":      bson.M{"$gte": now.Add(-7 * 24 * time.Hour)},
 					"deleted_at":       bson.M{"$exists": false},
+					"publish_ready":    bson.M{"$ne": false},
 					"mentions.user_id": "user-1",
 				}
 				if assigned {
@@ -277,6 +282,7 @@ func TestActivityBugAbeeInboxQueryAndReadContract(t *testing.T) {
 					}
 					event := mt.GetStartedEvent()
 					assertInboxBSON(mt.T, event.Command.Lookup("filter").Document(), filter)
+					assertInboxPublishReadyAndOwnershipSemantics(mt.T, event.Command.Lookup("filter").Document(), now, "bug", "bug-owned", "bug_progress", assigned)
 				} else {
 					matches := 0
 					if assigned {
@@ -290,6 +296,7 @@ func TestActivityBugAbeeInboxQueryAndReadContract(t *testing.T) {
 					filter["id"] = "abee-1"
 					update := mt.GetStartedEvent().Command.Lookup("updates").Array().Index(0).Value().Document()
 					assertInboxBSON(mt.T, update.Lookup("q").Document(), filter)
+					assertInboxPublishReadyAndOwnershipSemantics(mt.T, update.Lookup("q").Document(), now, "bug", "bug-owned", "bug_progress", assigned)
 					assertInboxBSON(mt.T, update.Lookup("u").Document(), bson.M{"$addToSet": bson.M{"workbench_read_by": "user-1"}})
 				}
 				if err := mock.ExpectationsWereMet(); err != nil {
@@ -342,5 +349,226 @@ func TestActivityBugAbeeInboxOwnershipFailureStopsQueryAndRead(t *testing.T) {
 				mt.Fatal(err)
 			}
 		})
+	}
+}
+
+func assertInboxPublishReadyAndOwnershipSemantics(
+	t *testing.T,
+	rawFilter bson.Raw,
+	now time.Time,
+	objectType, ownedObjectID, originType string,
+	assigned bool,
+) {
+	t.Helper()
+	var filter bson.M
+	if err := bson.Unmarshal(rawFilter, &filter); err != nil {
+		t.Fatalf("unmarshal emitted inbox filter: %v", err)
+	}
+	base := func(objectID string, mentions []string) bson.M {
+		doc := bson.M{
+			"id":          "abee-1",
+			"object_type": objectType,
+			"object_id":   objectID,
+			"item_type":   "comment",
+			"occurred_at": now,
+			"author":      bson.M{"id": "abee", "type": "system"},
+			"origin":      bson.M{"type": originType},
+		}
+		if len(mentions) > 0 {
+			arr := make(bson.A, 0, len(mentions))
+			for _, u := range mentions {
+				arr = append(arr, bson.M{"user_id": u})
+			}
+			doc["mentions"] = arr
+		}
+		return doc
+	}
+
+	// 1. publish_ready=false must always be excluded (both explicit mention and assigned Abee comment).
+	unpublishedMention := base(ownedObjectID, []string{"user-1"})
+	unpublishedMention["publish_ready"] = false
+	if inboxFilterMatchesDoc(filter, unpublishedMention) {
+		t.Fatalf("publish_ready=false mention document must be excluded by inbox filter: %#v", filter)
+	}
+	unpublishedAbee := base(ownedObjectID, nil)
+	unpublishedAbee["publish_ready"] = false
+	if inboxFilterMatchesDoc(filter, unpublishedAbee) {
+		t.Fatalf("publish_ready=false Abee document must be excluded by inbox filter: %#v", filter)
+	}
+
+	// 2. Legacy documents missing publish_ready remain eligible (backward compatibility).
+	legacyMention := base(ownedObjectID, []string{"user-1"})
+	if !inboxFilterMatchesDoc(filter, legacyMention) {
+		t.Fatalf("legacy document without publish_ready must remain eligible for mentions: %#v", filter)
+	}
+	// 3. Explicit publish_ready=true documents remain eligible.
+	readyMention := base(ownedObjectID, []string{"user-1"})
+	readyMention["publish_ready"] = true
+	if !inboxFilterMatchesDoc(filter, readyMention) {
+		t.Fatalf("publish_ready=true mention document must be eligible: %#v", filter)
+	}
+
+	// 4. Soft-deleted documents are always excluded.
+	deletedDoc := base(ownedObjectID, []string{"user-1"})
+	deletedDoc["deleted_at"] = now
+	if inboxFilterMatchesDoc(filter, deletedDoc) {
+		t.Fatalf("deleted document must be excluded by inbox filter: %#v", filter)
+	}
+
+	// 5. Ownership / visibility boundary for unmentioned Abee comments.
+	ownedAbeeLegacy := base(ownedObjectID, nil)
+	if got := inboxFilterMatchesDoc(filter, ownedAbeeLegacy); got != assigned {
+		t.Fatalf("owned legacy Abee comment eligibility = %v, want %v (assigned=%v)", got, assigned, assigned)
+	}
+	otherOwnersAbee := base("other-object", nil)
+	if inboxFilterMatchesDoc(filter, otherOwnersAbee) {
+		t.Fatalf("another owner's unmentioned Abee comment must never match inbox filter: %#v", filter)
+	}
+}
+
+func inboxFilterMatchesDoc(filter, doc bson.M) bool {
+	for key, cond := range filter {
+		if key == "$or" {
+			branches, ok := cond.(bson.A)
+			if !ok {
+				return false
+			}
+			matched := false
+			for _, branch := range branches {
+				if m, ok := branch.(bson.M); ok && inboxFilterMatchesDoc(m, doc) {
+					matched = true
+					break
+				}
+			}
+			if !matched {
+				return false
+			}
+			continue
+		}
+		if !inboxFieldMatchesCond(doc, key, cond) {
+			return false
+		}
+	}
+	return true
+}
+
+func inboxFieldMatchesCond(doc bson.M, dottedKey string, cond any) bool {
+	val, exists := inboxLookupField(doc, dottedKey)
+	if ops, ok := cond.(bson.M); ok {
+		for op, target := range ops {
+			switch op {
+			case "$exists":
+				wantExists, _ := target.(bool)
+				if exists != wantExists {
+					return false
+				}
+			case "$ne":
+				if exists && reflect.DeepEqual(val, target) {
+					return false
+				}
+			case "$in":
+				if !exists || !inboxInArray(val, target) {
+					return false
+				}
+			case "$gte":
+				docTime, ok1 := inboxAsTime(val)
+				condTime, ok2 := inboxAsTime(target)
+				if !exists || !ok1 || !ok2 || docTime.Before(condTime) {
+					return false
+				}
+			default:
+				return false
+			}
+		}
+		return true
+	}
+	if !exists {
+		return false
+	}
+	if arr, ok := val.(bson.A); ok {
+		for _, item := range arr {
+			if reflect.DeepEqual(item, cond) {
+				return true
+			}
+		}
+		return false
+	}
+	return reflect.DeepEqual(val, cond)
+}
+
+func inboxLookupField(doc bson.M, dottedKey string) (any, bool) {
+	var cur any = doc
+	parts := splitDotted(dottedKey)
+	for i, part := range parts {
+		switch node := cur.(type) {
+		case bson.M:
+			v, ok := node[part]
+			if !ok {
+				return nil, false
+			}
+			cur = v
+		case bson.A:
+			collected := make(bson.A, 0, len(node))
+			rest := joinDotted(parts[i:])
+			for _, elem := range node {
+				if m, ok := elem.(bson.M); ok {
+					if v, ok := inboxLookupField(m, rest); ok {
+						collected = append(collected, v)
+					}
+				}
+			}
+			if len(collected) == 0 {
+				return nil, false
+			}
+			return collected, true
+		default:
+			return nil, false
+		}
+	}
+	return cur, true
+}
+
+func splitDotted(key string) []string {
+	var parts []string
+	start := 0
+	for i := 0; i < len(key); i++ {
+		if key[i] == '.' {
+			parts = append(parts, key[start:i])
+			start = i + 1
+		}
+	}
+	return append(parts, key[start:])
+}
+
+func joinDotted(parts []string) string {
+	out := ""
+	for i, p := range parts {
+		if i > 0 {
+			out += "."
+		}
+		out += p
+	}
+	return out
+}
+
+func inboxInArray(val, arr any) bool {
+	if slice, ok := arr.(bson.A); ok {
+		for _, item := range slice {
+			if reflect.DeepEqual(val, item) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func inboxAsTime(v any) (time.Time, bool) {
+	switch tv := v.(type) {
+	case time.Time:
+		return tv.UTC(), true
+	case primitive.DateTime:
+		return tv.Time().UTC(), true
+	default:
+		return time.Time{}, false
 	}
 }

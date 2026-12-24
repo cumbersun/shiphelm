@@ -1,0 +1,16 @@
+{
+  "extract": {
+    "skill_policy": "按每项行动分别确定负责人，不能为建单猜人或把他人任务改派给作者：\n- 明确 @ 成员或可从本轮完整原文唯一确认执行人时才创建。\n- 负责人身份无法确认或存在多人歧义时，使用 assignee_kind=unresolved 并保持 decision=defer，不猜 ID、不改派作者。\n已经完整读清本轮全部来源但仅因业务语义或执行人歧义无法建单时，提取对该候选输出 defer，属于正常不建单，不按技术失败重试。\n\n正例：\n- 原文仅写“找人跟进”且未指明执行人 -> assignee_kind=unresolved, decision=defer。",
+    "prompt_bindings": {
+      "system_prompt": "执行已绑定的 abee-group-todo-extract Skill，且以该 Skill 为唯一规则来源，不得自行放宽身份与业务歧义判定。",
+      "text_system_prompt": "纯文本模式同样执行已绑定的 abee-group-todo-extract Skill，且以该 Skill 为唯一规则来源。"
+    }
+  },
+  "review": {
+    "skill_policy": "按每项行动分别确定负责人，不能为建单猜人或把他人任务改派给作者：\n- 明确 @ 成员或可从本轮完整原文唯一确认执行人时才创建。\n- 负责人身份无法确认或存在多人歧义时，使用 assignee_kind=unresolved 并保持 decision=defer，不猜 ID、不改派作者。\n共同委派候选提供 assignee_refs 时，accept verdict 必须从完整原文独立核实并返回同一组 assignee_refs（顺序可不同），核齐全部执行人并排除cc。缺成员、混入旁观者、没有共同委派或无法确认身份时 defer；不擅自修改候选成员。单人 assignee_ref 旧合同保持，verdict 不添加该单数字段。\n已经完整读清本轮全部来源但仍存在业务或身份歧义时，审查对该候选defer、对已读完整来源checked，属于正常不发送，仅在来源不可读或缺失覆盖时使用 needs_recheck。\n\n正例：\n- 候选包含未证实执行人 -> verdict.decision=defer，coverage.status=checked。",
+    "prompt_bindings": {
+      "system_prompt": "执行已绑定的 abee-group-todo-review Skill，且以该 Skill 为唯一规则来源，独立复核提取候选与完整来源。",
+      "text_system_prompt": "纯文本模式同样执行已绑定的 abee-group-todo-review Skill，且以该 Skill 为唯一规则来源。"
+    }
+  }
+}

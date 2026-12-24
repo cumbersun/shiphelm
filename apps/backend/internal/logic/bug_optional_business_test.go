@@ -1,10 +1,15 @@
 package logic
 
 import (
+	"encoding/json"
+	"errors"
 	"os"
+	"reflect"
 	"regexp"
 	"strings"
 	"testing"
+
+	"gateai_aicp/apps/backend/internal/types"
 )
 
 // F11 放开业务线必填后的三条纪律，靠源码断言守住。
@@ -109,45 +114,86 @@ func TestBugOptionalBusinessInvariants(t *testing.T) {
 	})
 }
 
-// AI 工具层必须真的暴露 space_id 入参，否则模型无从传递——
-// 业务线留空时空间是唯一归属线索，拿不到就只能被后端拒绝，表现为"AI 建不了单"。
-// 这个坑很隐蔽：后端 types 里 SpaceID 字段早就有（T129），工具 schema 却漏了，
-// 而 schema 是 .strict()，模型即便自作主张传了也会被 zod 拒掉。
+// Backend Agent Bug 创建契约必须暴露 space_id 入参并传播到 BugLogic.Create，
+// 否则业务线留空（F11）时空间归属无从传递，会被后端拒绝。
 func TestAgentToolsExposeSpaceID(t *testing.T) {
-	for _, tc := range []struct{ path, name string }{
-		{"../../../agent-mcp/src/tools/save-bug.tool.ts", "单条建 Bug"},
-		// batch-create-bugs.tool.ts 于 2026-09-20 随 codrive.bug.batch_create 一起下架
-		// （81b6343ab）。批量建单现在就是逐条走 save-bug，所以这里只剩单条这一项，
-		// 覆盖面没有减少。
-	} {
-		raw, err := os.ReadFile(tc.path)
+	t.Run("struct_and_json_contract", func(t *testing.T) {
+		field, ok := reflect.TypeOf(types.AgentBugCreateArguments{}).FieldByName("SpaceID")
+		if !ok {
+			t.Fatal("AgentBugCreateArguments 缺少 SpaceID 字段")
+		}
+		if tag := field.Tag.Get("json"); tag != "space_id,omitempty" {
+			t.Fatalf("AgentBugCreateArguments.SpaceID json tag = %q, want %q", tag, "space_id,omitempty")
+		}
+		batchField, ok := reflect.TypeOf(types.AgentBugBatchCreateDefaults{}).FieldByName("SpaceID")
+		if !ok {
+			t.Fatal("AgentBugBatchCreateDefaults 缺少 SpaceID 字段")
+		}
+		if tag := batchField.Tag.Get("json"); tag != "space_id,omitempty" {
+			t.Fatalf("AgentBugBatchCreateDefaults.SpaceID json tag = %q, want %q", tag, "space_id,omitempty")
+		}
+
+		encoded, err := json.Marshal(types.AgentBugCreateArguments{
+			Title:       "留空业务线建单",
+			Description: "通过 space_id 归属空间",
+			SpaceID:     "space-1",
+		})
 		if err != nil {
-			t.Fatalf("读取 %s 失败：%v", tc.path, err)
+			t.Fatalf("marshal AgentBugCreateArguments: %v", err)
 		}
-		src := string(raw)
-		if !strings.Contains(src, "space_id: stableId.optional()") {
-			t.Errorf("%s 的 schema 缺少 space_id 入参。业务线选填后，"+
-				"留空业务线的调用必须能带上空间，否则后端会拒绝创建", tc.name)
+		var payload map[string]any
+		if err := json.Unmarshal(encoded, &payload); err != nil {
+			t.Fatalf("unmarshal marshaled payload: %v", err)
 		}
-		// 仅仅"文件里有 space_id"不够——它必须在**对外暴露**的那个 schema 对象里。
-		// 2026-08-30 实测踩过：space_id 只加在内部校验用的 legacyCreateSchema，
-		// 模型看到的 saveBugInput 里没有，于是 describe 要求传、schema 却不认，
-		// .strict() 把它丢掉，后端永远收不到，表现为"业务线留空建单总被拒"，
-		// 而报错指向"无法确定归属空间"，排查要绕过三层服务才能定位。
-		if strings.Contains(tc.path, "save-bug") {
-			i := strings.Index(src, "const saveBugInput = {")
-			j := strings.Index(src, "const legacyCreateSchema")
-			if i < 0 || j < 0 || i > j {
-				t.Fatalf("%s 的 schema 结构变了，需重新确认哪个对象对外暴露", tc.name)
-			}
-			if !strings.Contains(src[i:j], "space_id:") {
-				t.Errorf("%s 的 space_id 不在对外暴露的 saveBugInput 里（只加在内部 schema 无效）", tc.name)
-			}
+		if payload["space_id"] != "space-1" {
+			t.Fatalf("marshaled space_id = %#v, want %q", payload["space_id"], "space-1")
 		}
-		if !strings.Contains(src, "space.id") && !strings.Contains(src, "context envelope") {
-			t.Errorf("%s 的 space_id describe 没说清从哪取值（会话上下文信封 space.id）", tc.name)
+
+		emptyEncoded, err := json.Marshal(types.AgentBugCreateArguments{
+			Title:       "无显式空间",
+			Description: "留空时 omitempty",
+		})
+		if err != nil {
+			t.Fatalf("marshal empty SpaceID: %v", err)
 		}
-	}
+		if strings.Contains(string(emptyEncoded), `"space_id"`) {
+			t.Fatalf("empty SpaceID should be omitted from JSON: %s", emptyEncoded)
+		}
+	})
+
+	t.Run("strict_decode_and_request_propagation", func(t *testing.T) {
+		args, err := decodeAgentBugCreateArguments(json.RawMessage(`{
+			"title": "登录异常",
+			"description": "业务线留空时携带 space_id 建单",
+			"space_id": "  space-alpha  "
+		}`))
+		if err != nil {
+			t.Fatalf("decode with space_id and omitted primary_business_id failed: %v", err)
+		}
+		if args.SpaceID != "space-alpha" {
+			t.Fatalf("decoded SpaceID = %q, want %q", args.SpaceID, "space-alpha")
+		}
+		if args.PrimaryBusinessID != "" {
+			t.Fatalf("omitted PrimaryBusinessID = %q, want empty", args.PrimaryBusinessID)
+		}
+
+		req := buildAgentBugCreateRequest(args, "")
+		if req.SpaceId != "space-alpha" {
+			t.Fatalf("CreateBugReq.SpaceId = %q, want %q", req.SpaceId, "space-alpha")
+		}
+		if req.PrimaryBusinessId != "" {
+			t.Fatalf("CreateBugReq.PrimaryBusinessId = %q, want empty", req.PrimaryBusinessId)
+		}
+
+		if _, err := decodeAgentBugCreateArguments(json.RawMessage(`{
+			"title": "登录异常",
+			"description": "未知字段仍应被严格模式拒绝",
+			"space_id": "space-alpha",
+			"spaceId": "space-alpha"
+		}`)); !errors.Is(err, ErrAgentValidation) {
+			t.Fatalf("expected strict decode rejection for unknown field spaceId, got %v", err)
+		}
+	})
 }
 
 // extractFunc 取出以 sig 开头、到下一个顶层 func 之前的源码片段。

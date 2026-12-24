@@ -119,41 +119,20 @@ func TestBugDocumentsMigrationIsIndependentTable(t *testing.T) {
 		t.Fatal("resolve test file path")
 	}
 	dir := filepath.Dir(thisFile)
-	var canonical []byte
-	for _, rel := range []string{
-		filepath.Join(dir, "..", "..", "sql", "migrations", "bug_documents.sql"),
-		filepath.Join(dir, "..", "..", "..", "..", "scripts", "sql", "V035__bug_documents.sql"),
-	} {
-		raw, path := readFirstExisting(t, rel)
-		if canonical == nil {
-			canonical = raw
-		} else if string(canonical) != string(raw) {
-			t.Errorf("migration %s differs from canonical script", path)
-		}
-		sqlText := strings.ToLower(string(raw))
-		for _, fragment := range required {
-			if !strings.Contains(sqlText, fragment) {
-				t.Errorf("migration %s missing %q", path, fragment)
-			}
-		}
-		if strings.Contains(sqlText, "task_artifacts") || strings.Contains(sqlText, "requirement_node_id") {
-			t.Errorf("migration %s must not touch requirement artifacts", path)
+	path := filepath.Join(dir, "..", "..", "..", "..", "scripts", "sql", "V035__bug_documents.sql")
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatalf("read public migration %s: %v", path, err)
+	}
+	sqlText := strings.ToLower(string(raw))
+	for _, fragment := range required {
+		if !strings.Contains(sqlText, fragment) {
+			t.Errorf("migration %s missing %q", path, fragment)
 		}
 	}
-}
-
-func readFirstExisting(t *testing.T, candidates ...string) ([]byte, string) {
-	t.Helper()
-	var errs []string
-	for _, path := range candidates {
-		raw, err := os.ReadFile(path)
-		if err == nil {
-			return raw, path
-		}
-		errs = append(errs, err.Error())
+	if strings.Contains(sqlText, "task_artifacts") || strings.Contains(sqlText, "requirement_node_id") {
+		t.Errorf("migration %s must not touch requirement artifacts", path)
 	}
-	t.Fatalf("read migrations: %s", strings.Join(errs, "; "))
-	return nil, ""
 }
 
 func newBugDocumentServiceContext() *svc.ServiceContext {

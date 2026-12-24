@@ -934,6 +934,8 @@ func expectAgentWorkItemMemberSync(mock sqlmock.Sqlmock, assigneeID string) {
 		WithArgs("req-1").WillReturnRows(sqlmock.NewRows([]string{"user_id", "node_code", "role_key"}).AddRow(assigneeID, "NODE", "PD"))
 	mock.ExpectQuery(`(?is)SELECT DISTINCT upper\(trim\(r.role_key\)\).*FROM requirement_nodes rn`).
 		WithArgs("req-1").WillReturnRows(sqlmock.NewRows([]string{"role_key"}))
+	mock.ExpectQuery(`(?is)SELECT upper\(trim\(r\.role_key\)\) AS role_key, rn\.skip_task_generation\s+FROM requirement_nodes rn`).
+		WithArgs("req-1").WillReturnRows(sqlmock.NewRows([]string{"role_key", "skip_task_generation"}).AddRow("PD", false))
 	expectOwningRequirementMutable(mock, "req-1")
 	mock.ExpectQuery(`(?is)SELECT rp.user_id,r.role_key,rp.member_type FROM requirement_participants rp`).
 		WithArgs("req-1").WillReturnRows(sqlmock.NewRows([]string{"user_id", "role_key", "member_type"}).AddRow(assigneeID, "PD", "PARTICIPANT"))
@@ -1080,6 +1082,8 @@ func TestWorkItemPatchPreservesCanonicalDoneNodeReopen(t *testing.T) {
 		Status: "completed", Extra: `{}`, CreatedAt: now, UpdatedAt: now,
 	}
 	expectAgentWorkItemLookup(mock, workItem)
+	mock.ExpectQuery(`(?is)SELECT status,COALESCE\(workflow_publication_id::text,''\) AS publication_id FROM work_items WHERE id=\$1 FOR UPDATE`).
+		WithArgs("work-1").WillReturnRows(sqlmock.NewRows([]string{"status", "publication_id"}).AddRow("completed", ""))
 	mock.ExpectQuery(`(?is)select status from requirements where id = \(select requirement_id::uuid from work_items where id = \$1\)`).
 		WithArgs("work-1").WillReturnRows(sqlmock.NewRows([]string{"status"}).AddRow("ACTIVE"))
 	mock.ExpectExec(`(?is)update "public"\."work_items" set title = \$2.*where id = \$1`).WillReturnResult(sqlmock.NewResult(0, 1))
@@ -1111,6 +1115,7 @@ func TestWorkItemPatchPreservesCanonicalDoneNodeReopen(t *testing.T) {
 	mock.ExpectQuery(`(?is)select .* from "public"\."requirements" where id = \$1 limit 1`).WithArgs("req-1").WillReturnRows(agentTestRequirementRowsWithExtra(now, "ACTIVE", pendingExtra))
 	mock.ExpectQuery(`(?is)SELECT wi.assignee_user_id as user_id, rn.node_code, r.role_key.*FROM work_items wi`).WithArgs("req-1").WillReturnRows(sqlmock.NewRows([]string{"user_id", "node_code", "role_key"}))
 	mock.ExpectQuery(`(?is)SELECT DISTINCT upper\(trim\(r.role_key\)\) FROM requirement_nodes rn`).WithArgs("req-1").WillReturnRows(sqlmock.NewRows([]string{"role_key"}))
+	mock.ExpectQuery(`(?is)SELECT upper\(trim\(r\.role_key\)\) AS role_key, rn\.skip_task_generation\s+FROM requirement_nodes rn`).WithArgs("req-1").WillReturnRows(sqlmock.NewRows([]string{"role_key", "skip_task_generation"}))
 	mock.ExpectQuery(`(?is)select .* from "public"\."requirements" where id = \$1 limit 1`).WithArgs("req-1").WillReturnRows(agentTestRequirementRowsWithExtra(now, "ACTIVE", pendingExtra))
 	mock.ExpectQuery(`(?is)SELECT rp.user_id,r.role_key,rp.member_type FROM requirement_participants rp`).WithArgs("req-1").WillReturnRows(sqlmock.NewRows([]string{"user_id", "role_key", "member_type"}))
 	mock.ExpectExec(`(?is)UPDATE requirements SET extra = \$1, updated_at = \$2 WHERE id = \$3`).WithArgs(reopenedCardMatcher{}, sqlmock.AnyArg(), "req-1").WillReturnResult(sqlmock.NewResult(0, 1))

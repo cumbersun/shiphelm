@@ -91,6 +91,13 @@ func TestQCAdversarialRoundedFutureTopicCannotBlockCurrentWindow(t *testing.T) {
 						fmt.Fprint(w, `{"code":0,"tenant_access_token":"local-qc-token","expire":7200}`)
 						return
 					}
+					if r.URL.Path == "/open-apis/bot/v3/info" {
+						if r.Method != http.MethodGet {
+							t.Errorf("unexpected bot info method: %s", r.Method)
+						}
+						fmt.Fprint(w, `{"code":0,"bot":{"open_id":"ou_local_qc_bot"}}`)
+						return
+					}
 					q := r.URL.Query()
 					if q.Get("container_id_type") == "thread" {
 						futureReads.Add(1)
@@ -134,6 +141,9 @@ func TestQCAdversarialRoundedFutureTopicCannotBlockCurrentWindow(t *testing.T) {
 						in := AbeeTodoWindowCollectionInput{Environment: "test", AppID: "local-qc", Group: AbeeTodoGroupContext{ChatID: "oc_group", GroupScope: "unbound", MembershipGeneration: 3}, WindowStart: from, WindowEnd: to, CoverageComplete: true, MembershipMaxAge: 5 * time.Minute}
 						var got AbeeTodoEvidence
 						got, err = CollectAbeeTodoWindowEvidence(context.Background(), reader, abeeTodoMembershipFake{status: repo.AbeeGroupMembershipStatus{State: repo.AbeeGroupJoined, Generation: 3}}, in, func() time.Time { return to.Add(time.Minute) })
+						if err == nil && len(got.Sources) > 0 && got.BotOpenID != "ou_local_qc_bot" {
+							t.Errorf("expected bound bot open_id ou_local_qc_bot, got %q", got.BotOpenID)
+						}
 						for _, m := range got.Sources {
 							ids = append(ids, m.Handle)
 						}

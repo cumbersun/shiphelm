@@ -128,6 +128,7 @@ func TestOrdinaryTaskTitleEditWithEmptyDeletedRoleSlot(t *testing.T) {
 	service.RequirementNodesModel = manualTypeNodeStore{node: &model.RequirementNodes{NodeCode: "implementation"}}
 	mock.ExpectQuery(`SELECT wi.assignee_user_id as user_id`).WithArgs(req).WillReturnRows(sqlmock.NewRows([]string{"user_id", "node_code", "role_key"}))
 	mock.ExpectQuery(`SELECT DISTINCT upper`).WithArgs(req).WillReturnRows(sqlmock.NewRows([]string{"role_key"}))
+	mock.ExpectQuery(`(?is)SELECT upper\(trim\(r\.role_key\)\) AS role_key, rn\.skip_task_generation\s+FROM requirement_nodes rn`).WithArgs(req).WillReturnRows(sqlmock.NewRows([]string{"role_key", "skip_task_generation"}))
 	mock.ExpectQuery(`SELECT rp.user_id,r.role_key,rp.member_type`).WithArgs(req).WillReturnRows(sqlmock.NewRows([]string{"user_id", "role_key", "member_type"}))
 	mock.ExpectExec(`UPDATE requirements SET extra`).WithArgs(preservedEmptySlotExtra{}, sqlmock.AnyArg(), req).WillReturnResult(sqlmock.NewResult(0, 1))
 	mock.ExpectQuery(`SELECT id, user_id, role_id, .* FROM requirement_participants WHERE requirement_id =`).WithArgs(req).WillReturnRows(sqlmock.NewRows([]string{"id", "user_id", "role_id", "member_type", "deleted_at"}))

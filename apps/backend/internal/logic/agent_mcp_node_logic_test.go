@@ -380,6 +380,12 @@ func TestCompleteNodeCanonicalRollupAuditAndActionResult(t *testing.T) {
 	}
 
 	requirementExtra := `{"lifecycle":{"members":[],"cards":{"P1":{"status":"active","runCompleted":false}}}}`
+	// CompleteNode resolves both arguments.RequirementID and the path requirementID
+	// before starting the transaction when the caller passes a requirement_no-like ref ("req-1").
+	for range 2 {
+		mock.ExpectQuery(`(?is)select .* from "public"\."requirements" where requirement_no = \$1 limit 1`).
+			WithArgs("req-1").WillReturnRows(agentTestRequirementRowsWithExtra(now, "ACTIVE", requirementExtra))
+	}
 	mock.ExpectBegin()
 	mock.ExpectQuery(`(?is)select .* from "public"\."requirements" where id = \$1 and deleted_at is null for update`).
 		WithArgs("req-1").WillReturnRows(agentTestRequirementRowsWithExtra(now, "ACTIVE", requirementExtra))
@@ -396,6 +402,8 @@ func TestCompleteNodeCanonicalRollupAuditAndActionResult(t *testing.T) {
 		WithArgs("node-1", 1).WillReturnRows(agentTestNodeRows(now, "node-1", "phase-2", "P1", "active"))
 	mock.ExpectQuery(`(?is)select count\(\*\) from "public"\."work_items" wi where wi\.requirement_node_id = \$1.*wi\.status <> 'completed'`).
 		WithArgs("node-1").WillReturnRows(sqlmock.NewRows([]string{"count"}).AddRow(0))
+	mock.ExpectQuery(`(?is)SELECT r\.id,.*AS status_text FROM requirements r`).
+		WithArgs("req-1").WillReturnRows(sqlmock.NewRows([]string{"id", "status_text"}).AddRow("req-1", "设计中"))
 	mock.ExpectQuery(`(?is)select .* from "public"\."requirements" where id = \$1 limit 1`).
 		WithArgs("req-1").WillReturnRows(agentTestRequirementRowsWithExtra(now, "ACTIVE", requirementExtra))
 	mock.ExpectQuery(`(?is)select .* from "public"\."requirement_nodes" where requirement_id = \$1.*order by requirement_phase_id asc, sort_order asc`).
@@ -412,6 +420,10 @@ func TestCompleteNodeCanonicalRollupAuditAndActionResult(t *testing.T) {
 		WithArgs("req-1").WillReturnRows(sqlmock.NewRows([]string{"requirement_node_id"}))
 	mock.ExpectExec(`(?is)update requirements set current_visible_node_id = \$1.*where id = \$2`).
 		WithArgs(nil, "req-1").WillReturnResult(sqlmock.NewResult(0, 1))
+	mock.ExpectQuery(`(?is)SELECT COALESCE\(NULLIF\(BTRIM\(tn\.status_text\), ''\), n\.title\) AS status_text FROM requirement_nodes n`).
+		WithArgs("node-1").WillReturnRows(sqlmock.NewRows([]string{"status_text"}).AddRow("设计中"))
+	mock.ExpectQuery(`(?is)SELECT r\.id,.*AS status_text,\s*rn_visible\.title AS node_title FROM requirements r`).
+		WithArgs("req-1").WillReturnRows(sqlmock.NewRows([]string{"id", "status_text", "node_title"}))
 	mock.ExpectQuery(`(?is)select id, status,.*reviewType.*from work_items.*requirement_node_id = \$1`).
 		WithArgs("node-1").WillReturnRows(sqlmock.NewRows([]string{"id", "status", "review_type", "blocks_next"}))
 	// The full canonical completion path reloads member progress by stable node
