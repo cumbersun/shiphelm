@@ -31,12 +31,23 @@ type LoginSSOResult struct {
 
 func (l *LoginSSOLogic) LoginSSO(r *http.Request) *LoginSSOResult {
 	out := &LoginSSOResult{HTTPStatus: http.StatusOK}
-	if l.svcCtx == nil || l.svcCtx.AuthCenter == nil {
+	if l.svcCtx == nil {
 		out.HTTPStatus = http.StatusServiceUnavailable
 		out.ErrorMessage = "auth not configured"
 		return out
 	}
-	cfg := l.svcCtx.Conf().Auth
+	fullCfg := l.svcCtx.Conf()
+	if !fullCfg.SSOEnabled() {
+		out.HTTPStatus = http.StatusForbidden
+		out.ErrorMessage = "sso login is disabled"
+		return out
+	}
+	if l.svcCtx.AuthCenter == nil {
+		out.HTTPStatus = http.StatusServiceUnavailable
+		out.ErrorMessage = "auth not configured"
+		return out
+	}
+	cfg := fullCfg.Auth
 	ssoCfg := cfg.SSO
 	usernameHdr := strings.TrimSpace(ssoCfg.UsernameHeader)
 	if usernameHdr == "" {

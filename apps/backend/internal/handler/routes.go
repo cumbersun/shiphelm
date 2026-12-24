@@ -44,7 +44,7 @@ func RegisterOuterRoutes(server *rest.Server, svcCtx *svc.ServiceContext) {
 		svcCtx.PlatformGatewayHub.SetMaterialValidator(executionHandler.validateDispatchMaterials)
 	}
 
-	// GET /ping、公开认证探测与登录回调（/api/auth/providers、/api/auth/github/*、/api/auth/login/sso）、飞书 OAuth 回调免鉴权、不挂会话中间件；其余走 authMw。
+	// GET /ping、公开认证探测与登录回调（/api/auth/providers、/api/auth/github/*、/api/auth/login/local、/api/auth/login/sso）、飞书 OAuth 回调免鉴权、不挂会话中间件；其余走 authMw。
 	executionHandler.workflowSC = svcCtx
 	executionHandler.contextResolver = func(r *http.Request, userID string) localconversation.InstructionResolver {
 		return platformInstructionResolver(r, svcCtx, userID)
@@ -56,6 +56,7 @@ func RegisterOuterRoutes(server *rest.Server, svcCtx *svc.ServiceContext) {
 			{Method: http.MethodGet, Path: "/api/auth/providers", Handler: AuthProvidersHandler(svcCtx)},
 			{Method: http.MethodGet, Path: "/api/auth/github/login", Handler: GitHubOAuthLoginHandler(svcCtx)},
 			{Method: http.MethodGet, Path: "/api/auth/github/callback", Handler: GitHubOAuthCallbackHandler(svcCtx)},
+			{Method: http.MethodPost, Path: "/api/auth/login/local", Handler: LoginLocalHandler(svcCtx)},
 			{Method: http.MethodPost, Path: "/api/auth/login/sso", Handler: LoginSSOHandler(svcCtx)},
 			{Method: http.MethodGet, Path: "/api/quality-review/lark/oauth/callback", Handler: QualityReviewLarkOAuthCallbackHandler(svcCtx)},
 		}),
