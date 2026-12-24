@@ -508,7 +508,9 @@ func NewServiceContext(c config.Config) *ServiceContext {
 		svcCtx.AuthWhitelist = auth.NewWhiteList(core.APIWhiteList)
 		store := repo.NewAuthUserStore(svcCtx.UsersModel)
 		svcCtx.AuthCenter = auth.NewAuthCenter(rds, c.Redis.Key, core, store)
-		svcCtx.SSOVerifier = sso.NewVerifier(c.Auth.SSO)
+		if c.SSOEnabled() {
+			svcCtx.SSOVerifier = sso.NewVerifier(c.Auth.SSO)
+		}
 		tokenStore := gatewaydevice.NewRedisTokenStore(rds, c.Redis.Key)
 		gatewayDevices, gatewayErr := gatewaydevice.NewService(c.Auth.JWT.HmacSecret, tokenStore, svcCtx.GatewayDeviceRepo)
 		if gatewayErr != nil {

@@ -1,0 +1,473 @@
+# ShipHelm Backend 公开自托管默认配置（开源 Profile）
+# - 默认不启用 Nacos，直接按本文件 + 环境变量启动
+# - B 组与深耦合企业集成（TransFlow / Nimbus / Lark & ABee / Nexus / Limen / SSO / ProductAcceptance）默认全关，零非预期外部出站
+# - 保留能力（GitLab / Meegle / Multica / 用例导入）无内部默认地址，仅在显式配置后启用
+# - 安全默认 fail-closed：公开/非 dev 配置启用 Auth.DisableMiddleware、Auth.SSO.Debug 或 Auth.AllowDemoUserIDFallback 将直接拒绝启动
+
+Profile: oss
+Name: shiphelm-api
+Mode: pro
+
+Host: 0.0.0.0
+Port: 3460
+Timeout: 30000
+MaxBytes: 104857600 # 100MB，覆盖 go-zero 默认 1MB，支持大文件/压缩包上传
+
+Inner:
+  Name: shiphelm-inner-api
+  # Inner 默认仅监听 loopback，严禁直接暴露公网；容器/反代部署请显式配置隔离网络与鉴权
+  Host: 127.0.0.1
+  Port: 9580
+  Timeout: 30000
+  Middlewares:
+    Trace: false
+    Log: true
+    Prometheus: false
+    MaxConns: true
+    Breaker: true
+    Shedding: true
+    Timeout: true
+    Recover: true
+    Metrics: true
+    MaxBytes: true
+    Gunzip: true
+
+# 默认关闭 OTLP Telemetry 上报，避免向外部端点发起非预期出站请求；按需显式配置 Endpoint 后开启
+Telemetry:
+  Name: shiphelm-api
+  Disabled: true
+  Endpoint: ""
+  Batcher: otlphttp
+  Sampler: 0.0
+
+Middlewares:
+  Trace: false
+  Log: true
+  Prometheus: false
+  MaxConns: true
+  Breaker: true
+  Shedding: true
+  Timeout: true
+  Recover: true
+  Metrics: true
+  MaxBytes: true
+  Gunzip: true
+
+Databases:
+  default:
+    Sources:
+      - Driver: postgres
+        Path: "${POSTGRES_HOST}"
+        Port: 5432
+        Dbname: "${POSTGRES_DB}"
+        Username: "${POSTGRES_USER}"
+        Password: "${POSTGRES_PASSWORD}"
+        SslMode: disable
+    Replicas: []
+    MaxIdleConns: 10
+    MaxOpenConns: 10
+    ConnMaxIdleTime: "5m"
+    ConnMaxLifetime: "30m"
+
+Redis:
+  # 含冒号的地址/值必须加引号，防止 conf.UseEnv() 展开后被 YAML 解析为嵌套 mapping
+  Host: "${REDIS_HOST}"
+  Type: node
+  User: "${REDIS_USER}"
+  Pass: "${REDIS_PASS}"
+  Key: "${REDIS_KEY}"
+  Port: 6379
+
+Auth:
+  CookieName: shiphelm_token
+  CookieDomain: ""
+  CookieMaxAgeSeconds: 57600
+  CookieSecure: true
+  CookieSameSite: Lax
+  TTLSeconds: 57600
+  MaxSessionCntPerUser: 10
+  # 公开/生产配置严禁开启以下任何认证旁路，启动校验会 fail-closed 报错拒绝
+  DisableMiddleware: false
+  HookUserId: ""
+  AllowDemoUserIDFallback: false
+  JWT:
+    HmacSecret: "${SHIPHELM_JWT_SECRET}"
+    Issuer: shiphelm
+  # 企业 SSO 默认关闭（不设内部默认 VerifyBaseURL）；仅在显式配置自有 VerifyBaseURL 后启用
+  SSO:
+    Debug: false
+    VerifyBaseURL: ""
+    UserAllowList: []
+  PermissionWhiteList:
+    - path: "/*"
+      method: "GET"
+    - path: "/api/auth/logout"
+      method: "POST"
+    - path: "/api/auth/logout-all"
+      method: "POST"
+    - path: "/api/projects"
+      method: "*"
+    - path: "/api/projects/*"
+      method: "*"
+    - path: "/api/requirements"
+      method: "*"
+    - path: "/api/requirements/*"
+      method: "*"
+    - path: "/api/cards"
+      method: "*"
+    - path: "/api/cards/*"
+      method: "*"
+    - path: "/api/tasks"
+      method: "*"
+    - path: "/api/tasks/*"
+      method: "*"
+    - path: "/api/missions"
+      method: "*"
+    - path: "/api/missions/*"
+      method: "*"
+    - path: "/api/spaces/*/skill-management/*"
+      method: "*"
+    - path: "/api/agents"
+      method: "*"
+    - path: "/api/agents/*"
+      method: "*"
+    - path: "/api/platform-agents"
+      method: "*"
+    - path: "/api/platform-agents/*"
+      method: "*"
+    - path: "/api/audit-logs"
+      method: "GET"
+    - path: "/api/gateway/config"
+      method: "PUT"
+    - path: "/api/query"
+      method: "*"
+    - path: "/api/query/*"
+      method: "*"
+    - path: "/api/work-items"
+      method: "*"
+    - path: "/api/work-items/*"
+      method: "*"
+    - path: "/api/comments"
+      method: "*"
+    - path: "/api/comments/*"
+      method: "*"
+  PermissionOnlySystemAdmin:
+    - path: "/api/spaces/*"
+      method: "DELETE"
+    - path: "/api/spaces"
+      method: "POST"
+    - path: "/api/user-role-scopes"
+      method: "GET"
+    - path: "/api/user-role-scopes:batch"
+      method: "PUT"
+
+# Local Gateway 基础自托管配置（不含企业对象存储或内部下载源）
+Gateway:
+  ProviderSetupProviders: [codex, cursor, claude]
+  ConversationBackendURL: "http://127.0.0.1:9580"
+  AllowedOrigins:
+    - "http://localhost:5173"
+    - "http://127.0.0.1:5173"
+  ConversationAllowedOrigins:
+    - "http://localhost:5173"
+    - "http://127.0.0.1:5173"
+  S3Root: ""
+  WebInstallScriptURL: ""
+  InstallCommand: ""
+  UninstallCommand: ""
+  InstallZipURL: ""
+  VisiblePlatforms:
+    - cursor
+    - claude-cli
+    - codex-cli
+
+InstallTargets:
+  MCP:
+    - Type: "cursor"
+      Paths: ["~/.cursor/mcp.json"]
+    - Type: "claude-cli"
+      Paths: ["~/.claude.json"]
+    - Type: "claude-gui"
+      Paths:
+        - "~/Library/Application Support/Claude/claude_desktop_config.json"
+    - Type: "codex-cli"
+      Paths: ["~/.codex/config.toml"]
+    - Type: "codex-gui"
+      Paths: ["~/.codex/config.toml"]
+  Plugin: []
+  DeprecatedPaths: {}
+
+Realtime:
+  SSE:
+    Enabled: false
+    MaxObjectsPerConnection: 20
+    MaxConnectionsPerUser: 5
+    MaxConnectionSeconds: 600
+  Probe:
+    IntervalSeconds: 30
+
+RequestEvent:
+  Enabled: false
+  IgnoreList: []
+
+EventConsumer:
+  Enabled: false
+
+FeatureFlags:
+  ShowMcpSkillMenu: false
+  ResourcePoolExcludeTestSpace: false
+  CaseManagement:
+    # 留空禁用外部 QC 系统拉取；本地 Markdown 用例导入无需此项
+    QCInfraBaseURL: ""
+
+Workbench:
+  ExcludedSpaceIDs: []
+
+BugSpaceFilter:
+  Enabled: true
+
+RoleWhitelist:
+  - PD
+  - PMO
+  - QC
+  - DEV
+  - UI
+  - GA
+  - TS
+  - SEC
+  - OPS
+
+# ==============================================================================
+# 保留能力（默认关闭且无内部默认地址，仅在部署方显式配置后启用）
+# ==============================================================================
+
+GitLab:
+  BaseURL: ""
+  Token: ""
+  TimeoutSeconds: 15
+
+MeegleMetric:
+  BaseURL: ""
+  TimeoutSeconds: 15
+
+Multica:
+  Enabled: false
+  IssueCreateEnabled: false
+  BaseURL: ""
+  EndpointProfile: multica
+  TimeoutSeconds: 10
+  CredentialKey: shiphelm
+  CodriveBaseURL: ""
+  CodriveEnv: ""
+
+# ==============================================================================
+# B 组与深耦合企业集成（开源 Profile 默认全部关闭，零外部客户端与零出站）
+# ==============================================================================
+
+TransflowIntegration:
+  Enabled: false
+  APIBaseURL: ""
+  Outbound:
+    AccessToken: ""
+  Inbound:
+    Tokens: []
+  Sync:
+    Enabled: false
+
+NimbusIntegration:
+  Enabled: false
+  BaseURL: ""
+  Inbound:
+    Token: ""
+  Kafka:
+    Enabled: false
+    Brokers: []
+    Topic: ""
+  InspectionTrigger:
+    Enabled: false
+    URL: ""
+    Token: ""
+    AppID: 0
+    LarkWebhookURL: ""
+
+LarkUserDetail:
+  BaseURL: ""
+  Token: ""
+  SignatureSecret: ""
+  TimeoutSeconds: 15
+
+LarkPlugin:
+  Enabled: false
+  BaseURL: ""
+  PluginID: ""
+  PluginSecret: ""
+  TimeoutSeconds: 15
+  RenewBeforeSeconds: 30
+
+AvatarSync:
+  Enabled: false
+  WorkerEnabled: false
+
+LarkNotify:
+  Enabled: false
+  EnvLabel: ""
+  BoardBaseURL: ""
+  TimeoutSeconds: 5
+  WebHooks: {}
+  CollaborationRules: []
+  RequirementTypeGroups: []
+
+LarkCallback:
+  Enabled: false
+  VerificationToken: ""
+  EncryptKey: ""
+  ImageKey: ""
+
+LarkDocUnfurl:
+  Enabled: false
+
+LarkOpenAPI:
+  Enabled: false
+  BaseURL: ""
+  AppID: ""
+  AppSecret: ""
+
+LarkDocumentOpenAPI:
+  Enabled: false
+  BaseURL: ""
+  AppID: ""
+  AppSecret: ""
+
+LarkChat:
+  Enabled: false
+  AbeeAppID: ""
+  MemberSyncEnabled: false
+  CommentSyncEnabled: false
+
+LarkAbee:
+  Enabled: false
+  OpenBaseURL: ""
+  AppID: ""
+  AppSecret: ""
+  TodoEnabled: false
+  DailySummaryEnabled: false
+  DailySummaryCollectEnabled: false
+
+ResourcePoolSync:
+  Enabled: false
+  RootDepartmentIDs: []
+  ExcludedBusinessBindingSpaceIDs: []
+  HRPMOUserIDs: []
+
+Nexus:
+  Enabled: false
+  BaseURL: ""
+  URL: ""
+  APIPrefix: "/v1"
+  Auth:
+    APIKey: ""
+    Authorization: ""
+
+Webhook:
+  Enabled: false
+  WorkerEnabled: false
+  Nexus:
+    Enabled: false
+    URL: ""
+    APIPrefix: "/v1"
+    Auth:
+      APIKey: ""
+      Authorization: ""
+  UserSubscriptions:
+    Enabled: false
+    WebBaseURL: ""
+
+Limen:
+  SandboxBaseURL: ""
+  BaseURL: ""
+  AssistantID: ""
+  Token: ""
+  DebugToken: ""
+  LarkDebugToken: ""
+
+RequirementReviewAI:
+  Enabled: false
+  BaseURL: ""
+  AssistantID: ""
+  InfoReviewSkipUserIDs: []
+
+MetricsAI:
+  BaseURL: ""
+  APIKey: ""
+  Model: ""
+
+ProductAcceptanceReview:
+  Enabled: false
+  TestBenchEnabled: false
+
+# ==============================================================================
+# 可选存储与未随 v0.1 默认启用的扩展组件
+# ==============================================================================
+
+DesktopRelease:
+  Enabled: false
+  PublicBaseURL: ""
+  Environments: {}
+
+ObjectStorage:
+  Enabled: false
+  Provider: ""
+  Bucket: ""
+  Region: ""
+  Endpoint: ""
+  BaseURL: ""
+  S3BaseUrl: ""
+
+ImageBed:
+  Enabled: false
+  Provider: ""
+  Bucket: ""
+  Region: ""
+  Endpoint: ""
+  PublicURLTemplate: ""
+
+Mongo:
+  Enabled: false
+  URI: ""
+  Database: ""
+
+Topic:
+  Enabled: false
+  BridgeMode: "browser"
+
+Activity:
+  Enabled: false
+  WorkerEnabled: false
+
+InspectionAuth:
+  Enabled: false
+
+Migration:
+  Enabled: false
+
+AgentMCP:
+  ServiceToken: ""
+  PublicBaseURL: ""
+  CatalogBaseURL: ""
+
+ContextSync:
+  Enabled: false
+  Brokers: []
+  FileTopic: ""
+
+TaskProgress:
+  Enabled: false
+  BugEnabled: false
+  BugAbeeEnabled: false
+  RecommendationEnabled: false
+  Brokers: []
+  DataPlatformBaseURL: ""
+
+ContextBackfill:
+  BaseURL: ""
+  Token: ""

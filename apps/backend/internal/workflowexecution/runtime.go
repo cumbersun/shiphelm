@@ -111,7 +111,6 @@ type Publication struct {
 // Runtime is transaction scoped. The caller locks/authorizes the task first and
 // supplies existing domain services bound to the SAME transaction.
 type Runtime struct {
-	Launches                *RedisResearchLaunchStore
 	DeletePublishedArtifact func(string) error
 	ResolveManualArtifact   func(string) (ManualArtifact, error)
 	ReadManualArtifact      func(string) (string, error)

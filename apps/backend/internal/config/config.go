@@ -16,6 +16,9 @@ import (
 // DefaultDBKey 为 Databases 中默认 PostgreSQL 配置的键名，与 YAML 键 default 对应。
 const DefaultDBKey = "default"
 
+// ProfileOSS identifies the public self-hosted open-source deployment profile.
+const ProfileOSS = "oss"
+
 // LarkUserDetailConf 飞书用户详情网关（lark-user-detail-api），可选；未配置时 userprofile 同步会标记为 disabled。
 type LarkUserDetailConf struct {
 	BaseURL         string `json:"BaseURL,optional"`
@@ -419,7 +422,7 @@ type NexusCLILoginConf struct {
 	PrivateKey  string `json:"PrivateKey,optional"`
 	TTLSeconds  int    `json:"TTLSeconds,optional"`  // default 604800 (7 days)
 	Issuer      string `json:"Issuer,optional"`      // default "codrive"
-	EmailSuffix string `json:"EmailSuffix,optional"` // default "@gate.me"
+	EmailSuffix string `json:"EmailSuffix,optional"` // optional email suffix
 }
 
 type WebhookScopeConf struct {
@@ -494,8 +497,8 @@ type WebhookUserSubscriptionsConf struct {
 	DeliveryHistoryLimit int `json:"DeliveryHistoryLimit,optional"`
 	// StaleEventAfterHours 老路径"无匹配事件"多久后标记 stale 不再回收，缺省 24（A8/Q4）。
 	StaleEventAfterHours int `json:"StaleEventAfterHours,optional"`
-	// WebBaseURL Codrive 前端根地址（如 https://gate-codriver.gatexsecurity.com），
-	// 用来在推送消息里拼"在 Codrive 中打开"的链接。**没有缺省值**：各环境域名不同，
+	// WebBaseURL 前端根地址（如 https://shiphelm.example.com），
+	// 用来在推送消息里拼"在平台中打开"的链接。**没有缺省值**：各环境域名不同，
 	// 猜一个只会给出打不开的链接。留空时消息照发，只是不带链接。
 	WebBaseURL string `json:"WebBaseURL,optional"`
 }
@@ -863,8 +866,7 @@ type FeatureFlagsConf struct {
 // CaseManagementConf 用例管理平台配置。灰度开关（Enabled / PilotBusinessIDs）已下线：
 // 用例域与 BUG/需求管理一致无功能开关，可见性与数据访问仅由用户业务线授权收敛。
 type CaseManagementConf struct {
-	// QCInfraBaseURL qc-infra 服务地址：Meegle 导入经其代理读取（C2 决议），
-	// qc-infra 永久链接导入也由此拉取。缺省 https://one.gateio.tech。
+	// QCInfraBaseURL 可选外部 QC 代理服务地址；留空时禁用远端 QC 拉取，不影响本地 Markdown 用例导入。
 	QCInfraBaseURL string `json:"QCInfraBaseURL,optional"`
 }
 
@@ -982,7 +984,7 @@ type LimenConf struct {
 	// Abee/日报/逐作者核实/需求审查在业务调用结束并读取结果后回收预热 Pod。
 	// 留空不发删除请求；配置后重启 Backend 使各服务端 client 生效。
 	SandboxBaseURL string `json:"SandboxBaseURL,optional"`
-	// BaseURL limen 网关地址，例如 https://ai-gate-limen-dev.fulltrust.link；转发目标 = BaseURL + "/limen/api/v1"。
+	// BaseURL limen 网关地址，例如 https://limen.example.com；转发目标 = BaseURL + "/limen/api/v1"。
 	BaseURL string `json:"BaseURL,optional"`
 	// AssistantID Codrive 自己的 limen 助手 id。经 GET /api/abee/config 下发给前端，前端每次
 	// run 与会话历史过滤都用它；limen 按它隔离会话历史，必须是 Codrive 专用助手，不能借用
@@ -1254,13 +1256,6 @@ type ContextMCPConf struct {
 	ExactStrategyEnabled     bool   `json:"ExactStrategyEnabled,optional"`
 }
 
-// ISHAdminConf points the same management route to the current environment's ISH API.
-type ISHAdminConf struct {
-	Enabled      bool   `json:"Enabled,optional"`
-	BaseURL      string `json:"BaseURL,optional"`
-	PublicOrigin string `json:"PublicOrigin,optional"`
-}
-
 // ContextBackfillConf configures the Backend admin proxy to Data Platform's
 // cluster-internal asynchronous Context backfill API.
 type ContextBackfillConf struct {
@@ -1491,8 +1486,9 @@ type InternalAdminConf struct {
 }
 
 type Config struct {
-	Cosignal CosignalConf  `json:"Cosignal,optional"`
-	Console  ConsoleConfig `json:"Console,optional"`
+	// Profile selects deployment defaults and fail-closed safety invariants (e.g. "oss").
+	Profile string        `json:"Profile,optional"`
+	Console ConsoleConfig `json:"Console,optional"`
 	// go-zero 用 json tag 解析 yaml；须带 optional，否则 aicp-local.yaml 无 Nacos 段会报 "nacos" is not set
 	Nacos NacosConfig `json:"Nacos,optional"` //nolint:SA5008 // go-zero conf 扩展，非标准 encoding/json
 	// BugResolutionSynonyms adds deployment-specific aliases for existing enum keys.
@@ -1582,7 +1578,6 @@ type Config struct {
 	ContextMCP ContextMCPConf `json:"ContextMCP,optional"`
 	// ContextBackfill proxies authenticated job creation/status requests to Data Platform.
 	ContextBackfill ContextBackfillConf `json:"ContextBackfill,optional"`
-	ISHAdmin        ISHAdminConf        `json:"ISHAdmin,optional"`
 	// ContextSync publishes task_artifact/requirement_asset dirty locators to
 	// Data Platform through Kafka. It is independently gated from Context V2
 	// query exposure so indexing can be warmed before search is enabled.
@@ -1637,13 +1632,22 @@ type BugSpaceFilterConf struct {
 	Enabled bool `json:"Enabled,optional"`
 }
 
+// IsOSSProfile reports whether the configuration uses the public self-hosted OSS profile.
+func (c *Config) IsOSSProfile() bool {
+	return c != nil && strings.EqualFold(strings.TrimSpace(c.Profile), ProfileOSS)
+}
+
 // ValidateAgentMCP rejects production startup without the trusted channel secret.
+// In the public OSS profile, optional AgentMCP is disabled unless PublicBaseURL is configured.
 func (c *Config) ValidateAgentMCP() error {
 	if c == nil {
 		return nil
 	}
 	production := strings.EqualFold(c.Mode, "prod") || strings.EqualFold(c.Mode, "pro")
 	if !production {
+		return nil
+	}
+	if c.IsOSSProfile() && c.AgentMCPPublicBaseURL() == "" {
 		return nil
 	}
 	if strings.TrimSpace(c.AgentMCP.ServiceToken) == "" {
@@ -1919,7 +1923,7 @@ type GatewayConf struct {
 	// StartCommand 启动命令模板（Nacos 配置，支持 {{.ZipURL}} 占位符）。
 	StartCommand string `json:"StartCommand,optional"`
 	// S3Root S3 存储根地址，用于动态拼接平台特定的安装/卸载命令。
-	// 例: https://test-gateio-admin.s3.ap-northeast-1.amazonaws.com/dev/codriver-gateway
+	// 例: https://downloads.example.com/shiphelm-gateway
 	S3Root string `json:"S3Root,optional"`
 	// CliInfoConf CLI 版本控制配置。
 	CliInfoConf CliInfoConf `json:"CliInfoConf,optional"`
@@ -1971,9 +1975,12 @@ func (c *Config) ReadsRequirementBusinessFromNewTable() bool {
 	return strings.TrimSpace(c.RequirementBusinessReadFromTable) == RequirementBusinessReadFromNewTable
 }
 
-// GitLabEnabled 是否已配置 GitLab（BaseURL + Token 均非空）。
+// GitLabEnabled 是否已配置 GitLab（BaseURL + Token 均显式配置且非空）。
 func (c *Config) GitLabEnabled() bool {
-	return strings.TrimSpace(c.GitLab.BaseURL) != "" && strings.TrimSpace(c.GitLab.Token) != ""
+	if c == nil {
+		return false
+	}
+	return configuredString(c.GitLab.BaseURL) && configuredString(c.GitLab.Token)
 }
 
 // NexusEnabled reports whether Nexus config has the required endpoint and credentials.
@@ -1996,14 +2003,17 @@ func (c *Config) NexusMaterialUploadEnabled() bool {
 	return c.NexusEnabled()
 }
 
-// WebhookPublishEnabled 是否允许写 webhook outbox 事件（总开关）。nil/缺省=开启；
-// 仅当 Webhook.Enabled 显式为 false 时关闭，此时业务变更不再写 webhook_events。
+// WebhookPublishEnabled 是否允许写 webhook outbox 事件（总开关）。
+// 开源 Profile 下缺省为 false（需显式开启）；传统配置下 nil/缺省=开启（向后兼容）。
 func (c *Config) WebhookPublishEnabled() bool {
 	if c == nil {
 		return false
 	}
 	if c.Webhook.Enabled != nil {
 		return *c.Webhook.Enabled
+	}
+	if c.IsOSSProfile() {
+		return false
 	}
 	return true
 }
@@ -2148,14 +2158,14 @@ func (c *Config) EnforcedPermissionPrefixes() []string {
 	return out
 }
 
-// CaseQCInfraBaseURL 返回 qc-infra 服务地址（缺省 https://one.gateio.tech）。
+// CaseQCInfraBaseURL 返回可选的外部 QC 代理服务地址；未显式配置时返回空字符串，避免内部默认外呼。
 func (c *Config) CaseQCInfraBaseURL() string {
 	if c != nil {
-		if u := strings.TrimSpace(c.FeatureFlags.CaseManagement.QCInfraBaseURL); u != "" {
+		if u := strings.TrimSpace(c.FeatureFlags.CaseManagement.QCInfraBaseURL); configuredString(u) {
 			return strings.TrimRight(u, "/")
 		}
 	}
-	return "https://one.gateio.tech"
+	return ""
 }
 
 // ShowMcpSkillMenu 返回是否展示"MCP&Skill配置"菜单；未配置时默认 true（向后兼容）。
