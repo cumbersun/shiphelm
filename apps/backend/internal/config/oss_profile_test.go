@@ -83,10 +83,17 @@ func TestShipHelmOSSProfileLoadsWithAllBGroupDisabledAndValidatorsPassing(t *tes
 		t.Fatalf("Nimbus must be disabled in OSS profile: %+v", cfg.NimbusIntegration)
 	}
 	if cfg.LarkPlugin.Enabled || cfg.LarkOpenAPI.Enabled || cfg.LarkDocumentOpenAPI.Enabled ||
-		cfg.LarkAbee.Enabled || cfg.LarkNotify.Enabled || cfg.LarkChat.Enabled ||
+		cfg.LarkAbee.Enabled || cfg.LarkAbee.TodoEnabled || cfg.LarkAbee.TodoDebugEnabled ||
+		cfg.LarkAbee.TodoTaskDispatchEnabled || cfg.LarkAbee.TodoTaskCleanupEnabled ||
+		cfg.LarkAbee.TodoDoneEnabled || cfg.LarkAbee.TodoTaskStatusSyncEnabled ||
+		cfg.LarkAbee.MessageReactionsEnabled || cfg.LarkAbee.DailySummaryEnabled ||
+		cfg.LarkAbee.DailySummaryDebugEnabled || cfg.LarkAbee.DailySummaryCollectEnabled ||
+		cfg.LarkAbee.DailySummaryOrdinaryEnabled || cfg.LarkAbee.DailySummaryOrdinaryPrefillEnabled ||
+		cfg.LarkAbee.DailySummaryUnknownReconcileEnabled || strings.TrimSpace(cfg.LarkAbee.DailySummaryCardRepairDate) != "" ||
+		cfg.LarkNotify.Enabled || cfg.LarkChat.Enabled ||
 		cfg.LarkCallback.Enabled || cfg.LarkDocUnfurl.Enabled || cfg.ResourcePoolSync.Enabled ||
 		strings.TrimSpace(cfg.LarkUserDetail.BaseURL) != "" {
-		t.Fatal("Lark/ABee integrations must all be disabled in OSS profile")
+		t.Fatal("Lark/ABee integrations and background workers must all be disabled in OSS profile")
 	}
 	if cfg.NexusEnabled() || cfg.WebhookPublishEnabled() || cfg.EventConsumerEnabled() {
 		t.Fatalf("Nexus/Webhook/EventConsumer must be disabled in OSS profile: nexus=%v webhook=%v eventConsumer=%v",
