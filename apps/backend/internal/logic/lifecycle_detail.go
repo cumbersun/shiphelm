@@ -8,6 +8,7 @@ import (
 	"unicode"
 
 	"gateai_aicp/apps/backend/internal/model"
+	"gateai_aicp/apps/backend/internal/requirementstatus"
 	"gateai_aicp/apps/backend/internal/types"
 )
 
@@ -790,7 +791,7 @@ func (l *LifecycleAPILogic) loadTemplateNodeStatusTextMap(templateID string) map
 	result := make(map[string]string)
 	for _, row := range rows {
 		if row.StatusText.Valid {
-			result[row.NodeCode] = row.StatusText.String
+			result[row.NodeCode] = requirementstatus.DisplayNodeTitle(row.StatusText.String)
 		}
 	}
 	return result
@@ -1069,8 +1070,8 @@ func requirementNodeToLifecycleCard(node *model.RequirementNodes, phase *model.R
 		RequirementNodeID:  nodeID,
 		Status:             status,
 		StatusText:         statusText,
-		TemplateStatusText: templateStatusText[node.NodeCode],
-		Title:              node.Title,
+		TemplateStatusText: requirementstatus.DisplayNodeTitle(templateStatusText[node.NodeCode]),
+		Title:              requirementstatus.DisplayNodeTitle(node.Title),
 		Description:        nullStringValue(node.Description),
 		Series:             firstNonEmpty(nodeExtra.Series, cardSeriesFromCode(node.NodeCode)),
 		PhaseCode:          phase.PhaseCode,

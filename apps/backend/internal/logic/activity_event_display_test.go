@@ -223,8 +223,18 @@ func TestEnrichRequirementAndTaskSystemLogTokens(t *testing.T) {
 		if detail.Sentence == nil || detail.Sentence.Template != ActivitySentenceFromTo || detail.Sentence.Verb != "从" || detail.Sentence.Connector != "变更为" {
 			t.Fatalf("sentence = %#v", detail.Sentence)
 		}
+		if detail.Changes[0].Label != "DEV" {
+			t.Fatalf("change label = %q, want DEV", detail.Changes[0].Label)
+		}
 		if got := renderActivitySummaryFromDetail("requirement", "requirement_member_changed", detail); got != "从「张三」变更为「李四」" {
 			t.Fatalf("summary = %q", got)
+		}
+		hydrated := enrichActivityEventDetail(context.Background(), users, "requirement", "requirement_member_changed", &ActivityEventDetailInput{
+			Sentence: &ActivityEventSentence{Template: ActivitySentenceFromTo, Verb: "将DEV从", Connector: "变更为"},
+			Changes:  []ActivityFieldChange{{Field: "members", Label: "DEV", OldValue: oldUser.Id, NewValue: newUser.Id}},
+		})
+		if hydrated.Sentence == nil || hydrated.Sentence.Verb != "从" || hydrated.Sentence.Connector != "变更为" {
+			t.Fatalf("hydrated sentence = %#v", hydrated.Sentence)
 		}
 	})
 	t.Run("member added", func(t *testing.T) {

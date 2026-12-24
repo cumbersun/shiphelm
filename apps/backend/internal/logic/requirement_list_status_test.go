@@ -1,9 +1,13 @@
 package logic
 
 import (
+	"context"
 	"database/sql"
-	"gateai_aicp/apps/backend/internal/model"
 	"testing"
+
+	"gateai_aicp/apps/backend/internal/model"
+	"gateai_aicp/apps/backend/internal/svc"
+	"gateai_aicp/apps/backend/internal/types"
 )
 
 func TestRequirementListIncludesSites(t *testing.T) {
@@ -28,14 +32,99 @@ func TestRequirementListStatusAliases(t *testing.T) {
 }
 
 func TestHistoricalNewNodeUsesNewDisplayLabel(t *testing.T) {
-	node := &model.RequirementNodes{Id: "n", NodeCode: "start_1", Title: "需求新建", Extra: "{}"}
-	card, err := requirementNodeToLifecycleCard(node, &model.RequirementPhases{}, nil, map[string]string{"start_1": "需求新建"})
-	if err != nil {
-		t.Fatal(err)
+	for _, tc := range []struct {
+		name               string
+		title              string
+		templateStatusText string
+	}{
+		{name: "historical_new_node", title: "需求新建", templateStatusText: "需求新建"},
+		{name: "new_node", title: "新建", templateStatusText: "新建"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			phase := &model.RequirementPhases{Id: "p", PhaseCode: "START", PhaseName: "阶段一"}
+			node := &model.RequirementNodes{Id: "n", NodeCode: "start_1", Title: tc.title, Extra: "{}"}
+			card, err := requirementNodeToLifecycleCard(node, phase, nil, map[string]string{"start_1": tc.templateStatusText})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if card.Title != "新建" || card.TemplateStatusText != "新建" {
+				t.Fatalf("node display title=%q templateStatusText=%q, want 新建", card.Title, card.TemplateStatusText)
+			}
+			row := &model.Requirements{Id: "r", CurrentVisibleNodeId: sql.NullString{String: "n", Valid: true}}
+			phases := []types.LifecyclePhase{{Cards: []types.LifecyclePhaseCard{lifecyclePhaseCardFromState(node.NodeCode, card)}}}
+			if got := resolveCurrentNodeText(row, phases); got != "新建" {
+				t.Fatalf("resolveCurrentNodeText() = %q, want 新建", got)
+			}
+		})
 	}
-	if card.Title != "新建" || card.TemplateStatusText != "新建" {
-		t.Fatalf("historical node display title=%q templateStatusText=%q", card.Title, card.TemplateStatusText)
-	}
+
+	t.Run("batch_list_item_normalizes_historical_new_node", func(t *testing.T) {
+		row := &model.Requirements{
+			Id:                   "r",
+			TemplateId:           sql.NullString{String: "t", Valid: true},
+			CurrentVisibleNodeId: sql.NullString{String: "n", Valid: true},
+		}
+		batch := &lifecycleRequirementBatchData{
+			phasesByRequirement:  map[string][]*model.RequirementPhases{"r": {{Id: "p", PhaseCode: "START", PhaseName: "阶段一"}}},
+			nodesByPhase:         map[string][]*model.RequirementNodes{"p": {{Id: "n", NodeCode: "start_1", Title: "需求新建", Extra: "{}"}}},
+			statusTextByTemplate: map[string]map[string]string{"t": {"start_1": "需求新建"}},
+		}
+		got, err := (&LifecycleAPILogic{}).buildRequirementListItem(row, batch)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got.CurrentNodeTitle != "新建" || got.CurrentVisibleNodeStatusText != "新建" {
+			t.Fatalf("batch item currentNodeTitle=%q statusText=%q, want 新建", got.CurrentNodeTitle, got.CurrentVisibleNodeStatusText)
+		}
+		card := got.Cards["start_1"]
+		if card.Title != "新建" || card.TemplateStatusText != "新建" {
+			t.Fatalf("batch card title=%q templateStatusText=%q, want 新建", card.Title, card.TemplateStatusText)
+		}
+	})
+
+	t.Run("documents_phase_cards_normalize_historical_new_node", func(t *testing.T) {
+		svcCtx := &svc.ServiceContext{}
+		svcCtx.RequirementPhasesModel = &displayLabelStubPhasesModel{
+			phases: []*model.RequirementPhases{{Id: "p", PhaseCode: "START", PhaseName: "阶段一", PhaseOrder: 1}},
+		}
+		svcCtx.RequirementNodesModel = &displayLabelStubNodesModel{
+			nodesByPhase: map[string][]*model.RequirementNodes{
+				"p": {{Id: "n", NodeCode: "start_1", Title: "需求新建", Extra: "{}"}},
+			},
+		}
+		logic := &LifecycleAPILogic{
+			ctx:    context.Background(),
+			svcCtx: svcCtx,
+		}
+		docPhases, err := logic.buildRequirementDocumentPhases("r", nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(docPhases) != 1 || len(docPhases[0].Cards) != 1 {
+			t.Fatalf("unexpected document phases: %#v", docPhases)
+		}
+		if docPhases[0].Cards[0].Title != "新建" {
+			t.Fatalf("document card title=%q, want 新建", docPhases[0].Cards[0].Title)
+		}
+	})
+}
+
+type displayLabelStubPhasesModel struct {
+	model.RequirementPhasesModel
+	phases []*model.RequirementPhases
+}
+
+func (m *displayLabelStubPhasesModel) FindByRequirement(_ context.Context, _ string) ([]*model.RequirementPhases, error) {
+	return m.phases, nil
+}
+
+type displayLabelStubNodesModel struct {
+	model.RequirementNodesModel
+	nodesByPhase map[string][]*model.RequirementNodes
+}
+
+func (m *displayLabelStubNodesModel) FindByPhase(_ context.Context, phaseID string) ([]*model.RequirementNodes, error) {
+	return m.nodesByPhase[phaseID], nil
 }
 
 func TestLifecycleListStatusAliases(t *testing.T) {

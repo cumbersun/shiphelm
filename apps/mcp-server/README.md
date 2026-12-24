@@ -1,24 +1,24 @@
-# @gateio/aicp-mcp-server
+# @shiphelm/mcp-server
 
-GateAI AICP 平台的 [MCP (Model Context Protocol)](https://modelcontextprotocol.io) 服务端，供 AI 智能体通过标准 MCP 协议与 AICP 平台后端交互，完成任务获取、状态上报和结果提交。
+ShipHelm 平台的 [MCP (Model Context Protocol)](https://modelcontextprotocol.io) 服务端，供 AI 智能体通过标准 MCP 协议与 ShipHelm 平台后端交互，完成任务获取、技能内容读取、状态上报和结果提交。
 
 ## 安装
 
 ```bash
-npx @gateio/aicp-mcp-server
+npx @shiphelm/mcp-server
 ```
 
 或全局安装：
 
 ```bash
-npm install -g @gateio/aicp-mcp-server
+npm install -g @shiphelm/mcp-server
 ```
 
 ## 环境变量
 
 | 变量名 | 默认值 | 说明 |
 |---|---|---|
-| `BACKEND_URL` | `http://127.0.0.1:9090` | AICP 后端服务地址 |
+| `BACKEND_URL` | `http://127.0.0.1:9090` | ShipHelm 后端服务地址 |
 | `BACKEND_TIMEOUT_MS` | `10000` | 后端请求超时时间（毫秒） |
 
 ## 在 Cursor 中使用
@@ -31,18 +31,18 @@ npm install -g @gateio/aicp-mcp-server
 ```json
 {
   "mcpServers": {
-    "gateai-aicp": {
+    "shiphelm": {
       "command": "npx",
-      "args": ["-y", "@gateio/aicp-mcp-server"],
+      "args": ["-y", "@shiphelm/mcp-server"],
       "env": {
-        "BACKEND_URL": "https://your-aicp-backend.example.com"
+        "BACKEND_URL": "https://your-shiphelm-backend.example.com"
       }
     }
   }
 }
 ```
 
-配置完成后重启 Cursor，在 Agent 模式下即可使用 `platform_get_task`、`platform_update_task_status`、`platform_submit_task_result` 等工具。
+配置完成后重启 Cursor，在 Agent 模式下即可使用 `platform_get_task`、`platform_update_task_status`、`platform_submit_task_result`、`platform_get_skill` 等工具。
 
 > **注意：** MCP 工具仅在 Cursor 的 **Agent** 模式下可用，普通 Ask / Edit 模式不支持。
 
@@ -56,11 +56,11 @@ npm install -g @gateio/aicp-mcp-server
 ```json
 {
   "mcpServers": {
-    "gateai-aicp": {
+    "shiphelm": {
       "command": "npx",
-      "args": ["-y", "@gateio/aicp-mcp-server"],
+      "args": ["-y", "@shiphelm/mcp-server"],
       "env": {
-        "BACKEND_URL": "https://your-aicp-backend.example.com"
+        "BACKEND_URL": "https://your-shiphelm-backend.example.com"
       }
     }
   }
@@ -70,13 +70,13 @@ npm install -g @gateio/aicp-mcp-server
 ## 在 Claude Code 中使用
 
 ```bash
-claude mcp add gateai-aicp -- npx -y @gateio/aicp-mcp-server
+claude mcp add shiphelm -- npx -y @shiphelm/mcp-server
 ```
 
 配置后端地址：
 
 ```bash
-claude mcp add gateai-aicp -e BACKEND_URL=https://your-aicp-backend.example.com -- npx -y @gateio/aicp-mcp-server
+claude mcp add shiphelm -e BACKEND_URL=https://your-shiphelm-backend.example.com -- npx -y @shiphelm/mcp-server
 ```
 
 ## 提供的工具
@@ -87,10 +87,10 @@ claude mcp add gateai-aicp -e BACKEND_URL=https://your-aicp-backend.example.com 
 
 核心返回字段：
 
-- `business_context`：Codrive 业务对象关系图，包含 `task`、`work_item`、`bug`、`requirement_node`、`requirement`、`project`、`space` 等外部业务 ID 和关系。
-- `business_context.space_id`：Codrive 空间 ID，可作为 Nexus MCP `context_snapshot` / `resolve_object` 的 `externalWorkspaceId`。
-- `business_context.primary_object_id`：优先用于 Nexus MCP 外部对象查询的业务对象 ID。
-- `nexus_context`：旧兼容字段。新链路不要依赖 Codrive 返回 Nexus 内部上下文。
+- `business_context`：ShipHelm 业务对象关系图，包含 `task`、`work_item`、`bug`、`requirement_node`、`requirement`、`project`、`space` 等业务对象 ID 和关系。
+- `business_context.space_id`：所属工作空间 ID，可用于关联外部上下文检索或跨系统对象映射。
+- `business_context.primary_object_id`：任务对应的主业务对象 ID（如工作项或需求节点 ID）。
+- `nexus_context`：历史兼容字段（默认可能为 `null`），新集成无需依赖该字段。
 
 **参数：**
 
@@ -156,12 +156,31 @@ claude mcp add gateai-aicp -e BACKEND_URL=https://your-aicp-backend.example.com 
 }
 ```
 
+---
+
+### `platform_get_skill`
+
+获取平台托管技能的完整 Markdown 指引内容。
+
+**参数：**
+
+| 参数 | 类型 | 必填 | 说明 |
+|---|---|---|---|
+| `skillId` | string | 是 | 技能 ID，例如 `"code-review"` |
+
+**示例：**
+```json
+{
+  "skillId": "code-review"
+}
+```
+
 ## 典型工作流
 
 AI 智能体使用本 MCP 服务时的标准流程：
 
 1. 调用 `platform_get_task` 获取任务详情
-2. 若需要需求正文或历史事实，使用 `business_context` 中的 Codrive 外部 ID 调用 Nexus MCP
+2. 若任务关联了平台托管技能，调用 `platform_get_skill` 获取对应技能指引（也可按需使用 `business_context` 关联外部上下文）
 3. 调用 `platform_update_task_status` 将状态更新为 `running`
 4. 执行任务逻辑
 5. 调用 `platform_submit_task_result` 提交结果
@@ -170,18 +189,30 @@ AI 智能体使用本 MCP 服务时的标准流程：
 ## 开发
 
 ```bash
-# 安装依赖
-npm install
+# 在已完成工作区依赖配置的环境中安装依赖
+pnpm install
 
 # 开发模式（直接运行 TypeScript）
-npm run dev
+pnpm dev
+
+# 类型检查
+pnpm typecheck
 
 # 构建
-npm run build
+pnpm build
 
 # 运行测试
-npm test
+pnpm test
 ```
+
+> **提示（独立安装模式）：** 若当前 monorepo 根工作区存在其他子应用的未完成依赖，直接运行 `pnpm install` 会触发根 `pnpm-workspace.yaml` 解析全部工作区包。可在 `apps/mcp-server` 目录使用独立安装方式执行本地开发与测试：
+>
+> ```bash
+> pnpm install --ignore-workspace --no-frozen-lockfile --lockfile=false --config.strictDepBuilds=false
+> pnpm --config.verifyDepsBeforeRun=false typecheck
+> pnpm --config.verifyDepsBeforeRun=false build
+> pnpm --config.verifyDepsBeforeRun=false test
+> ```
 
 ## 系统要求
 
@@ -189,4 +220,4 @@ npm test
 
 ## License
 
-MIT
+Apache-2.0

@@ -110,8 +110,9 @@ func TestEveryAgentRouteReusesAPlatformPermissionBoundary(t *testing.T) {
 	// REQ-5237 增加五个 Lark 只读路由及一个群日报只读路由后为 68。
 	// master 124 条 + 用例管理平台（技术方案 §8.1）四条 = 128：save→CASE_EDIT、get/write-request/
 	// field-rules→CASE_VIEW。授权面是平台能力键（强制前缀 §4.0-1 下白名单不适用）。
-	if len(mappings) != 142 {
-		t.Fatalf("route mapping count=%d want=142", len(mappings))
+	// 当前基线全量映射为 166 条：162 条用户认证受保护路由（见 agent_mcp_handler_test.go）+ 4 条 Context V1/V2 路由。
+	if len(mappings) != 166 {
+		t.Fatalf("route mapping count=%d want=166", len(mappings))
 	}
 	compositeFallbacks := map[string][]string{
 		"AGENT_NODE_ASSIGN":            {"CARD_EDIT"},
@@ -128,6 +129,7 @@ func TestEveryAgentRouteReusesAPlatformPermissionBoundary(t *testing.T) {
 		"AGENT_CASE_REVIEW_COMMENTS":   {"CASE_VIEW"},
 		"AGENT_CASE_SET_PUBLISH":       {"CASE_EDIT"},
 		"AGENT_CASE_SET_ARCHIVE":       {"CASE_EDIT"},
+		"AGENT_CASE_SET_MOVE":          {"CASE_EDIT"},
 		"AGENT_CASE_SET_UNARCHIVE":     {"CASE_EDIT"},
 		"AGENT_CASE_SET_SAVE":          {"CASE_EDIT"},
 		"AGENT_CASE_SET_GET":           {"CASE_VIEW"},
@@ -248,6 +250,11 @@ func isAgentRouteExcludedFromPermissionMapping(path string) bool {
 	}
 	// 统计上报只接受 Agent MCP 的服务凭证，不代表任何登录用户。
 	if path == "/api/agent/mcp-statistics" {
+		return true
+	}
+	// REQ-8592: Bug 只读凭证管理接口在 routes.go 独立挂载为 key-auth 管理路由，
+	// 不走个人会话认证或 Agent 权限中间件，与 mcp-statistics / api-credentials 同类排除。
+	if path == "/api/agent/bug-read-credentials" || strings.HasPrefix(path, "/api/agent/bug-read-credentials/") {
 		return true
 	}
 	return strings.HasPrefix(path, "/api/agent/api-credentials")

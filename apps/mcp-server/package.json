@@ -1,10 +1,11 @@
 {
-    "name": "@gateio/aicp-mcp-server",
+    "name": "@shiphelm/mcp-server",
     "version": "0.1.3",
+    "license": "Apache-2.0",
     "type": "module",
     "main": "dist/index.js",
     "bin": {
-        "aicp-mcp-server": "dist/index.js"
+        "shiphelm-mcp-server": "dist/index.js"
     },
     "files": [
         "dist"
@@ -35,7 +36,7 @@
     },
     "repository": {
         "type": "git",
-        "url": "git+https://git.fulltrust.link/wbe/gatewbeai/gateai_aicp.git/",
+        "url": "git+https://github.com/cumbersun/shiphelm.git",
         "directory": "apps/mcp-server"
     }
 }

@@ -604,14 +604,36 @@ func (l *LifecycleAPILogic) autoCompleteRequirementWhenAllCardsDoneInTx(requirem
 	if err := l.svcCtx.RequirementsModel.Update(l.ctx, preRow); err != nil {
 		return false, err
 	}
-	if err := createCollaborationCompletionEventInTx(l.ctx, l.svcCtx.DefaultDB, l.svcCtx, preRow, beforeStatus); err != nil {
-		return false, err
-	}
-	if err := enqueueRequirementStatusActivityEventWithDisplay(l.ctx, l.svcCtx, requirementID, beforeDisplayStatus, "已完成", preRow.UpdatedAt, completionActorID); err != nil {
+	if err := l.emitRequirementCompletionEvents(requirementID, preRow, beforeStatus, beforeDisplayStatus, completionActorID); err != nil {
 		return false, err
 	}
 	logx.WithContext(l.ctx).Infof("autoCompleteRequirementWhenAllCardsDone: req=%s auto-completed", requirementID)
 	return true, nil
+}
+
+// emitRequirementCompletionEvents emits the collaboration completion record and
+// "-> 已完成" activity status event once for a real non-DONE -> DONE transition.
+// Shared by autoCompleteRequirementWhenAllCardsDoneInTx and the review confirmation
+// finalizer post-commit path so DONE transitions never double-write or drop events.
+func (l *LifecycleAPILogic) emitRequirementCompletionEvents(requirementID string, row *model.Requirements, beforeStatus, beforeDisplayStatus, completionActorID string) error {
+	if row == nil || strings.EqualFold(strings.TrimSpace(beforeStatus), "DONE") || !strings.EqualFold(strings.TrimSpace(row.Status), "DONE") {
+		return nil
+	}
+	beforeDisplayStatus = strings.TrimSpace(beforeDisplayStatus)
+	if beforeDisplayStatus == "" {
+		beforeDisplayStatus = loadRequirementCurrentVisibleNodeDisplay(l.ctx, l.svcCtx, requirementID)
+	}
+	if strings.TrimSpace(beforeDisplayStatus) == "" {
+		beforeDisplayStatus = larknotify.FormatRequirementDBStatusPlain(beforeStatus)
+	}
+	if err := createCollaborationCompletionEventInTx(l.ctx, l.svcCtx.DefaultDB, l.svcCtx, row, beforeStatus); err != nil {
+		return err
+	}
+	occurredAt := row.UpdatedAt
+	if row.CompletedAt.Valid && !row.CompletedAt.Time.IsZero() {
+		occurredAt = row.CompletedAt.Time
+	}
+	return enqueueRequirementStatusActivityEventWithDisplay(l.ctx, l.svcCtx, requirementID, beforeDisplayStatus, "已完成", occurredAt, completionActorID)
 }
 
 func isRequirementUserUUID(value string) bool {
