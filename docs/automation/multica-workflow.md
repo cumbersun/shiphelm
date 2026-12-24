@@ -187,7 +187,7 @@ Instabox Free 机器存在 **30 分钟固定空闲暂停**与**单次最长 8 �
 - **前置完成真源（严禁混淆 PR 合并与人类验收）**：
   - `DEPENDENCY_GATE: merged`（默认）：只要前置 Issue 关联的 PR 已 **`MERGED` 进 `main`**（或前置 GitHub Issue 已 `CLOSED` 完结 / 含 `wbs-done`），下游即可解锁开发。**PR 合并仅代表代码已合入主干以解锁下游代码依赖，不代表人类 dev 验收通过**；
   - `DEPENDENCY_GATE: accepted`（显式声明时）：必须等待前置 GitHub Issue 经人类 dev 验收通过（带 `wbs-done` 或已 `CLOSED` 完结）后才解锁。
-  - MultiCA 侧若因 GitHub PR 集成在合并时将工单自动置为 `done`，仅代表代码侧收口，不作为人类验收通过或前置完成的独立依据（新建工单默认传 `--pr-auto-complete off` 保持两端对齐）。
+  - MultiCA 侧在 PR 合并后默认自动将工单归档为 `done`（仅代表代码侧收口、清空工程看板），**不代表人类 dev 验收通过**，也不作为前置完成的独立依据；人类验收闭环仍以 GitHub `task-reviewing → wbs-done + CLOSED`（`shiphelm-uat close-merged`）为唯一真源。
 - **三步原子幂等落库**：先在 MultiCA 创建 `todo`（`--no-start`）或复用既有 `todo` 工单 → 再互斥切换 GitHub `task-todo → task-agent-doing`（失败即中止，不触发 Run）→ 最后切 MultiCA `in_progress` 触发 `ShipHelm Worker`；若已存在 `blocked` / `done` 关联工单则拒绝重复建单。
 - **Verifier 配额仅用于恢复/异常检查**，非 5h 额度崩溃恢复由 Dispatcher/脚本执行，5h 额度/429 失败一律让权给 [scripts/shiphelm/multica-quota-recover.py](../../scripts/shiphelm/multica-quota-recover.py)。
 
