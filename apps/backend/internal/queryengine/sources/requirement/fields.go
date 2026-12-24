@@ -658,14 +658,7 @@ var RequirementFields = append([]*queryengine.Field{
 			Filterable: true, FilterUIVisible: true, Sortable: false,
 			Groupable: true, Aggregatable: false,
 			Columnable: false,
-			Operators: []operator.OperatorMeta{
-				operator.OpEqualsMeta,
-				operator.OpBetweenMeta,
-				operator.OpGteMeta,
-				operator.OpLteMeta,
-				operator.OpIsEmptyMeta,
-				operator.OpIsNotEmptyMeta,
-			},
+			Operators:  operator.TemporalOperators(),
 		},
 		ColumnDisplay: &queryengine.ColumnDisplay{
 			JsonPath: "$.expectedGoLive",
