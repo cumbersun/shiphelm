@@ -276,8 +276,9 @@ func (l *AgentMCPLogic) SearchProjects(req *types.AgentProjectListRequest) (*typ
 	// 就当作没点名空间。真要只看当前空间，用 space_scope=current 明说。
 	// 没有页面空间的调用方（Lark、通用 MCP 客户端）不受影响：它们传的 space_id 一律照办。
 	scopeNote := ""
-	if pageSpace := strings.TrimSpace(ctxkey.GetCallerSpaceID(l.ctx)); pageSpace != "" &&
-		normalized.SpaceID == pageSpace && normalized.SpaceScope == "" &&
+	pipedSpace := pipedSpaceIDForRead(l.ctx)
+	if pipedSpace != "" &&
+		normalized.SpaceID == pipedSpace && normalized.SpaceScope == "" &&
 		agentProjectListDefaultsToAllSpaces(normalized) {
 		normalized.SpaceID = ""
 		scopeNote = agentProjectScopeNotePageSpaceIgnored
@@ -289,13 +290,12 @@ func (l *AgentMCPLogic) SearchProjects(req *types.AgentProjectListRequest) (*typ
 		wantCurrent := normalized.SpaceScope == "current" ||
 			(normalized.SpaceScope == "" && !agentProjectListDefaultsToAllSpaces(normalized))
 		if wantCurrent {
-			piped := pipedSpaceIDForRead(l.ctx)
-			if piped == "" && normalized.SpaceScope == "current" {
+			if pipedSpace == "" && normalized.SpaceScope == "current" {
 				// 调用方明确要"当前空间"，但这次调用没有页面空间（Lark、通用 MCP 客户端）。
 				// 悄悄退成跨空间会让人以为拿到的是当前空间的结果。
 				return nil, fmt.Errorf("%w: space_scope=current needs a page space; pass space_id instead", ErrAgentValidation)
 			}
-			normalized.SpaceID = piped
+			normalized.SpaceID = pipedSpace
 		}
 	}
 	if err := l.validateAgentProjectHealthStatuses(normalized.HealthStatuses); err != nil {
