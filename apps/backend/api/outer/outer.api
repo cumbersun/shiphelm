@@ -1,27 +1,5 @@
 syntax = "v1"
 
-// Authenticated browser source; report facts and credentials are never URL parameters.
-type CompetitorMonitorSource {
-    DeliveryID string `json:"deliveryId"`
-    ItemID string `json:"itemId"`
-}
-type CompetitorMonitorPrefillReq {
-    DeliveryID string `path:"delivery_id"`
-    ItemID string `path:"item_id"`
-}
-type CompetitorMonitorPrefillData {
-    Title string `json:"title"`
-    Description string `json:"description"`
-    SpaceID string `json:"spaceId"`
-    LeadBusinessID string `json:"leadBusinessId,optional"`
-    ExistingRequirementID string `json:"existingRequirementId,optional"`
-}
-type CompetitorMonitorPrefillResp {
-    Code int `json:"code"`
-    Message string `json:"message"`
-    Data CompetitorMonitorPrefillData `json:"data"`
-}
-
 type PingResp {
 	Message string `json:"message"`
 }
@@ -352,9 +330,6 @@ service gateai-aicp-outer {
 	group: lifecycle
 )
 service gateai-aicp-lifecycle {
-    @handler GetCompetitorMonitorRequirementPrefillHandler
-    get /competitor-monitor/prefill/:delivery_id/:item_id (CompetitorMonitorPrefillReq) returns (CompetitorMonitorPrefillResp)
-
 	@handler ListParentBusinessesHandler
 	get /parent-businesses () returns (ParentBusinessListResp)
 

@@ -1364,13 +1364,7 @@ type WorkbenchRequirementsQuery struct {
 	UserID           string
 }
 
-type LifecycleCompetitorMonitorSource struct {
-	DeliveryID string `json:"deliveryId"`
-	ItemID     string `json:"itemId"`
-}
-
 type LifecycleCreateRequirementRequest struct {
-	CompetitorMonitorSource *LifecycleCompetitorMonitorSource       `json:"competitorMonitorSource,omitempty"`
 	RegionalInfo            *RegionalRequirementFields              `json:"regionalInfo,omitempty"`
 	InfoReviewSites         []string                                `json:"infoReviewSites,omitempty"`
 	Title                   string                                  `json:"title"`

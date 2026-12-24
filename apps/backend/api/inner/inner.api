@@ -1,7 +1,6 @@
 syntax = "v1"
 
 import "bug_progress.api"
-import "competitor_monitor.api"
 
 // REQ-11906: InternalAdminAuth for this recovery route is deferred; keep the existing Inner boundary.
 // Does not confirm reviews or change completed workflow nodes/work items.

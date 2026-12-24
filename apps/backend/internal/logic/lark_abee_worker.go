@@ -85,7 +85,6 @@ func StartLarkAbeeWorker(ctx context.Context, svcCtx *svc.ServiceContext) {
 // newLarkAbeeWorker 造一个全新的 worker（连同全新的 larkws.Client）。
 // 抽出来是因为选主每次接管都必须要一个没被启动过的连接，见调用点的注释。
 func newLarkAbeeWorker(svcCtx *svc.ServiceContext, runtimeConfig larkabee.RuntimeConfig) (*larkabee.Worker, error) {
-	configureCompetitorCardObserver(svcCtx, &runtimeConfig)
 	runtimeConfig.DailyQueryQueue = newAbeeDailyDirectoryQueue(svcCtx)
 	runtimeConfig.Limen.PublishedCardReplay = newAbeeDailySelectedCardReplay(svcCtx)
 	runtimeConfig.Limen.DoneReactionConfigured = newAbeeTodoDoneConfiguredContext(svcCtx, runtimeConfig.AppID)
