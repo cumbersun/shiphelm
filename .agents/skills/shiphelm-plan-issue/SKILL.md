@@ -40,7 +40,10 @@ description: >-
    - 以远端最新 `main`（优先 `origin/main`，必要时只读 `fetch` 更新引用、不切分支）为基准，核对工作区洁净度与当前 HEAD；不得用落后或脏的本地分支代替最新 `main`。
    - 对拟写入 `PLAN_SPEC` 验收条件的受影响构建/单测命令，先在干净 `main` 执行**最小必要基线**并记录结果：Go 测试统一 `GOMAXPROCS=2 go test -p 1 -count=1`（重型全量套锁按根 `AGENTS.md`），只跑受影响包，不以全量重型测试代替。无法只读实测时，检查最新 `main` CI 结果并在方案中标注“未实测风险”，不得默认全绿。
    - 涉及**整包/整目录删除、移动、重命名，或批量增删路由/清单/脚本路径**时，必须检查 `.github/workflows/pr-checks.yml` 及相关脚本从 `git diff` 推导待测/构建目标时是否会传入已删除路径，或连带触发与本次改动无关且已失败的包。
-   - 若基线测试已失败、CI 门禁会误伤，或前置修复超出本卡授权：**不得写成“前置依赖：无”**；在 `PLAN_SPEC` 中明确列出预存失败/CI 缺陷、影响范围与建议的前置修复卡（涉及基础设施/工作流时归泳道 D）或扩权选项，并先向用户确认拆卡或调整验收口径。
+   - 若基线测试已失败、CI 门禁会误伤，或前置修复超出本卡授权：**不得将 `DEPENDS_ON` 写成 `NONE`**；在 `PLAN_SPEC` 中明确列出预存失败/CI 缺陷、影响范围与建议的前置修复卡（涉及基础设施/工作流时归泳道 D）或扩权选项，并先向用户确认拆卡或调整验收口径；前置卡建好后将其精确编号写入 `DEPENDS_ON: #<M>`。
+5. **前置依赖与共享锁推导（必须）**：
+   - 核实正文、关联文档或拆卡链路中的全部前置 Issue 真实编号（必要时只读查询 `gh -R cumbersun/shiphelm issue list --state open --limit 100 --json number,title,labels`），确保 `DEPENDS_ON` 仅填写精确 `#<编号>` 列表（严禁只写阶段代号如 `S1-4`）且整体构成无环 DAG；
+   - 核对本卡将修改的高竞争共享文件/目录，将其规范化填入 `SHARED_LOCKS`（多模块重名文件如 `apps/backend/go.mod`、`apps/local-gateway/go.mod`、`packages/local-conversation-contract`、根 `Makefile` 统一写仓库根相对路径），确保与 `## 2. 生效授权范围` 的「涉及高竞争共享文件」严格一致。
 
 ### 第 3 步：判定任务类型与文档职责
 
@@ -57,7 +60,13 @@ description: >-
 
 按 [references/plan-templates.md](./references/plan-templates.md) 对应类型的分级模板起草方案，必须确保：
 
-1. **机器可读标记头**：首行固定 `PLAN_SPEC_VERSION: <N>`（首次为 `1`，修订递增）与 `TASK_TYPE: bugfix | chore | feature | architecture`；
+1. **机器可读标记头（必填，Dispatcher Fail-Closed 校验）**：首部必须包含以下连续头部行（置于第一个 `#` 标题之前，**严禁包裹在代码块或 `>` 引用块内**；发布修订版 `PLAN_SPEC_VERSION: N`（`N > 1`）时必须**完整重申全部 6 行**，不得省略或写“同 v1”）：
+   - `PLAN_SPEC_VERSION: <N>`（首次为 `1`，修订递增）
+   - `TASK_TYPE: bugfix | chore | feature | architecture`
+   - `LANE: <所属泳道>`
+   - `DEPENDS_ON: NONE` 或 `#<N1>, #<N2>`（**必填**；确实无前置必须显式写 `NONE`，禁止留空或只写阶段代号）
+   - `DEPENDENCY_GATE: merged | accepted`（默认 `merged`，表示前置 PR 合入 `main` 即解锁开发，不代表人类验收；仅当必须等待前置 Issue 经人类 dev 验收关单时写 `accepted`）
+   - `SHARED_LOCKS: NONE` 或 `<高竞争共享文件/目录，逗号分隔>`（**必填**；无则显式写 `NONE`，多模块重名文件统一写仓库根相对路径，且与 `## 2` 声明一致）
 2. **生效授权范围明确**：明确列出「允许修改文件/目录（含需同步更新的 `docs/`）」、「涉及高竞争共享文件（无则填无）」与「严禁触碰范围」——该清单将直接作为 Worker 与 Verifier 的生效授权边界；
 3. **基线/CI 前提预检结论**：必须列出最新 `main` 上的基线验证命令与结果、预存失败（如有）、CI 门禁适配结论及是否存在前置修复卡；不得把无关预存失败写成 Worker 在本卡内的修复或验收义务；
 4. **WBS 任务分解完整**：按 `文档编写/更新（按类型）` → `编码与实现` → `自检与回归验证` 清晰拆解，给出精确源码入口与验证命令（Go 测试必须注明 `GOMAXPROCS=2 go test -p 1`，前端可见交互注明真实浏览器 Playwright 验证而非 JSDOM 渲染单测）；自检验证须区分“开工前基线复检/预存失败”与“实现后新增改动验证/无新增回归”；
@@ -72,5 +81,7 @@ description: >-
    gh -R cumbersun/shiphelm issue comment <N> --body-file /tmp/plan-spec-issue-<N>.md
    rm -f /tmp/plan-spec-issue-<N>.md
    ```
-3. 核验评论已成功发布（`gh -R cumbersun/shiphelm issue view <N> --comments`），确认包含 `基线/CI 前提预检` 结论，且 `git status -s` 无任何本地污染。
-4. 提示用户复核评论内容；仅在**无未解决的基线/CI 前置阻塞**且用户明确确认后，执行 `gh -R cumbersun/shiphelm issue edit <N> --add-label task-todo` 触发 MultiCA 派单。
+3. 核验评论已成功发布（`gh -R cumbersun/shiphelm issue view <N> --comments`），确认包含完整 6 行机器可读头（置于首个 `#` 标题之前、无代码块包裹）与 `基线/CI 前提预检` 结论，且 `git status -s` 无任何本地污染。
+4. 提示用户复核评论内容并决定是否贴 `task-todo`：
+   - 若本卡自身方案未澄清、或存在尚未拆出前置修复卡的基线/CI 阻塞 → **暂不贴 `task-todo`**；
+   - 若本卡澄清完备且无未拆卡阻塞（即使 `DEPENDS_ON` 引用了已建好的前置卡 `#<M>`）→ 经用户明确确认后，可执行 `gh -R cumbersun/shiphelm issue edit <N> --add-label task-todo` 进入排队（由 `dispatch.py` 在前置 PR 合入 `main` 后自动解锁），并可运行只读 `python3 scripts/shiphelm/dispatch.py plan --json` 核验该 Issue 未命中 `hold_missing_header` 或 `cycle_detected`。

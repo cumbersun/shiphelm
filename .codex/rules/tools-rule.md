@@ -22,7 +22,7 @@ gh -R cumbersun/shiphelm pr diff <N> --name-only
 gh -R cumbersun/shiphelm pr checks <N> --json name,state,bucket
 ```
 
-- `gh issue list` 默认 `--state open`、`--limit 30`；查全量/复核标签须显式传参。
+- `gh issue list` 默认 `--state open`、`--limit 30`；查全量/复核标签须显式传参。**严禁**用 `gh issue list --json ...,body` 一次拉多条长正文（易触发工具输出截断丢单且不含评论）；应先拉轻量列表（`number,title,labels`），再逐条 `gh issue view <N> --comments` 或调用 `python3 scripts/shiphelm/dispatch.py plan --json`。
 - 阶段标签（`task-todo` / `task-agent-doing` / `task-reviewing` / `task-blocked` / `task-failed`）互斥；流转时同时 `--add-label` 与 `--remove-label`。
 - 多行评论/PR 正文用 `--body-file` 或 heredoc 临时文件；Worker PR 正文写 `Refs #<N>`，禁止自动关单关键字。
 - `gh pr checks` 仍有 pending 时退出码为 **8**，需结合 `--json` 的 `bucket`/`state` 判断；Verifier 不 checkout Worker 分支，不得 `gh pr merge` 或 `gh issue close`。
@@ -47,7 +47,7 @@ multica label list --output json
 multica issue rerun-task <run-id>
 ```
 
-- `multica issue list` 默认隐藏 `cancelled`（及 closed 分类自定义状态）；需要时用 `--include-closed` 或显式 `--status`。`--property` 不支持 `!=`，日期不支持 `>=`/`<=`；值含 `<`/`>` 时必须加引号防 shell 重定向。
+- `multica issue list` 默认隐藏 `cancelled`（及 closed 分类自定义状态），且单页 `--limit` 上限为 **100**；需要全量对账/去重时必须显式带 `--include-closed --limit 100` 并按 `has_more` 配合 `--offset` 分页。`--property` 不支持 `!=`，日期不支持 `>=`/`<=`；值含 `<`/`>` 时必须加引号防 shell 重定向。
 - `multica issue status` 接收状态 **key**（`backlog`/`todo`/`in_progress`/`in_review`/`done`/`blocked`/`cancelled`），不是展示名；默认会启动工单 Run，仅同步状态时加 `--no-start`。
 - `multica issue label add/remove` 接收 MultiCA label **UUID**（先 `multica label list --output json`），不是 GitHub 标签名。
 - `--description-file` / `--content-file` / `--attachment` 默认只允许读取**当前工作目录内**文件；确实需要才加 `--allow-external-file`，优先放当前目录或用 stdin。

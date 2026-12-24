@@ -15,120 +15,46 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import pathlib
 import re
-import subprocess
 import sys
 from typing import Any
 
-DEFAULT_REPO = os.environ.get("SHIPHELM_GH_REPO", "cumbersun/shiphelm")
-DEFAULT_PROJECT = os.environ.get("MULTICA_PROJECT", "ShipHelm")
-TASK_LABELS = ("task-todo", "task-agent-doing", "task-reviewing", "task-blocked", "task-failed")
-GH_ISSUE_NUM_RE = re.compile(r"(?:\[GH\s*#(\d+)\]|/issues/(\d+)(?!\d))")
+SCRIPT_DIR = pathlib.Path(__file__).resolve().parent
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
 
-
-def gh_bin() -> str:
-    return "/usr/bin/gh" if os.path.exists("/usr/bin/gh") else "gh"
-
-
-def run_cmd(cmd: list[str], check: bool = False) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(cmd, capture_output=True, text=True, check=check)
-
-
-def gh_json(repo: str, args: list[str]) -> Any:
-    proc = run_cmd([gh_bin(), "-R", repo, *args])
-    if proc.returncode != 0:
-        raise RuntimeError(f"gh {' '.join(args)} failed ({proc.returncode}): {proc.stderr.strip() or proc.stdout.strip()}")
-    out = proc.stdout.strip()
-    return json.loads(out) if out else None
-
-
-def multica_json(args: list[str]) -> Any:
-    proc = run_cmd(["multica", *args, "--output", "json"])
-    if proc.returncode != 0:
-        raise RuntimeError(f"multica {' '.join(args)} failed ({proc.returncode}): {proc.stderr.strip() or proc.stdout.strip()}")
-    out = proc.stdout.strip()
-    return json.loads(out) if out else None
-
-
-def unwrap_list(data: Any, *keys: str) -> list[dict[str, Any]]:
-    if isinstance(data, list):
-        return [x for x in data if isinstance(x, dict)]
-    if isinstance(data, dict):
-        for k in keys:
-            val = data.get(k)
-            if isinstance(val, list):
-                return [x for x in val if isinstance(x, dict)]
-    return []
-
-
-def resolve_project_id(project_arg: str) -> str:
-    projects = unwrap_list(multica_json(["project", "list"]), "projects", "items")
-    proj = next(
-        (
-            p
-            for p in projects
-            if p.get("id") == project_arg
-            or p.get("title") == project_arg
-            or str(p.get("id", "")).startswith(project_arg)
-        ),
-        None,
-    )
-    if not proj:
-        raise RuntimeError(f"MultiCA project not found: {project_arg}")
-    return proj["id"]
-
-
-def extract_gh_num_from_multica(mc_issue: dict[str, Any]) -> int | None:
-    haystack = f"{mc_issue.get('title') or ''}\n{mc_issue.get('description') or ''}"
-    m = GH_ISSUE_NUM_RE.search(haystack)
-    if not m:
-        return None
-    raw = m.group(1) or m.group(2)
-    return int(raw) if raw else None
+from _multica_common import (  # noqa: E402
+    DEFAULT_PROJECT,
+    DEFAULT_REPO,
+    TASK_LABELS,
+    extract_gh_issue_number as extract_gh_num_from_multica,
+    gh_bin,
+    gh_json,
+    list_all_project_issues,
+    multica_json,
+    pick_best_pr,
+    resolve_project_id,
+    run_cmd,
+    select_primary_mc_issue,
+    unwrap_list,
+)
 
 
 def load_multica_issues_by_gh(project_id: str) -> dict[int, dict[str, Any]]:
-    issues = unwrap_list(multica_json(["issue", "list", "--project", project_id]), "issues", "items")
-    by_gh: dict[int, dict[str, Any]] = {}
+    issues = list_all_project_issues(project_id, include_closed=True)
+    grouped: dict[int, list[dict[str, Any]]] = {}
     for item in issues:
         num = extract_gh_num_from_multica(item)
         if num is None:
             continue
-        prev = by_gh.get(num)
-        if not prev or (item.get("updated_at") or "") > (prev.get("updated_at") or ""):
-            by_gh[num] = item
+        grouped.setdefault(num, []).append(item)
+    by_gh: dict[int, dict[str, Any]] = {}
+    for num, items in grouped.items():
+        primary = select_primary_mc_issue(items)
+        if primary is not None:
+            by_gh[num] = primary
     return by_gh
-
-
-def pr_matches_issue(pr: dict[str, Any], gh_num: int, mc_ident: str | None) -> bool:
-    body = str(pr.get("body") or "")
-    head = str(pr.get("headRefName") or "")
-    if re.search(rf"(?:Refs?|Closes?|Fixes?|Resolves?|GH)\s*#{gh_num}(?!\d)", body, re.IGNORECASE):
-        return True
-    if re.search(rf"/issues/{gh_num}(?!\d)", body):
-        return True
-    if mc_ident:
-        if re.search(rf"\b{re.escape(mc_ident)}\b", body, re.IGNORECASE):
-            return True
-        if re.search(rf"(?:^|[/\-_]){re.escape(mc_ident.lower())}(?:$|[/\-_])", head.lower()):
-            return True
-    return False
-
-
-def pick_best_pr(prs: list[dict[str, Any]], gh_num: int, mc_ident: str | None) -> dict[str, Any] | None:
-    matched = [p for p in prs if pr_matches_issue(p, gh_num, mc_ident)]
-    if not matched:
-        return None
-    rank = {"MERGED": 3, "OPEN": 2, "CLOSED": 1}
-    matched.sort(
-        key=lambda p: (
-            rank.get(str(p.get("state") or ""), 0),
-            str(p.get("mergedAt") or ""),
-            int(p.get("number") or 0),
-        ),
-        reverse=True,
-    )
-    return matched[0]
 
 
 def load_reviewing_records(repo: str, project_id: str) -> list[dict[str, Any]]:
@@ -417,7 +343,7 @@ def cmd_reject(args: argparse.Namespace) -> int:
 
 def cmd_sync_closed(args: argparse.Namespace) -> int:
     project_id = resolve_project_id(args.project)
-    mc_issues = unwrap_list(multica_json(["issue", "list", "--project", project_id]), "issues", "items")
+    mc_issues = list_all_project_issues(project_id, include_closed=False)
     synced = 0
 
     for mc in mc_issues:

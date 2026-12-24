@@ -57,10 +57,11 @@ body:
     id: scope
     attributes:
       label: 允许修改目录 & 共享文件归属
-      description: 明确允许修改的目录边界；若涉及高竞争共享文件（routes.go、service_context.go、go.mod、pnpm-lock.yaml、SQL 迁移清单、Makefile）或 packages/*，请显式注明，Dispatcher 将串行调度
+      description: 明确允许修改的目录边界；若涉及高竞争共享文件（routes.go、service_context.go、go.mod、pnpm-lock.yaml、SQL 迁移清单、Makefile）或 packages/*，请显式注明，Dispatcher 将串行调度。若未跑 shiphelm-plan-issue 直接贴 task-todo，须保留 SHARED_LOCKS 行（无则填 NONE），否则 dispatch.py 会 Fail-Closed 拦截
       placeholder: |
         - 允许修改目录：
         - 涉及共享文件/共享包（如无请填“无”）：无
+        - SHARED_LOCKS: NONE
     validations:
       required: true
 
@@ -79,9 +80,10 @@ body:
     id: deps_and_mocks
     attributes:
       label: 依赖与允许的 Mock
-      description: 前置依赖 Issue/环境服务，以及单测允许使用的 Mock（如 miniredis、sqlite、sqlmock）
+      description: 前置依赖 Issue/环境服务，以及单测允许使用的 Mock（如 miniredis、sqlite、sqlmock）。若未跑 shiphelm-plan-issue 直接贴 task-todo，须显式保留 DEPENDS_ON 行（无则填 NONE），否则 dispatch.py 会 Fail-Closed 拦截
       placeholder: |
-        - 前置依赖：无
+        - DEPENDS_ON: NONE
+        - DEPENDENCY_GATE: merged
         - 允许的 Mock：miniredis / sqlmock（如有）
     validations:
       required: false

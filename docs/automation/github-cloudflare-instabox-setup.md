@@ -357,7 +357,7 @@ async function maybeSweepBacklog(env, keepaliveOut) {
 
 脚本 [scripts/shiphelm/multica-quota-recover.py](../../scripts/shiphelm/multica-quota-recover.py) 无需人工登记，每 5 分钟通过 MultiCA 结构化 JSON 与持久化状态文件 `/data/home/.local/state/multica-quota-recover.json` 完成精准定位：
 
-1. **筛选候选 Issue**：执行 `multica issue list --project <id> --output json`，仅检查 `in_progress`（Worker 中断）与 `in_review`（Verifier 中断）状态的 Issue。
+1. **筛选候选 Issue**：通过 `multica issue list --project <id> --limit 100 --offset <N> --output json` 分页拉齐非关闭工单，仅检查 `in_progress`（Worker 中断）与 `in_review`（Verifier 中断）状态的 Issue。
 2. **排除运行中与已 PASS 待人工验收**：
    - `multica issue runs <id> --active --output json` 非空 → 跳过；
    - 处于 `in_review` 且最新 Worker 交接后已有 `VERIFIER_RESULT: PASS` → 跳过。
@@ -370,7 +370,7 @@ async function maybeSweepBacklog(env, keepaliveOut) {
 5. **覆盖 Dispatcher 自身限流**：同步检查 `ShipHelm GitHub Dispatcher` 的 `multica autopilot runs`；若最新 Run 因额度耗尽失败且 GitHub 存在开放 `task-todo`，在冷却退避结束后自动执行 `multica autopilot trigger`。
 6. **双边完结状态零漂移同步**：每轮顺手检查未关闭的 MultiCA Issue，若其关联的 GitHub Issue 已被关闭或标记 `wbs-done`，自动同步把 MultiCA 置为 `done`（或 `cancelled`）并把网页端直接关单残留的 `task-reviewing` 归一化为 `wbs-done`。
 
-### 6.4 批量 dev 验收与一键双边收单命令（`shiphelm-uat`）
+### 6.3 批量 dev 验收与一键双边收单命令（`shiphelm-uat`）
 
 本机提供 0-Token 批验收单脚本 [scripts/shiphelm/uat.py](../../scripts/shiphelm/uat.py)（软链为 `~/.local/bin/shiphelm-uat`），配合“先看 PR 决策卡片合并进 `main` → 发布 `main` 到 dev 批量手测 → 一键批量收单”节奏使用：
 
@@ -392,7 +392,29 @@ shiphelm-uat reject 5 "在 dev 点击保存按钮后返回 500，控制台报错
 shiphelm-uat sync-closed
 ```
 
-### 6.3 本机部署与验证命令
+### 6.4 确定性调度预检与幂等派单脚本（`dispatch.py`）
+
+为避免 LLM 批量读取长正文触发 CLI 截断、漏读 `PLAN_SPEC` 评论或产生前置依赖口径抖动，本机提供 0-Token 确定性调度脚本 [scripts/shiphelm/dispatch.py](../../scripts/shiphelm/dispatch.py)（单元测试见 [scripts/shiphelm/test_dispatch.py](../../scripts/shiphelm/test_dispatch.py)，与 `uat.py` / `multica-quota-recover.py` 共用 [scripts/shiphelm/_multica_common.py](../../scripts/shiphelm/_multica_common.py)）：
+
+```bash
+# 1. 纯只读预检：输出可读摘要或精简结构化 JSON（绝不产生副作用）
+python3 scripts/shiphelm/dispatch.py plan
+python3 scripts/shiphelm/dispatch.py plan --json
+
+# 2. 灰度演练：打印三步原子派单、孤儿恢复与标签对齐命令但不执行
+python3 scripts/shiphelm/dispatch.py apply --dry-run
+
+# 3. 正式幂等执行（受 /data/home/.local/state/shiphelm-dispatch.lock 排他锁保护）
+python3 scripts/shiphelm/dispatch.py apply --json
+
+# 4. 运行离线单元测试
+python3 -m unittest discover -s scripts/shiphelm -p 'test_*.py' -v
+```
+
+- **Fail-Closed 排障**：若某 `task-todo` 候选在 `plan` 中显示 `hold_missing_header`，表示其最新 `PLAN_SPEC_VERSION` 评论（或无 `PLAN_SPEC` 时的正文）缺少必填的 `DEPENDS_ON:` / `SHARED_LOCKS:` 结构化头；补齐后再重跑即可，脚本不会脑补“无前置依赖”也不会误标 `task-blocked`。
+- **互斥分工**：5h 额度/429 失败由本机 `multica-quota-recover.timer` 独占处理，`dispatch.py` 自动跳过（`defer_quota_recover`）；非额度崩溃/超时孤儿由 `dispatch.py` 恢复。
+
+### 6.5 `multica-quota-recover` 定时守护部署与验证
 
 ```bash
 # 1. 手动 dry-run 验证脚本（0 Token，只读不触发）
@@ -458,7 +480,7 @@ systemctl --user list-timers multica-quota-recover.timer --no-pager
 
 ### Q6：`blocked` 为什么不配置自动恢复 handoff？Agent Run 崩溃/超时怎么自动恢复？
 - `blocked` 对应缺验收条件、凭据红线、SHA 不一致或超过 3 次打回，必须人工介入决策后手动移回 `in_progress` 或 `in_review`，不能无条件自动重试。
-- Agent Run 自身因崩溃、超时（看门狗 `45m/15m/15m`）或 Instabox 休眠/冷却中断，由 **`ShipHelm Dispatcher` 第 0 步**兜底：通过 `multica issue runs --active` 确认无活跃 Run 且非 `PASS` 待人工态后，调用 `multica issue rerun-task <run-id>` 最多自动恢复 **1 次**；仍失败则转 `blocked` + GitHub `task-failed`/`task-blocked` 交人工介入。
+- Agent Run 自身因崩溃、超时（看门狗 `45m/15m/15m`）或 Instabox 休眠/冷却中断，由 **`ShipHelm Dispatcher` / [scripts/shiphelm/dispatch.py](../../scripts/shiphelm/dispatch.py)** 兜底：先查 `multica issue runs --active` 确认无活跃 Run、非 `PASS` 待人工态且**非 5h 额度/429 失败（额度失败严格让权给 `multica-quota-recover.py`）**，再调用 `multica issue rerun-task <run-id>` 最多自动恢复 **1 次**；仍失败则转 `blocked` + GitHub `task-failed`/`task-blocked` 交人工介入。
 
 ### Q7：MultiCA 触发成功了，但 Antigravity (`agy`) Worker 报 `authentication failed or timed out`（卡住 60 秒失败）？
 - **根因**：在交互式 SSH 终端中，`agy` 检测到 `SSH_CONNECTION` 后会直接读取文件型 OAuth 凭据（`~/.gemini/antigravity-cli/antigravity-oauth-token-unified`）；但在 `systemd` 后台服务（`multica-daemon.service`）中缺少 `SSH_CONNECTION` 且系统没有桌面 `org.freedesktop.secrets` 密钥环，导致 `agy -p` 退回交互式 OAuth 链接等待 60 秒后超时。

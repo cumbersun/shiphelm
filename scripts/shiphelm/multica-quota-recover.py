@@ -26,19 +26,28 @@ import json
 import os
 import pathlib
 import re
-import subprocess
 import sys
 from typing import Any
 
-QUOTA_REASON = "agent_error.provider_capacity_or_rate_limit"
-QUOTA_ERROR_RE = re.compile(
-    r"(rate[\s_-]?limit|usage[\s_-]?limit|quota|too many requests|\b429\b|"
-    r"resource_exhausted|capacity|resets?\s+(?:at|in)|try again in)",
-    re.IGNORECASE,
+SCRIPT_DIR = pathlib.Path(__file__).resolve().parent
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
+
+from _multica_common import (  # noqa: E402
+    ACTIVE_RUN_STATUSES as ACTIVE_STATUSES,
+    TASK_LABELS,
+    daemon_is_running,
+    extract_gh_issue_number as _extract_gh_issue_num_int,
+    gh_bin,
+    has_verifier_pass_since_last_handover,
+    is_quota_failure,
+    list_all_project_issues,
+    multica_json,
+    resolve_project_id,
+    run_cmd,
+    unwrap_list,
 )
-GH_ISSUE_NUM_RE = re.compile(r"(?:\[GH\s*#(\d+)\]|/issues/(\d+)(?!\d))")
-TASK_LABELS = ("task-todo", "task-agent-doing", "task-reviewing", "task-blocked", "task-failed")
-ACTIVE_STATUSES = {"queued", "dispatched", "running", "waiting_local_directory"}
+
 DEFAULT_BACKOFF_MINUTES = [30, 60, 60, 60, 60, 60]
 RESET_BUFFER_SECONDS = 120
 
@@ -58,43 +67,6 @@ def parse_iso(value: str | None) -> dt.datetime | None:
         return dt.datetime.fromisoformat(value.replace("Z", "+00:00")).astimezone(dt.timezone.utc)
     except ValueError:
         return None
-
-
-def run_cmd(cmd: list[str], check: bool = False) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(cmd, capture_output=True, text=True, check=check)
-
-
-def multica_json(args: list[str]) -> Any:
-    proc = run_cmd(["multica", *args, "--output", "json"])
-    if proc.returncode != 0:
-        raise RuntimeError(f"multica {' '.join(args)} failed ({proc.returncode}): {proc.stderr.strip() or proc.stdout.strip()}")
-    out = proc.stdout.strip()
-    return json.loads(out) if out else None
-
-
-def unwrap_list(data: Any, *keys: str) -> list[dict[str, Any]]:
-    if isinstance(data, list):
-        return [x for x in data if isinstance(x, dict)]
-    if isinstance(data, dict):
-        for k in keys:
-            val = data.get(k)
-            if isinstance(val, list):
-                return [x for x in val if isinstance(x, dict)]
-    return []
-
-
-def daemon_is_running() -> bool:
-    proc = run_cmd(["multica", "daemon", "status"])
-    return proc.returncode == 0 and "running" in proc.stdout.lower()
-
-
-def is_quota_failure(run: dict[str, Any]) -> bool:
-    if run.get("status") != "failed":
-        return False
-    if run.get("failure_reason") == QUOTA_REASON:
-        return True
-    err = str(run.get("error") or "")
-    return bool(err and QUOTA_ERROR_RE.search(err))
 
 
 def parse_reset_time(error_text: str, now: dt.datetime, attempts: int) -> dt.datetime:
@@ -127,25 +99,8 @@ def parse_reset_time(error_text: str, now: dt.datetime, attempts: int) -> dt.dat
 
 
 def extract_gh_issue_number(issue: dict[str, Any]) -> str | None:
-    haystack = f"{issue.get('title') or ''}\n{issue.get('description') or ''}"
-    m = GH_ISSUE_NUM_RE.search(haystack)
-    if not m:
-        return None
-    return m.group(1) or m.group(2)
-
-
-def has_verifier_pass_since_last_handover(comments: list[dict[str, Any]]) -> bool:
-    """Return True if the latest verification decision is PASS after any later handover."""
-    ordered = sorted(comments, key=lambda c: c.get("created_at") or "")
-    last_pass_idx = -1
-    last_work_idx = -1
-    for i, c in enumerate(ordered):
-        content = str(c.get("content") or "")
-        if "VERIFIER_RESULT: PASS" in content:
-            last_pass_idx = i
-        elif "VERIFIER_RESULT: REJECT" in content or "head_sha" in content or "HEAD SHA" in content:
-            last_work_idx = i
-    return last_pass_idx >= 0 and last_pass_idx > last_work_idx
+    num = _extract_gh_issue_num_int(issue)
+    return str(num) if num is not None else None
 
 
 def load_state(path: pathlib.Path) -> dict[str, Any]:
@@ -170,9 +125,8 @@ def save_state(path: pathlib.Path, state: dict[str, Any]) -> None:
 
 
 def sync_github_blocked(repo: str, gh_num: str, dry_run: bool) -> None:
-    gh_bin = "/usr/bin/gh" if os.path.exists("/usr/bin/gh") else "gh"
     cmd = [
-        gh_bin,
+        gh_bin(),
         "issue",
         "edit",
         gh_num,
@@ -190,8 +144,7 @@ def sync_github_blocked(repo: str, gh_num: str, dry_run: bool) -> None:
 
 
 def has_open_gh_task_todo(repo: str) -> bool:
-    gh_bin = "/usr/bin/gh" if os.path.exists("/usr/bin/gh") else "gh"
-    proc = run_cmd([gh_bin, "issue", "list", "--repo", repo, "--label", "task-todo", "--state", "open", "--limit", "1", "--json", "number"])
+    proc = run_cmd([gh_bin(), "issue", "list", "--repo", repo, "--label", "task-todo", "--state", "open", "--limit", "1", "--json", "number"])
     if proc.returncode != 0:
         return False
     try:
@@ -203,7 +156,7 @@ def has_open_gh_task_todo(repo: str) -> bool:
 
 def sync_closed_github_to_multica(repo: str, issues: list[dict[str, Any]], dry_run: bool, verbose: bool) -> None:
     """0-token drift guard: if a linked GitHub issue was closed / marked wbs-done, sync MultiCA to done/cancelled."""
-    gh_bin = "/usr/bin/gh" if os.path.exists("/usr/bin/gh") else "gh"
+    gh = gh_bin()
     for issue in issues:
         status = issue.get("status")
         if status in {"done", "cancelled"}:
@@ -211,7 +164,7 @@ def sync_closed_github_to_multica(repo: str, issues: list[dict[str, Any]], dry_r
         gh_num = extract_gh_issue_number(issue)
         if not gh_num:
             continue
-        proc = run_cmd([gh_bin, "-R", repo, "issue", "view", gh_num, "--json", "state,stateReason,labels"])
+        proc = run_cmd([gh, "-R", repo, "issue", "view", gh_num, "--json", "state,stateReason,labels"])
         if proc.returncode != 0:
             continue
         try:
@@ -230,7 +183,7 @@ def sync_closed_github_to_multica(repo: str, issues: list[dict[str, Any]], dry_r
 
         if is_closed and target == "done" and ("task-reviewing" in labels or not has_wbs_done):
             rm = [lbl for lbl in TASK_LABELS if lbl in labels]
-            edit_cmd = [gh_bin, "issue", "edit", gh_num, "--repo", repo, "--add-label", "wbs-done"]
+            edit_cmd = [gh, "issue", "edit", gh_num, "--repo", repo, "--add-label", "wbs-done"]
             for lbl in rm:
                 edit_cmd.extend(["--remove-label", lbl])
             if dry_run:
@@ -281,15 +234,11 @@ def main() -> int:
         state = load_state(state_path)
 
         # Resolve project ID
-        projects = unwrap_list(multica_json(["project", "list"]), "projects", "items")
-        project = next(
-            (p for p in projects if p.get("id") == args.project or p.get("title") == args.project or str(p.get("id", "")).startswith(args.project)),
-            None,
-        )
-        if not project:
-            print(f"Project not found: {args.project}", file=sys.stderr)
+        try:
+            project_id = resolve_project_id(args.project)
+        except RuntimeError as exc:
+            print(str(exc), file=sys.stderr)
             return 1
-        project_id = project["id"]
 
         # Map runtime_id -> provider, agent_id -> {name, max_concurrent_tasks, active_runs}
         runtimes = unwrap_list(multica_json(["runtime", "list"]), "runtimes", "items")
@@ -310,8 +259,8 @@ def main() -> int:
                 "provider": runtime_provider.get(ag.get("runtime_id", ""), "unknown"),
             }
 
-        # Scan candidate issues in `in_progress` and `in_review`
-        issues = unwrap_list(multica_json(["issue", "list", "--project", project_id]), "issues", "items")
+        # Scan candidate issues in `in_progress` and `in_review` (paginated)
+        issues = list_all_project_issues(project_id, include_closed=False)
         sync_closed_github_to_multica(args.repo, issues, dry_run=args.dry_run, verbose=args.verbose)
         active_issue_ids: set[str] = set()
         ready_by_provider: dict[str, list[tuple[dt.datetime, dict[str, Any], dict[str, Any]]]] = {}

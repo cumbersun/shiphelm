@@ -179,11 +179,17 @@ Instabox Free 机器存在 **30 分钟固定空闲暂停**与**单次最长 8 �
 | **Worker** | **≤ 2** | 由 Workflow `in_progress` 触发：先读取关联 GitHub Issue 正文及评论，若存在 `PLAN_SPEC_VERSION` 评论则以最新一条 `PLAN_SPEC` 的 `TASK_TYPE`、生效授权范围（含需更新 `docs/`）与 WBS 清单为基准（不再重做任务类型分类），先对照最新 `main` review 并细化方案（局部细节微调在交接评论说明；若方案不合理或需扩权则先发 `PLAN_REVIEW_FEEDBACK` 评论并切 `blocked`/`task-blocked`）；在隔离 worktree 中开发实现、**先读取受影响模块对应规则**、落实方案中的技术文档更新（如有）与局部自检（前端 UI 变更跑本地 Playwright 真实浏览器并贴证据）、**在任务分支 commit 并推送到 `origin`**（确保不混入无关 `chore(agent): baseline` 脏提交）、创建/更新指向 `main` 的 PR（正文写 `Refs #<N>` 严禁写 `Closes/Fixes`），并在 PR 正文与交接评论中提供**“人类验收步骤（小白可直接照做）”**（含前置准备、可复制命令/操作路径与预期结果）；核对 PR `headRefOid == 本地 HEAD SHA` 后发表交接评论并移至 `in_review`；遇阻塞移至 `blocked` 并同步 GitHub `task-blocked` | 不得未读模块规则盲改；不得擅自推翻 `PLAN_SPEC` 或跨泳道越界修改共享文件；不得省略小白版人类验收步骤；不得在 PR 正文写自动关单关键字；不得直接合入或推送 `main` |
 | **Verifier（基于 PR 的独立审验官）** | **≤ 1** | 由 Workflow `in_review` 触发（与 Worker 独立会话、异构模型），**全程留在自身 worktree 不切分支、不 checkout Worker 代码**，通过 `/usr/bin/gh` 审验精确 PR：<br>**阶段 0（幂等短路 + PR 与 PLAN_SPEC 核验）**：读取 GitHub Issue 正文与最新 `PLAN_SPEC_VERSION` 评论（如有）；若最新 `head_sha` 已有 `VERIFIER_RESULT: PASS` 则立即退出；否则用 `gh pr view` 核验 PR 为 `OPEN`、目标为 `main`、`headRefOid == 交付 head_sha` 且正文无自动关单词。<br>**阶段 A（静态审查 + 方案与验收步骤核查）**：按 `gh pr diff --name-only` 精准读取命中模块的 `AGENTS.md`，审查 `gh pr diff` 的公开卫生、安全边界、改动范围（以最新 `PLAN_SPEC` 生效授权为准，核对技术文档编写/更新、编码与验证是否齐全）、跨端契约与模块禁令，并检查 Worker 是否给出了清晰可照做的小白版人类验收步骤。<br>**阶段 B（PR Checks、逐条场景核验与决策卡片输出）**：用 `gh pr checks` 核验 GitHub Actions PR CI 全部通过、复核 Worker 本地证据并逐条核验每条验收场景；将结构化**“人类验收决策卡片”**（醒目结论横幅能否合并 PR + 概况表 + 逐条用例通过/失败表 + 小白版 dev 验收步骤）**同时**发到 MultiCA 与 GitHub PR 评论区。**PASS** 保持 `in_review` 并同步 GitHub `task-reviewing`；**打回 ≤ 3 次** 退回 `in_progress`；**打回 > 3 次** 或安全阻断移至 `blocked` + `task-blocked` | 不直接修改业务代码；不得 `git checkout`/`git switch` 切 Worker 分支；不得声称在本地重跑了 Worker 测试；不得合并 PR、不得关闭 GitHub Issue、不得部署 dev |
 
-**Dispatcher 派单判定硬规则**：
+**Dispatcher 派单判定硬规则（由 [scripts/shiphelm/dispatch.py](../../scripts/shiphelm/dispatch.py) 确定性执行）**：
 
+- **全量无截断采集**：先拉全量 `task-todo` 编号，再逐条读取完整正文与评论（严禁用 `gh issue list --json ...,body` 一次输出多条长正文触发截断），并带 `--include-closed --limit 100`（配合 `--offset` 分页）拉取全量 MultiCA Issue 与全量 PR。
 - **全局节流只看活跃 Worker Run**：以 `multica agent tasks` 返回的真实活跃 Worker Run 数为准；`Worker < 2` 有空槽时继续扫描并派发就绪候选，**不得以 `blocked` Issue 数量、依赖链长度或等待队列规模作为整轮停派条件**。仅当活跃 Worker Run 达到上限 `2` 时，本轮才不新增派单。
-- **前置依赖只做单任务准入**：逐个候选核对正文/最新 `PLAN_SPEC` 中的前置依赖；仅跳过自身前置尚未完成的候选并保留 `task-todo`，不得把某个根任务或上游任务的 `blocked` 外推为整个队列阻塞。其他无未完成前置且通过质量门禁与共享文件冲突检查的候选，有空槽就应派发。
-- **Verifier 配额仅用于恢复/异常检查**，不用静态 `in_review` 数量或 `blocked` 数量替代 Worker 真实活跃 Run 来决定入站派单。
+- **结构化前置准入与 Fail-Closed**：按最新 `PLAN_SPEC_VERSION` 评论头部（无 `PLAN_SPEC` 时回退正文）解析 `DEPENDS_ON`、`DEPENDENCY_GATE`、`SHARED_LOCKS`。**缺失或格式非法的候选一律 Fail-Closed 拦截（`hold_missing_header`，保留 `task-todo` 等待补齐，绝不猜测为“无前置依赖”）**；同时执行 DAG 环检测与高竞争共享文件锁冲突检查。
+- **前置完成真源（严禁混淆 PR 合并与人类验收）**：
+  - `DEPENDENCY_GATE: merged`（默认）：只要前置 Issue 关联的 PR 已 **`MERGED` 进 `main`**（或前置 GitHub Issue 已 `CLOSED` 完结 / 含 `wbs-done`），下游即可解锁开发。**PR 合并仅代表代码已合入主干以解锁下游代码依赖，不代表人类 dev 验收通过**；
+  - `DEPENDENCY_GATE: accepted`（显式声明时）：必须等待前置 GitHub Issue 经人类 dev 验收通过（带 `wbs-done` 或已 `CLOSED` 完结）后才解锁。
+  - MultiCA 侧若因 GitHub PR 集成在合并时将工单自动置为 `done`，仅代表代码侧收口，不作为人类验收通过或前置完成的独立依据（新建工单默认传 `--pr-auto-complete off` 保持两端对齐）。
+- **三步原子幂等落库**：先在 MultiCA 创建 `todo`（`--no-start`）或复用既有 `todo` 工单 → 再互斥切换 GitHub `task-todo → task-agent-doing`（失败即中止，不触发 Run）→ 最后切 MultiCA `in_progress` 触发 `ShipHelm Worker`；若已存在 `blocked` / `done` 关联工单则拒绝重复建单。
+- **Verifier 配额仅用于恢复/异常检查**，非 5h 额度崩溃恢复由 Dispatcher/脚本执行，5h 额度/429 失败一律让权给 [scripts/shiphelm/multica-quota-recover.py](../../scripts/shiphelm/multica-quota-recover.py)。
 
 ### 4.2 按模块强制读取规则与验证路由（Worker 与 Verifier 共同遵守）
 
@@ -218,7 +224,7 @@ GitHub Issue 标签与 MultiCA Issue 状态各自表达不同信息，不互相�
 - **GitHub `task-*` 执行阶段标签（严格互斥，任一时刻仅保留一个）**：`task-todo`、`task-agent-doing`、`task-reviewing`、`task-blocked`、`task-failed`。
 - **GitHub `wbs-done` 里程碑标签**：表示该 Issue 的需求、开发、审验、dev 部署与用户验收全过程已完成（当前无生产环境，以 dev 验收通过为准，可与 Issue 关闭共存）。
 - **MultiCA Issue status（严格复用内置，不新增 `ready_for_dev` 等自定义状态）**：`todo`、`in_progress`、`in_review`、`blocked`、`done`、`cancelled`。
-- **只有 Agent（Verifier）验收通过后，Issue 才会进入人类 dev 验收阶段**。由于 MultiCA 仅保留单一内置 `in_review` 状态，**“Verifier 审验中”与“已通过审验、等待人类 dev 验收”**通过以下三层信号严格区分：
+- **只有 Agent（Verifier）验收通过后，Issue 才会进入人类合并 PR 与 dev 验收阶段**；且 **PR 合并进 `main` 不代表人类验收通过**——人类手动合并 PR 后，GitHub Issue 仍保持 `OPEN` + `task-reviewing` 等待 dev 批验，只有人类实测通过并执行 `shiphelm-uat close-merged` 后才打上 `wbs-done` 并关闭 Issue（代码前置依赖默认仅要求前置 PR 已合入 `main`，无需阻塞到人类批验关单）。由于 MultiCA 仅保留单一内置 `in_review` 状态，**“Verifier 审验中”与“已通过审验、等待人类 dev 验收”**通过以下三层信号严格区分：
   1. **GitHub 互斥标签**：Verifier 审验中仍为 `task-agent-doing`；只有 Verifier 输出 `VERIFIER_RESULT: PASS` 后才切为 `task-reviewing`（标志正式进入人类验收阶段）。
   2. **MultiCA 评论与活跃 Run**：审验中存在活跃的 `ShipHelm Verifier` Run 且最新 `HEAD SHA` 尚无 `VERIFIER_RESULT: PASS`；通过后无活跃 Run 且最新 `HEAD SHA` 已有 `VERIFIER_RESULT: PASS` 报告（Dispatcher 通过 `multica agent tasks` 查活跃 Run，不会把待人工验收的 `in_review` 误算为 Verifier 并发占用）。
   3. **Verifier 阶段 0 幂等短路**：即使 Issue 后续因 dev 环境故障从 `blocked` 移回 `in_review`，只要最新 `HEAD SHA` 已有 `VERIFIER_RESULT: PASS`，Verifier 首步即直接退出，不会重复审验或烧 Token。
@@ -274,9 +280,10 @@ sequenceDiagram
   participant USR as 维护者/用户
 
   GH->>DP: labeled = task-todo (CF Worker 验签转发)
-  DP->>DP: 巡检异常 Run + 查 agent tasks 活跃 Run + 去重
-  DP->>GH: 切为 task-agent-doing
-  DP->>WF: 创建/置 MultiCA Issue 为 in_progress
+  DP->>DP: dispatch.py plan: 巡检孤儿 + 查活跃 Run + Fail-Closed 前置/锁判定
+  DP->>WF: Step 1: 创建/复用 MultiCA todo (--no-start)
+  DP->>GH: Step 2: 互斥切为 task-agent-doing (失败即中止)
+  DP->>WF: Step 3: 置 MultiCA 为 in_progress
   WF->>WK: 自动触发 in_progress handoff
   WK->>WK: 读模块 AGENTS.md -> 开发 + 本地自检 + commit
   WK->>GH: 推任务分支 + 建/更新指向 main 的 PR (Refs #N + 小白版验收步骤)
@@ -315,13 +322,14 @@ sequenceDiagram
 
 | 情况 | MultiCA Issue 状态 | GitHub 标签与处理 |
 | --- | --- | --- |
-| 缺少验收条件、目标环境、任务卡关键字段或需要外部决策 | `blocked` | `task-blocked`；Worker 或 Dispatcher 均须同步切 GitHub 标签并记录缺失信息，不让 Agent 猜测。 |
+| 缺少验收条件、目标环境或需要外部决策 | `blocked` | `task-blocked`；Worker 或 Dispatcher 均须同步切 GitHub 标签并记录缺失信息，不让 Agent 猜测。 |
+| 缺少 `DEPENDS_ON` / `SHARED_LOCKS` 结构化头或格式非法 | 保持未建单 | 保留 `task-todo`（`dispatch.py` Fail-Closed 输出 `hold_missing_header`），等待补齐元数据，不误标 `task-blocked`、绝不猜测为“无前置依赖”。 |
 | Worker 本地构建/测试失败 | `in_progress` | `task-agent-doing`；Worker 自行修复，不计入打回次数，也不标为 `task-failed`。 |
 | Verifier 阶段 A（静态审查）或阶段 B（动态验证）打回（累计 ≤ 3 次） | `in_progress` | `task-agent-doing`；写入违规规则/文件行号/失败命令与复现证据，回派 Worker 修复并重走完整两阶段。 |
 | Verifier 累计打回超过 3 次 | `blocked` | `task-blocked`；停止自动派单，汇总前 3 轮失败根因与最后 `branch`/`SHA`，**转人工介入**。 |
 | PR `headRefOid` 与 Worker 交付 `head_sha` 不一致、PR 已关闭或目标非 `main` | `in_progress`（`N <= 3`）或 `blocked` | 不悄悄审另一个提交；要求 Worker 重新核对并交接最新精确 PR 与 `head_sha`。 |
 | Codex / Antigravity 5h 额度耗尽（`agent_error.provider_capacity_or_rate_limit` / `429`） | 等待期间保持原状态；超过 6 小时仍未恢复则置 `blocked` | **不计入 3 次打回上限，也不计入 1 次崩溃重试上限**，不误标 `task-failed`。由本机 0-Token `multica-quota-recover.timer` 解析重置时间或按 `30m→60m` 阶梯退避，到点后按 Provider 金丝雀放行执行 `multica issue rerun-task <run-id>` 断点续跑（不加 `--fresh`）；超过 6 小时仍不可用再切 `blocked` / `task-blocked` 转人工，详见 [接入指南第 6 节](github-cloudflare-instabox-setup.md#6-codex--antigravity-5h-额度耗尽自动恢复0-token-本机守护)。 |
-| Instabox 休眠、8 小时冷却、daemon 断线或 Agent 崩溃/超时导致 Run 异常终止（`failed` / `timed_out` / `cancelled` / `lost`） | 首次自动恢复保持原状态；重试 1 次仍失败则置 `blocked` | 唤醒或触发 Dispatcher 后先查 `multica issue runs --active` 确认无活跃 Run（防重复 Run）且非 `PASS` 待人工态：允许执行 `multica issue rerun-task <run-id>` 自动恢复 **1 次**（记录 `DISPATCHER_RECOVERY_ATTEMPT: 1/1`）；若恢复后仍失败，则置 MultiCA `blocked`、GitHub 切为 `task-failed`（技术崩溃/超时）或 `task-blocked`（环境连续中断）转人工介入。 |
+| Instabox 休眠、8 小时冷却、daemon 断线或 Agent 崩溃/超时导致 Run 异常终止（`failed` / `timed_out` / `cancelled` / `lost`） | 首次自动恢复保持原状态；重试 1 次仍失败则置 `blocked` | 唤醒或触发 Dispatcher 后通过 [scripts/shiphelm/dispatch.py](../../scripts/shiphelm/dispatch.py) 先查 `multica issue runs --active` 确认无活跃 Run（防重复 Run）、非 `PASS` 待人工态且**非 5h 额度/429 失败（额度失败严格让权给 `multica-quota-recover.py`）**：允许执行 `multica issue rerun-task <run-id>` 自动恢复 **1 次**（记录 `DISPATCHER_RECOVERY_ATTEMPT: 1/1`）；若恢复后仍失败，则置 MultiCA `blocked`、GitHub 切为 `task-failed`（技术崩溃/超时）或 `task-blocked`（环境连续中断）转人工介入。 |
 | 发现真实凭据、内部域名默认值或未授权跨泳道/共享包越界 | `blocked` | `task-blocked`；立即终止提交，报告脱敏路径与风险原因。 |
 | dev 部署因代码缺陷失败 | `in_progress` | `task-agent-doing`；退回 Worker 修复并重走 Verifier 两阶段验证。 |
 | dev 环境不可用、基础设施故障或被其他批次占用 | `blocked` | `task-blocked`；环境恢复后移回 `in_review`（Verifier 阶段 0 命中 `PASS` 幂等短路直接退出，不重复跑测），GitHub 恢复为 `task-reviewing`。 |

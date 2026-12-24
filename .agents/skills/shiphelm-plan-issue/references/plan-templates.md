@@ -2,7 +2,9 @@
 
 本文件为 [SKILL.md](../SKILL.md) 的配套参考，定义 4 种标准任务类型、文档更新职责及对应的 GitHub Issue `PLAN_SPEC` 评论模板。Worker 与 Verifier 均以关联 GitHub Issue 中**最新一条 `PLAN_SPEC_VERSION`** 评论作为生效授权与审验基准。
 
-> **基线/CI 前提预检（所有模板必填）**：各模板 `## 1` 均须保留 `基线/CI 前提预检` 字段。对照最新 `main` 记录拟验收命令的最小基线结果、预存失败及 CI 门禁适配结论；无阻塞写明验证命令与通过结果，存在阻塞则列出具体失败/CI 缺陷与建议的前置修复卡，**不得直接写“前置依赖：无”**。执行细则见 [SKILL.md](../SKILL.md) 第 2 步。
+> **基线/CI 前提预检与头部硬约束（所有模板必填）**：
+> 1. 顶部 6 行机器可读头（`PLAN_SPEC_VERSION` / `TASK_TYPE` / `LANE` / `DEPENDS_ON` / `DEPENDENCY_GATE` / `SHARED_LOCKS`）必须置于首个 `#` 标题之前、不得放在代码块或引用块内；发布修订版 `PLAN_SPEC_VERSION: N`（`N > 1`）时必须**完整重申全部 6 行**，不得省略或写“同 v1”。`SHARED_LOCKS` 多模块重名文件（如 `apps/backend/go.mod`、`packages/local-conversation-contract`、根 `Makefile`）统一写仓库根相对路径，并与 `## 2` 保持一致。
+> 2. 各模板 `## 1` 均须保留 `基线/CI 前提预检` 字段。对照最新 `main` 记录拟验收命令的最小基线结果、预存失败及 CI 门禁适配结论；无阻塞写明验证命令与通过结果，存在阻塞则列出具体失败/CI 缺陷与建议的前置修复卡，**不得将 `DEPENDS_ON` 写成 `NONE`**（前置修复卡建好后将其 `#<编号>` 写入 `DEPENDS_ON`）。执行细则见 [SKILL.md](../SKILL.md) 第 2 步。
 
 ---
 
@@ -25,6 +27,9 @@
 PLAN_SPEC_VERSION: 1
 TASK_TYPE: bugfix
 LANE: 泳道 A · Backend (apps/backend)
+DEPENDS_ON: NONE
+DEPENDENCY_GATE: merged
+SHARED_LOCKS: NONE
 
 ## 1. 现象、根因与影响定位
 - **核实结论**：<对照当前 main 源码核实后的现象与根因，附关键文件路径>
@@ -63,6 +68,9 @@ LANE: 泳道 A · Backend (apps/backend)
 PLAN_SPEC_VERSION: 1
 TASK_TYPE: feature
 LANE: 泳道 B · Frontend (apps/frontend)
+DEPENDS_ON: NONE
+DEPENDENCY_GATE: merged
+SHARED_LOCKS: NONE
 
 ## 1. 需求澄清与影响面分析
 - **背景与目标**：<现象、目标及非目标 Non-Goals>
@@ -105,6 +113,9 @@ LANE: 泳道 B · Frontend (apps/frontend)
 PLAN_SPEC_VERSION: 1
 TASK_TYPE: architecture
 LANE: 泳道 A · Backend (apps/backend)
+DEPENDS_ON: NONE
+DEPENDENCY_GATE: merged
+SHARED_LOCKS: apps/backend/internal/handler/routes.go, apps/backend/internal/svc/service_context.go
 
 ## 1. 需求澄清、现状与架构影响分析
 - **背景与痛点**：<当前源码/配置/部署现状与必须改造的原因>
