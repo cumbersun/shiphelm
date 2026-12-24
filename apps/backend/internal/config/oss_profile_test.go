@@ -106,6 +106,9 @@ func TestShipHelmOSSProfileLoadsWithAllBGroupDisabledAndValidatorsPassing(t *tes
 	if cfg.SSOEnabled() || cfg.Auth.SSO.Debug || strings.TrimSpace(cfg.Auth.SSO.VerifyBaseURL) != "" || strings.TrimSpace(cfg.Auth.CookieDomain) != "" {
 		t.Fatalf("SSO must be disabled without internal defaults in OSS profile: %+v", cfg.Auth.SSO)
 	}
+	if cfg.GitHubOAuthEnabled() || cfg.Auth.GitHub.Enabled {
+		t.Fatalf("GitHub OAuth must default to disabled in OSS profile: %+v", cfg.Auth.GitHub)
+	}
 	if cfg.ProductAcceptanceReview.Enabled || cfg.ProductAcceptanceReview.TestBenchEnabled {
 		t.Fatalf("ProductAcceptanceReview must be disabled in OSS profile: %+v", cfg.ProductAcceptanceReview)
 	}
