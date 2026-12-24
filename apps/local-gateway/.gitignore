@@ -1,4 +1,6 @@
 bin/
+/shiphelm-gateway
+/shiphelm-gateway.exe
 .env.dev
 .env*
 pkg/darwin-arm64/

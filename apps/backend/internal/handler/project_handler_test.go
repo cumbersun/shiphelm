@@ -26,6 +26,11 @@ func TestProjectHandlers_CRUDAndMembers(t *testing.T) {
 	var nexusPermissionReqs []nexus.GrantWikiUserPermissionsRequest
 	var deletedWikiIDs []string
 	nexusServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodGet && r.URL.Path == "/api/v1/wikis/wiki-created/context-bindings" {
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(`{"items":[]}`))
+			return
+		}
 		if r.Method == http.MethodDelete && r.URL.Path == "/api/v1/wikis/wiki-created" {
 			deletedWikiIDs = append(deletedWikiIDs, "wiki-created")
 			w.WriteHeader(http.StatusNoContent)

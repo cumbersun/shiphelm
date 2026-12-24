@@ -22,7 +22,7 @@ type ResolvedField struct {
 	// Expression 是 SQL Builder 消费的核心表达式，不仅是“列名”：
 	// 1) 过滤：在 buildFilterSQL 中传给 operator.Build(expression, value) 生成 WHERE 条件。
 	// 2) 分组：多数字段在 /query/groups 的 groupBy 阶段进入 SELECT/GROUP BY。
-	//    业务线层级字段例外：groups 使用父优先 UUID 表达式，不直接用本 Expression
+	//    业务线层级字段例外：groups 使用叶子优先 UUID 表达式（缺失回退基列），不直接用本 Expression
 	//   （BusinessHierarchyResolver.Expression 当前是按 name 的排序口径）。
 	// 3) 排序：在 Search 的 sort 阶段进入 ORDER BY expr。
 	//    若 SortExpression 非空，排序优先使用 SortExpression，且不注入 Joins。
