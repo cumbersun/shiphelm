@@ -13,7 +13,6 @@ import (
 
 	"github.com/google/uuid"
 
-	"gateai_aicp/apps/backend/internal/competitormonitor"
 	"gateai_aicp/apps/backend/internal/logic"
 	"gateai_aicp/apps/backend/internal/metrics"
 	"gateai_aicp/apps/backend/internal/pkg/larknotify"
@@ -2131,11 +2130,8 @@ func CreateLifecycleRequirementHandler(svcCtx *svc.ServiceContext) http.HandlerF
 				return
 			}
 			status := http.StatusBadRequest
-			if errors.Is(err, logic.ErrPermSpaceCreate) || errors.Is(err, competitormonitor.ErrForbidden) {
+			if errors.Is(err, logic.ErrPermSpaceCreate) {
 				status = http.StatusForbidden
-			}
-			if errors.Is(err, competitormonitor.ErrUnavailable) {
-				status = http.StatusServiceUnavailable
 			}
 			writeLifecycleCause(r, w, status, err)
 			return

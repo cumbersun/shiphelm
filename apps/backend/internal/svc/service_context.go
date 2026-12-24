@@ -12,7 +12,6 @@ import (
 	"time"
 
 	"gateai_aicp/apps/backend/internal/cache"
-	"gateai_aicp/apps/backend/internal/competitormonitor"
 	"gateai_aicp/apps/backend/internal/config"
 	"gateai_aicp/apps/backend/internal/gatewaydevice"
 	"gateai_aicp/apps/backend/internal/localconversation"
@@ -133,7 +132,6 @@ type ServiceContext struct {
 	CrossSpaceCache *cache.CrossSpaceCache
 	// LarkOpenAPIClient nil 表示未配置 Lark Open API
 	LarkOpenAPIClient *larkopenapi.Client
-	CompetitorMonitor *competitormonitor.Service
 	// LarkDocumentOpenAPIClient 负责飞书文档标题识别和项目相关方分析的正文读取。
 	LarkDocumentOpenAPIClient *larkopenapi.Client
 	// LarkDocEditQueue 云文档改写入队；Enabled 时由 StartLarkDocUnfurlWorker 注入。
@@ -596,7 +594,6 @@ func NewServiceContext(c config.Config) *ServiceContext {
 	svcCtx.CrossSpaceCache = cache.NewCrossSpaceCache(db)
 
 	svcCtx.initLarkOpenAPIClients(c)
-	svcCtx.initCompetitorMonitor()
 	if c.LarkPlugin.Enabled {
 		svcCtx.LarkAvatarClient = larkavatar.NewClient(larkavatar.Config{
 			Enabled:            c.LarkPlugin.Enabled,
@@ -637,33 +634,6 @@ func NewServiceContext(c config.Config) *ServiceContext {
 	)
 
 	return svcCtx
-}
-
-func (s *ServiceContext) initCompetitorMonitor() {
-	app := s.Config.CompetitorMonitorLark()
-	dedicated := s.Config.CompetitorMonitor.Lark != nil
-	sender := s.LarkOpenAPIClient
-	if dedicated {
-		sender = larkopenapi.NewClient(larkopenapi.Config{
-			Enabled:   app.Enabled,
-			BaseURL:   app.BaseURL,
-			AppID:     app.AppID,
-			AppSecret: app.AppSecret,
-		})
-	}
-	s.CompetitorMonitor = competitormonitor.New(s.DefaultDB, func() competitormonitor.Config {
-		current := s.Conf()
-		monitor := current.CompetitorMonitor
-		// App identity follows the startup client across Nacos reloads.
-		monitor.AppID = app.AppID
-		monitor.EncryptKey = ""
-		monitor.VerificationToken = ""
-		if !dedicated {
-			monitor.EncryptKey = current.LarkCallback.EncryptKey
-			monitor.VerificationToken = current.LarkCallback.VerificationToken
-		}
-		return monitor
-	}, sender)
 }
 
 func (s *ServiceContext) initLarkOpenAPIClients(c config.Config) {

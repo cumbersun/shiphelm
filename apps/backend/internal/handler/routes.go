@@ -371,7 +371,6 @@ func RegisterOuterRoutes(server *rest.Server, svcCtx *svc.ServiceContext) {
 		rest.Route{Method: http.MethodGet, Path: "/api/release-dashboard/anomalies", Handler: GetReleaseDashboardAnomaliesHandler(svcCtx)},
 
 		// ---- Frontend Lifecycle API (/api/*) ----
-		rest.Route{Method: http.MethodGet, Path: "/api/competitor-monitor/prefill/:delivery_id/:item_id", Handler: GetCompetitorMonitorRequirementPrefillHandler(svcCtx)},
 		rest.Route{Method: http.MethodGet, Path: "/api/global-search", Handler: GlobalSearchHandler(svcCtx)},
 		rest.Route{Method: http.MethodGet, Path: "/api/navigation/capabilities", Handler: GetNavigationCapabilitiesHandler(svcCtx)},
 		rest.Route{Method: http.MethodGet, Path: "/api/navigation/favorites", Handler: ListNavigationFavoritesHandler(svcCtx)},
@@ -1392,7 +1391,6 @@ func RegisterInnerRoutes(server *rest.Server, svcCtx *svc.ServiceContext) {
 	server.AddRoutes([]rest.Route{{Method: http.MethodPost, Path: "/internal/v1/mcp-statistics", Handler: middleware.NewAgentMCPServiceAuthMiddleware(svcCtx)(mcpstats.Ingest(svcCtx.McpStatsDB))}}, rest.WithMaxBytes(1<<20))
 	registerCosignalReleaseInner(server, svcCtx.Config.Cosignal)
 	registerCosignalInner(server, svcCtx)
-	server.AddRoutes(withRouteMetrics("inner", competitorMonitorRoutes(svcCtx)), rest.WithPrefix("/internal/v1"), rest.WithMaxBytes(2<<20))
 
 	internalAdminMw := middleware.NewInternalAdminAuthMiddleware(svcCtx)
 	server.AddRoutes(withRouteMetrics("inner", []rest.Route{
