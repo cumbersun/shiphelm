@@ -109,7 +109,7 @@ func (l *LifecycleAPILogic) WorkflowExecution(taskID, instanceID string, write b
 			return &we.Error{Status: 403, Code: "FORBIDDEN", Message: e.Error()}
 		}
 		controlledID := tx.svcCtx.Conf().RequirementInteractionPolicy.NormalizedControlledBusinessLineID()
-		runtime := &we.Runtime{Launches: we.NewRedisResearchLaunchStore(l.svcCtx.Redis), DB: db, ActorID: user, TaskID: taskID, HideGatePay: controlledID != "" && strings.TrimSpace(row.LeadBusinessId.String) != controlledID}
+		runtime := &we.Runtime{DB: db, ActorID: user, TaskID: taskID, HideGatePay: controlledID != "" && strings.TrimSpace(row.LeadBusinessId.String) != controlledID}
 		e = db.Raw(`SELECT p.id,p.workflow_id,p.version,p.graph FROM work_items w JOIN workflow_publications p ON p.id=w.workflow_publication_id WHERE w.id=?`, taskID).Scan(&runtime.Publication).Error
 		if e != nil {
 			return e

@@ -935,19 +935,6 @@ ResourcePoolSync:
   # 线上默认留空，资源池接口也会使用同一白名单判定。
   HRPMOUserIDs: []
 
-# Cosignal 集成；Nacos 使用相同结构。修改后重启后端。
-# OAuthIssuer 留空不启用授权；本地可填 http://localhost:5173。
-Cosignal:
-  OAuthIssuer: "${COSIGNAL_OAUTH_ISSUER}"
-  AppName: "${COSIGNAL_APP_NAME}"
-  AppProtocol: "${COSIGNAL_APP_PROTOCOL}"
-  # 与 Cosignal 后端共用的随机 32 字节 Base64 密钥；真实值不提交仓库。
-  ServiceSecret: "${COSIGNAL_SERVICE_SECRET}"
-  Release:
-    Env: "${COSIGNAL_RELEASE_ENV}" # 安装包渠道，与本机服务地址独立
-    GitLabHost: "${COSIGNAL_RELEASE_GITLAB_HOST}"
-    GitLabProjectID: "${COSIGNAL_RELEASE_GITLAB_PROJECT_ID}"
-    GitLabToken: "${COSIGNAL_RELEASE_GITLAB_TOKEN}" # 需要 Packages API 读取与私有包下载权限
 # Console 本地同源入口；修改 gateway 端口时同步调整，其他环境显式配置各自 Origin。
 Console:
   AllowedOrigins:
