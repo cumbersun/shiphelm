@@ -351,7 +351,7 @@ func (l *LifecycleAPILogic) loadTemplateStatusTextMapForRequirements(rows []*mod
 			result[r.TemplateID] = make(map[string]string)
 		}
 		if r.StatusText.Valid {
-			result[r.TemplateID][r.NodeCode] = r.StatusText.String
+			result[r.TemplateID][r.NodeCode] = requirementstatus.DisplayNodeTitle(r.StatusText.String)
 		}
 	}
 	return result
@@ -365,6 +365,10 @@ func (l *LifecycleAPILogic) buildRequirementListItem(row *model.Requirements, ba
 	if len(members) == 0 {
 		members = membersFromExtra(row.Extra)
 	}
+	var templateStatusText map[string]string
+	if row.TemplateId.Valid && batch.statusTextByTemplate != nil {
+		templateStatusText = batch.statusTextByTemplate[row.TemplateId.String]
+	}
 	cards := map[string]types.LifecycleCardState{}
 	for _, phase := range batch.phasesByRequirement[row.Id] {
 		if phase == nil {
@@ -374,7 +378,7 @@ func (l *LifecycleAPILogic) buildRequirementListItem(row *model.Requirements, ba
 			if node == nil {
 				continue
 			}
-			card, err := requirementNodeToLifecycleCard(node, phase, batch.memberUserIDsByNode[node.Id], nil)
+			card, err := requirementNodeToLifecycleCard(node, phase, batch.memberUserIDsByNode[node.Id], templateStatusText)
 			if err != nil {
 				return nil, err
 			}
@@ -433,7 +437,7 @@ func (l *LifecycleAPILogic) buildRequirementListItem(row *model.Requirements, ba
 			for _, node := range batch.nodesByPhase[phase.Id] {
 				if node != nil && node.Id == visibleNodeID {
 					currentVisibleNodeStatusText = statusTextMap[node.NodeCode]
-					currentNodeTitle = node.Title
+					currentNodeTitle = requirementstatus.DisplayNodeTitle(node.Title)
 					currentNodePhaseOrder = phase.PhaseOrder
 					currentNodeSortOrder = node.SortOrder
 					break
