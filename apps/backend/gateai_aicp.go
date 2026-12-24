@@ -278,9 +278,6 @@ func main() {
 
 	// Inner server — 处理内部接口
 	innerConf := c.Inner
-	if strings.TrimSpace(c.Cosignal.OAuthIssuer) != "" {
-		innerConf.Middlewares.Log = false
-	}
 	// Consume management credentials before go-zero logs or rejects a request.
 	innerServer := rest.MustNewServer(innerConf,
 		rest.WithRouter(middleware.NewInternalAdminRouter()),

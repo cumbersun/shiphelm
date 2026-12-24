@@ -7,7 +7,6 @@ type AuthLoginSSOData struct {
 
 // AuthMeFeatures holds feature flag data returned in AuthMeData.
 type AuthMeFeatures struct {
-	ISHAdmin bool `json:"ishAdmin"`
 	// McpSkillMenuVisible controls visibility of "MCP&Skill配置" menu; defaults true for backward compatibility.
 	McpSkillMenuVisible bool `json:"mcpSkillConfig"`
 }

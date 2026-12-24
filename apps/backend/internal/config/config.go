@@ -1254,13 +1254,6 @@ type ContextMCPConf struct {
 	ExactStrategyEnabled     bool   `json:"ExactStrategyEnabled,optional"`
 }
 
-// ISHAdminConf points the same management route to the current environment's ISH API.
-type ISHAdminConf struct {
-	Enabled      bool   `json:"Enabled,optional"`
-	BaseURL      string `json:"BaseURL,optional"`
-	PublicOrigin string `json:"PublicOrigin,optional"`
-}
-
 // ContextBackfillConf configures the Backend admin proxy to Data Platform's
 // cluster-internal asynchronous Context backfill API.
 type ContextBackfillConf struct {
@@ -1491,8 +1484,7 @@ type InternalAdminConf struct {
 }
 
 type Config struct {
-	Cosignal CosignalConf  `json:"Cosignal,optional"`
-	Console  ConsoleConfig `json:"Console,optional"`
+	Console ConsoleConfig `json:"Console,optional"`
 	// go-zero 用 json tag 解析 yaml；须带 optional，否则 aicp-local.yaml 无 Nacos 段会报 "nacos" is not set
 	Nacos NacosConfig `json:"Nacos,optional"` //nolint:SA5008 // go-zero conf 扩展，非标准 encoding/json
 	// BugResolutionSynonyms adds deployment-specific aliases for existing enum keys.
@@ -1582,7 +1574,6 @@ type Config struct {
 	ContextMCP ContextMCPConf `json:"ContextMCP,optional"`
 	// ContextBackfill proxies authenticated job creation/status requests to Data Platform.
 	ContextBackfill ContextBackfillConf `json:"ContextBackfill,optional"`
-	ISHAdmin        ISHAdminConf        `json:"ISHAdmin,optional"`
 	// ContextSync publishes task_artifact/requirement_asset dirty locators to
 	// Data Platform through Kafka. It is independently gated from Context V2
 	// query exposure so indexing can be warmed before search is enabled.
