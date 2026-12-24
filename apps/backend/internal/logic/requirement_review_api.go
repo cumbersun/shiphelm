@@ -17,10 +17,17 @@ import (
 // RequirementReviewLogic is the HTTP-facing application layer. The review
 // package owns AI/Mongo behavior; this layer owns platform authorization and
 // lifecycle projection updates.
+type reviewFinalizerOutcome struct {
+	requirementID  string
+	previousStatus string
+	completed      bool
+}
+
 type RequirementReviewLogic struct {
-	ctx    context.Context
-	svcCtx *svc.ServiceContext
-	svc    *review.Service
+	ctx                  context.Context
+	svcCtx               *svc.ServiceContext
+	svc                  *review.Service
+	lastFinalizerOutcome reviewFinalizerOutcome
 }
 
 // GetRequirementReviewWorkItem is the information-review-only detail seam.
@@ -74,6 +81,7 @@ func (l *RequirementReviewLogic) Confirm(workItemID, roundID string, values revi
 		}
 		beforeStatus = statuses[requirementID]
 	}
+	l.lastFinalizerOutcome = reviewFinalizerOutcome{}
 	confirmation, err := l.svc.Confirm(l.ctx, workItemID, roundID, actorID, actorName, values, expectedContent, expectedSites, expectedInfoFields...)
 	if err != nil {
 		return nil, err
@@ -82,14 +90,32 @@ func (l *RequirementReviewLogic) Confirm(workItemID, roundID string, values revi
 		if err := l.advanceLifecycleProjectionWithReviewGateFromBefore(requirementID, workItemID, actorID, beforeStatus); err != nil {
 			return nil, err
 		}
-		api := NewLifecycleAPILogic(l.ctx, l.svcCtx)
-		row, extra, err := api.loadRequirementRow(requirementID)
-		if err != nil {
+		if err := l.finalizePostConfirmCompletion(requirementID, beforeStatus, actorID); err != nil {
 			return nil, err
 		}
-		api.autoCompleteRequirementWhenAllCardsDone(requirementID, row, extra, beforeStatus, actorID)
 	}
 	return review.ToReviewConfirmationResponse(confirmation), nil
+}
+
+func (l *RequirementReviewLogic) finalizePostConfirmCompletion(requirementID, beforeStatus, actorID string) error {
+	api := NewLifecycleAPILogic(l.ctx, l.svcCtx)
+	row, extra, err := api.loadRequirementRow(requirementID)
+	if err != nil {
+		return err
+	}
+	outcome := l.lastFinalizerOutcome
+	l.lastFinalizerOutcome = reviewFinalizerOutcome{}
+	if outcome.completed && outcome.requirementID == requirementID {
+		// finalizeRequirementAfterReviewInTx already transitioned requirements.status
+		// to DONE atomically inside the review confirmation transaction. Emit the
+		// completion side-effect events once without re-running auto-complete.
+		if err := api.emitRequirementCompletionEvents(requirementID, row, outcome.previousStatus, beforeStatus, actorID); err != nil {
+			logx.WithContext(l.ctx).Errorf("finalizeRequirementAfterReviewInTx completion events: %v", err)
+		}
+		return nil
+	}
+	api.autoCompleteRequirementWhenAllCardsDone(requirementID, row, extra, beforeStatus, actorID)
+	return nil
 }
 
 func (l *RequirementReviewLogic) ListRounds(workItemID string, offset, limit int) (*review.ReviewRoundListResponse, error) {
@@ -227,6 +253,7 @@ func (l *RequirementReviewLogic) advanceLifecycleProjectionWithReviewGateFromBef
 }
 
 func (l *RequirementReviewLogic) finalizeRequirementAfterReviewInTx(ctx context.Context, tx *gorm.DB, requirementID string, confirmedAt time.Time, actorID string) error {
+	l.lastFinalizerOutcome = reviewFinalizerOutcome{}
 	var requirement struct {
 		Status string `gorm:"column:status"`
 		Extra  string `gorm:"column:extra"`
@@ -241,6 +268,9 @@ func (l *RequirementReviewLogic) finalizeRequirementAfterReviewInTx(ctx context.
 	}
 	if strings.EqualFold(strings.TrimSpace(requirement.Status), "TERMINATED") {
 		return review.NewError(409, "REQUIREMENT_TERMINATED", "terminated requirement cannot be completed", false)
+	}
+	if strings.EqualFold(strings.TrimSpace(requirement.Status), "DONE") {
+		return nil
 	}
 	var extra lifecycleRequirementExtra
 	if _, err := parseExtraBucket(requirement.Extra, &extra); err != nil {
@@ -300,6 +330,26 @@ func (l *RequirementReviewLogic) finalizeRequirementAfterReviewInTx(ctx context.
 	}
 	if incompleteQualityReviews > 0 {
 		return nil
+	}
+	updatedBy := ""
+	if isRequirementUserUUID(actorID) {
+		updatedBy = strings.TrimSpace(actorID)
+	}
+	if err := tx.WithContext(ctx).Exec(`
+		UPDATE requirements
+		SET status = 'DONE',
+		    completed_at = COALESCE(completed_at, ?),
+		    terminated_at = NULL,
+		    updated_at = ?,
+		    updated_by = NULLIF(?, '')::uuid
+		WHERE id = ? AND deleted_at IS NULL
+	`, confirmedAt, confirmedAt, updatedBy, requirementID).Error; err != nil {
+		return err
+	}
+	l.lastFinalizerOutcome = reviewFinalizerOutcome{
+		requirementID:  requirementID,
+		previousStatus: strings.TrimSpace(requirement.Status),
+		completed:      true,
 	}
 	return nil
 }

@@ -565,7 +565,7 @@ func (l *LifecycleAPILogic) buildRequirementDocumentPhases(
 			prefixDocumentVersionLabels(sortedFiles)
 			cards = append(cards, types.LifecycleRequirementDocumentCard{
 				CardID:         node.NodeCode,
-				Title:          node.Title,
+				Title:          state.Title,
 				Series:         state.Series,
 				AssigneeUserID: assigneeUserID,
 				Status:         string(state.Status),

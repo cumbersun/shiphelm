@@ -695,7 +695,7 @@ func buildActivitySentence(objectType, eventType string, detail *ActivityEventDe
 	case eventType == "requirement_member_added":
 		return &ActivityEventSentence{Template: ActivitySentenceAppend, Verb: "将", Connector: "添加为" + fallbackActivityRoleLabel(label)}
 	case eventType == "requirement_member_changed":
-		return &ActivityEventSentence{Template: ActivitySentenceFromTo, Verb: "将" + fallbackActivityRoleLabel(label) + "从", Connector: "变更为"}
+		return &ActivityEventSentence{Template: ActivitySentenceFromTo, Verb: "从", Connector: "变更为"}
 	case eventType == "requirement_member_removed":
 		return &ActivityEventSentence{Template: ActivitySentenceAppend, Verb: "将", Connector: "移出" + fallbackActivityRoleLabel(label)}
 	case strings.Contains(eventType, "member_added"):

@@ -60,6 +60,7 @@ func TestReviewConfirmationFinalizerCompletesRequirementAfterAllRealNodes(t *tes
 	logic, mock, closeDB := newAgentNodeSQLTestLogic(t)
 	defer closeDB()
 	confirmedAt := time.Date(2026, 8, 13, 10, 0, 0, 0, time.UTC)
+	actorUUID := "11111111-1111-4111-8111-111111111111"
 	extra := `{"lifecycle":{"enabledRoleKeys":["PD"],"members":[],"cards":{}}}`
 	mock.ExpectQuery(`(?is)select status, extra::text as extra.*from requirements.*for update`).
 		WithArgs("req-1").WillReturnRows(sqlmock.NewRows([]string{"status", "extra"}).AddRow("ACTIVE", extra))
@@ -69,9 +70,9 @@ func TestReviewConfirmationFinalizerCompletesRequirementAfterAllRealNodes(t *tes
 		WithArgs("req-1", review.TypeRequirementQuality).
 		WillReturnRows(sqlmock.NewRows([]string{"count"}).AddRow(0))
 	mock.ExpectExec(`(?is)update requirements.*set status = 'DONE'`).
-		WithArgs(confirmedAt, confirmedAt, "actor-1", "req-1").WillReturnResult(sqlmock.NewResult(0, 1))
+		WithArgs(confirmedAt, confirmedAt, actorUUID, "req-1").WillReturnResult(sqlmock.NewResult(0, 1))
 	reviewLogic := &RequirementReviewLogic{ctx: context.Background(), svcCtx: logic.svcCtx}
-	if err := reviewLogic.finalizeRequirementAfterReviewInTx(context.Background(), logic.svcCtx.DefaultDB, "req-1", confirmedAt, "actor-1"); err != nil {
+	if err := reviewLogic.finalizeRequirementAfterReviewInTx(context.Background(), logic.svcCtx.DefaultDB, "req-1", confirmedAt, actorUUID); err != nil {
 		t.Fatal(err)
 	}
 	if err := mock.ExpectationsWereMet(); err != nil {
