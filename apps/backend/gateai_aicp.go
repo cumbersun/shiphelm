@@ -154,9 +154,6 @@ func main() {
 	if err := c.ValidateResourcePoolSync(); err != nil {
 		log.Fatal(err)
 	}
-	if err := c.CompetitorMonitor.Validate(); err != nil {
-		log.Fatal(err)
-	}
 	if err := c.ValidateTaskProgress(); err != nil {
 		log.Fatal(err)
 	}
@@ -247,10 +244,6 @@ func main() {
 	// Stop background work during go-zero's wrap-up phase, before the ordered
 	// Context sync shutdown listener closes Kafka and PostgreSQL.
 	proc.AddWrapUpListener(stopWorker)
-	if svcCtx.CompetitorMonitor != nil {
-		go svcCtx.CompetitorMonitor.Run(workerCtx)
-		logic.StartCompetitorMonitorCardWorker(workerCtx, svcCtx)
-	}
 	logic.StartWebhookWorker(workerCtx, svcCtx)
 	logic.StartUserAvatarWorker(workerCtx, svcCtx)
 	logic.StartContextSyncPublisherWorker(workerCtx, svcCtx)

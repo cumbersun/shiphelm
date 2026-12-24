@@ -32,9 +32,6 @@ func ValidateHotReload(c *Config) error {
 	if err := c.RequirementInteractionPolicy.Validate(); err != nil {
 		return err
 	}
-	if err := c.CompetitorMonitor.Validate(); err != nil {
-		return err
-	}
 	if err := c.ProductAcceptanceReview.Validate(); err != nil {
 		return err
 	}

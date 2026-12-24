@@ -15,7 +15,7 @@ func TestSharedDispatcherRoutesCardActionsWithoutChangingRecallHandling(t *testi
 		calls++
 		return &callback.CardActionTriggerResponse{Toast: &callback.Toast{Type: "info", Content: "queued"}}, nil
 	}})
-	body, _ := json.Marshal(map[string]any{"schema": "2.0", "header": map[string]any{"event_type": "card.action.trigger", "app_id": "app"}, "event": map[string]any{"action": map[string]any{"value": map[string]any{"action": "competitor_monitor.show_detail"}}}})
+	body, _ := json.Marshal(map[string]any{"schema": "2.0", "header": map[string]any{"event_type": "card.action.trigger", "app_id": "app"}, "event": map[string]any{"action": map[string]any{"value": map[string]any{"action": "card_action.demo"}}}})
 	if _, err := h.Do(context.Background(), body); err != nil || calls != 1 {
 		t.Fatal("card observer not dispatched", calls, err)
 	}

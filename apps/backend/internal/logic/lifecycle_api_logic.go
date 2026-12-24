@@ -2306,9 +2306,6 @@ func (l *LifecycleAPILogic) ensureRequirementModifiableRow(requirementID string,
 }
 
 func (l *LifecycleAPILogic) CreateRequirement(req *types.LifecycleCreateRequirementRequest) (*types.LifecycleRequirement, error) {
-	if req.CompetitorMonitorSource != nil {
-		return l.createRequirementWithCompetitorMonitor(req)
-	}
 	if strings.TrimSpace(req.FeedbackID) != "" {
 		return l.createRequirementWithFeedback(req)
 	}

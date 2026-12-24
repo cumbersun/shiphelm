@@ -7,7 +7,6 @@ import (
 	"strings"
 	"time"
 
-	"gateai_aicp/apps/backend/internal/competitormonitor"
 	"gateai_aicp/apps/backend/internal/pkg/inspectionauth"
 
 	"github.com/google/uuid"
@@ -1525,8 +1524,6 @@ type Config struct {
 	LarkNotify            LarkNotifyConf            `json:"LarkNotify,optional"`
 	// LarkOpenAPI 可选；飞书 Open API（部门搜索等）；Enabled=false 时不调用。
 	LarkOpenAPI LarkOpenAPIConf `json:"LarkOpenAPI,optional"`
-	// CompetitorMonitor is opt-in; real monitor scopes are configured at deployment.
-	CompetitorMonitor competitormonitor.Config `json:"CompetitorMonitor,optional"`
 	// LarkDocumentOpenAPI 使用独立应用凭证识别飞书文档标题，并为项目相关方分析读取正文。
 	LarkDocumentOpenAPI LarkOpenAPIConf `json:"LarkDocumentOpenAPI,optional"`
 	// LarkAbee 可选；Abee 机器人长连接渠道配置。
