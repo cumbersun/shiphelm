@@ -9,3 +9,7 @@
 008 scripts/sql/V014__project_knowledge.sql
 009 scripts/sql/V016__skill_management.sql
 010 scripts/sql/V023__activity_outbox.sql
+011 scripts/sql/shiphelm/migrations/011_core_identity_spaces_rbac.sql
+012 scripts/sql/shiphelm/migrations/012_core_workitems_gateway_mcp_webhooks.sql
+013 apps/backend/sql/migrations/20261224_user_identities.sql
+014 apps/backend/sql/migrations/20261224_user_local_credentials.sql

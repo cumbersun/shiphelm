@@ -36,8 +36,8 @@ Local Gateway 作为用户机器上的常驻进程，只应监听 loopback。它
 
 - PostgreSQL 是核心业务库；Backend 当前使用单主库配置，生成模型与 GORM 共用底层连接池。入口见 [`PGConf`](../../apps/backend/internal/config/pgconf.go)。
 - Redis 支持会话、缓存和分布式协作。MongoDB 由 Backend 配置按需启用，不是当前根 Compose 启动的服务。
-- 根 [`docker-compose.yml`](../../docker-compose.yml) 是本地开发组合，包含 PostgreSQL、Redis、Backend 和 Web。它不是公开生产部署方案：镜像、端口和配置仍带内部环境假设。
-- 数据库脚本分布在 `scripts/sql/` 与 `apps/backend/sql/`；Compose 当前只挂载 V001 初始化脚本，不能据此认定空库可以完成全部首发迁移。
+- 根 [`docker-compose.yml`](../../docker-compose.yml) 是本地开发组合，包含 PostgreSQL、Redis、Backend 和 Web。它不是公开生产部署方案：镜像、端口和自托管自动迁移接入仍在改造中（见 `S1-7`）。
+- 公开数据库迁移入口位于 [`scripts/sql/shiphelm/`](../../scripts/sql/shiphelm/)（`python3 scripts/sql/shiphelm/migrate.py | psql -X`）：当前 `manifest.txt` 冻结了历史骨架 `001~010`，并已补齐 v0.1 主链路核心增量基线（`011` 空间/业务线/RBAC/项目、`012` 需求/工作项/产物/Local Gateway/MCP 凭据/Webhook）以及公开认证表（`013` `user_identities`、`014` `user_local_credentials`），排除 A 组已移除模块与可选 `console_*` 表；其余次级业务模块表补全与全量对账由 `S1-6b` 继续收口。
 
 ## 契约修改入口
 
