@@ -6,7 +6,7 @@ import { defaultViewSettings } from '@/api/queryViewManagementDefaults';
 import { ViewManagementFields } from './ViewManagementFields';
 
 vi.unmock('@gate/gate-ui');
-vi.unmock('@gate/popover');
+vi.unmock('@/ui/Popover');
 
 beforeAll(() => {
     Object.defineProperty(window, 'matchMedia', { configurable: true, value: () => ({

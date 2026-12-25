@@ -1,4 +1,4 @@
-import { DrawerContent, DrawerOverlay, DrawerPortal, DrawerRoot } from '@gate/popover';
+import { DrawerContent, DrawerOverlay, DrawerPortal, DrawerRoot } from '@/ui/Popover';
 import { AnimatePresence, animate, motion, useIsPresent, usePresence, useReducedMotion } from 'framer-motion';
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef } from 'react';
 import type { ComponentProps, CSSProperties, KeyboardEvent, ReactNode, SyntheticEvent } from 'react';
@@ -286,7 +286,7 @@ function RightDrawerPanel({
 
     const handleRootOpenChange = useCallback((nextOpen: boolean) => {
         if (!isPresent) return;
-        // @gate/popover checks outside clicks in requestAnimationFrame. When an
+        // DrawerContent checks outside clicks in requestAnimationFrame. When an
         // inner remove button deletes itself during the click (for example a
         // MultiSelect pill), its target is detached before that check and is
         // otherwise mistaken for an outside click.

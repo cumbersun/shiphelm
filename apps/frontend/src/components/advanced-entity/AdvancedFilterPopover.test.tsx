@@ -10,7 +10,7 @@ import { getFilterValueError, hasInvalidFilterValues } from './filterEditing';
 import type { EntityFieldDef, FilterGroup } from './advancedEntityTypes';
 
 vi.mock('@gate/gate-ui', async (importOriginal) => ({ ...await importOriginal<object>(), showNotification: vi.fn() }));
-vi.unmock('@gate/popover');
+vi.unmock('@/ui/Popover');
 const fields: EntityFieldDef[] = [
     { key: 'title', label: '需求名称', type: 'text', operators: ['contains', 'empty'] },
     { key: 'status', label: '状态', type: 'enum', operators: ['in', 'notIn'], options: [{ value: 'active', label: '进行中' }, { value: 'done', label: '已完成' }] },

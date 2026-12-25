@@ -5,7 +5,7 @@ import { IconPalette } from '@/ui/icons';
  * @description 视图行首颜色规则与图例。
  * @owner hankin
  */
-import { Popover } from '@gate/popover';
+import { Popover } from '@/ui/Popover';
 import { useState } from 'react';
 import { Button, Radio } from '@gate/gate-ui';
 

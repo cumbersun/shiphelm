@@ -17,7 +17,7 @@ vi.mock('./ViewCreationConfigEditor', () => ({ ViewCreationConfigEditor: () => n
 vi.mock('@gate/gate-ui', async (importOriginal) => ({
     ...await importOriginal<object>(), showNotification: vi.fn(),
 }));
-vi.unmock('@gate/popover');
+vi.unmock('@/ui/Popover');
 // Isolate table layout; retain the production search, query effect and feedback.
 vi.mock('antd', async (importOriginal) => ({
     ...await importOriginal<object>(),

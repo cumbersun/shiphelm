@@ -41,6 +41,9 @@ import {
 | `PropertyOverflowPopover` | 属性 +N 明细预览，支持悬停、键盘及嵌入编辑触发器 | 详见 `PropertyOverflowPopover.tsx` |
 | `SelectInfiniteScroll` | 下拉触底加载 | 放入 `optionsInnerContent`，让滚动监听随 Portal 内容挂载与清理；支持加载中及末页停止 |
 | `AvatarStack` | 头像堆叠 | - |
+| `Popover` / `DrawerPrimitives` | 基于 `@radix-ui/react-popover` 的公开浮层与抽屉原语 | 详见 `Popover.tsx`、`DrawerPrimitives.tsx` |
+| `DatePicker` | 基于 `antd` + `dayjs` 的公开日期/日期区间/日期时间选择器 | 详见 `DatePicker.tsx`、`datePickerUtils.ts` |
+| `theme/` | 公开浅/深色设计 token CSS 变量与 Tailwind 映射 | 详见 `theme/tokens.css`、`theme/tailwindTokens.js` |
 | `RightDrawer` | 右侧抽屉 | - |
 | `SaveViewDialog` | 保存视图弹窗 | - |
 | `InlineLoading` / `SectionLoading` / `ManagementSkeleton` | 加载/骨架屏 | - |

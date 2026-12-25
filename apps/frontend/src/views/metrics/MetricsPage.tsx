@@ -22,7 +22,7 @@ import {
 } from '@/ui/icons';
 import dayjs from 'dayjs';
 import { Alert as GateAlert, Button, Select, Tabs, Tooltip, showNotification } from '@gate/gate-ui';
-import { DateRangePickerDesktop } from '@gate/date';
+import { DateRangePickerDesktop } from '@/ui/DatePicker';
 import {
     Bar,
     BarChart,

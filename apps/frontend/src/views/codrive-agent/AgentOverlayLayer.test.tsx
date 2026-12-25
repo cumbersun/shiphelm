@@ -17,7 +17,7 @@ import { useLimenSessionStore } from './store/limenSessionStore';
 
 const layerCss = readFileSync('src/views/codrive-agent/agentOverlayLayer.css', 'utf8');
 
-vi.unmock('@gate/popover');
+vi.unmock('@/ui/Popover');
 vi.unmock('@gate/gate-ui');
 vi.mock('./hooks/useCodriveAgentVisibility', () => ({ useCodriveAgentVisibility: () => true }));
 vi.mock('./agentEntryPreference', () => ({ useAgentEntryEnabledForCurrentClient: () => true }));

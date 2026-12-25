@@ -9,7 +9,7 @@ import { ViewCreationConfigEditor } from './ViewCreationConfigEditor';
 import { QueryViewToolbarActions } from '@/views/project-space/QueryViewToolbarActions';
 import type { EntityKind, EntityViewConfig } from './advancedEntityTypes';
 
-vi.unmock('@gate/popover');
+vi.unmock('@/ui/Popover');
 vi.mock('@gate/gate-ui', async (original) => ({ ...await original<object>(), showNotification: vi.fn() }));
 vi.mock('./AdvancedFilterPopover', () => ({ AdvancedFilterPopover: () => null }));
 vi.mock('@/views/project-space/QueryViewAppearancePopover', () => ({ QueryViewAppearancePopover: () => null }));

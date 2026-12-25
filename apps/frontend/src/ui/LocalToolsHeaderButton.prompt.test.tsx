@@ -42,7 +42,7 @@ vi.mock('@/api/agentApi', () => ({
     usePlatformAgentsQuery: () => ({ data: [], isLoading: false, isError: false }),
 }));
 
-vi.mock('@gate/popover', () => ({
+vi.mock('@/ui/Popover', () => ({
     Popover: ({ children, content }: { children: ReactNode; content?: ReactNode }) => (
         <div>
             {children}

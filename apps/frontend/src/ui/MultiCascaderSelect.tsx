@@ -2,7 +2,7 @@ import { InlineLoading } from './InlineLoading';
 import { useDropdownEscape } from '@/hooks/useDropdownEscape';
 import { IconChevronRight } from '@/ui/icons';
 import { Checkbox, Input, type SelectProps } from '@gate/gate-ui';
-import { Popover, type FloatingPosition } from '@gate/popover';
+import { Popover, type FloatingPosition } from '@/ui/Popover';
 import { Search } from 'lucide-react';
 import {
     Fragment,

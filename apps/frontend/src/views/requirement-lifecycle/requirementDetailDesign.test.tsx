@@ -604,7 +604,7 @@ describe('任务功能保留', () => {
 });
 
 
-vi.mock('@gate/date', () => ({ DatePickerDesktop: (p: any) => <input aria-label="截止时间" value={p.value ? p.value.toLocaleDateString('sv-SE') : ''} disabled={p.disabled} onChange={e => p.onChange(e.target.value ? new Date(`${e.target.value}T00:00:00`) : null)} /> }));
+vi.mock('@/ui/DatePicker', () => ({ DatePickerDesktop: (p: any) => <input aria-label="截止时间" value={p.value ? p.value.toLocaleDateString('sv-SE') : ''} disabled={p.disabled} onChange={e => p.onChange(e.target.value ? new Date(`${e.target.value}T00:00:00`) : null)} /> }));
 vi.mock('antd', async importOriginal => {
     const original = await importOriginal<typeof import('antd')>();
     return {

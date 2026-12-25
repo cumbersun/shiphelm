@@ -1,13 +1,6 @@
 import { Avatar } from '@gate/gate-ui';
-import * as GatePopoverModule from '@gate/popover';
+import { Popover } from '@/ui/Popover';
 import { useRef, useState, type KeyboardEvent } from 'react';
-
-type PopoverComponent = typeof GatePopoverModule.Popover;
-const gatePopoverCompat = GatePopoverModule as unknown as {
-    Popover?: PopoverComponent;
-    default?: { Popover?: PopoverComponent };
-};
-const Popover = gatePopoverCompat.Popover ?? gatePopoverCompat.default!.Popover!;
 
 export interface AvatarStackItem {
     id: string;

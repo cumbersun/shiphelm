@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { Avatar, Button, Input, NumberInputV2, Select, Switch, Textarea, showNotification } from '@gate/gate-ui';
-import { DatePickerDesktop } from '@gate/date';
+import { DatePickerDesktop } from '@/ui/DatePicker';
 
 
 import requiredMarker from '@/assets/svg/figma-required-marker.svg';

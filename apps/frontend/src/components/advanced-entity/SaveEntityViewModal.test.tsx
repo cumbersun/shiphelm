@@ -34,7 +34,7 @@ vi.mock('@/ui', () => ({
 }));
 
 vi.mock('@/api/queryViewManagementApi', async original => ({ ...(await original<object>()), fetchViewManagementCatalog: async () => ({ folders: [], favorites: [], canCreateRoot: false, businesses: [{ id: 'root', name: '平台', memberIds: ['viewer'] }, { id: 'child', parentId: 'root', name: '研发', memberIds: ['viewer'] }, { id: 'child-2', parentId: 'root', name: '测试', memberIds: [] }, { id: 'standalone', name: '独立业务线', memberIds: ['viewer'] }] }) }));
-vi.mock('@gate/popover', () => ({ Popover: ({ opened, content, children, position, flip }: { opened: boolean; content: React.ReactNode; children: React.ReactNode; position?: string; flip?: boolean }) => <div data-popover-position={position} data-popover-flip={flip}>{children}{opened ? content : null}</div> }));
+vi.mock('@/ui/Popover', () => ({ Popover: ({ opened, content, children, position, flip }: { opened: boolean; content: React.ReactNode; children: React.ReactNode; position?: string; flip?: boolean }) => <div data-popover-position={position} data-popover-flip={flip}>{children}{opened ? content : null}</div> }));
 
 vi.mock('antd', () => ({
     Select: ({ options, value, onChange, disabled, placeholder }: {

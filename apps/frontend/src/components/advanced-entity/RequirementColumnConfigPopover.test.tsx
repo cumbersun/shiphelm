@@ -7,7 +7,7 @@ import { RequirementColumnConfigPopover } from './RequirementColumnConfigPopover
 import { ColumnConfigPopover } from './ColumnConfigPopover';
 import type { EntityColumnConfig } from './advancedEntityTypes';
 vi.mock('@gate/gate-ui', async (importOriginal) => ({ ...await importOriginal<object>(), showNotification: vi.fn() }));
-vi.unmock('@gate/popover');
+vi.unmock('@/ui/Popover');
 const columns = [{ key: 'title', label: '名称', dataType: 'text' }, { key: 'status', label: '状态', dataType: 'enum' }, { key: 'date', label: '创建时间', dataType: 'timestamptz' }];
 const initial: EntityColumnConfig = { visible: ['title', 'status'], order: ['title', 'status', 'date'], widths: { title: 333 }, fixedLeft: [] };
 const applied = vi.fn();

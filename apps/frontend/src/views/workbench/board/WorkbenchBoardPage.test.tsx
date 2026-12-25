@@ -45,7 +45,7 @@ vi.mock('@dnd-kit/react', () => ({
     useDroppable: () => ({ ref: () => undefined }),
 }));
 vi.mock('@dnd-kit/dom', () => ({ PointerActivationConstraints: { Distance: class {} } }));
-vi.mock('@gate/date', () => ({
+vi.mock('@/ui/DatePicker', () => ({
     DatePickerDesktop: forwardRef(function DatePicker({ targetComponent, onChange, footerSection, disabled }: { targetComponent: (props: object) => ReactNode; onChange: (date: Date) => void; footerSection: ReactNode; disabled?: boolean }, ref) {
         useImperativeHandle(ref, () => ({ closeDropdown: () => undefined }));
         return <div>{targetComponent({ 'data-dropdown-open': false })}<button disabled={disabled} onClick={() => onChange(new Date(2026, 8, 11))}>选择测试截止日期</button>{footerSection}</div>;

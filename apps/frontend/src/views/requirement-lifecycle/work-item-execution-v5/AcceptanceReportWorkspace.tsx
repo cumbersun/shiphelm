@@ -8,7 +8,7 @@ import {
     Skeleton as GateSkeleton,
     showNotification,
 } from '@gate/gate-ui';
-import { DatePickerDesktop } from '@gate/date';
+import { DatePickerDesktop } from '@/ui/DatePicker';
 import { Plus, Trash2 } from 'lucide-react';
 import type { Requirement, WorkItem } from '@/types/requirementWorkflow';
 import {

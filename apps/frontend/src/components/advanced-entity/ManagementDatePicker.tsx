@@ -6,7 +6,7 @@ import {
     DateTimeRangePickerDesktop,
     type DatePickerDesktopProps,
     type DateRangePickerDesktopProps,
-} from '@gate/date';
+} from '@/ui/DatePicker';
 
 type ManagementDatePickerProps = Omit<
     DatePickerDesktopProps,

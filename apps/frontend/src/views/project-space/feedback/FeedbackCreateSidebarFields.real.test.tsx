@@ -8,7 +8,7 @@ import { FeedbackSidebarSelectField } from './FeedbackCreateSidebarFields';
 
 // Portal focus and bubbling must be tested with the actual Gate components.
 vi.unmock('@gate/gate-ui');
-vi.unmock('@gate/popover');
+vi.unmock('@/ui/Popover');
 beforeAll(() => {
     Object.defineProperty(window, 'matchMedia', { configurable: true, value: () => ({
         matches: false, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {},

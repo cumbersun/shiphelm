@@ -7,7 +7,7 @@ import { isReplacedPersonnelShortcut } from './selectionFilterValue';
  * @owner hankin
  */
 import { createContext, useContext, useState } from 'react';
-import { Popover } from '@gate/popover';
+import { Popover } from '@/ui/Popover';
 import { Button } from '@gate/gate-ui';
 
 import { SearchInput } from '@/ui';

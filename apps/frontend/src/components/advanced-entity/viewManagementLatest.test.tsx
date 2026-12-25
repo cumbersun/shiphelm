@@ -17,7 +17,7 @@ import { AdvancedFilterBuilder } from './AdvancedFilterBuilder';
 import { AdvancedFilterPopover } from './AdvancedFilterPopover';
 import type { EntityFieldDef, FilterGroup } from './advancedEntityTypes';
 import type { ViewManagementCatalog } from '@/api/queryViewManagementApi';
-vi.mock('@gate/date', () => {
+vi.mock('@/ui/DatePicker', () => {
     function Picker({ value, onChange, inputFormat }: { value?: Date | null; onChange: (value: Date | null) => void; inputFormat: string }) {
         return <input aria-label="筛选日期" data-format={inputFormat} value={value?.toISOString() ?? ''} onChange={(event) => onChange(event.target.value ? new Date(event.target.value) : null)} />;
     }
@@ -29,7 +29,7 @@ vi.mock('@gate/date', () => {
     }
     return { DatePickerDesktop: Picker, DateTimePickerDesktop: Picker, DateRangePickerDesktop: RangePicker, DateTimeRangePickerDesktop: RangePicker };
 });
-vi.mock('@gate/popover', () => ({ Popover: ({ opened, onOpenChange, content, children }: { opened: boolean; onOpenChange: (open: boolean) => void; content: ReactNode; children: ReactNode }) => <div><div onClick={() => onOpenChange(!opened)}>{children}</div>{opened ? content : null}</div> }));
+vi.mock('@/ui/Popover', () => ({ Popover: ({ opened, onOpenChange, content, children }: { opened: boolean; onOpenChange: (open: boolean) => void; content: ReactNode; children: ReactNode }) => <div><div onClick={() => onOpenChange(!opened)}>{children}</div>{opened ? content : null}</div> }));
 vi.mock('@/ui', async () => ({ ...(await import('@/ui/PopupMenu')), ...(await import('@/ui/SearchInput')), UserSelect: ({ withinPortal, zIndex, dropdownPosition }: { withinPortal?: boolean; zIndex?: number; dropdownPosition?: string }) => <div data-testid="folder-user-select" data-portal={withinPortal} data-z-index={zIndex} data-position={dropdownPosition} /> }));
 const parent = { id: 'root', spaceId: 's', businessId: 'business', parentId: '', name: '平台', canMaintain: true, canCreateChild: true };
 const catalog: ViewManagementCatalog = { folders: [parent], businesses: [{ id: 'business', name: '平台' }, { id: 'available', name: '新业务线' }], favorites: [], canCreateRoot: true };

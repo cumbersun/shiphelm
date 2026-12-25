@@ -24,7 +24,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { IconChevronDown } from '@/ui/icons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { DatePickerDesktop } from '@gate/date';
+import { DatePickerDesktop } from '@/ui/DatePicker';
 import dayjs from 'dayjs';
 import { Button, Input, Textarea, showNotification } from '@gate/gate-ui';
 import { ConversationWelcome } from '@/components/execution-workspace/ConversationWelcome';

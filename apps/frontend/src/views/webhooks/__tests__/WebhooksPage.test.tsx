@@ -41,7 +41,7 @@ vi.mock('@gate/gate-ui', async () => {
     return { ...actual, showNotification: vi.fn() };
 });
 // Gate's portal is an external boundary; retain the actual content and callbacks.
-vi.mock('@gate/popover', async () => await vi.importActual('@gate/popover'));
+vi.mock('@/ui/Popover', async () => await vi.importActual('@/ui/Popover'));
 vi.mock('@/ui', async (original) => ({
     ...await original<typeof import('@/ui')>(),
     RightDrawer: ({ open, children }: { open: boolean; children: ReactNode }) => open ? <div role="dialog">{children}</div> : null,

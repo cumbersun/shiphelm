@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { RightDrawer } from './RightDrawer';
 
-vi.unmock('@gate/popover');
+vi.unmock('@/ui/Popover');
 
 describe('RightDrawer with Gate layers', () => {
     it('exposes the visible drawer to assistive tools while hiding the page', async () => {

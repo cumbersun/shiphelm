@@ -14,7 +14,7 @@ vi.mock('framer-motion', async (importOriginal) => ({
     useReducedMotion: () => motionPreference.reduced,
 }));
 
-vi.mock('@gate/popover', async () => {
+vi.mock('@/ui/Popover', async () => {
     const { forwardRef } = await import('react');
     function DrawerRoot({
         opened,

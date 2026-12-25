@@ -11,7 +11,7 @@ import { resolveBusinessLineOptionLabels } from '@/api/parentBusinessApi';
  */
 import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import { PropertySelect as GateSelect } from '@/ui/PropertySelect';
-import { DatePickerDesktop } from '@gate/date';
+import { DatePickerDesktop } from '@/ui/DatePicker';
 import type { Dayjs } from 'dayjs';
 import dayjs from 'dayjs';
 import { SidebarBusinessLineMultiCascader } from '@/components/SidebarBusinessLineMultiCascader';

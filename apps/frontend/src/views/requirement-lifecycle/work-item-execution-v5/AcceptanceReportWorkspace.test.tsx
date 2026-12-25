@@ -25,7 +25,7 @@ vi.mock('@/api/acceptanceSnapshotApi', () => ({
 }));
 const previousUser = useCurrentUserStore.getState().user;
 afterEach(() => useCurrentUserStore.setState({ user: previousUser }));
-vi.mock('@gate/date', () => ({ DatePickerDesktop: () => <input aria-label="验收时间" /> }));
+vi.mock('@/ui/DatePicker', () => ({ DatePickerDesktop: () => <input aria-label="验收时间" /> }));
 vi.mock('@/components/RichTextEditor', () => ({ RichTextEditor: () => <div /> }));
 vi.mock('@/components/RichTextHtmlPreview', () => ({ RichTextHtmlPreview: () => <div /> }));
 // The child panel's contract: undefined selects all candidates; [] selects none.

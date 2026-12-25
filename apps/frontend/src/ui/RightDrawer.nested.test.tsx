@@ -5,7 +5,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { PhotoProvider, PhotoView } from 'react-photo-view';
 import { RightDrawer } from './RightDrawer';
 
-vi.unmock('@gate/popover');
+vi.unmock('@/ui/Popover');
 
 async function nextFrame() {
     await act(async () => { await new Promise((resolve) => requestAnimationFrame(resolve)); });

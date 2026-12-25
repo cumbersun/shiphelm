@@ -21,7 +21,7 @@ vi.mock('@/api/tagApi', () => ({ useRequirementInteractionPolicyQuery: () => ({ 
 vi.mock('@/api/activityApi', () => ({ scheduleActivityTimelineRefresh: vi.fn() }));
 vi.mock('@/api/iterationApi', () => ({ useIterationsQuery: () => ({ data: { list: [] } }), formatIterationOptionLabel: () => '' }));
 vi.mock('@/components/work-item-tags/WorkItemTagField', () => ({ WorkItemTagField: () => null }));
-vi.mock('@gate/date', () => ({
+vi.mock('@/ui/DatePicker', () => ({
     DatePickerDesktop: ({ onChange }: { onChange: (value: Date | null) => void }) => <button type="button" onClick={() => onChange(new Date(2026, 8, 20))}>选择测试日期</button>,
 }));
 

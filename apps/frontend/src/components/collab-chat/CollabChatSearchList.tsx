@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Avatar } from '@gate/gate-ui';
-import { Popover } from '@gate/popover';
+import { Popover } from '@/ui/Popover';
 import type { LarkChatSearchItem } from '@/api/larkChatApi';
 import { EmptyState } from '@/ui/EmptyState';
 import { CollabChatCheckIcon, CollabChatSearchIcon } from './collabChatIcons';

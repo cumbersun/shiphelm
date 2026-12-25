@@ -34,9 +34,9 @@ vi.mock('@/api/parentBusinessApi', async (importOriginal) => ({
 vi.mock('@/api/requirementApi', () => ({ useProjectsQuery: () => mocks.empty, useUsersQuery: () => mocks.empty }));
 vi.mock('@/api/iterationApi', () => ({ useIterationsQuery: () => mocks.empty, formatIterationOptionLabel: () => '' }));
 vi.mock('@/components/RichTextEditor', () => ({ RichTextEditor: () => null }));
-vi.mock('@gate/popover', async (importOriginal) => {
+vi.mock('@/ui/Popover', async (importOriginal) => {
     const { MockPopover } = await import('@/ui/test/gateUiMocks');
-    return { ...await importOriginal<typeof import('@gate/popover')>(), Popover: MockPopover };
+    return { ...await importOriginal<typeof import('@/ui/Popover')>(), Popover: MockPopover };
 });
 
 beforeAll(() => {

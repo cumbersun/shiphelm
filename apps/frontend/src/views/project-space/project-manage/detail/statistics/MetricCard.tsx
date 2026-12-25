@@ -2,7 +2,7 @@ import { StatisticsIconButton } from './StatisticsIconButton';
 import { useChartFocus } from './useChartFocus';
 import { createContext, useContext, useEffect, useId, useMemo, useState } from 'react';
 import { Button, Input, Select, Tabs } from '@gate/gate-ui';
-import { DateRangePickerDesktop } from '@gate/date';
+import { DateRangePickerDesktop } from '@/ui/DatePicker';
 import dayjs from 'dayjs';
 import { MetricPlot } from './MetricPlot';
 import { IconGripVertical, IconInfoCircle, IconTable, IconTrash } from '@/ui/icons';

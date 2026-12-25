@@ -9,7 +9,7 @@ vi.mock('@gate/gate-ui', async (original) => ({
     ...await original<typeof import('@gate/gate-ui')>(),
     showNotification: vi.fn(),
 }));
-vi.unmock('@gate/popover');
+vi.unmock('@/ui/Popover');
 const api = vi.hoisted(() => ({
     create: vi.fn(),
     users: [{ id: 'one', username: '人员一' }, { id: 'two', username: '人员二' }],
