@@ -20,19 +20,19 @@ func TestApplyServiceInstallEnvFallback(t *testing.T) {
 	serviceBackendURL = "http://127.0.0.1:9090"
 	servicePort = 18082
 	serviceAllowedOrigins = ""
-	t.Setenv("CODRIVER_BACKEND_URL", "http://gate-aicp.dev.halftrust.xyz")
+	t.Setenv("CODRIVER_BACKEND_URL", "https://backend.dev.example")
 	t.Setenv("CODRIVER_GATEWAY_PORT", "18083")
-	t.Setenv("CODRIVER_ALLOWED_ORIGINS", "https://gate-codriver-test.gatexsecurity.com")
+	t.Setenv("CODRIVER_ALLOWED_ORIGINS", "https://frontend.test.example")
 
 	applyServiceInstallEnvFallback()
 
-	if serviceBackendURL != "http://gate-aicp.dev.halftrust.xyz" {
+	if serviceBackendURL != "https://backend.dev.example" {
 		t.Fatalf("serviceBackendURL = %q", serviceBackendURL)
 	}
 	if servicePort != 18083 {
 		t.Fatalf("servicePort = %d", servicePort)
 	}
-	if serviceAllowedOrigins != "https://gate-codriver-test.gatexsecurity.com" {
+	if serviceAllowedOrigins != "https://frontend.test.example" {
 		t.Fatalf("serviceAllowedOrigins = %q", serviceAllowedOrigins)
 	}
 }
@@ -47,9 +47,9 @@ func TestWriteConfigFileUsesResolvedServiceConfig(t *testing.T) {
 		serviceAllowedOrigins = oldAllowedOrigins
 	})
 
-	serviceBackendURL = "http://gate-aicp.dev.halftrust.xyz"
+	serviceBackendURL = "https://backend.dev.example"
 	servicePort = 18082
-	serviceAllowedOrigins = "https://gate-codriver-test.gatexsecurity.com"
+	serviceAllowedOrigins = "https://frontend.test.example"
 
 	dir := t.TempDir()
 	configFile := filepath.Join(dir, "config.json")

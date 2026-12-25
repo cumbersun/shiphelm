@@ -99,7 +99,7 @@ func runMaintenance(work string) (result error) {
 	if running && strings.TrimRight(state.Backend, "/") != strings.TrimRight(cfg.BackendURL, "/") {
 		return errors.New("运行环境与安装环境不同，请先检查配置")
 	}
-	installed := filepath.Join(homeDir(), ".local/bin/codriver-gateway")
+	installed := filepath.Join(homeDir(), ".local/bin/shiphelm-gateway")
 	originalExecutable := managedExecutable
 	managedExecutable = func() (string, error) { return installed, nil }
 	defer func() { managedExecutable = originalExecutable }()
@@ -271,7 +271,7 @@ func downloadRelease(base, target, destination string) error {
 	if err != nil || u.Scheme != "https" || u.Host == "" || u.User != nil {
 		return errors.New("平台尚未配置 HTTPS 更新目录，请使用兼容安装入口")
 	}
-	binaryURL := strings.TrimRight(base, "/") + "/codriver-gateway-" + runtime.GOOS + "-" + runtime.GOARCH
+	binaryURL := strings.TrimRight(base, "/") + "/shiphelm-gateway-" + runtime.GOOS + "-" + runtime.GOARCH
 	fetch := func(address string, limit int64) ([]byte, error) {
 		client := &http.Client{Timeout: 5 * time.Minute, CheckRedirect: func(req *http.Request, via []*http.Request) error {
 			if len(via) > 5 || req.URL.Scheme != "https" || req.URL.Host != u.Host {

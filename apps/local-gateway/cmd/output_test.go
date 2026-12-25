@@ -47,7 +47,7 @@ func TestCLIUserOutput(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			home := t.TempDir()
-			dir := filepath.Join(home, ".gate-codriver")
+			dir := filepath.Join(home, ".shiphelm-gateway")
 			if err := os.MkdirAll(dir, 0700); err != nil {
 				t.Fatal(err)
 			}
@@ -120,7 +120,7 @@ func TestProxyCommandResultOutput(t *testing.T) {
 			port, _ := strconv.Atoi(strings.TrimPrefix(server.URL, "http://127.0.0.1:"))
 			home := t.TempDir()
 			t.Setenv("HOME", home)
-			dir := filepath.Join(home, ".gate-codriver")
+			dir := filepath.Join(home, ".shiphelm-gateway")
 			os.MkdirAll(dir, 0700)
 			data, _ := json.Marshal(map[string]any{"Host": "127.0.0.1", "Port": port, "BackendURL": "https://example.test"})
 			os.WriteFile(filepath.Join(dir, "config.json"), data, 0600)

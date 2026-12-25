@@ -12,14 +12,14 @@ import (
 )
 
 // WorkspaceHandler 处理 GET/POST /api/workspace 请求。
-// 工作目录按卡片 ID 索引，持久化到 ~/.gate-codriver/workspace.json。
+// 工作目录按卡片 ID 索引，持久化到 ~/.shiphelm-gateway/workspace.json。
 type WorkspaceHandler struct {
 	mu sync.Mutex
 }
 
 func (h *WorkspaceHandler) storeFile() string {
 	home, _ := os.UserHomeDir()
-	return filepath.Join(home, ".gate-codriver", "workspace.json")
+	return filepath.Join(home, ".shiphelm-gateway", "workspace.json")
 }
 
 func (h *WorkspaceHandler) load() (map[string]string, error) {

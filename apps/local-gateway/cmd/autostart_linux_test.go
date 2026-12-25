@@ -22,7 +22,7 @@ func TestSystemdCLIHelper(t *testing.T) {
 		return
 	}
 	port, _ := strconv.Atoi(os.Getenv("GATEWAY_TEST_PORT"))
-	managedExecutable = func() (string, error) { return filepath.Join(homeDir(), ".local/bin/codriver-gateway"), nil }
+	managedExecutable = func() (string, error) { return filepath.Join(homeDir(), ".local/bin/shiphelm-gateway"), nil }
 	var err error
 	switch os.Args[len(os.Args)-1] {
 	case "start":
@@ -66,7 +66,7 @@ func TestLinuxSystemdLoginStopAndStart(t *testing.T) {
 	if err = os.WriteFile(bindingPath, []byte("existing-test-binding"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	wrapper := filepath.Join(home, ".local/bin/codriver-gateway")
+	wrapper := filepath.Join(home, ".local/bin/shiphelm-gateway")
 	if _, err := os.Stat(wrapper); !os.IsNotExist(err) {
 		t.Fatal("refusing to replace existing binary")
 	}
@@ -89,7 +89,7 @@ exec %q -test.run='^TestSystemdCLIHelper$' -- "$@"
 	managedExecutable = func() (string, error) { return wrapper, nil }
 	defer func() { managedExecutable = oldExec }()
 	defer stopManaged(installedConfig(), port, io.Discard)
-	unitPath := filepath.Join(home, ".config/systemd/user/codriver-start.service")
+	unitPath := filepath.Join(home, ".config/systemd/user/shiphelm-gateway-start.service")
 	ctl := func(args ...string) {
 		t.Helper()
 		out, err := exec.Command("systemctl", append([]string{"--user"}, args...)...).CombinedOutput()
@@ -112,7 +112,7 @@ exec %q -test.run='^TestSystemdCLIHelper$' -- "$@"
 		return state.PID
 	}
 	defer func() {
-		exec.Command("systemctl", "--user", "disable", "--now", "codriver-start.service").Run()
+		exec.Command("systemctl", "--user", "disable", "--now", "shiphelm-gateway-start.service").Run()
 		os.Remove(unitPath)
 		exec.Command("systemctl", "--user", "daemon-reload").Run()
 	}()
@@ -132,7 +132,7 @@ exec %q -test.run='^TestSystemdCLIHelper$' -- "$@"
 		t.Fatal(err)
 	}
 	ctl("daemon-reload")
-	ctl("start", "codriver-start.service")
+	ctl("start", "shiphelm-gateway-start.service")
 	time.Sleep(time.Second)
 	check(false)
 	t.Log("historical unit reproduced: detached Gateway exited after oneshot completion")
@@ -143,10 +143,10 @@ exec %q -test.run='^TestSystemdCLIHelper$' -- "$@"
 	if err = os.WriteFile(wrapper, []byte(body), 0700); err != nil {
 		t.Fatal(err)
 	}
-	ctl("start", "codriver-start.service")
+	ctl("start", "shiphelm-gateway-start.service")
 	time.Sleep(time.Second)
 	first := check(true)
-	ctl("is-active", "codriver-start.service")
+	ctl("is-active", "shiphelm-gateway-start.service")
 	cli("start")
 	if check(true) != first {
 		t.Fatal("duplicate start spawned another process")
@@ -180,8 +180,8 @@ exec %q -test.run='^TestSystemdCLIHelper$' -- "$@"
 	cli("stop")
 	check(false)
 	// A fresh login starts the launcher again, even after a manual stop.
-	ctl("stop", "codriver-start.service")
-	ctl("start", "codriver-start.service")
+	ctl("stop", "shiphelm-gateway-start.service")
+	ctl("start", "shiphelm-gateway-start.service")
 	time.Sleep(time.Second)
 	check(true)
 	for path, want := range map[string]string{installedConfig(): config, bindingPath: "existing-test-binding"} {

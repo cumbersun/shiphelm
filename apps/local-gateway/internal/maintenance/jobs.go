@@ -33,7 +33,7 @@ type Request struct {
 	Enabled   bool   `json:"enabled,omitempty"`
 }
 
-func Dir() string { home, _ := os.UserHomeDir(); return filepath.Join(home, ".gate-codriver") }
+func Dir() string { home, _ := os.UserHomeDir(); return filepath.Join(home, ".shiphelm-gateway") }
 func Save(dir string, job Job) error {
 	data, err := json.Marshal(job)
 	if err != nil {

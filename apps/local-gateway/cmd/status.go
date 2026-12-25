@@ -63,7 +63,7 @@ func runStatus(out io.Writer) error {
 	detail(out, "平台地址", cfg.BackendURL)
 	detail(out, "服务日志", filepath.Join(managementDir(), "logs", "gateway-server.log"))
 	if !running {
-		detail(out, "启动命令", "codriver-gateway start")
+		detail(out, "启动命令", "shiphelm-gateway start")
 	}
 	if job := maintenance.Inspect(maintenance.Dir()); job != nil {
 		fmt.Fprintln(out, "\n最近维护任务")

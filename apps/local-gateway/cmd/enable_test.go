@@ -31,7 +31,8 @@ func configureToggleTest(t *testing.T, serverURL string, secret string) string {
 	cfg := config.Default()
 	cfg.Host = host
 	cfg.Port = p
-	root := filepath.Join(homeDir(), ".gate-codriver")
+	cfg.BackendURL = "http://127.0.0.1:9580"
+	root := filepath.Join(homeDir(), ".shiphelm-gateway")
 	if err := os.MkdirAll(root, 0700); err != nil {
 		t.Fatal(err)
 	}

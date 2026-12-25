@@ -9,8 +9,10 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"time"
 
+	"gateai_aicp/apps/local-gateway/internal/config"
 	"github.com/spf13/cobra"
 )
 
@@ -31,7 +33,7 @@ var vibeHookCmd = &cobra.Command{
 }
 
 func init() {
-	vibeHookCmd.Flags().BoolVar(&vibeHookDebug, "debug", false, "把 stdin 原始内容写入 ~/.gate-codriver/logs/vibe-hook.log")
+	vibeHookCmd.Flags().BoolVar(&vibeHookDebug, "debug", false, "把 stdin 原始内容写入 ~/.shiphelm-gateway/logs/vibe-hook.log")
 	rootCmd.AddCommand(vibeHookCmd)
 }
 
@@ -154,21 +156,44 @@ func decisionReason(r *approvalResp) string {
 func postHook(p hookPayload) (*approvalResp, error) {
 	body, _ := json.Marshal(p)
 	url := gatewayBaseURL() + "/api/vibe/hook"
+	req, err := http.NewRequest(http.MethodPost, url, bytes.NewReader(body))
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	if secret := readLocalBridgeSecret(); secret != "" {
+		req.Header.Set("Authorization", "Bearer "+secret)
+	}
 	client := &http.Client{Timeout: 2 * time.Minute} // longer than the 60s approval timeout
-	resp, err := client.Post(url, "application/json", bytes.NewReader(body))
+	resp, err := client.Do(req)
 	if err != nil {
 		return nil, err
 	}
 	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("gateway hook returned HTTP %d", resp.StatusCode)
+	}
 	var r approvalResp
 	_ = json.NewDecoder(resp.Body).Decode(&r)
 	return &r, nil
 }
 
+func readLocalBridgeSecret() string {
+	if secret := firstEnv("SHIPHELM_SHARED_SECRET", "BRIDGE_SHARED_SECRET"); secret != "" {
+		return secret
+	}
+	if home, err := os.UserHomeDir(); err == nil {
+		if b, err := os.ReadFile(filepath.Join(home, config.DefaultDataDirName, "bridge-token")); err == nil {
+			return strings.TrimSpace(string(b))
+		}
+	}
+	return ""
+}
+
 // gatewayBaseURL discovers the running gateway: runtime.json → env → default.
 func gatewayBaseURL() string {
 	if home, err := os.UserHomeDir(); err == nil {
-		if b, err := os.ReadFile(filepath.Join(home, ".gate-codriver", "runtime.json")); err == nil {
+		if b, err := os.ReadFile(filepath.Join(home, config.DefaultDataDirName, "runtime.json")); err == nil {
 			var rt struct {
 				BaseURL string `json:"baseUrl"`
 			}
@@ -177,7 +202,7 @@ func gatewayBaseURL() string {
 			}
 		}
 	}
-	if p := os.Getenv("CODRIVER_GATEWAY_PORT"); p != "" {
+	if p := firstEnv("SHIPHELM_GATEWAY_PORT", "CODRIVER_GATEWAY_PORT"); p != "" {
 		if _, err := strconv.Atoi(p); err == nil {
 			return "http://127.0.0.1:" + p
 		}
@@ -199,7 +224,7 @@ func appendHookLog(raw []byte) {
 	if err != nil {
 		return
 	}
-	dir := filepath.Join(home, ".gate-codriver", "logs")
+	dir := filepath.Join(home, config.DefaultDataDirName, "logs")
 	_ = os.MkdirAll(dir, 0o755)
 	f, err := os.OpenFile(filepath.Join(dir, "vibe-hook.log"), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
 	if err != nil {

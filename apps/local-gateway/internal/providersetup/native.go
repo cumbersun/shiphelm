@@ -275,7 +275,7 @@ func (d *NativeDriver) Check(ctx context.Context, r Runtime) (Authentication, er
 func (d *NativeDriver) checkCodex(ctx context.Context, r Runtime, a Authentication) (Authentication, error) {
 	var seen bool
 	var valid bool
-	input := `{"id":1,"method":"initialize","params":{"clientInfo":{"name":"codriver-gateway-setup","version":"1"}}}` + "\n"
+	input := `{"id":1,"method":"initialize","params":{"clientInfo":{"name":"shiphelm-gateway-setup","version":"1"}}}` + "\n"
 	_, err := d.config.Run(ctx, NativeCommand{Binary: r.BinaryPath, Args: []string{"app-server", "--listen", "stdio://"}, Env: d.environment(r), Input: input, OnLine: func(line string, stdin io.Writer) bool {
 		var message struct {
 			ID     int             `json:"id"`

@@ -26,61 +26,48 @@ import (
 	"gateai_aicp/apps/local-gateway/pkg/version"
 )
 
-// corsMiddleware 统一注入 CORS 响应头，并处理 OPTIONS 预检请求
+// corsMiddleware 统一执行精确 Origin 校验并注入 CORS 响应头，处理 OPTIONS 预检请求。
+// 严禁通配符 * 或反射未配置 Origin；带非白名单 Origin 的请求直接返回 403 Forbidden。
 func corsMiddleware(next http.Handler, allowedOrigins []string) http.Handler {
+	allowed := make(map[string]struct{}, len(allowedOrigins))
+	for _, raw := range allowedOrigins {
+		if norm, err := config.NormalizeOrigin(raw); err == nil {
+			allowed[norm] = struct{}{}
+		}
+	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if strings.HasPrefix(r.URL.Path, "/api/execution/v1/") || r.URL.Path == "/api/gateway/environment" {
-			// Browser subscriptions enforce their own strict Origin policy,
-			// including preflight; legacy wildcard CORS must not authorize them.
+			// Browser subscriptions and environment switch enforce their own strict Origin policy.
 			next.ServeHTTP(w, r)
 			return
 		}
-		origin := r.Header.Get("Origin")
 
-		// 特殊处理：如果配置了 "*"，允许所有域名
-		if len(allowedOrigins) == 1 && allowedOrigins[0] == "*" {
-			if origin != "" {
-				w.Header().Set("Access-Control-Allow-Origin", origin)
-			} else {
-				w.Header().Set("Access-Control-Allow-Origin", "*")
-			}
-		} else if len(allowedOrigins) > 0 {
-			// 白名单模式：只有 Origin 不为空且在白名单中时才返回
-			if origin != "" {
-				for _, allowed := range allowedOrigins {
-					if origin == allowed {
-						w.Header().Set("Access-Control-Allow-Origin", origin)
-						break
-					}
-				}
-			} else {
-				// 请求没有 Origin 头（如 curl 直接访问），返回 * 兼容
-				w.Header().Set("Access-Control-Allow-Origin", "*")
-			}
-		} else {
-			// 没有限制时，反射请求的 Origin（而不是返回 *）
-			// 某些浏览器在特定场景下不接受 *，必须返回具体的 Origin
-			if origin != "" {
-				w.Header().Set("Access-Control-Allow-Origin", origin)
-			} else {
-				w.Header().Set("Access-Control-Allow-Origin", "*")
-			}
-		}
-
-		// Private Network Access (PNA) / Local Network Access (LNA) 支持
-		// Chrome 访问本地服务时必须返回此头（生死线）
-		w.Header().Set("Access-Control-Allow-Private-Network", "true")
-
-		// 其他 CORS 头
-		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
-		w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-User-Id")
-		w.Header().Set("Access-Control-Max-Age", "86400")
-
-		// Vary 头，确保缓存正确处理
+		origins := r.Header.Values("Origin")
 		w.Header().Set("Vary", "Origin")
 
-		if r.Method == http.MethodOptions {
-			w.WriteHeader(http.StatusNoContent)
+		if len(origins) > 1 {
+			http.Error(w, "forbidden origin", http.StatusForbidden)
+			return
+		}
+		if len(origins) == 1 {
+			origin := origins[0]
+			if _, ok := allowed[origin]; !ok {
+				http.Error(w, "forbidden origin", http.StatusForbidden)
+				return
+			}
+			w.Header().Set("Access-Control-Allow-Origin", origin)
+			// Private Network Access (PNA) / Local Network Access (LNA) 支持
+			w.Header().Set("Access-Control-Allow-Private-Network", "true")
+			w.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
+			w.Header().Set("Access-Control-Allow-Headers", "Content-Type, Authorization, X-User-Id")
+			w.Header().Set("Access-Control-Max-Age", "86400")
+
+			if r.Method == http.MethodOptions {
+				w.WriteHeader(http.StatusNoContent)
+				return
+			}
+		} else if r.Method == http.MethodOptions {
+			http.Error(w, "forbidden preflight", http.StatusForbidden)
 			return
 		}
 
@@ -95,6 +82,16 @@ func gatewayHTTPHandler(next http.Handler, allowedOrigins []string, management *
 
 // Start 启动 HTTP 服务并处理优雅退出
 func Start(cfg *config.Config) error {
+	if err := cfg.Validate(); err != nil {
+		return fmt.Errorf("网关配置校验失败: %w", err)
+	}
+	// Fail-closed: verify and persist local SharedSecret before starting listeners or background tasks.
+	shared, secretErr := lifecycle.SharedSecret(maintenance.Dir(), cfg.SharedSecret)
+	if secretErr != nil {
+		return fmt.Errorf("本机连接凭据校验失败: %w", secretErr)
+	}
+	cfg.SharedSecret = shared
+
 	// Old installations retain their preference while adopting the fixed launcher.
 	// A missing user manager must not prevent a manual Gateway start.
 	if err := maintenance.RepairAutostart(); err != nil {
@@ -105,7 +102,7 @@ func Start(cfg *config.Config) error {
 
 	// 持久化 Codex / Claude 的 task → session 绑定，避免 Gateway 重启后重复拉起。
 	if homeDir, err := os.UserHomeDir(); err == nil {
-		sessionPath := filepath.Join(homeDir, ".gate-codriver", "session-bindings.json")
+		sessionPath := filepath.Join(homeDir, config.DefaultDataDirName, "session-bindings.json")
 		if err := executor.TaskSessions.EnablePersistence(sessionPath); err != nil {
 			log.Printf("[WARN] [server] 加载本地会话绑定失败，将仅在当前进程内防重复: %v", err)
 		}
@@ -193,21 +190,15 @@ func Start(cfg *config.Config) error {
 		}
 	})
 
-	// Persist the bridge credential for both independently started and desktop-connected services.
-	shared, secretErr := lifecycle.SharedSecret(maintenance.Dir(), cfg.SharedSecret)
-	if secretErr != nil {
-		return fmt.Errorf("无法保存本机连接凭据: %w", secretErr)
-	}
-	cfg.SharedSecret = shared
 	// Vibe Live：监控本机 AI 会话、同步阻塞审批、配额、WS。
 	vibeStatePath := cfg.VibeStatePath
 	if vibeStatePath == "" {
 		if home, err := os.UserHomeDir(); err == nil {
-			vibeStatePath = filepath.Join(home, ".gate-codriver", "vibe-state.json")
+			vibeStatePath = filepath.Join(home, config.DefaultDataDirName, "vibe-state.json")
 		}
 	}
 	vibeStore := vibe.NewStore(vibeStatePath)
-	vibeHandler := vibe.NewHandler(vibeStore, cfg.SharedSecret)
+	vibeHandler := vibe.NewHandlerWithOrigins(vibeStore, cfg.SharedSecret, cfg.AllowedOrigins)
 	vibeHandler.Register(mux)
 	// Observe-only watchers for Codex/Cursor sessions (no blocking hook for those).
 	vibe.NewWatcher(vibeStore).Start()
@@ -252,14 +243,14 @@ func Start(cfg *config.Config) error {
 	return nil
 }
 
-// writeRuntimeFile 写 ~/.gate-codriver/runtime.json，记录网关实际监听地址，
+// writeRuntimeFile 写 ~/.shiphelm-gateway/runtime.json，记录网关实际监听地址，
 // 供 vibe-hook 等本机子进程发现端口（端口可能由桌面客户端动态注入）。
 func writeRuntimeFile(host string, port int) {
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return
 	}
-	dir := filepath.Join(home, ".gate-codriver")
+	dir := filepath.Join(home, config.DefaultDataDirName)
 	_ = os.MkdirAll(dir, 0o755)
 	content := fmt.Sprintf(`{"host":%q,"port":%d,"baseUrl":"http://%s:%d"}`, host, port, host, port)
 	_ = os.WriteFile(filepath.Join(dir, "runtime.json"), []byte(content), 0o644)

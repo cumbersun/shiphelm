@@ -908,7 +908,7 @@ func buildTaskContext(taskID string, task *prompt.TaskDetailInfo, backendURL str
 		b.WriteString("### document\n\n")
 		if task.DocumentsBodyOmitted {
 			b.WriteString("documents.body 过长，已从启动 prompt 中省略。需要完整参考文档时，执行以下接口读取：\n\n")
-			fmt.Fprintf(&b, "```bash\ncodriver-gateway task get --task-id %s --json\n```\n\n", firstNonEmpty(task.ID, taskID))
+			fmt.Fprintf(&b, "```bash\nshiphelm-gateway task get --task-id %s --json\n```\n\n", firstNonEmpty(task.ID, taskID))
 			for i, doc := range task.Documents {
 				fmt.Fprintf(&b, "%d. %s", i+1, firstNonEmpty(doc.Title, "未命名文档"))
 				if strings.TrimSpace(doc.DocumentID) != "" {
@@ -942,7 +942,7 @@ func buildTaskContext(taskID string, task *prompt.TaskDetailInfo, backendURL str
 			if mat.DownloadFailed || mat.LocalPath == "" {
 				outputPath := firstNonEmpty(mat.LocalPath, mat.FileName, mat.ArtifactID)
 				b.WriteString("- 状态：下载失败。可手动重试：\n\n")
-				fmt.Fprintf(&b, "```bash\ncodriver-gateway artifact get --artifact-id %s --output %s\n```\n\n",
+				fmt.Fprintf(&b, "```bash\nshiphelm-gateway artifact get --artifact-id %s --output %s\n```\n\n",
 					mat.ArtifactID, shellQuote(outputPath))
 			} else {
 				fmt.Fprintf(&b, "- 本地路径：`%s`\n\n", mat.LocalPath)
@@ -1033,7 +1033,7 @@ func syncPlatformDirs(ctx context.Context, platformName string) {
 	}
 
 	// 按平台确定需要同步的目录
-	dirs := []string{home + "/.gate-codriver"}
+	dirs := []string{filepath.Join(home, ".shiphelm-gateway")}
 	switch normalizePlatformType(platformName) {
 	case "claude-cli", "claude-gui":
 		dirs = append(dirs, home+"/.claude")
@@ -1085,13 +1085,13 @@ func (p *Pipeline) filterTargetsForPlatform(targets []client.MCPConfigTarget, pl
 	return filtered
 }
 
-// materialArchiveDir 返回物料归档目录：~/.gate-codriver/archived/{requirementId}/{nodeId}
+// materialArchiveDir 返回物料归档目录：~/.shiphelm-gateway/archived/{requirementId}/{nodeId}
 func materialArchiveDir(requirementID, nodeID string) (string, error) {
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return "", fmt.Errorf("获取 home 目录失败：%w", err)
 	}
-	return filepath.Join(home, ".gate-codriver", "archived", requirementID, nodeID), nil
+	return filepath.Join(home, ".shiphelm-gateway", "archived", requirementID, nodeID), nil
 }
 
 // downloadTaskMaterials 将任务输入物料下载到本地归档目录，返回带本地路径的 TaskMaterialInfo 列表。

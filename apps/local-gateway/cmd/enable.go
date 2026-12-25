@@ -48,7 +48,7 @@ func runToggleAgent(out io.Writer, enabled bool) error {
 	// a new one here would desynchronize independently started clients.
 	data, err := os.ReadFile(filepath.Join(maintenance.Dir(), "bridge-token"))
 	if err != nil || strings.TrimSpace(string(data)) == "" {
-		return fmt.Errorf("本机连接凭证不可用，请启动或升级 codriver-gateway 后重试")
+		return fmt.Errorf("本机连接凭证不可用，请启动或升级 shiphelm-gateway 后重试")
 	}
 	secret := strings.TrimSpace(string(data))
 	addr := "http://" + net.JoinHostPort(cfg.Host, strconv.Itoa(cfg.Port)) + "/api/gateway/enable"
@@ -70,7 +70,7 @@ func runToggleAgent(out io.Writer, enabled bool) error {
 	}
 	resp, err := client.Do(req)
 	if err != nil {
-		return fmt.Errorf("无法连接本机服务，请执行 codriver-gateway status 检查状态：%w", err)
+		return fmt.Errorf("无法连接本机服务，请执行 shiphelm-gateway status 检查状态：%w", err)
 	}
 	defer resp.Body.Close()
 
@@ -95,13 +95,13 @@ func runToggleAgent(out io.Writer, enabled bool) error {
 		return fmt.Errorf("代理设置未完成（返回代码 %d），请查看服务日志", result.Code)
 	}
 	if result.Data.Enabled != nil && *result.Data.Enabled != enabled {
-		return fmt.Errorf("代理状态与请求不一致，请执行 codriver-gateway status 检查状态")
+		return fmt.Errorf("代理状态与请求不一致，请执行 shiphelm-gateway status 检查状态")
 	}
 	if enabled {
 		notice(out, "完成", "本地代理已开启，可接收任务")
 	} else {
 		notice(out, "完成", "本地代理已暂停接收任务")
 	}
-	detail(out, "本机服务", "仍在运行；停止服务请执行 codriver-gateway stop")
+	detail(out, "本机服务", "仍在运行；停止服务请执行 shiphelm-gateway stop")
 	return nil
 }

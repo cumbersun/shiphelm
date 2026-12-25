@@ -31,7 +31,7 @@ func NewEnvironmentHandler(backend string, start func(Request) (*Job, error)) ht
 			}
 		}
 		if (host != "127.0.0.1" && host != "localhost" && host != "::1") || target.ID == "" {
-			writeError(w, "请从受信任的 Codrive 页面连接", 403)
+			writeError(w, "请从受信任的 ShipHelm 页面连接", 403)
 			return
 		}
 		w.Header().Set("Access-Control-Allow-Origin", origin)

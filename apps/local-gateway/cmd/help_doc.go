@@ -10,7 +10,7 @@ import (
 	"github.com/spf13/cobra"
 )
 
-//go:embed docs/codriver-gateway用户手册-zh.md
+//go:embed docs/shiphelm-gateway用户手册-zh.md
 var userManualZH string
 
 var helpDocCmd = &cobra.Command{
@@ -32,7 +32,7 @@ func runHelpDoc(out io.Writer) error {
 		return fmt.Errorf("无法读取当前目录：%w", err)
 	}
 
-	outPath := filepath.Join(cwd, "codriver-gateway用户使用手册.md")
+	outPath := filepath.Join(cwd, "shiphelm-gateway用户使用手册.md")
 	if err := os.WriteFile(outPath, []byte(userManualZH), 0644); err != nil {
 		return fmt.Errorf("用户手册导出失败：%w", err)
 	}

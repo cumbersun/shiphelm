@@ -15,7 +15,7 @@ func TestProviderSetupDefaultOffDoesNotCreateStore(t *testing.T) {
 	if err != nil || r != nil {
 		t.Fatalf("default setup=%v %v", r, err)
 	}
-	if _, err := os.Stat(filepath.Join(home, ".gate-codriver")); !os.IsNotExist(err) {
+	if _, err := os.Stat(filepath.Join(home, ".shiphelm-gateway")); !os.IsNotExist(err) {
 		t.Fatal("disabled setup created local state")
 	}
 }

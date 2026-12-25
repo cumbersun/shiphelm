@@ -64,7 +64,7 @@ func TestWorkflowRemoteHTTPReachesProviders(t *testing.T) {
 	}))
 	defer server.Close()
 	http.DefaultTransport = workflowTransport(func(r *http.Request) (*http.Response, error) {
-		if r.URL.Host != "gate-aicp.test.halftrust.xyz" {
+		if r.URL.Host != "backend.test.example" {
 			t.Fatalf("unexpected origin %s", r.URL.Host)
 		}
 		clone := r.Clone(r.Context())
@@ -73,7 +73,7 @@ func TestWorkflowRemoteHTTPReachesProviders(t *testing.T) {
 		clone.URL.Host = strings.TrimPrefix(server.URL, "http://")
 		return original.RoundTrip(clone)
 	})
-	c := &Client{config: Config{BackendURL: "http://gate-aicp.test.halftrust.xyz"}}
+	c := &Client{config: Config{BackendURL: "http://backend.test.example"}}
 	cfg, err := c.workflowToolConfig(context.Background(), "run")
 	if err != nil {
 		t.Fatal(err)

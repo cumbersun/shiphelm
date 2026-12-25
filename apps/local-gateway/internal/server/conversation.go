@@ -44,7 +44,7 @@ func startConversationRuntime(ctx context.Context, cfg *config.Config, mux *http
 	if err != nil {
 		return nil, err
 	}
-	durable, err := store.Open(ctx, filepath.Join(home, ".gate-codriver", "conversation-v1.db"))
+	durable, err := store.Open(ctx, filepath.Join(home, config.DefaultDataDirName, "conversation-v1.db"))
 	if err != nil {
 		return nil, err
 	}

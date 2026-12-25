@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"gateai_aicp/apps/local-gateway/internal/config"
 	"gateai_aicp/apps/local-gateway/internal/logger"
 	"github.com/spf13/cobra"
 )
@@ -16,7 +17,7 @@ var serverCmd = &cobra.Command{
 	RunE: func(cmd *cobra.Command, args []string) error {
 		// 初始化日志系统（失败也不影响启动）
 		homeDir, _ := os.UserHomeDir()
-		logDir := filepath.Join(homeDir, ".gate-codriver", "logs")
+		logDir := filepath.Join(homeDir, config.DefaultDataDirName, "logs")
 		logLevel := logger.INFO
 		if os.Getenv("GATEWAY_LOG_LEVEL") == "DEBUG" {
 			logLevel = logger.DEBUG

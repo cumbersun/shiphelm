@@ -8,9 +8,9 @@ import (
 )
 
 var svcConfig = &service.Config{
-	Name:        "codriver-gateway",
-	DisplayName: "GateAI Codriver Gateway",
-	Description: "GateAI Codriver 本地多平台 Agent 网关服务",
+	Name:        "shiphelm-gateway",
+	DisplayName: "ShipHelm Local Gateway",
+	Description: "ShipHelm 本地多平台 Agent 网关服务",
 }
 
 type program struct{}
@@ -35,10 +35,10 @@ func (p *program) Stop(s service.Service) error {
 var installCmd = &cobra.Command{
 	Use:        "install",
 	Short:      "安装为系统服务（开机自启）[已迁移至 service install]",
-	Deprecated: "请使用 \"codriver-gateway service install\" 代替",
+	Deprecated: "请使用 \"shiphelm-gateway service install\" 代替",
 	RunE: func(cmd *cobra.Command, args []string) error {
 		// 委托给 service install 执行
-		notice(cmd.OutOrStdout(), "提示", "正在使用兼容入口；后续请使用 codriver-gateway service install")
+		notice(cmd.OutOrStdout(), "提示", "正在使用兼容入口；后续请使用 shiphelm-gateway service install")
 		return runServiceInstall()
 	},
 }
