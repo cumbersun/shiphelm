@@ -96,6 +96,7 @@ type ServiceContext struct {
 	LocalLoginRateLimiter   auth.LoginRateLimiter
 	UserIdentityRepo        repo.UserIdentityRepository
 	UserLocalCredentialRepo repo.UserLocalCredentialRepository
+	MCPPersonalTokenRepo    repo.MCPPersonalTokenRepository
 	SystemAdminBootstrapper repo.SystemAdminBootstrapper
 	// Redis 客户端
 	Redis                 *redis.Redis
@@ -508,6 +509,7 @@ func NewServiceContext(c config.Config) *ServiceContext {
 	svcCtx.CommentRepo = repo.NewCommentRepository(db)
 	svcCtx.UserIdentityRepo = repo.NewUserIdentityRepository(db)
 	svcCtx.UserLocalCredentialRepo = repo.NewUserLocalCredentialRepository(db)
+	svcCtx.MCPPersonalTokenRepo = repo.NewMCPPersonalTokenRepository(db)
 	svcCtx.SystemAdminBootstrapper = repo.NewSystemAdminBootstrapper(db)
 
 	if c.RedisEnabled() {

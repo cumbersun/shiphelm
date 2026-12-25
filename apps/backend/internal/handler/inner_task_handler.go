@@ -61,7 +61,11 @@ func GetInnerTaskHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
 		if shouldRenderTaskPrompt(r) {
 			platform := r.URL.Query().Get("prompt_platform")
 			gatewayVersion := r.URL.Query().Get("prompt_version")
-			userID := strings.TrimSpace(r.Header.Get("X-User-Id"))
+			userID, _ := logic.GetUserIDFromCtx(r.Context())
+			userID = strings.TrimSpace(userID)
+			if userID == "" {
+				userID = strings.TrimSpace(r.Header.Get("X-User-Id"))
+			}
 			if userID == "" {
 				metrics.IncGatewayPull("prompt", platform, http.StatusBadRequest)
 				metrics.IncGatewayVersion("prompt", gatewayVersion)

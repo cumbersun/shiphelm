@@ -14,6 +14,7 @@ import (
 	"strings"
 
 	"gateai_aicp/apps/backend/internal/ctxkey"
+	"gateai_aicp/apps/backend/internal/pkg/mcptoken"
 	"gateai_aicp/apps/backend/internal/svc"
 
 	"github.com/google/uuid"
@@ -167,6 +168,9 @@ func (m *RequestEventMiddleware) shouldIgnore(method, path string) bool {
 	// These responses or request bodies contain one-use authorization secrets.
 	// Do not let deployment-level event settings opt them back into raw capture.
 	if path == "/internal/v1/mcp-statistics" || path == "/api/agent/mcp-statistics" {
+		return true
+	}
+	if path == "/api/mcp/tokens" || strings.HasPrefix(path, "/api/mcp/tokens/") {
 		return true
 	}
 	// PMO commands contain unpublished role decisions and immutable private
@@ -358,6 +362,7 @@ func redactSignedURLCredentials(body string) string {
 	if body == "" {
 		return body
 	}
+	body = mcptoken.Redact(body)
 	if !strings.Contains(body, "ignature") && !strings.Contains(body, "X-Amz-") && !strings.Contains(body, "q-ak=") {
 		return body
 	}

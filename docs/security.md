@@ -16,6 +16,10 @@
   - Inner 默认仅绑定 `127.0.0.1:9580`；
   - 启动期强制 fail-closed 校验：公开/开源 Profile 或任意非 `dev` 模式下若开启 `Auth.DisableMiddleware: true`、`Auth.SSO.Debug: true` 或 `Auth.AllowDemoUserIDFallback: true`，Backend 将直接报错并拒绝启动；
   - 公开自托管认证闭环已在 Backend 落地（默认均关闭，按需显式开启）：GitHub OAuth（`/api/auth/providers`、`/api/auth/github/login`、`/api/auth/github/callback`、`user_identities`）、显式本地账号密码登录（`POST /api/auth/login/local`、`user_local_credentials` `bcrypt` 加盐哈希、禁止公开自助注册、失败限流与防枚举）、首位平台管理员显式引导（`SHIPHELM_BOOTSTRAP_ADMIN_GITHUB_ID` 与 `SHIPHELM_LOCAL_ADMIN_USERNAME` + `SHIPHELM_LOCAL_ADMIN_PASSWORD`）及开源 Profile 默认封堵 `/api/auth/login/sso`（返回 `403`），详见[认证与会话架构](architecture/auth.md)。
+- Backend 侧独立 MCP 个人凭据体系（`shmcp_`、`mcp_personal_tokens`）已落地（`S3-1`）：
+  - Outer `:3460` 提供需已验 Web 会话的个人自助管理 API（`GET/POST /api/mcp/tokens`、`POST /api/mcp/tokens/:id/rotate`、`POST /api/mcp/tokens/:id/revoke`、`DELETE /api/mcp/tokens/:id`），仅存储 SHA-256 哈希与脱敏展示前缀（`shmcp_<8hex>...`），明文仅在创建/轮换响应返回一次且响应头禁用缓存（`Cache-Control: no-store`），管理端路由不进入 `request_events` 捕获；
+  - Inner `:9580` 四项 MCP 工具路由（`GET /internal/v1/tasks/:task_id`、`POST /internal/v1/tasks/:task_id/status`、`POST /internal/v1/tasks/:task_id/result`、`GET /internal/v1/skills/:skill_id/content`）强制校验独立 `Authorization: Bearer shmcp_...` 凭据，拒绝 Web 会话 Cookie、Gateway 设备凭据与遗留 `amcp_` API 凭据替代，且不受 `DisableMiddleware`/`LocalAuthBypass` 旁路影响；
+  - 调用者 `user_id` 与允许的 `space_id` 范围严格由已验 Token 记录与实时空间授权派生：缺失/无效/过期/已撤销/轮换前旧 Token 返回 `401`，跨空间访问或伪造 `X-User-Id`/查询参数/请求体 `user_id` 返回 `403`，日志、请求转储与错误响应对明文 Token 全程脱敏。
 - 真实凭据不得进入源码、测试夹具、日志、错误消息或发布制品。测试凭据必须合成且作用域隔离。
 
 ## 凭据隔离目标
@@ -34,7 +38,7 @@
 ## 当前尚未闭合的边界
 
 - Backend 侧公开认证闭环（GitHub OAuth、显式本地登录开关、首位平台管理员显式引导及开源 Profile 默认关闭 `/api/auth/login/sso`）已闭合；Frontend 公开登录页与会话流接入仍在 Stage 2（`S2-5`）交付中。
-- MCP HTTP 客户端当前未附带独立、可撤销的 MCP 凭据；不能将 MCP 使用视为已完成凭据隔离。
+- Backend 侧独立 MCP 个人凭据签发/轮换/撤销与 Inner 四项路由鉴权隔离已由 `S3-1` 闭合；MCP Server 客户端携带 Bearer 凭据与错误映射（`S3-2`）及 Frontend 个人凭据管理页对接（`S3-6`）仍在 Stage 3 交付中。
 - Gateway 默认企业地址、旧内部命名及空 `SharedSecret` / 通配 CORS 旁路已由 `S3-4` 闭合；Linux / Windows 原生设备凭据受保护存储、撤销重连与公开构建发行仍分别归属 `S3-5`、`S3-6`、`S3-7`。
 - 根 Compose 已不再映射 Inner `:9580` 到宿主机（仅容器内网可达），密钥改由 `.env` 显式提供；仍是自托管/开发组合，不得直接作为面向公网的部署模板。
 - Backend Dockerfile 已改用公开基础镜像（`golang:1.24-alpine` / `alpine:3.21`）；Frontend、Gateway 等其余 Dockerfile 中仍有内部包源、基础镜像或企业配置引用。

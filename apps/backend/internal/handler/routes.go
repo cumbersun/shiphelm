@@ -121,6 +121,13 @@ func RegisterOuterRoutes(server *rest.Server, svcCtx *svc.ServiceContext) {
 		rest.Route{Method: http.MethodPost, Path: "/api/agent/api-credentials/:id/enable", Handler: EnableAgentAPICredentialHandler(svcCtx)},
 		rest.Route{Method: http.MethodPost, Path: "/api/agent/api-credentials/:id/rotate", Handler: RotateAgentAPICredentialHandler(svcCtx)},
 		rest.Route{Method: http.MethodDelete, Path: "/api/agent/api-credentials/:id", Handler: DeleteAgentAPICredentialHandler(svcCtx)},
+		// Personal MCP tokens for Inner /internal/v1/* tool authentication (TD-05 / S3-1).
+		// Authenticated self-service via verified Web session only; excluded from request_events.
+		rest.Route{Method: http.MethodGet, Path: "/api/mcp/tokens", Handler: ListMCPPersonalTokensHandler(svcCtx)},
+		rest.Route{Method: http.MethodPost, Path: "/api/mcp/tokens", Handler: CreateMCPPersonalTokenHandler(svcCtx)},
+		rest.Route{Method: http.MethodPost, Path: "/api/mcp/tokens/:id/rotate", Handler: RotateMCPPersonalTokenHandler(svcCtx)},
+		rest.Route{Method: http.MethodPost, Path: "/api/mcp/tokens/:id/revoke", Handler: RevokeMCPPersonalTokenHandler(svcCtx)},
+		rest.Route{Method: http.MethodDelete, Path: "/api/mcp/tokens/:id", Handler: RevokeMCPPersonalTokenHandler(svcCtx)},
 		// 接入中心的两个只读接口：地址与工具目录都由服务端下发，登录即可读，不需要凭证。
 		rest.Route{Method: http.MethodGet, Path: "/api/agent/mcp-connection", Handler: GetAgentMCPConnectionHandler(svcCtx)},
 		rest.Route{Method: http.MethodGet, Path: "/api/agent/mcp-tools", Handler: ListAgentMCPToolsHandler(svcCtx)},
@@ -1424,13 +1431,23 @@ func RegisterInnerRoutes(server *rest.Server, svcCtx *svc.ServiceContext) {
 		{Method: http.MethodGet, Path: "/inspection/credentials", Handler: ListInspectionCredentialsHandler(svcCtx)},
 		{Method: http.MethodPatch, Path: "/inspection/credentials/:id", Handler: UpdateInspectionCredentialHandler(svcCtx)},
 	})...), rest.WithPrefix("/internal/v1"))
+	// Independent personal MCP token authentication for the four MCP tool routes (TD-05 / S3-1).
+	// Runs outside wrapInnerRequestEvent so Authorization/Cookie headers are redacted first
+	// and verified user_id is injected into context before downstream handlers or event capture.
+	innerMCPTokenAuthMw := middleware.NewInnerMCPTokenAuthMiddleware(svcCtx)
+	server.AddRoutes(
+		rest.WithMiddleware(innerMCPTokenAuthMw, wrapInnerRequestEvent(withRouteMetrics("inner", withActivityOperation([]rest.Route{
+			{Method: http.MethodGet, Path: "/tasks/:task_id", Handler: GetInnerTaskHandler(svcCtx)},
+			{Method: http.MethodPost, Path: "/tasks/:task_id/status", Handler: UpdateInnerTaskStatusHandler(svcCtx)},
+			{Method: http.MethodPost, Path: "/tasks/:task_id/result", Handler: SubmitInnerTaskResultHandler(svcCtx)},
+			{Method: http.MethodGet, Path: "/skills/:skill_id/content", Handler: GetInnerSkillContentHandler(svcCtx)},
+		})), svcCtx)...),
+		rest.WithPrefix("/internal/v1"),
+	)
 	server.AddRoutes(
 		wrapInnerRequestEvent(withRouteMetrics("inner", withActivityOperation([]rest.Route{
 			{Method: http.MethodGet, Path: "/ping", Handler: InnerPingHandler(svcCtx)},
 			{Method: http.MethodPost, Path: "/integrations/multica/webhooks/issue-status", Handler: PostMulticaStatusWebhookHandler(svcCtx)},
-			{Method: http.MethodGet, Path: "/tasks/:task_id", Handler: GetInnerTaskHandler(svcCtx)},
-			{Method: http.MethodPost, Path: "/tasks/:task_id/status", Handler: UpdateInnerTaskStatusHandler(svcCtx)},
-			{Method: http.MethodPost, Path: "/tasks/:task_id/result", Handler: SubmitInnerTaskResultHandler(svcCtx)},
 			{Method: http.MethodGet, Path: "/tasks/:task_id/artifacts", Handler: ListTaskArtifactsHandler(svcCtx)},
 			{Method: http.MethodPost, Path: "/tasks/:task_id/artifacts", Handler: UploadTaskArtifactHandler(svcCtx)},
 			{Method: http.MethodPatch, Path: "/tasks/:task_id/artifacts/:artifact_id", Handler: PatchTaskArtifactHandler(svcCtx)},
@@ -1440,7 +1457,6 @@ func RegisterInnerRoutes(server *rest.Server, svcCtx *svc.ServiceContext) {
 			{Method: http.MethodGet, Path: "/tasks/:task_id/artifacts/:artifact_id/content", Handler: GetTaskArtifactContentHandler(svcCtx)},
 			{Method: http.MethodGet, Path: "/artifacts/:artifact_id/content", Handler: GetArtifactContentHandler(svcCtx)},
 			{Method: http.MethodGet, Path: "/nodes/:node_id/artifacts", Handler: ListNodeArtifactsHandler(svcCtx)},
-			{Method: http.MethodGet, Path: "/skills/:skill_id/content", Handler: GetInnerSkillContentHandler(svcCtx)},
 			{Method: http.MethodGet, Path: "/tasks/:task_id/components", Handler: GetInnerTaskComponentsHandler(svcCtx)},
 			// ---- 网关版本检查（local-gateway 调用，无需 SSO） ----
 			{Method: http.MethodGet, Path: "/gateway/version/latest", Handler: GetGatewayVersionLatestHandler(svcCtx)},
