@@ -18,6 +18,7 @@ import {
     NOTIFICATIONS_UNMOUNTED_ERROR,
     type NotificationData,
     type NotificationPosition,
+    type NotificationState,
     type NotificationStore,
     type NotificationType,
     type NormalizedNotification,
@@ -50,6 +51,11 @@ export interface UseNotificationsResult {
 }
 
 const NotificationsContext = createContext<NotificationStore | null>(null);
+
+const EMPTY_NOTIFICATION_STATE: NotificationState = {
+    notifications: [],
+    queue: [],
+};
 
 let activeGlobalStore: NotificationStore | null = null;
 
@@ -112,8 +118,8 @@ export function useNotifications(): UseNotificationsResult {
 
     const snapshot = useSyncExternalStore(
         (listener) => (store ? store.subscribe(listener) : () => undefined),
-        () => (store ? store.getState() : { notifications: [], queue: [] }),
-        () => ({ notifications: [], queue: [] }),
+        () => (store ? store.getState() : EMPTY_NOTIFICATION_STATE),
+        () => EMPTY_NOTIFICATION_STATE,
     );
 
     return useMemo<UseNotificationsResult>(() => {
@@ -228,8 +234,8 @@ export function Notifications({
 
     const snapshot = useSyncExternalStore(
         (listener) => (store ? store.subscribe(listener) : () => undefined),
-        () => (store ? store.getState() : { notifications: [], queue: [] }),
-        () => ({ notifications: [], queue: [] }),
+        () => (store ? store.getState() : EMPTY_NOTIFICATION_STATE),
+        () => EMPTY_NOTIFICATION_STATE,
     );
 
     if (typeof document === 'undefined' || snapshot.notifications.length === 0) {

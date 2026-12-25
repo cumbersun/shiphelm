@@ -221,7 +221,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
             {...rest}
         >
             <span
-                className={cx('inline-flex items-center justify-center gap-inherit', classNames?.inner)}
+                className={cx('inline-flex items-center justify-center gap-1.5', classNames?.inner)}
                 style={styles?.inner}
             >
                 {leading ? (

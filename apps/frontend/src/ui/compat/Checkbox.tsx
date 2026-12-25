@@ -8,6 +8,7 @@ import {
     type ChangeEvent,
     type CSSProperties,
     type InputHTMLAttributes,
+    type MouseEvent,
     type ReactNode,
 } from 'react';
 import {
@@ -36,7 +37,7 @@ export interface CheckboxSlotStyles {
 }
 
 export interface CheckboxProps
-    extends Omit<InputHTMLAttributes<HTMLInputElement>, 'size' | 'type' | 'value'> {
+    extends Omit<InputHTMLAttributes<HTMLInputElement>, 'size' | 'type' | 'value' | 'onClick'> {
     label?: ReactNode;
     value?: string;
     indeterminate?: boolean;
@@ -46,6 +47,7 @@ export interface CheckboxProps
     radius?: CssLength;
     classNames?: CheckboxSlotClassNames;
     styles?: CheckboxSlotStyles;
+    onClick?: (event: MouseEvent<HTMLElement>) => void;
 }
 
 export interface CheckboxGroupProps<T extends string = string> {
