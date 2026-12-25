@@ -2,7 +2,7 @@ services:
   redis:
     image: redis:7-alpine
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -12,57 +12,84 @@ services:
   postgres:
     image: postgres:16-alpine
     environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: gateai_aicp
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?复制 .env.example 为 .env 并设置 POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-shiphelm}
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ./scripts/sql/V001__init_schema.sql:/docker-entrypoint-initdb.d/01-init-schema.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d gateai_aicp"]
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
       timeout: 3s
       retries: 20
+
+  # 一次性迁移：postgres healthy 后执行 scripts/sql/shiphelm/migrate.py，成功退出后 api 才启动
+  migrate:
+    image: postgres:16-alpine
+    working_dir: /repo
+    environment:
+      PGHOST: postgres
+      PGPORT: "5432"
+      PGUSER: ${POSTGRES_USER:-postgres}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?复制 .env.example 为 .env 并设置 POSTGRES_PASSWORD}
+      PGDATABASE: ${POSTGRES_DB:-shiphelm}
+    volumes:
+      - ./scripts/sql:/repo/scripts/sql:ro
+      - ./apps/backend/sql:/repo/apps/backend/sql:ro
+    command:
+      - sh
+      - -c
+      - "apk add --no-cache python3 >/dev/null && set -o pipefail 2>/dev/null; python3 scripts/sql/shiphelm/migrate.py | psql -X -v ON_ERROR_STOP=1"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
 
   api:
     build:
       context: .
       dockerfile: apps/backend/Dockerfile
-    # 本地 Compose 无 Nacos：显式关闭并走 aicp-local；生产镜像默认 aicp-api.yaml + Nacos
-    command: ["/app/main", "-f", "/app/etc/aicp-local.yaml"]
     environment:
-      APP_ENV: development
-      NACOS_ENABLED: "false"
+      APP_ENV: production
       POSTGRES_HOST: postgres
       POSTGRES_PORT: "5432"
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: gateai_aicp
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?复制 .env.example 为 .env 并设置 POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-shiphelm}
       REDIS_HOST: redis
       REDIS_PORT: "6379"
-      REDIS_KEY: aicp
+      REDIS_USER: ""
+      REDIS_KEY: shiphelm
       REDIS_PASS: ""
-      AICP_JWT_SECRET: "local-dev-only-change-in-real-env-min-16b"
+      SHIPHELM_JWT_SECRET: ${SHIPHELM_JWT_SECRET:?复制 .env.example 为 .env 并设置 SHIPHELM_JWT_SECRET}
+      SHIPHELM_BOOTSTRAP_ADMIN_GITHUB_ID: ${SHIPHELM_BOOTSTRAP_ADMIN_GITHUB_ID:-}
+      SHIPHELM_LOCAL_ADMIN_USERNAME: ${SHIPHELM_LOCAL_ADMIN_USERNAME:-}
+      SHIPHELM_LOCAL_ADMIN_PASSWORD: ${SHIPHELM_LOCAL_ADMIN_PASSWORD:-}
+      SHIPHELM_GITHUB_CLIENT_ID: ${SHIPHELM_GITHUB_CLIENT_ID:-}
+      SHIPHELM_GITHUB_CLIENT_SECRET: ${SHIPHELM_GITHUB_CLIENT_SECRET:-}
+      SHIPHELM_GITHUB_REDIRECT_URL: ${SHIPHELM_GITHUB_REDIRECT_URL:-}
+      SHIPHELM_GITHUB_FRONTEND_REDIRECT_URL: ${SHIPHELM_GITHUB_FRONTEND_REDIRECT_URL:-}
     ports:
       - "3460:3460"
-      - "9580:9580"
+      # Inner :9580 默认不映射到宿主机；本机联调如需访问，仅可显式改为 "127.0.0.1:9580:9580"
     depends_on:
       postgres:
         condition: service_healthy
       redis:
         condition: service_healthy
-    volumes:
-      - ./apps/backend/etc/aicp-local.yaml:/app/etc/aicp-local.yaml:ro
+      migrate:
+        condition: service_completed_successfully
     healthcheck:
       test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:3460/ping"]
       interval: 10s
       timeout: 3s
       retries: 10
 
+  # Frontend 镜像在 S2-6 公开化前不属于 Stage 1 冷启动闭环；仅在 `--profile web` 下构建
   web:
-    # 与 apps/frontend/Dockerfile 一致：构建上下文必须为仓库根目录（COPY apps/frontend/nginx.conf 等）
+    profiles: ["web"]
     build:
       context: .
       dockerfile: apps/frontend/Dockerfile

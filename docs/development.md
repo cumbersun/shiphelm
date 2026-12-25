@@ -44,13 +44,13 @@ Backend 主依赖为 PostgreSQL 16 和 Redis 7。根 Compose 可只启动这两�
 docker compose up -d postgres redis
 ```
 
-当前 Compose 初始化数据库只挂载 V001，不能据此完成全部首发迁移。MongoDB 由 Backend 按功能配置启用，当前 Compose 未包含它；只有开发对应 Topic/协作等功能时才需要单独准备。
+Compose 现含一次性 `migrate` 服务，在 postgres healthy 后自动执行 `scripts/sql/shiphelm/migrate.py`。MongoDB 由 Backend 按功能配置启用，当前 Compose 未包含它；只有开发对应 Topic/协作等功能时才需要单独准备。
 
 ## 常用入口
 
 - 仓库根 `package.json` 提供开发脚本；根 `pnpm-workspace.yaml` 管理 `apps/*` workspace。
 - Go 应用各自维护 `go.mod`，共享包在 `packages/*`。
-- 根 `docker-compose.yml` 用于当前本地组合；镜像基础层仍含私有地址，公开环境不能直接依赖它。
+- 根 `docker-compose.yml` 已使用公开基础镜像（Backend：`golang:1.24-alpine` + `alpine:3.21`）；Frontend 镜像待 S2-6 公开化，默认置于 `web` profile。
 - Backend 本地文件配置为 `apps/backend/etc/aicp-local.yaml`；需要禁用 Nacos 时显式设置 `NACOS_ENABLED=false`。
 
 ## 检查命令
@@ -99,7 +99,16 @@ pnpm test
 
 ## 本地 Compose
 
-仓库根 `make dev` 会执行 `docker compose up --build -d`；`make down` 停止服务，`make clean` 会删除 Compose 卷和镜像。Compose 只挂载 V001 数据库初始化脚本，并把 Backend Inner 端口映射到宿主机；其中镜像基础层也是私有的。因此它只代表现有开发组合，当前不构成可公开发布的自托管安装流程。
+自托管冷启动（Backend 闭环）：
+
+```bash
+cp .env.example .env   # 并修改 POSTGRES_PASSWORD / SHIPHELM_JWT_SECRET
+docker compose up --build -d postgres redis migrate api
+curl -fsS http://127.0.0.1:3460/ping
+curl -fsS http://127.0.0.1:3460/api/auth/providers
+```
+
+`migrate` 成功退出后 `api` 才启动；默认库名为 `shiphelm`；Backend Inner `:9580` 默认不映射到宿主机（需要时仅可改为 `127.0.0.1:9580:9580`）。`make clean` 会删除 Compose 卷和镜像。
 
 ## 公开卫生检查与 Git Hooks
 
