@@ -4,12 +4,12 @@
 
 | ID | 优先级 | 问题与证据 | 退出条件 |
 | --- | --- | --- | --- |
-| TD-01 | P0 | Backend、Frontend、Event Consumer 等 Dockerfile 使用私有基础镜像；Frontend 还包含内部上传和 Console 构建路径。 | 首发镜像全部使用公开基础镜像；空缓存构建与 Compose 冷启动通过。 |
+| TD-01 | P0 | Backend Dockerfile 已公开化（S1-7）；Frontend、Event Consumer 等 Dockerfile 仍使用私有基础镜像；Frontend 还包含内部上传和 Console 构建路径。 | 首发镜像全部使用公开基础镜像；空缓存构建与 Compose 冷启动通过。 |
 | TD-02 | P0 | Frontend 仍直接依赖 `@gate/*` 与私有包源；`build` 前运行产品知识同步脚本。 | 首发依赖公开可安装；内部知识和同步钩子退出公开构建；公开锁文件冻结安装通过。 |
 | TD-03 | P0 | Backend 侧公开认证闭环已由 `S1-4` + `S1-5` 完成（GitHub OAuth、显式本地登录开关、首位管理员显式引导与开源 Profile 默认关闭 `/api/auth/login/sso`）；剩余 Frontend 登录流与界面接入归属 Stage 2 `S2-5`。 | Frontend 公开登录流接入 `GET /api/auth/providers`、GitHub OAuth 与可选本地登录，完成前后端端到端登录、会话撤销与跨空间拒绝验收后关闭本条目。 |
 | TD-04 | P0 | Gateway 默认配置含企业 Backend/Registry 地址；绑定请求和 Backend 校验当前限定 Darwin。 | 无企业默认地址；Linux/Windows 原生绑定、设备凭据保护、撤销和重连实机通过。 |
 | TD-05 | P0 | MCP Backend 客户端未发送独立 MCP 凭据；当前四项工具不能证明独立用户授权和撤销闭环。 | 凭据可签发、限权、轮换、撤销；Backend 对四项工具执行身份和资源授权，跨空间负例通过。 |
-| TD-06 | P0 | 根 Compose 仅初始化 V001，不能从空库完成全部首发 schema；公开迁移/合成 seed 尚未冻结。 | 唯一有序迁移集可重复执行并支持升级；空库及已有库升级验证通过。 |
+| TD-06 | P0 | 根 Compose 已通过 `migrate` 服务自动执行有序迁移（S1-7，待冷启动实测确认）；公开迁移/合成 seed 尚未冻结。 | 唯一有序迁移集可重复执行并支持升级；空库及已有库升级验证通过。 |
 | TD-07 | P0 | Backend/Frontend/可选应用的 Docker 配置和仓库配置仍含企业域名、内部默认值或集成路径。 | 对首发源码、依赖、配置、容器、脚本和制品完成卫生扫描；默认自托管非 GitHub 外部出站为零。 |
 | TD-08 | P1 | MCP 包名、CLI 名和仓库元数据仍为内部品牌；Gateway 发行与校验流程仍依赖内部发布资源。 | MCP 发布名、命令和文档使用公开标识；Gateway 公共发行流程可从源码构建并验证校验和。 |
 | TD-09 | P1 | 尚无公开发布所需完整 CI、`SECURITY.md`、贡献文档、许可证核对和外部冷启动证据。 | 公开 CI、卫生与许可证门禁可运行；独立环境按文档完成端到端冷启动。 |

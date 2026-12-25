@@ -39,7 +39,7 @@ urls:
 	@echo "  前端: http://localhost:80"
 	@echo "  后端 Outer: http://localhost:3460"
 	@echo "  后端 Inner: http://localhost:9580"
-	@echo "  PostgreSQL: localhost:5432 (database: gateai_aicp)"
+	@echo "  PostgreSQL: localhost:5432 (database: shiphelm)"
 
 # 本地 Go — 编译后端
 build:
