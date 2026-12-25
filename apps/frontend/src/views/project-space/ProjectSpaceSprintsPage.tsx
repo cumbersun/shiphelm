@@ -25,7 +25,7 @@ import {
     DatePickerDesktop,
     DateRangePickerDesktop,
     type DateRangePickerRef,
-} from '@gate/date';
+} from '@/ui/DatePicker';
 import dayjs, { type Dayjs } from 'dayjs';
 import {
     formatIterationName,

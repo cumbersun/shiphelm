@@ -1,4 +1,4 @@
-import { DateTimePickerDesktop } from '@gate/date';
+import { DateTimePickerDesktop } from '@/ui/DatePicker';
 import dayjs from 'dayjs';
 import { useEffect } from 'react';
 

@@ -499,7 +499,7 @@ vi.mock('@gate/gate-ui', () => ({
     Alert: ({ title, children, rightSection }: { title?: ReactNode; children?: ReactNode; rightSection?: ReactNode }) => createElement('div', { role: 'alert' }, title, children, rightSection),
 }));
 
-vi.mock('@gate/popover', async (original) => ({
+vi.mock('@/ui/Popover', async (original) => ({
     ...await original<object>(),
     Popover: MockPopover,
 }));

@@ -9,12 +9,10 @@ import 'dayjs/locale/zh-cn';
 import '@gate/gate-ui/styles/global.css';
 import '@gate/gate-ui/styles/h5-global.css';
 import '@gate/gate-ui/styles.css';
-import '@gate/popover/styles.css';
-import '@gate/date/styles.css';
-// @gate/theme 设计 token：供 Tailwind preset 中的 bg-core-* / text-text-* / spacing 等 class 解析 CSS 变量
-import '@gate/theme/css/v5/colors.css';
-import '@gate/theme/css/v5/spacing.css';
-import '@gate/theme/css/common/fonts.css';
+// 公开设计 token 与基础浮层/日期样式（供 Tailwind token class 与组件解析 CSS 变量）
+import './ui/theme/tokens.css';
+import './ui/Popover.css';
+import './ui/DatePicker.css';
 import './i18n';
 import App from './App';
 import './index.css';

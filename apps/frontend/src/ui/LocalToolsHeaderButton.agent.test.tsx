@@ -39,7 +39,7 @@ vi.mock('@/api/multicaApi', () => ({
     useCreateMulticaIssueMutation: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
 
-vi.mock('@gate/popover', () => ({
+vi.mock('@/ui/Popover', () => ({
     Popover: ({ children, content }: { children: ReactNode; content?: ReactNode }) => (
         <div>
             {children}

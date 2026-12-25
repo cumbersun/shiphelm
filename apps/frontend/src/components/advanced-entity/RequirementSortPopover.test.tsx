@@ -6,7 +6,7 @@ import { ThemeProvider } from '@gate/gate-ui';
 import { RequirementSortPopover } from './RequirementSortPopover';
 import type { EntityFieldDef, EntitySortRule } from './advancedEntityTypes';
 vi.mock('@gate/gate-ui', async (importOriginal) => ({ ...await importOriginal<object>(), showNotification: vi.fn() }));
-vi.unmock('@gate/popover');
+vi.unmock('@/ui/Popover');
 const fields: EntityFieldDef[] = [
     { key: 'created_at', label: '创建时间', type: 'date', operators: [], sortable: true },
     { key: 'title', label: '需求名称', type: 'text', operators: [], sortable: true },

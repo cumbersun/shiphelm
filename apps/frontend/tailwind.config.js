@@ -1,10 +1,10 @@
 import defaultTheme from 'tailwindcss/defaultTheme.js';
 import defaultColors from 'tailwindcss/colors.js';
-import { colors as gateColors, spacing as gateSpacing, tailwindPresetV3 } from '@gate/theme/tailwind/tw3/tailwind.config';
+import { themeColors, themeSpacing } from './src/ui/theme/tailwindTokens.js';
 
 const spacing = {
     ...defaultTheme.spacing,
-    ...gateSpacing,
+    ...themeSpacing,
 };
 
 const borderRadius = {
@@ -22,7 +22,7 @@ const tailwindColors = Object.fromEntries(
 
 const colors = {
     ...tailwindColors,
-    ...gateColors,
+    ...themeColors,
 };
 
 /** @type {import('tailwindcss').Config} */
@@ -36,13 +36,12 @@ export default {
         './src/**/*.{js,ts,jsx,tsx,mdx}',
         './node_modules/streamdown/dist/*.js',
     ],
-    presets: [tailwindPresetV3],
     theme: {
-        // Gate token 优先，Tailwind 默认刻度作为 fallback（如 h-7 / w-7 / rounded-md）。
+        // ShipHelm 公开设计 token 优先，Tailwind 默认刻度作为 fallback（如 h-7 / w-7 / rounded-md）。
         spacing,
-        // Tailwind 默认色板作为 fallback，Gate 色板覆盖同名 key。
+        // Tailwind 默认色板作为 fallback，公开语义色板覆盖同名 key。
         colors,
-        // Gate design：圆角数字刻度与 spacing 对齐（rounded-1 / rounded-2 …），语义圆角保留 Tailwind 默认值。
+        // 圆角数字刻度与 spacing 对齐（rounded-1 / rounded-2 …），语义圆角保留 Tailwind 默认值。
         borderRadius,
         extend: {
             screens: {

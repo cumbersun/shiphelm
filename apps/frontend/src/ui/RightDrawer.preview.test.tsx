@@ -5,7 +5,7 @@ import { RightDrawer } from './RightDrawer';
 import { closePreviewModal, openPreviewModal, usePreviewModalStore } from '@/components/GlobalPreviewModal/store';
 
 // Exercise the real drawer's document listeners and deferred outside-click check.
-vi.unmock('@gate/popover');
+vi.unmock('@/ui/Popover');
 
 function PreviewScenario() {
     const [open, setOpen] = useState(true);

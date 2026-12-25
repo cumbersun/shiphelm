@@ -7,7 +7,7 @@ import { notifyRequirementDetailEditStart } from './requirementDetailEditSession
 
 // These regressions need the actual Gate menu: its disabled prop alone does not block option callbacks.
 vi.unmock('@gate/gate-ui');
-vi.unmock('@gate/popover');
+vi.unmock('@/ui/Popover');
 
 beforeAll(() => {
     Object.defineProperty(window, 'matchMedia', { configurable: true, value: () => ({

@@ -7,7 +7,7 @@ import { request } from '@/utils/request';
 import { WorkbenchCard } from './WorkbenchCard';
 
 vi.mock('@/api/requirementApi', () => ({ useUsersQuery: () => ({ data: { list: [] } }) }));
-vi.mock('@gate/date', () => ({
+vi.mock('@/ui/DatePicker', () => ({
     DateRangePickerDesktop: forwardRef((props: any, ref) => {
         useImperativeHandle(ref, () => ({ closeDropdown() {} }));
         return <div>{props.targetComponent({ 'data-dropdown-open': false })}

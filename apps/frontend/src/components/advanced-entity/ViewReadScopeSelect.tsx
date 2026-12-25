@@ -2,7 +2,7 @@ import { useFilterDropdown } from './FilterEditingContext';
 import { useState, useRef, useEffect, useLayoutEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Avatar, Button, Checkbox, Tabs } from '@gate/gate-ui';
-import { Popover } from '@gate/popover';
+import { Popover } from '@/ui/Popover';
 import { SelectedUserPill } from '@/ui/SelectedUserPill';
 import { EmptyState } from '@/ui/EmptyState';
 import { InlineLoading } from '@/ui/InlineLoading';

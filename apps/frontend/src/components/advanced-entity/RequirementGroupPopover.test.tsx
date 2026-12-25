@@ -7,7 +7,7 @@ import { EntityGroupPopover } from './EntityGroupPopover';
 import { RequirementGroupPopover } from './RequirementGroupPopover';
 import type { EntityFieldDef } from './advancedEntityTypes';
 vi.mock('@gate/gate-ui', async (importOriginal) => ({ ...await importOriginal<object>(), showNotification: vi.fn() }));
-vi.unmock('@gate/popover');
+vi.unmock('@/ui/Popover');
 const fields: EntityFieldDef[] = [
     { key: 'status', label: '需求状态', type: 'enum', groupable: true, operators: [] },
     { key: 'priority', label: '优先级', type: 'enum', groupable: true, operators: [] },

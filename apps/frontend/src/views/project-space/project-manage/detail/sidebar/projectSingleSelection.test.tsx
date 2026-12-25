@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { ProjectSidebarLocalSelectField } from './projectSidebarLocalFields';
 import { ProjectSidebarFormDatePicker } from './projectSidebarFormFields';
 
-vi.mock('@gate/date', () => ({ DatePickerDesktop: ({onDropdownClose,onChange}:any) => <>
+vi.mock('@/ui/DatePicker', () => ({ DatePickerDesktop: ({onDropdownClose,onChange}:any) => <>
     <button onClick={onDropdownClose}>关闭日历</button>
     <button onClick={() => { onDropdownClose(); onChange(new Date(2026, 10, 3)); }}>选择日期</button>
 </> }));

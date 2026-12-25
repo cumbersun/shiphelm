@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode }
 import { createPortal } from 'react-dom';
 import * as Popover from '@radix-ui/react-popover';
 import dayjs from 'dayjs';
-import { DateRangePickerDesktop, type DateRangePickerRef } from '@gate/date';
+import { DateRangePickerDesktop, type DateRangePickerRef } from '@/ui/DatePicker';
 import type { BoardCard, BoardColumn } from '@/api/workbenchApi';
 import { EmptyState } from '@/ui/EmptyState';
 import { IconCalendar, IconChevronDown, IconChevronRight, IconGripVertical, IconLoader2 } from '@/ui/icons';

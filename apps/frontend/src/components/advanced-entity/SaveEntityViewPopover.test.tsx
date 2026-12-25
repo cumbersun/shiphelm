@@ -6,7 +6,7 @@ import { ThemeProvider } from '@gate/gate-ui';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { SaveEntityViewModal } from './SaveEntityViewModal';
 vi.mock('@gate/gate-ui', async (original) => ({ ...await original<object>(), showNotification: vi.fn() }));
-vi.unmock('@gate/popover');
+vi.unmock('@/ui/Popover');
 const submit = vi.fn();
 const people = [{ value: 'editor', label: '协作者甲' }, { value: 'viewer', label: '成员乙' }];
 function Harness() {

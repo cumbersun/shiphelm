@@ -1,11 +1,11 @@
 /**
  * @file src/views/project-space/resource-calendar/PersonDropdownPanel.tsx
  * @module project-space/resource-calendar（资源日历）
- * @description 看板人员格的就近下拉面板外壳（@gate/popover 受控模式），未排期与 BUG 列表共用，被 SchedulePersonRow.tsx 引用。
+ * @description 看板人员格的就近下拉面板外壳（@/ui/Popover 受控模式），未排期与 BUG 列表共用，被 SchedulePersonRow.tsx 引用。
  * @owner totoro-wbe wick-fe
  */
 import { useEffect, useRef, type ReactElement, type ReactNode } from 'react';
-import { Popover } from '@gate/popover';
+import { Popover } from '@/ui/Popover';
 import { IconX } from '@/ui/icons';
 import './PersonDropdownPanel.css';
 

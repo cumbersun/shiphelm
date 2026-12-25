@@ -60,3 +60,5 @@ export type {
 } from './data-table';
 
 export * from './ConcentricRing';
+export * from './Popover';
+export * from './DatePicker';

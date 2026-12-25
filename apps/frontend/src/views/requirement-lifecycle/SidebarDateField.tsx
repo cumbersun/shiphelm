@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { DatePickerDesktop } from '@gate/date';
+import { DatePickerDesktop } from '@/ui/DatePicker';
 import dayjs from 'dayjs';
 import { PropertyCalendarIcon } from '@/ui/PropertyIcons';
 import { PropertyEmptyValue } from '@/ui/PropertyEmptyValue';

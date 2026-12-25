@@ -5,7 +5,7 @@ import { beforeAll, expect, it, vi } from 'vitest';
 import { ViewFolderDialog } from './ViewFolderDialog';
 import type { ViewManagementCatalog } from '@/api/queryViewManagementApi';
 vi.unmock('@gate/gate-ui');
-vi.unmock('@gate/popover');
+vi.unmock('@/ui/Popover');
 beforeAll(() => {
     Object.defineProperty(window, 'matchMedia', { configurable: true, value: () => ({ matches: false, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {} }) });
     HTMLElement.prototype.scrollIntoView = () => {};

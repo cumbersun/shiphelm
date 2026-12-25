@@ -7,7 +7,7 @@ import type { NotificationFilters } from '@/api/notificationsApi';
 import { NotificationFilter, NotificationFilterSummary, type NotificationFilterEditing } from './NotificationFilter';
 
 vi.mock('@gate/gate-ui', async (importOriginal) => ({ ...await importOriginal<object>(), showNotification: vi.fn() }));
-vi.unmock('@gate/popover');
+vi.unmock('@/ui/Popover');
 const applied = vi.fn();
 function Harness() {
     const [value, setValue] = useState<NotificationFilters>({ category: 'all', scope: 'inbox', unread: false, q: '', projectId: '', includeArchived: false });

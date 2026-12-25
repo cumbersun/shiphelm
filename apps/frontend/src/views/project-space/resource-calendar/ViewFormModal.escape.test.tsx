@@ -7,7 +7,7 @@ import { ScheduleViewFormModal } from './ViewFormModal';
 import type { CreateViewFormState, PeopleGroupOption } from './types';
 
 vi.unmock('@gate/gate-ui');
-vi.unmock('@gate/popover');
+vi.unmock('@/ui/Popover');
 const data = vi.hoisted(() => ({ users: [{ id: 'one', username: '成员甲' }], groups: [], orderOptions: (items: unknown) => items }));
 vi.mock('@/api/requirementApi', () => ({ useUsersQuery: () => ({ data: { list: data.users }, isFetching: false }) }));
 vi.mock('@/api/userGroupApi', () => ({ useUserGroupsQuery: () => ({ data: { list: data.groups }, isFetching: false }) }));

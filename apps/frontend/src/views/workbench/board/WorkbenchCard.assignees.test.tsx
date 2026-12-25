@@ -6,7 +6,7 @@ import type { BoardAssignee, BoardCard } from '@/api/workbenchApi';
 import { WorkbenchCard } from './WorkbenchCard';
 
 vi.unmock('@gate/gate-ui');
-vi.unmock('@gate/popover');
+vi.unmock('@/ui/Popover');
 vi.mock('@/api/requirementApi', () => ({
     useUsersQuery: () => ({ data: { list: [{ id: 'c', username: '搜索成员C' }] }, isFetching: false }),
 }));

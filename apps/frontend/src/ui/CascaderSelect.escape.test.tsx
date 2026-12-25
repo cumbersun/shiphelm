@@ -7,7 +7,7 @@ import { RightDrawer } from './RightDrawer';
 import { MultiCascaderSelect } from './MultiCascaderSelect';
 
 vi.unmock('@gate/gate-ui');
-vi.unmock('@gate/popover');
+vi.unmock('@/ui/Popover');
 beforeAll(() => {
     Object.defineProperty(window, 'matchMedia', { configurable: true, value: () => ({ matches: false,
         addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {} }) });

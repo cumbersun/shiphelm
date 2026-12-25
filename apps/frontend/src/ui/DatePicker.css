@@ -1,0 +1,147 @@
+/* Public ShipHelm DatePicker styles (light & dark themes). */
+
+.shiphelm-datepicker-target-wrap {
+    display: inline-flex;
+    align-items: center;
+    cursor: pointer;
+}
+
+.shiphelm-datepicker-panel {
+    width: 280px;
+    padding: 12px;
+    border: 1px solid var(--color-line-divider-strong, var(--app-border));
+    border-radius: 10px;
+    background: var(--color-bg-primary, var(--app-surface));
+    color: var(--color-text-text-primary, var(--app-text));
+    box-shadow: 0 8px 24px var(--app-shadow-pop, rgba(16, 24, 40, 0.12));
+    font-size: 13px;
+    user-select: none;
+}
+
+.shiphelm-datepicker-top {
+    margin-bottom: 8px;
+}
+
+.shiphelm-datepicker-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+}
+
+.shiphelm-datepicker-month {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--color-text-text-primary, var(--app-text));
+}
+
+.shiphelm-datepicker-nav {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 6px;
+    color: var(--color-text-text-secondary, var(--app-text-secondary));
+    cursor: pointer;
+}
+
+.shiphelm-datepicker-nav:hover {
+    background: var(--color-bg-tertiary, var(--app-surface-alt));
+    color: var(--color-text-text-primary, var(--app-text));
+}
+
+.shiphelm-datepicker-weekdays,
+.shiphelm-datepicker-grid {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 2px;
+}
+
+.shiphelm-datepicker-weekday {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 28px;
+    font-size: 12px;
+    color: var(--color-text-text-tertiary, var(--app-text-muted));
+}
+
+.shiphelm-datepicker-day {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 30px;
+    border-radius: 6px;
+    font-size: 12px;
+    color: var(--color-text-text-primary, var(--app-text));
+    cursor: pointer;
+    transition: background-color 120ms ease, color 120ms ease;
+}
+
+.shiphelm-datepicker-day:hover:not(:disabled) {
+    background: var(--color-bg-tertiary, var(--app-surface-alt));
+}
+
+.shiphelm-datepicker-day[data-outside='true'] {
+    color: var(--color-text-text-disable, var(--app-text-muted));
+}
+
+.shiphelm-datepicker-day[data-today='true'] {
+    font-weight: 600;
+    color: var(--color-brand-primary, var(--app-accent));
+}
+
+.shiphelm-datepicker-day[data-in-range='true'] {
+    background: var(--color-brand-primary-light, var(--app-accent-soft));
+    border-radius: 4px;
+}
+
+.shiphelm-datepicker-day[data-selected='true'] {
+    background: var(--color-brand-primary, var(--app-accent));
+    color: var(--color-text-always-white, #ffffff);
+    font-weight: 500;
+}
+
+.shiphelm-datepicker-day:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.shiphelm-datepicker-time-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px solid var(--color-line-divider-subtle, var(--app-border));
+}
+
+.shiphelm-datepicker-time-input {
+    flex: 1;
+    height: 28px;
+    padding: 0 8px;
+    border: 1px solid var(--color-line-border, var(--app-border));
+    border-radius: 6px;
+    background: var(--color-bg-secondary, var(--app-surface-alt));
+    color: var(--color-text-text-primary, var(--app-text));
+    font-size: 12px;
+}
+
+.shiphelm-datepicker-confirm {
+    height: 28px;
+    padding: 0 12px;
+    border-radius: 6px;
+    background: var(--color-brand-primary, var(--app-accent));
+    color: var(--color-text-always-white, #ffffff);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.shiphelm-datepicker-footer {
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid var(--color-line-divider-subtle, var(--app-border));
+}

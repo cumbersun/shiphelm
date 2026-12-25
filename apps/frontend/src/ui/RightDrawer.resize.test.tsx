@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { RightDrawer } from './RightDrawer';
 import type { DrawerResizeOptions } from './useDrawerResize';
 
-vi.unmock('@gate/popover');
+vi.unmock('@/ui/Popover');
 const options = { storageKey: 'test-detail', minWidth: 640 };
 const storedWidth = () => localStorage.getItem('codrive:drawer-width:test-detail');
 const panel = () => document.querySelector<HTMLElement>('[data-right-drawer-content]')!;

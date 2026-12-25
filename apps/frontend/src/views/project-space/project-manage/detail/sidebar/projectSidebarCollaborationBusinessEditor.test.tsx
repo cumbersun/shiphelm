@@ -15,8 +15,8 @@ vi.mock('@gate/gate-ui', async (importOriginal) => {
     };
 });
 
-vi.mock('@gate/popover', async (importOriginal) => {
-    const actual = await importOriginal<typeof import('@gate/popover')>();
+vi.mock('@/ui/Popover', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('@/ui/Popover')>();
     const { MockPopover } = await import('@/ui/test/gateUiMocks');
     return { ...actual, Popover: MockPopover };
 });

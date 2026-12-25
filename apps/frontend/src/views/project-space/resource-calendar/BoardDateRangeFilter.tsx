@@ -7,7 +7,7 @@
 import { useEffect, useState } from 'react';
 import type { Dayjs } from 'dayjs';
 import dayjs from 'dayjs';
-import { DateRangePickerDesktop } from '@gate/date';
+import { DateRangePickerDesktop } from '@/ui/DatePicker';
 import { IconCalendar } from '@/ui/icons';
 import { boardDateRangeShortcuts } from './types';
 import { getBoardShortcutDateRange } from './utils';

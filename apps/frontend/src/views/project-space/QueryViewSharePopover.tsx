@@ -7,7 +7,7 @@ import { IconShare } from '@/ui/icons';
  */
 import { useState } from 'react';
 import { MANAGEMENT_TOOLBAR_BUTTON_CLASS_NAME } from '@/components/advanced-entity/managementListStyles';
-import { Popover } from '@gate/popover';
+import { Popover } from '@/ui/Popover';
 import { Button, Input, Tooltip, showNotification } from '@gate/gate-ui';
 
 export function buildViewShareUrl(origin: string, id: string, spaceId: string) {

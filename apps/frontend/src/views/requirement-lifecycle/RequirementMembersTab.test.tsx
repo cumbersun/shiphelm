@@ -8,7 +8,7 @@ import { buildArtifactProtectedRequirementParticipantRoleKeys } from './particip
 import { getRequirementFlowCardRoleKeys } from './flowVisibility';
 const api = vi.hoisted(() => ({ users: [{ id: 'one', username: '甲', userKey: 'one' }, { id: 'two', username: '乙', userKey: 'two' }], roles: [{ roleKey: 'PD', roleName: 'PD' }], schedule: vi.fn() }));
 vi.mock('@/api/requirementApi', async original => ({ ...await original<typeof import('@/api/requirementApi')>(), useRequirementTemplateOptionsQuery: () => ({ data: { regularTemplateId: 'regular-template' } }), useUsersQuery: () => ({ data: { list: api.users } }), usePatchCardScheduleMutation: () => ({ mutateAsync: api.schedule }) }));
-vi.mock('@gate/popover', async original => ({ ...await original<typeof import('@gate/popover')>() }));
+vi.mock('@/ui/Popover', async original => ({ ...await original<typeof import('@/ui/Popover')>() }));
 vi.mock('@/api/rolesApi', () => ({ useRolesQuery: () => ({ data: api.roles }) }));
 vi.mock('./RequirementDetailSidebarV5', () => ({ RequirementDetailSidebarV5: () => null, RequirementSecurityAcceptanceSidebarSection: () => null, RequirementWatcherSidebarSection: () => null, SidebarGroup: ({ children }: any) => <section>{children}</section> }));
 vi.mock('@/ui/SidebarUserSelect', () => ({
