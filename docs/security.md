@@ -33,7 +33,7 @@
 - Backend 侧公开认证闭环（GitHub OAuth、显式本地登录开关、首位平台管理员显式引导及开源 Profile 默认关闭 `/api/auth/login/sso`）已闭合；Frontend 公开登录页与会话流接入仍在 Stage 2（`S2-5`）交付中。
 - MCP HTTP 客户端当前未附带独立、可撤销的 MCP 凭据；不能将 MCP 使用视为已完成凭据隔离。
 - Gateway 默认配置仍含企业 Backend/Registry 地址，部分本地凭据配置允许空值走开发路径。
-- 根 Compose 映射 Inner 端口到宿主机，且使用开发凭据和本地配置；不得作为面向公网的部署模板。
-- Frontend、Backend、Gateway 和多个 Dockerfile 中仍有内部包源、基础镜像或企业配置引用。
+- 根 Compose 已不再映射 Inner `:9580` 到宿主机（仅容器内网可达），密钥改由 `.env` 显式提供；仍是自托管/开发组合，不得直接作为面向公网的部署模板。
+- Backend Dockerfile 已改用公开基础镜像（`golang:1.24-alpine` / `alpine:3.21`）；Frontend、Gateway 等其余 Dockerfile 中仍有内部包源、基础镜像或企业配置引用。
 
 修复认证、权限、Gateway loopback、MCP 凭据或默认出站行为时，按根及模块 `AGENTS.md` 的安全门禁补回归验证。漏洞披露入口在仓库发布前需随 `SECURITY.md` 一并建立。
