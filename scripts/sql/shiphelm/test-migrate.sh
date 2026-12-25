@@ -22,8 +22,8 @@ print(len(migrations))
 PY
 )
 
-if (( manifest_count < 14 )); then
-  echo "Expected at least 14 manifest migrations, got $manifest_count" >&2
+if (( manifest_count < 15 )); then
+  echo "Expected at least 15 manifest migrations, got $manifest_count" >&2
   exit 1
 fi
 
@@ -110,11 +110,23 @@ excluded_count=$(psql_test -Atc "
       tablename LIKE 'competitor_monitor%'
       OR tablename LIKE 'cosignal%'
       OR tablename LIKE 'console_%'
+      OR tablename LIKE 'lark_%'
+      OR tablename LIKE 'product_acceptance_%'
+      OR tablename IN (
+        'bug_progress_abee_outbox',
+        'task_progress_abee_outbox',
+        'requirement_translation_orders',
+        'nimbus_release_orders',
+        'knowledge_source_mappings'
+      )
     )
 ")
 test "$excluded_count" = 0
 
-# 3. Incremental upgrade test: apply frozen 001~010 first, then upgrade to full manifest
+# 2b. Full Backend Go schema reconciliation against fresh PG16
+python3 "$directory/check-schema-reconciliation.py" --docker-container "$container" --database postgres
+
+# 3. Incremental upgrade tests: 001~010 -> latest and 001~012 -> latest
 psql_test -qc "CREATE DATABASE shiphelm_upgrade_test;"
 python3 - "$directory/migrate.py" > "$streams/legacy_010.sql" <<'PY'
 import runpy
@@ -132,9 +144,29 @@ test -z "$(psql_db shiphelm_upgrade_test -Atc "SELECT to_regclass('public.spaces
 psql_db shiphelm_upgrade_test -q < "$streams/manifest.sql"
 psql_db shiphelm_upgrade_test -q < "$streams/manifest.sql"
 test "$(psql_db shiphelm_upgrade_test -Atc 'SELECT count(*) FROM shiphelm_schema_migrations')" = "$manifest_count"
-for tbl in spaces work_items user_identities user_local_credentials local_gateway_devices agent_api_credentials webhook_subscriptions requirement_business requirement_business_line; do
+for tbl in spaces work_items user_identities user_local_credentials local_gateway_devices agent_api_credentials webhook_subscriptions requirement_business requirement_business_line bugs missions cases workflows query_views; do
   test "$(psql_db shiphelm_upgrade_test -Atc "SELECT to_regclass('public.${tbl}')")" = "$tbl"
 done
+python3 "$directory/check-schema-reconciliation.py" --docker-container "$container" --database shiphelm_upgrade_test
+
+psql_test -qc "CREATE DATABASE shiphelm_upgrade_012_test;"
+python3 - "$directory/migrate.py" > "$streams/legacy_012.sql" <<'PY'
+import runpy
+import sys
+
+runner = runpy.run_path(sys.argv[1])
+migrations = runner["load_migrations"](runner["DIRECTORY"] / "manifest.txt")[:12]
+print(runner["render"](migrations))
+PY
+
+psql_db shiphelm_upgrade_012_test -q < "$streams/legacy_012.sql"
+test "$(psql_db shiphelm_upgrade_012_test -Atc 'SELECT count(*) FROM shiphelm_schema_migrations')" = 12
+test -z "$(psql_db shiphelm_upgrade_012_test -Atc "SELECT to_regclass('public.bugs')")"
+
+psql_db shiphelm_upgrade_012_test -q < "$streams/manifest.sql"
+psql_db shiphelm_upgrade_012_test -q < "$streams/manifest.sql"
+test "$(psql_db shiphelm_upgrade_012_test -Atc 'SELECT count(*) FROM shiphelm_schema_migrations')" = "$manifest_count"
+python3 "$directory/check-schema-reconciliation.py" --docker-container "$container" --database shiphelm_upgrade_012_test
 
 # 4. Transaction rollback, ledger gap detection, and checksum tamper rejection
 python3 - "$directory/migrate.py" > "$streams/failure.sql" <<'PY'
@@ -178,6 +210,7 @@ INSERT INTO public.agent_api_credentials (user_id, name, secret_hash, secret_pre
 VALUES ('34907265-da6d-48c2-9b54-100000000001', 'smoke-mcp-key', 'sha256-dummy', 'sh_smoke');
 INSERT INTO public.local_gateway_devices (id, user_id, device_name, platform, arch, device_token_hash)
 VALUES ('34907265-da6d-48c2-9b54-100000000002', '34907265-da6d-48c2-9b54-100000000001', 'Smoke Linux', 'linux', 'amd64', E'\\xdeadbeef');
+SELECT nextval('public.bug_seq'), nextval('public.mission_no_seq');
 ROLLBACK;
 SQL
 
@@ -208,4 +241,4 @@ test "$(psql_test -Atc "
     AND p.project_no IS NOT NULL
 ")" = "Demo Observatory Space|Stargazing Operations|Edited demo|completed|success"
 
-echo "PASS: ShipHelm PG16 migration suite (${manifest_count} migrations, fresh + 001~010 upgrade + rollback/checksum + core tables + demo-seed)"
+echo "PASS: ShipHelm PG16 migration suite (${manifest_count} migrations, fresh + 001~010/001~012 upgrade + rollback/checksum + full schema reconciliation + demo-seed)"

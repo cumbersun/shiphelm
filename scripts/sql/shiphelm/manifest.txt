@@ -13,3 +13,4 @@
 012 scripts/sql/shiphelm/migrations/012_core_workitems_gateway_mcp_webhooks.sql
 013 apps/backend/sql/migrations/20261224_user_identities.sql
 014 apps/backend/sql/migrations/20261224_user_local_credentials.sql
+015 scripts/sql/shiphelm/migrations/015_extended_collaboration_cases_workflows.sql
