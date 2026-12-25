@@ -1,4 +1,4 @@
-package repo
+package mcptoken
 
 import (
 	"context"
@@ -9,10 +9,10 @@ import (
 	"strings"
 	"time"
 
-	"gateai_aicp/apps/backend/internal/pkg/mcptoken"
-
 	"gorm.io/gorm"
 )
+
+const userStatusActive = "ACTIVE"
 
 var (
 	ErrMCPTokenNotFound          = errors.New("mcp personal token not found")
@@ -111,11 +111,11 @@ func (r *gormMCPPersonalTokenRepository) Create(ctx context.Context, rec *MCPPer
 	return r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		var activeCount int64
 		if err := tx.Table("mcp_personal_tokens").
-			Where("user_id = ? AND status = ? AND revoked_at IS NULL", rec.UserID, mcptoken.StatusActive).
+			Where("user_id = ? AND status = ? AND revoked_at IS NULL", rec.UserID, StatusActive).
 			Count(&activeCount).Error; err != nil {
 			return err
 		}
-		if activeCount >= mcptoken.MaxActivePerUser {
+		if activeCount >= MaxActivePerUser {
 			return ErrMCPTokenLimitReached
 		}
 		var rotatedFrom any
@@ -134,7 +134,7 @@ func (r *gormMCPPersonalTokenRepository) Create(ctx context.Context, rec *MCPPer
 			rec.TokenHash,
 			rec.TokenPrefix,
 			string(spaceJSON),
-			mcptoken.StatusActive,
+			StatusActive,
 			rotatedFrom,
 			rec.ExpiresAt,
 			rec.CreatedAt,
@@ -243,7 +243,7 @@ func (r *gormMCPPersonalTokenRepository) Rotate(ctx context.Context, userID, old
 		if err != nil {
 			return err
 		}
-		if strings.TrimSpace(oldRow.Status) != mcptoken.StatusActive || oldRow.RevokedAt.Valid {
+		if strings.TrimSpace(oldRow.Status) != StatusActive || oldRow.RevokedAt.Valid {
 			return ErrMCPTokenNotRotatable
 		}
 		if oldRow.ExpiresAt.Valid && !oldRow.ExpiresAt.Time.After(now) {
@@ -251,9 +251,9 @@ func (r *gormMCPPersonalTokenRepository) Rotate(ctx context.Context, userID, old
 		}
 
 		res := tx.Table("mcp_personal_tokens").
-			Where("id = ? AND user_id = ? AND status = ? AND revoked_at IS NULL", oldRow.ID, strings.TrimSpace(userID), mcptoken.StatusActive).
+			Where("id = ? AND user_id = ? AND status = ? AND revoked_at IS NULL", oldRow.ID, strings.TrimSpace(userID), StatusActive).
 			Updates(map[string]any{
-				"status":     mcptoken.StatusRevoked,
+				"status":     StatusRevoked,
 				"revoked_at": now,
 				"updated_at": now,
 			})
@@ -277,7 +277,7 @@ func (r *gormMCPPersonalTokenRepository) Rotate(ctx context.Context, userID, old
 		}
 		newRec.UserID = oldRec.UserID
 		newRec.RotatedFromID = oldRec.ID
-		newRec.Status = mcptoken.StatusActive
+		newRec.Status = StatusActive
 		newRec.CreatedAt = now
 		newRec.UpdatedAt = now
 
@@ -297,7 +297,7 @@ func (r *gormMCPPersonalTokenRepository) Rotate(ctx context.Context, userID, old
 			newRec.TokenHash,
 			newRec.TokenPrefix,
 			string(spaceJSON),
-			mcptoken.StatusActive,
+			StatusActive,
 			newRec.RotatedFromID,
 			newRec.ExpiresAt,
 			newRec.CreatedAt,
@@ -322,7 +322,7 @@ func (r *gormMCPPersonalTokenRepository) Revoke(ctx context.Context, userID, tok
 	res := r.db.WithContext(ctx).Table("mcp_personal_tokens").
 		Where("id = ? AND user_id = ?", strings.TrimSpace(tokenID), strings.TrimSpace(userID)).
 		Updates(map[string]any{
-			"status":     mcptoken.StatusRevoked,
+			"status":     StatusRevoked,
 			"revoked_at": revokedAt,
 			"updated_at": revokedAt,
 		})

@@ -12,7 +12,6 @@ import (
 	"gateai_aicp/apps/backend/internal/logic"
 	"gateai_aicp/apps/backend/internal/middleware"
 	"gateai_aicp/apps/backend/internal/pkg/mcptoken"
-	"gateai_aicp/apps/backend/internal/repo"
 	"gateai_aicp/apps/backend/internal/svc"
 	"gateai_aicp/apps/backend/internal/types"
 
@@ -24,7 +23,7 @@ type mcpPersonalTokenPath struct {
 	ID string `path:"id"`
 }
 
-func resolveHandlerMCPTokenRepo(svcCtx *svc.ServiceContext) repo.MCPPersonalTokenRepository {
+func resolveHandlerMCPTokenRepo(svcCtx *svc.ServiceContext) mcptoken.MCPPersonalTokenRepository {
 	if svcCtx == nil {
 		return nil
 	}
@@ -32,7 +31,7 @@ func resolveHandlerMCPTokenRepo(svcCtx *svc.ServiceContext) repo.MCPPersonalToke
 		return svcCtx.MCPPersonalTokenRepo
 	}
 	if svcCtx.DefaultDB != nil {
-		return repo.NewMCPPersonalTokenRepository(svcCtx.DefaultDB)
+		return mcptoken.NewMCPPersonalTokenRepository(svcCtx.DefaultDB)
 	}
 	return nil
 }
@@ -132,7 +131,7 @@ func CreateMCPPersonalTokenHandler(svcCtx *svc.ServiceContext) http.HandlerFunc 
 			lifecyclehttp.WriteErrorWithStringCode(w, r, http.StatusInternalServerError, "INTERNAL_ERROR", "failed to generate mcp token")
 			return
 		}
-		rec := &repo.MCPPersonalTokenRecord{
+		rec := &mcptoken.MCPPersonalTokenRecord{
 			ID:          tokenID,
 			UserID:      userID,
 			Name:        name,
@@ -145,7 +144,7 @@ func CreateMCPPersonalTokenHandler(svcCtx *svc.ServiceContext) http.HandlerFunc 
 			UpdatedAt:   now,
 		}
 		if err := tokenRepo.Create(r.Context(), rec); err != nil {
-			if errors.Is(err, repo.ErrMCPTokenLimitReached) {
+			if errors.Is(err, mcptoken.ErrMCPTokenLimitReached) {
 				lifecyclehttp.WriteErrorWithStringCode(w, r, http.StatusBadRequest, "TOKEN_LIMIT_REACHED", err.Error())
 				return
 			}
@@ -204,7 +203,7 @@ func RotateMCPPersonalTokenHandler(svcCtx *svc.ServiceContext) http.HandlerFunc 
 			return
 		}
 		oldTokenID := strings.TrimSpace(path.ID)
-		created, err := tokenRepo.Rotate(r.Context(), userID, oldTokenID, &repo.MCPPersonalTokenRecord{
+		created, err := tokenRepo.Rotate(r.Context(), userID, oldTokenID, &mcptoken.MCPPersonalTokenRecord{
 			ID:          newTokenID,
 			TokenHash:   hash,
 			TokenPrefix: prefix,
@@ -212,9 +211,9 @@ func RotateMCPPersonalTokenHandler(svcCtx *svc.ServiceContext) http.HandlerFunc 
 		}, now)
 		if err != nil {
 			switch {
-			case errors.Is(err, repo.ErrMCPTokenNotFound):
+			case errors.Is(err, mcptoken.ErrMCPTokenNotFound):
 				lifecyclehttp.WriteErrorWithStringCode(w, r, http.StatusNotFound, "OBJECT_NOT_FOUND", "mcp token not found")
-			case errors.Is(err, repo.ErrMCPTokenNotRotatable):
+			case errors.Is(err, mcptoken.ErrMCPTokenNotRotatable):
 				lifecyclehttp.WriteErrorWithStringCode(w, r, http.StatusBadRequest, "TOKEN_NOT_ROTATABLE", "revoked or expired mcp token cannot be rotated")
 			default:
 				lifecyclehttp.WriteErrorWithStringCode(w, r, http.StatusInternalServerError, "INTERNAL_ERROR", mcptoken.Redact(err.Error()))
@@ -251,7 +250,7 @@ func RevokeMCPPersonalTokenHandler(svcCtx *svc.ServiceContext) http.HandlerFunc 
 		}
 		revoked, err := tokenRepo.Revoke(r.Context(), strings.TrimSpace(userID), strings.TrimSpace(path.ID), time.Now().UTC())
 		if err != nil {
-			if errors.Is(err, repo.ErrMCPTokenNotFound) {
+			if errors.Is(err, mcptoken.ErrMCPTokenNotFound) {
 				lifecyclehttp.WriteErrorWithStringCode(w, r, http.StatusNotFound, "OBJECT_NOT_FOUND", "mcp token not found")
 				return
 			}
@@ -266,7 +265,7 @@ func RevokeMCPPersonalTokenHandler(svcCtx *svc.ServiceContext) http.HandlerFunc 
 	}
 }
 
-func toMCPPersonalTokenItem(rec repo.MCPPersonalTokenRecord) types.MCPPersonalTokenItem {
+func toMCPPersonalTokenItem(rec mcptoken.MCPPersonalTokenRecord) types.MCPPersonalTokenItem {
 	spaces := rec.SpaceIDs
 	if spaces == nil {
 		spaces = []string{}

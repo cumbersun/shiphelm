@@ -63,7 +63,7 @@ func NewInnerMCPTokenAuthMiddleware(svcCtx *svc.ServiceContext) rest.Middleware 
 
 			authRec, err := tokenRepo.FindAuthByID(r.Context(), tokenID)
 			if err != nil {
-				if errors.Is(err, repo.ErrMCPTokenNotFound) {
+				if errors.Is(err, mcptoken.ErrMCPTokenNotFound) {
 					writeInnerMCPError(r, w, http.StatusUnauthorized, "mcp token is invalid")
 					return
 				}
@@ -113,6 +113,14 @@ func NewInnerMCPTokenAuthMiddleware(svcCtx *svc.ServiceContext) rest.Middleware 
 			// Best-effort last_used_at update; never log plaintext token.
 			if err := tokenRepo.TouchLastUsed(r.Context(), tok.ID, now); err != nil {
 				logx.WithContext(r.Context()).Errorf("[inner-mcp-auth] touch last_used_at failed token_id=%s err=%s", tok.ID, mcptoken.Redact(err.Error()))
+			}
+
+			// Defense-in-depth: also redact sensitive headers on the cloned request
+			// passed to downstream handlers/middlewares so plaintext credentials never propagate.
+			for _, header := range []string{"Authorization", "Cookie", agentMCPServiceTokenHeader} {
+				if len(r.Header.Values(header)) > 0 {
+					r.Header.Set(header, "[redacted]")
+				}
 			}
 
 			ctx := context.WithValue(r.Context(), ctxkey.UserIDKey, verifiedUserID)
@@ -325,7 +333,7 @@ func detectInnerMCPSpoofedUserID(r *http.Request, verifiedUserID string) (bool, 
 	return false, ""
 }
 
-func resolveMCPTokenRepo(svcCtx *svc.ServiceContext) repo.MCPPersonalTokenRepository {
+func resolveMCPTokenRepo(svcCtx *svc.ServiceContext) mcptoken.MCPPersonalTokenRepository {
 	if svcCtx == nil {
 		return nil
 	}
@@ -333,7 +341,7 @@ func resolveMCPTokenRepo(svcCtx *svc.ServiceContext) repo.MCPPersonalTokenReposi
 		return svcCtx.MCPPersonalTokenRepo
 	}
 	if svcCtx.DefaultDB != nil {
-		return repo.NewMCPPersonalTokenRepository(svcCtx.DefaultDB)
+		return mcptoken.NewMCPPersonalTokenRepository(svcCtx.DefaultDB)
 	}
 	return nil
 }

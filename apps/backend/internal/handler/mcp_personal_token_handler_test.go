@@ -18,7 +18,6 @@ import (
 	"gateai_aicp/apps/backend/internal/middleware"
 	"gateai_aicp/apps/backend/internal/model"
 	"gateai_aicp/apps/backend/internal/pkg/mcptoken"
-	"gateai_aicp/apps/backend/internal/repo"
 	"gateai_aicp/apps/backend/internal/types"
 
 	"github.com/zeromicro/go-zero/rest"
@@ -27,14 +26,14 @@ import (
 
 type inMemoryMCPTokenRepo struct {
 	mu      sync.Mutex
-	records map[string]*repo.MCPPersonalTokenRecord
+	records map[string]*mcptoken.MCPPersonalTokenRecord
 }
 
 func newInMemoryMCPTokenRepo() *inMemoryMCPTokenRepo {
-	return &inMemoryMCPTokenRepo{records: make(map[string]*repo.MCPPersonalTokenRecord)}
+	return &inMemoryMCPTokenRepo{records: make(map[string]*mcptoken.MCPPersonalTokenRecord)}
 }
 
-func (r *inMemoryMCPTokenRepo) Create(_ context.Context, rec *repo.MCPPersonalTokenRecord) error {
+func (r *inMemoryMCPTokenRepo) Create(_ context.Context, rec *mcptoken.MCPPersonalTokenRecord) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	cp := *rec
@@ -42,10 +41,10 @@ func (r *inMemoryMCPTokenRepo) Create(_ context.Context, rec *repo.MCPPersonalTo
 	return nil
 }
 
-func (r *inMemoryMCPTokenRepo) ListByUser(_ context.Context, userID string) ([]repo.MCPPersonalTokenRecord, error) {
+func (r *inMemoryMCPTokenRepo) ListByUser(_ context.Context, userID string) ([]mcptoken.MCPPersonalTokenRecord, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	var out []repo.MCPPersonalTokenRecord
+	var out []mcptoken.MCPPersonalTokenRecord
 	for _, rec := range r.records {
 		if rec.UserID == userID {
 			out = append(out, *rec)
@@ -54,40 +53,40 @@ func (r *inMemoryMCPTokenRepo) ListByUser(_ context.Context, userID string) ([]r
 	return out, nil
 }
 
-func (r *inMemoryMCPTokenRepo) FindByIDForUser(_ context.Context, userID, tokenID string) (*repo.MCPPersonalTokenRecord, error) {
+func (r *inMemoryMCPTokenRepo) FindByIDForUser(_ context.Context, userID, tokenID string) (*mcptoken.MCPPersonalTokenRecord, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	rec, ok := r.records[tokenID]
 	if !ok || rec.UserID != userID {
-		return nil, repo.ErrMCPTokenNotFound
+		return nil, mcptoken.ErrMCPTokenNotFound
 	}
 	cp := *rec
 	return &cp, nil
 }
 
-func (r *inMemoryMCPTokenRepo) FindAuthByID(_ context.Context, tokenID string) (*repo.MCPPersonalTokenAuthRecord, error) {
+func (r *inMemoryMCPTokenRepo) FindAuthByID(_ context.Context, tokenID string) (*mcptoken.MCPPersonalTokenAuthRecord, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	rec, ok := r.records[tokenID]
 	if !ok {
-		return nil, repo.ErrMCPTokenNotFound
+		return nil, mcptoken.ErrMCPTokenNotFound
 	}
 	cp := *rec
-	return &repo.MCPPersonalTokenAuthRecord{Token: cp, UserActive: true}, nil
+	return &mcptoken.MCPPersonalTokenAuthRecord{Token: cp, UserActive: true}, nil
 }
 
-func (r *inMemoryMCPTokenRepo) Rotate(_ context.Context, userID, oldTokenID string, newRec *repo.MCPPersonalTokenRecord, now time.Time) (*repo.MCPPersonalTokenRecord, error) {
+func (r *inMemoryMCPTokenRepo) Rotate(_ context.Context, userID, oldTokenID string, newRec *mcptoken.MCPPersonalTokenRecord, now time.Time) (*mcptoken.MCPPersonalTokenRecord, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	oldRec, ok := r.records[oldTokenID]
 	if !ok || oldRec.UserID != userID {
-		return nil, repo.ErrMCPTokenNotFound
+		return nil, mcptoken.ErrMCPTokenNotFound
 	}
 	if oldRec.Status != mcptoken.StatusActive || oldRec.RevokedAt != nil {
-		return nil, repo.ErrMCPTokenNotRotatable
+		return nil, mcptoken.ErrMCPTokenNotRotatable
 	}
 	if oldRec.ExpiresAt != nil && !oldRec.ExpiresAt.After(now) {
-		return nil, repo.ErrMCPTokenNotRotatable
+		return nil, mcptoken.ErrMCPTokenNotRotatable
 	}
 	oldRec.Status = mcptoken.StatusRevoked
 	oldRec.RevokedAt = &now
@@ -110,12 +109,12 @@ func (r *inMemoryMCPTokenRepo) Rotate(_ context.Context, userID, oldTokenID stri
 	return &cp, nil
 }
 
-func (r *inMemoryMCPTokenRepo) Revoke(_ context.Context, userID, tokenID string, revokedAt time.Time) (*repo.MCPPersonalTokenRecord, error) {
+func (r *inMemoryMCPTokenRepo) Revoke(_ context.Context, userID, tokenID string, revokedAt time.Time) (*mcptoken.MCPPersonalTokenRecord, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	rec, ok := r.records[tokenID]
 	if !ok || rec.UserID != userID {
-		return nil, repo.ErrMCPTokenNotFound
+		return nil, mcptoken.ErrMCPTokenNotFound
 	}
 	rec.Status = mcptoken.StatusRevoked
 	rec.RevokedAt = &revokedAt

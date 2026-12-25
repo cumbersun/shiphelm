@@ -15,7 +15,6 @@ import (
 	"gateai_aicp/apps/backend/internal/ctxkey"
 	"gateai_aicp/apps/backend/internal/model"
 	"gateai_aicp/apps/backend/internal/pkg/mcptoken"
-	"gateai_aicp/apps/backend/internal/repo"
 	"gateai_aicp/apps/backend/internal/svc"
 
 	"github.com/zeromicro/go-zero/core/logx"
@@ -24,13 +23,13 @@ import (
 
 type stubMCPTokenRepo struct {
 	mu      sync.Mutex
-	records map[string]*repo.MCPPersonalTokenAuthRecord
+	records map[string]*mcptoken.MCPPersonalTokenAuthRecord
 	touched map[string]time.Time
 }
 
 func newStubMCPTokenRepo() *stubMCPTokenRepo {
 	return &stubMCPTokenRepo{
-		records: make(map[string]*repo.MCPPersonalTokenAuthRecord),
+		records: make(map[string]*mcptoken.MCPPersonalTokenAuthRecord),
 		touched: make(map[string]time.Time),
 	}
 }
@@ -44,8 +43,8 @@ func (s *stubMCPTokenRepo) seed(t *testing.T, tokenID, userID string, spaceIDs [
 	now := time.Now().UTC()
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.records[tokenID] = &repo.MCPPersonalTokenAuthRecord{
-		Token: repo.MCPPersonalTokenRecord{
+	s.records[tokenID] = &mcptoken.MCPPersonalTokenAuthRecord{
+		Token: mcptoken.MCPPersonalTokenRecord{
 			ID:          tokenID,
 			UserID:      userID,
 			Name:        "test-token",
@@ -63,28 +62,28 @@ func (s *stubMCPTokenRepo) seed(t *testing.T, tokenID, userID string, spaceIDs [
 	return plain
 }
 
-func (s *stubMCPTokenRepo) Create(context.Context, *repo.MCPPersonalTokenRecord) error { return nil }
-func (s *stubMCPTokenRepo) ListByUser(context.Context, string) ([]repo.MCPPersonalTokenRecord, error) {
+func (s *stubMCPTokenRepo) Create(context.Context, *mcptoken.MCPPersonalTokenRecord) error { return nil }
+func (s *stubMCPTokenRepo) ListByUser(context.Context, string) ([]mcptoken.MCPPersonalTokenRecord, error) {
 	return nil, nil
 }
-func (s *stubMCPTokenRepo) FindByIDForUser(context.Context, string, string) (*repo.MCPPersonalTokenRecord, error) {
-	return nil, repo.ErrMCPTokenNotFound
+func (s *stubMCPTokenRepo) FindByIDForUser(context.Context, string, string) (*mcptoken.MCPPersonalTokenRecord, error) {
+	return nil, mcptoken.ErrMCPTokenNotFound
 }
-func (s *stubMCPTokenRepo) FindAuthByID(_ context.Context, tokenID string) (*repo.MCPPersonalTokenAuthRecord, error) {
+func (s *stubMCPTokenRepo) FindAuthByID(_ context.Context, tokenID string) (*mcptoken.MCPPersonalTokenAuthRecord, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	rec, ok := s.records[tokenID]
 	if !ok {
-		return nil, repo.ErrMCPTokenNotFound
+		return nil, mcptoken.ErrMCPTokenNotFound
 	}
 	cp := *rec
 	return &cp, nil
 }
-func (s *stubMCPTokenRepo) Rotate(context.Context, string, string, *repo.MCPPersonalTokenRecord, time.Time) (*repo.MCPPersonalTokenRecord, error) {
-	return nil, repo.ErrMCPTokenNotFound
+func (s *stubMCPTokenRepo) Rotate(context.Context, string, string, *mcptoken.MCPPersonalTokenRecord, time.Time) (*mcptoken.MCPPersonalTokenRecord, error) {
+	return nil, mcptoken.ErrMCPTokenNotFound
 }
-func (s *stubMCPTokenRepo) Revoke(context.Context, string, string, time.Time) (*repo.MCPPersonalTokenRecord, error) {
-	return nil, repo.ErrMCPTokenNotFound
+func (s *stubMCPTokenRepo) Revoke(context.Context, string, string, time.Time) (*mcptoken.MCPPersonalTokenRecord, error) {
+	return nil, mcptoken.ErrMCPTokenNotFound
 }
 func (s *stubMCPTokenRepo) TouchLastUsed(_ context.Context, tokenID string, usedAt time.Time) error {
 	s.mu.Lock()
@@ -166,9 +165,11 @@ func TestInnerMCPTokenAuthMiddlewareSuccessAndRejectionCases(t *testing.T) {
 	t.Run("valid token passes and derives user and space scope", func(t *testing.T) {
 		var gotUserID string
 		var gotAuth ctxkey.MCPTokenAuth
+		var downstreamAuthHeader string
 		h := mw(func(w http.ResponseWriter, r *http.Request) {
 			gotUserID, _ = r.Context().Value(ctxkey.UserIDKey).(string)
 			gotAuth, _ = ctxkey.GetMCPTokenAuth(r.Context())
+			downstreamAuthHeader = r.Header.Get("Authorization")
 			w.WriteHeader(http.StatusOK)
 		})
 		req := httptest.NewRequest(http.MethodGet, "/internal/v1/tasks/task-a", nil)
@@ -183,10 +184,19 @@ func TestInnerMCPTokenAuthMiddlewareSuccessAndRejectionCases(t *testing.T) {
 		if gotUserID != "user-a" || gotAuth.UserID != "user-a" || gotAuth.TokenID != "11111111-1111-4111-8111-111111111111" {
 			t.Fatalf("unexpected context identity: user=%q auth=%#v", gotUserID, gotAuth)
 		}
+		if downstreamAuthHeader != "[redacted]" {
+			t.Fatalf("expected downstream Authorization header to be redacted, got %q", downstreamAuthHeader)
+		}
 		if _, touched := tokenRepo.touched[gotAuth.TokenID]; !touched {
 			t.Fatal("expected last_used_at to be updated")
 		}
 	})
+
+	tamperedSuffix := "0"
+	if strings.HasSuffix(activeToken, "0") {
+		tamperedSuffix = "1"
+	}
+	tamperedToken := activeToken[:len(activeToken)-1] + tamperedSuffix
 
 	unauthCases := []struct {
 		name   string
@@ -199,7 +209,7 @@ func TestInnerMCPTokenAuthMiddlewareSuccessAndRejectionCases(t *testing.T) {
 		{name: "expired token", header: map[string]string{"Authorization": "Bearer " + expiredToken}},
 		{name: "revoked token", header: map[string]string{"Authorization": "Bearer " + revokedToken}},
 		{name: "inactive user token", header: map[string]string{"Authorization": "Bearer " + inactiveUserToken}},
-		{name: "tampered secret hash mismatch", header: map[string]string{"Authorization": "Bearer " + activeToken[:len(activeToken)-1] + "0"}},
+		{name: "tampered secret hash mismatch", header: map[string]string{"Authorization": "Bearer " + tamperedToken}},
 	}
 	for _, tc := range unauthCases {
 		t.Run("401_"+tc.name, func(t *testing.T) {

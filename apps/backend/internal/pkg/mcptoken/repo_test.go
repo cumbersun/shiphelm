@@ -1,4 +1,4 @@
-package repo
+package mcptoken
 
 import (
 	"context"
@@ -6,8 +6,6 @@ import (
 	"errors"
 	"testing"
 	"time"
-
-	"gateai_aicp/apps/backend/internal/pkg/mcptoken"
 
 	"github.com/DATA-DOG/go-sqlmock"
 	"gorm.io/driver/postgres"
@@ -36,17 +34,17 @@ func TestMCPPersonalTokenRepoCreateAndList(t *testing.T) {
 	now := time.Date(2026, 12, 25, 10, 0, 0, 0, time.UTC)
 	exp := now.AddDate(0, 0, 90)
 	tokenID := "11111111-1111-4111-8111-111111111111"
-	_, prefix, hash, err := mcptoken.Generate(tokenID)
+	_, prefix, hash, err := Generate(tokenID)
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	mock.ExpectBegin()
 	mock.ExpectQuery(`SELECT count\(\*\) FROM "mcp_personal_tokens" WHERE user_id = \$1 AND status = \$2 AND revoked_at IS NULL`).
-		WithArgs("user-1", mcptoken.StatusActive).
+		WithArgs("user-1", StatusActive).
 		WillReturnRows(sqlmock.NewRows([]string{"count"}).AddRow(0))
 	mock.ExpectExec(`INSERT INTO mcp_personal_tokens`).
-		WithArgs(tokenID, "user-1", "Cursor", hash, prefix, `["space-a"]`, mcptoken.StatusActive, nil, &exp, now, now).
+		WithArgs(tokenID, "user-1", "Cursor", hash, prefix, `["space-a"]`, StatusActive, nil, &exp, now, now).
 		WillReturnResult(sqlmock.NewResult(1, 1))
 	mock.ExpectCommit()
 
@@ -57,7 +55,7 @@ func TestMCPPersonalTokenRepoCreateAndList(t *testing.T) {
 		TokenHash:   hash,
 		TokenPrefix: prefix,
 		SpaceIDs:    []string{"space-a"},
-		Status:      mcptoken.StatusActive,
+		Status:      StatusActive,
 		ExpiresAt:   &exp,
 		CreatedAt:   now,
 		UpdatedAt:   now,
@@ -69,7 +67,7 @@ func TestMCPPersonalTokenRepoCreateAndList(t *testing.T) {
 	rows := sqlmock.NewRows([]string{
 		"id", "user_id", "name", "token_hash", "token_prefix", "space_ids",
 		"status", "rotated_from_id", "expires_at", "revoked_at", "last_used_at", "created_at", "updated_at",
-	}).AddRow(tokenID, "user-1", "Cursor", hash, prefix, []byte(`["space-a"]`), mcptoken.StatusActive, sql.NullString{}, exp, nil, nil, now, now)
+	}).AddRow(tokenID, "user-1", "Cursor", hash, prefix, []byte(`["space-a"]`), StatusActive, sql.NullString{}, exp, nil, nil, now, now)
 	mock.ExpectQuery(`SELECT id, user_id, name, token_hash, token_prefix, space_ids, status, rotated_from_id, expires_at, revoked_at, last_used_at, created_at, updated_at FROM "mcp_personal_tokens" WHERE user_id = \$1 ORDER BY created_at DESC LIMIT \$2`).
 		WithArgs("user-1", 100).
 		WillReturnRows(rows)
@@ -116,7 +114,7 @@ func TestMCPPersonalTokenRepoFindAuthByIDChecksActiveUser(t *testing.T) {
 		"id", "user_id", "name", "token_hash", "token_prefix", "space_ids",
 		"status", "rotated_from_id", "expires_at", "revoked_at", "last_used_at", "created_at", "updated_at",
 		"user_status", "user_deleted_at",
-	}).AddRow(tokenID, "user-1", "IDE", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "shmcp_22222222...", []byte(`["space-a"]`), mcptoken.StatusActive, sql.NullString{}, nil, nil, nil, now, now, "ACTIVE", nil)
+	}).AddRow(tokenID, "user-1", "IDE", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "shmcp_22222222...", []byte(`["space-a"]`), StatusActive, sql.NullString{}, nil, nil, nil, now, now, "ACTIVE", nil)
 	mock.ExpectQuery(`SELECT t\.id, t\.user_id.*FROM mcp_personal_tokens AS t JOIN users u ON u\.id = t\.user_id WHERE t\.id = \$1 LIMIT \$2`).
 		WithArgs(tokenID, 1).
 		WillReturnRows(rows)
