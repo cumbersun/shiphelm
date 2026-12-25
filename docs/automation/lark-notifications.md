@@ -1,53 +1,138 @@
 # Lark 自动化通知方案
 
-## 目标
+## 目标与边界
 
-用最少组件把 ShipHelm 自动化中需要人知道的结果发到一个 Lark 群。首版采用 **Lark 群自定义机器人 + 本机 Python 巡检脚本 + systemd user timer**：不建 Lark 应用、不申请额外权限、不新增服务端。脚本只读 GitHub 和 MultiCA 状态，命中事件后向机器人 Webhook 发一条消息。
+通过一个 Lark 群自定义机器人，把自动化中需要人处理或值得知晓的变化发到群里。MVP 由只读巡检脚本和 systemd user timer 组成，不新增服务端、不启动 Agent。通知只是信息出口，不触发合并 PR、关闭 Issue、修改状态或重跑任务。
 
-这是通知通道，不改变现有状态机，也不允许通过 Lark 消息自动合并 PR、关闭 Issue 或重跑任务。
+“任务”指一个 GitHub Issue 及其唯一关联的 MultiCA Issue；PR 合并代表代码进入 `main`，不代表任务已通过人类 dev 验收或 GitHub Issue 已关闭。
 
-## 通知场景
+## 事件口径
 
-| 场景 | 触发条件（单一事实来源） | 消息内容 | 首版策略 |
-| --- | --- | --- | --- |
-| PR 合并 | GitHub PR 从非 `MERGED` 变成 `MERGED`，目标分支为 `main` | PR/Issue 编号、标题、合并人、链接 | 通知每个新合并 PR；不把普通 PR 更新当成事件 |
-| 任务阻塞 | MultiCA Issue 首次进入 `blocked`，或 GitHub Issue 新增 `task-blocked` | Issue 编号、标题、最近的阻塞说明、链接 | 按 Issue + 状态变更去重；从 `blocked` 恢复后再次阻塞可再通知 |
-| 需要用户介入 | 任务进入 `blocked` 且最近评论/交接说明标识 `NEEDS_HUMAN`，或 `task-blocked` | 需要决策/补充的事项、负责人线索、Issue 链接 | 首版与 blocked 共用一条通知，避免双发；后续若要区别“普通失败”和“等用户答复”，统一使用明确标记 |
-| Agent 5h 限额 | `multica-quota-recover` 识别到 provider 额度/限流失败，或等待超过 6 小时升级 blocked | provider、受影响任务数、预计下次重试时间（可解析时）、恢复/升级状态 | 进入等待时发一次，恢复时发一次，6h 升级时再发一次；不声称能读到精确剩余额度 |
-| 每日任务统计 | 每日固定时间汇总 GitHub/MultiCA 当日状态变化 | 新建/派发、进行中、审查中、合并、阻塞、额度等待数量及链接 | 发一条摘要；只统计能从 API/CLI 状态可靠得到的数据，未确认闭环的任务不计为完成 |
+| 通知 | 唯一事实源与触发口径 | 边界 |
+| --- | --- | --- |
+| PR 已合并 | GitHub PR `mergedAt` 非空且 `baseRefName == main`；按 PR + `mergedAt` 唯一通知。 | 不把 PR 合并计作 Issue 验收完成。 |
+| 任务阻塞 | GitHub Issue 的 `task-blocked` 标签新增事件触发；MultiCA `blocked` 仅补充状态。首次部署记录事件游标，不追发历史通知。 | 不从自然语言评论猜测是否需人介入；`task-failed` 单独不触发。 |
+| 配额等待 | quota-recover 为一个失败 Run 新建等待记录时产生事件；每个 Run 一次。 | 不提供 Provider 剩余额度；计划重试时间不代表 Provider 承诺。 |
+| 配额恢复 | 同一 Run 成功触发 `rerun-task` 时通知，含义是恢复 Run 已启动。 | 不误报成任务已完成或已恢复。 |
+| 配额等待超时 | quota-recover 达到等待上限并转人工时产生一次升级通知。 | 不把一般失败归因于额度。 |
+| 每日摘要 | UTC 自然日内事件数与日终状态数分开展示。 | 不把 PR 合并称为任务完成或验收通过。 |
 
-## 最小实现
+阻塞事件读取 GitHub Issue Events API 中的标签事件并按 GitHub event ID 去重，不只比较两轮当前标签。每 5 分钟轮询，事件与游标在同一次原子状态写入中持久化。首次部署时以当前事件游标为基线，不补发历史状态。
 
-1. 在目标 Lark 群创建一个自定义机器人，启用关键词校验（例如固定关键词 `ShipHelm`）。
-2. 在 Instabox 用户级 systemd 服务的 `EnvironmentFile` 中保存机器人 Webhook URL 和校验关键词；文件权限设为 `0600`，不进仓库、不出现在命令行、日志或通知正文。
-3. 新增一个 `scripts/shiphelm/lark-notify.py`：通过现有 `gh` 与 `multica` CLI 拉取状态，执行只读比较并调用标准库 HTTPS 客户端发送 Lark 消息。不新增 Python 包或常驻进程。
-4. 每 5 分钟运行一次增量巡检；同一脚本按 UTC 日界线发送每日摘要。巡检状态保存在 `/data/home/.local/state/shiphelm-lark-notify.json`，用原子写入和锁避免并发/重复发送。
-5. 通知失败时保留待发送事件并记录脱敏错误，下一轮重试；消息成功后才推进对应游标。设置单轮数量上限，避免恢复后刷屏。
+## 统计定义
 
-PR 合并和任务状态直接从 GitHub/MultiCA 读取，不需要再改 GitHub webhook 或 Cloudflare Worker。配额事件最好复用 `multica-quota-recover.py` 已识别的 failed Run 与等待状态；第一版巡检直接读取现有状态，避免把通知失败耦合进恢复逻辑。每日统计与事件通知共用一个 Webhook 和一个状态文件。
+每日摘要每天 **09:00 UTC** 发送，统计前一个 UTC 自然日：
 
-## 去重与可靠性约束
+- **窗口内发生**：新建 Issue、合并到 main 的 PR、新增 `task-blocked` 事件、配额等待开始/恢复 Run 启动/超时升级次数。每次重新添加 `task-blocked` 都是一个事件。
+- **日报生成时仍开放（状态快照）**：发送时刻读取的 `task-todo`、`task-agent-doing`、`task-reviewing`、`task-blocked` 数量，以及 quota-recover 中等待的 Issue/Autopilot 数量。日报于 09:00 UTC 生成，状态数不是前一日 00:00 UTC 的历史快照。
+- `task-reviewing` 包含待审查、待合并或待人类 dev 验收；`task-todo` 是待派单，不称为进行中。MVP 不统计“已完成”任务。
 
-- 事件键使用稳定 ID：合并为 `repo + pr_number + mergedAt`；状态变化为 `issue_id + state + transition_time`；额度为 `provider + run_id + event_type`。
-- 每日摘要按 `UTC 日期` 唯一发送。若业务希望按本地日历日统计，部署时显式配置时区，不从机器默认值猜测。
-- 先成功发出消息，再确认事件已发送。Webhook 超时可能造成重复，消息带事件时间和对象链接，重复影响可识别；不宣称跨 Lark 的 exactly-once。
-- Webhook 返回非成功或 Lark 返回业务错误时不推进游标；限速/网络错误走退避，达到上限后保留事件并在本机日志中提示。
-- 只发摘要、编号和公开可访问链接，不发送 Issue/PR 正文、评论原文、凭据、内部路径或执行日志。
+## 实现与可靠性
 
-## 运行与验证边界
+1. Lark 群自定义机器人启用关键词校验，关键词固定为 `ShipHelm`。
+2. Webhook URL 放入本机 systemd `EnvironmentFile`，权限 `0600`；不得进仓库、进程参数、日志或通知正文。
+3. `scripts/shiphelm/lark-notify.py` 通过 `gh`/MultiCA 只读采集状态，用 Python 标准库 HTTPS 发送。仓库固定为 `cumbersun/shiphelm`。
+4. 通知状态、采集游标、outbox 和发送结果保存在 `/data/home/.local/state/shiphelm-lark-notify.json`。发现事件后先将事件与游标原子落盘，再尝试发送。
+5. 收到 HTTP 成功且 Lark 业务成功后才标记 sent。失败保留在 outbox 并退避；每轮最多发 20 条，按发生时间先旧后新，不丢弃积压。
+6. quota-recover 把等待、恢复尝试和升级事件写入独立目录 `/data/home/.local/state/shiphelm-lark-events/`。通知器发送成功后归档到 `sent/`，不与 quota-recover 共写同一个 JSON。
+7. 重启后 pending 事件继续发送。若 Lark 已接收但本机还没记为 sent，重启后可能重复；不承诺 exactly-once。
+8. dry-run 预览消息且不推进游标；test-message 发一条不消费事件的测试消息。数据源查询失败时不生成看似完整的日报。
 
-- systemd timer 与现有 `multica-quota-recover.timer` 同级，复用用户服务环境和机器生命周期；巡检脚本不启动 Agent，不消耗模型额度。
-- GitHub 查询显式指定仓库 `cumbersun/shiphelm`；MultiCA 查询使用现有 workspace/project 配置。
-- 首次部署先用 dry-run 输出待发送事件，再用单条测试消息验证机器人；之后开启 timer。dry-run 不读取或显示 Webhook Secret。
-- 监控用 `systemctl --user status/list-timers` 和 journal；脚本日志只记录事件 ID、发送结果与脱敏错误。
+## 消息模板
 
-## 尚需确定的产品口径
+缺失字段显示“暂不可用”或提示打开链接，不猜测。标题截断为 100 字符。阻塞摘要只提取结构化评论字段，不转发整段评论；对字段中的常见凭据格式和本机路径做脱敏。
 
-- Lark 目标群和每日摘要发送时间/时区。
-- “需要用户介入”是否统一由 MultiCA `blocked` 表达；建议首版统一处理，避免靠自然语言猜测。
-- 每日统计的统计窗口。建议按配置时区的自然日，列出“新增、合并、阻塞、仍进行中”，避免把 PR merged 误认为 Issue 已验收完成。
+### PR 已合并
+
+```text
+✅ PR 已合并到 main
+PR: #{{pr_number}} · {{title}}
+关联任务: Issue #{{issue_number}}（{{issue_title}}）
+合并人: {{merger}}
+合并时间: {{merged_at}}
+下一步: 代码已进入 main；这不代表人类 dev 验收已完成。
+查看 PR: {{pr_url}}
+查看任务: {{issue_url}}
+```
+
+无唯一关联 Issue 时省略关联任务字段，不猜测关联关系。
+
+### 任务阻塞 / 需要人处理
+
+```text
+⚠️ 任务曾进入阻塞阶段
+Issue: #{{issue_number}} · {{title}}
+发生变化: 进入阻塞（task-blocked）
+原因摘要: {{BLOCKER_or_open_issue}}
+需要补充/决定: {{NEEDS_HUMAN_or_open_issue}}
+负责人线索: {{assignee_or_unassigned}}
+发现时间: {{event_time}}
+查看任务: {{issue_url}}
+```
+
+Issue 评论可使用 `BLOCKER: ...` 和 `NEEDS_HUMAN: ...` 两个字段。没有字段时提示打开 Issue 查看。
+
+### 配额等待与恢复
+
+```text
+⏳ Agent 暂停，等待额度/限流恢复
+任务: Issue #{{issue_number}} · {{title}}
+Provider: {{provider}} · Run: {{run_short_id}}
+预计最早重试: {{next_retry_at_or_unknown}}
+说明: 自动恢复等待不计作代码审查打回。
+查看任务: {{issue_url}}
+```
+
+```text
+🔄 Agent 恢复尝试已启动
+任务: Issue #{{issue_number}} · {{title}}
+Provider: {{provider}} · Run: {{run_short_id}}
+启动时间: {{event_time}}
+说明: 恢复 Run 已启动，任务尚未表示完成。
+查看任务: {{issue_url}}
+```
+
+### 等待超时，转人工处理
+
+```text
+🚨 Agent 等待额度/限流超过 {{max_wait_hours}} 小时
+任务: Issue #{{issue_number}} · {{title}}
+Provider: {{provider}} · 等待开始: {{first_seen_at}}
+发生变化: 已转为阻塞（task-blocked）
+需要处理: 检查 Provider 可用性或决定是否手动恢复任务。
+查看任务: {{issue_url}}
+```
+
+### 每日摘要
+
+```text
+📊 ShipHelm 自动化日报 · {{date}}（UTC）
+统计窗口: {{window_start}}–{{window_end}}
+
+窗口内发生
+• 新建任务: {{issues_created}}
+• PR 合并到 main: {{prs_merged}}
+• 新增阻塞事件: {{blocked_events}}
+• 配额等待开始 / 恢复尝试 / 超时转人工: {{quota_waits}} / {{quota_resumes}} / {{quota_escalations}}
+
+日报生成时仍开放（状态快照）
+• 待派单（task-todo）: {{todo_open}}
+• 执行中（task-agent-doing）: {{doing_open}}
+• 待审查、待合并或待人类 dev 验收（task-reviewing）: {{reviewing_open}}
+• 阻塞待处理（task-blocked）: {{blocked_open}}
+• 额度等待: {{quota_waiting}}
+
+说明: PR 合并不等于人类验收完成；本摘要不统计“已完成”任务。
+查看开放任务: {{issues_url}}
+```
+
+日报最多列 10 个 Issue/PR 链接，余项显示数量；计数覆盖完整窗口。
+
+## 本机部署
+
+Secret 配置为本机 `~/.config/shiphelm/lark-notify.env` 中的 `LARK_WEBHOOK_URL`。systemd user unit `shiphelm-lark-notify.service/timer` 每 5 分钟执行一次；timer 只有在测试消息成功后才启用。运行状态用 `systemctl --user status/list-timers` 与 journal 查看，日志不包含 Webhook URL。
 
 ## 分阶段
 
-1. **MVP**：PR 合并、blocked/需用户、额度进入等待/恢复/超时升级、每日摘要；一个机器人、一个脚本、一个 timer。
-2. **后续**：若需要 @具体人员、按钮交互、消息更新/撤回或跨系统审批，再评估 Lark 应用机器人；这些能力不属于最简单首版。
+1. **MVP**：PR 合并、`task-blocked` 新增、配额等待/恢复尝试/超时升级、每日摘要；一个机器人、一个脚本、一个 timer、持久 outbox。
+2. **后续**：需要 @人员、按钮交互、消息更新/撤回或跨系统审批时，再评估 Lark 应用机器人。
