@@ -22,6 +22,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import fcntl
+import hashlib
 import json
 import os
 import pathlib
@@ -50,6 +51,7 @@ from _multica_common import (  # noqa: E402
 
 DEFAULT_BACKOFF_MINUTES = [30, 60, 60, 60, 60, 60]
 RESET_BUFFER_SECONDS = 120
+DEFAULT_LARK_EVENT_DIR = pathlib.Path("/data/home/.local/state/shiphelm-lark-events")
 
 
 def utc_now() -> dt.datetime:
@@ -122,6 +124,46 @@ def save_state(path: pathlib.Path, state: dict[str, Any]) -> None:
     tmp = path.with_suffix(".json.tmp")
     tmp.write_text(json.dumps(state, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     tmp.replace(path)
+
+
+def emit_lark_event(
+    event_dir: pathlib.Path,
+    event_type: str,
+    issue: dict[str, Any],
+    entry: dict[str, Any],
+    now: dt.datetime,
+    max_wait_hours: float,
+) -> None:
+    """Write a deterministic event before quota state can be cleaned up."""
+    run_id = str(entry.get("failed_run_id") or "unknown")
+    attempt = int(entry.get("attempts", 0)) + 1 if event_type == "quota_resume_started" else 0
+    event_id = hashlib.sha256(f"quota:{run_id}:{event_type}:{attempt}".encode()).hexdigest()[:24]
+    gh_num = extract_gh_issue_number(issue)
+    event = {
+        "event_id": event_id,
+        "event_type": event_type,
+        "source": "multica-quota-recover",
+        "occurred_at": to_iso(now),
+        "issue_id": str(issue.get("id") or ""),
+        "issue_identifier": str(issue.get("identifier") or ""),
+        "target": str(issue.get("title") or issue.get("identifier") or "任务"),
+        "issue_number": int(gh_num) if gh_num else None,
+        "issue_title": str(issue.get("title") or ""),
+        "provider": str(entry.get("provider") or "unknown"),
+        "run_id": run_id,
+        "first_seen_at": str(entry.get("first_seen_at") or ""),
+        "next_retry_at": str(entry.get("next_retry_at") or ""),
+        "max_wait_hours": max_wait_hours,
+    }
+    event_dir.mkdir(parents=True, exist_ok=True)
+    os.chmod(event_dir, 0o700)
+    target = event_dir / f"{event_id}.json"
+    if target.exists():
+        return
+    temp = event_dir / f".{event_id}.{os.getpid()}.tmp"
+    temp.write_text(json.dumps(event, ensure_ascii=False, sort_keys=True) + "\n", encoding="utf-8")
+    os.chmod(temp, 0o600)
+    temp.replace(target)
 
 
 def sync_github_blocked(repo: str, gh_num: str, dry_run: bool) -> None:
@@ -208,6 +250,7 @@ def main() -> int:
     parser.add_argument("--autopilot", default=os.environ.get("MULTICA_AUTOPILOT", "ShipHelm GitHub Dispatcher"), help="Dispatcher autopilot title or UUID")
     parser.add_argument("--repo", default=os.environ.get("SHIPHELM_GH_REPO", "cumbersun/shiphelm"), help="GitHub owner/repo")
     parser.add_argument("--state-file", default=os.environ.get("MULTICA_QUOTA_STATE_FILE", "/data/home/.local/state/multica-quota-recover.json"))
+    parser.add_argument("--lark-event-dir", default=os.environ.get("SHIPHELM_LARK_EVENT_DIR", str(DEFAULT_LARK_EVENT_DIR)))
     parser.add_argument("--max-wait-hours", type=float, default=6.0)
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--verbose", action="store_true")
@@ -313,6 +356,8 @@ def main() -> int:
                 }
                 state["issues"][iid] = entry
                 print(f"[{ident}] detected 5h quota failure on provider={provider}, run={latest['id']}, next_retry_at={entry['next_retry_at']}")
+                if not args.dry_run:
+                    emit_lark_event(pathlib.Path(args.lark_event_dir), "quota_wait", issue, entry, now, args.max_wait_hours)
 
                 if not args.dry_run and not entry.get("notified_wait"):
                     msg = (
@@ -329,6 +374,7 @@ def main() -> int:
             if (now - first_seen_dt).total_seconds() >= args.max_wait_hours * 3600:
                 print(f"[{ident}] exceeded max wait ({args.max_wait_hours}h); escalating to blocked.")
                 if not args.dry_run:
+                    emit_lark_event(pathlib.Path(args.lark_event_dir), "quota_escalated", issue, entry, now, args.max_wait_hours)
                     msg = (
                         f"QUOTA_RECOVERY_TIMEOUT: `{provider}` 额度等待已超过 {args.max_wait_hours:.1f} 小时"
                         f"（首次中断 `{entry['first_seen_at']}`，尝试 {entry['attempts']} 次）仍未恢复，转人工介入。"
@@ -368,6 +414,7 @@ def main() -> int:
                     print(f"[{ident}] checkpoint workdir unavailable, falling back to --fresh")
                     proc = run_cmd(["multica", "issue", "rerun-task", run_id, "--fresh", "--output", "json"])
                 if proc.returncode == 0:
+                    emit_lark_event(pathlib.Path(args.lark_event_dir), "quota_resume_started", issue, entry, now, args.max_wait_hours)
                     entry["attempts"] = int(entry.get("attempts", 0)) + 1
                     entry["next_retry_at"] = to_iso(parse_reset_time("", now, entry["attempts"]))
                     total_active_runs += 1
@@ -398,15 +445,28 @@ def main() -> int:
                         ap_entry = {
                             "failed_run_id": latest_ap["id"],
                             "next_retry_at": to_iso(next_retry),
+                            "first_seen_at": to_iso(now),
                             "attempts": attempts,
+                            "provider": "Dispatcher",
                         }
                         state["autopilots"][ap_id] = ap_entry
                         print(f"[autopilot:{ap.get('title')}] quota failure detected, next_retry_at={ap_entry['next_retry_at']}")
+                        if not args.dry_run:
+                            emit_lark_event(
+                                pathlib.Path(args.lark_event_dir), "quota_wait",
+                                {"id": f"autopilot:{ap_id}", "title": str(ap.get("title") or "Dispatcher Autopilot")},
+                                ap_entry, now, args.max_wait_hours,
+                            )
                     elif now >= (parse_iso(ap_entry.get("next_retry_at")) or now) and total_active_runs < 3:
                         print(f"[autopilot:{ap.get('title')}] triggering quota recovery run")
                         if not args.dry_run:
                             proc = run_cmd(["multica", "autopilot", "trigger", ap_id])
                             if proc.returncode == 0:
+                                emit_lark_event(
+                                    pathlib.Path(args.lark_event_dir), "quota_resume_started",
+                                    {"id": f"autopilot:{ap_id}", "title": str(ap.get("title") or "Dispatcher Autopilot")},
+                                    ap_entry, now, args.max_wait_hours,
+                                )
                                 ap_entry["attempts"] = int(ap_entry.get("attempts", 0)) + 1
                                 ap_entry["next_retry_at"] = to_iso(parse_reset_time("", now, ap_entry["attempts"]))
                 else:

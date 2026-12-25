@@ -505,6 +505,54 @@ systemctl --user disable --now shiphelm-automerge.timer
 
 ---
 
+### 6.7 Lark 自动化通知部署
+
+`scripts/shiphelm/lark-notify.py` 每 5 分钟只读巡检 GitHub 状态与 quota-recover 持久事件，并向 Lark 自定义机器人发送通知。Webhook URL 仅保存到本机 EnvironmentFile。
+
+```bash
+install -d -m 700 ~/.config/shiphelm ~/.config/systemd/user
+install -m 600 /dev/null ~/.config/shiphelm/lark-notify.env
+# 用本机编辑器设置 LARK_WEBHOOK_URL=https://...；不要把 URL 写入命令参数、shell 历史或仓库。
+
+cat >~/.config/systemd/user/shiphelm-lark-notify.service <<'EOF'
+[Unit]
+Description=ShipHelm Lark automation notifications
+After=network-online.target multica-daemon.service
+
+[Service]
+Type=oneshot
+Environment="PATH=/data/home/.local/bin:/usr/local/bin:/usr/bin:/bin"
+EnvironmentFile=%h/.config/shiphelm/lark-notify.env
+Environment=SHIPHELM_LARK_DAILY_AT=09:00
+Environment=SHIPHELM_LARK_TIMEZONE=UTC
+ExecStart=/usr/bin/python3 /data/home/shiphelm/scripts/shiphelm/lark-notify.py
+EOF
+
+cat >~/.config/systemd/user/shiphelm-lark-notify.timer <<'EOF'
+[Unit]
+Description=Poll ShipHelm automation events for Lark notifications every 5 minutes
+
+[Timer]
+OnBootSec=5m
+OnUnitActiveSec=5m
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+EOF
+
+systemctl --user daemon-reload
+python3 /data/home/shiphelm/scripts/shiphelm/lark-notify.py --dry-run
+systemd-run --user --wait --collect --property=EnvironmentFile=%h/.config/shiphelm/lark-notify.env \
+  /usr/bin/python3 /data/home/shiphelm/scripts/shiphelm/lark-notify.py --test-message
+systemctl --user enable --now shiphelm-lark-notify.timer
+systemctl --user list-timers shiphelm-lark-notify.timer --no-pager
+```
+
+先预览，再测试机器人，测试消息成功后才启用 timer。Webhook 不可用时事件留在 outbox 重试；重启后 pending 消息继续发送，Lark 已收取但本机未记 sent 时可能重复。
+
+---
+
 ## 7. 常见问题 FAQ 与排障手册
 
 ### Q1：`worker.js` 的 `fetch` 增加了 `ctx` 参数，代码里其他 `fetch(...)` 需要改吗？不传 `ctx` 会报错吗？
