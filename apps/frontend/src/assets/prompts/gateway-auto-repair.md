@@ -1,6 +1,6 @@
-# Codrive + Nexus + ray-wiki 自动检修
+# ShipHelm + Nexus + ray-wiki 自动检修
 
-自动检修 Codrive 本地代理、Nexus 上下文引擎客户端和 ray-wiki。诊断阶段并行；登录态、选库绑定、hooks、sync、doctor 修复串行。优先最小修复，不主动升级；只有缺失或命令不可用时才重装对应组件。
+自动检修 ShipHelm 本地代理、Nexus 上下文引擎客户端和 ray-wiki。诊断阶段并行；登录态、选库绑定、hooks、sync、doctor 修复串行。优先最小修复，不主动升级；只有缺失或命令不可用时才重装对应组件。
 
 ## 规则
 
@@ -30,16 +30,17 @@ CODRIVER_BIN="$(command -v codriver-gateway 2>/dev/null || true)"
 "$CODRIVER_BIN" status
 ```
 
-若缺失，返回安装修复命令，不立即执行：
+若缺失，返回安装修复命令（使用当前部署环境提供的安装包地址、后端地址与允许来源），不立即执行：
 
 ```bash
-curl -fsSL https://test-gateio-admin.s3.ap-northeast-1.amazonaws.com/prod/codriver-gateway/install/uninstall.sh | bash | curl -O https://test-gateio-admin.s3.ap-northeast-1.amazonaws.com/prod/codriver-gateway/install/codriver-gateway-darwin-arm64.zip && unzip -o codriver-gateway-darwin-arm64.zip -d codriver && cd codriver && ./codriver-gateway service install --no-service --backend-url http://gate-codriver.fulltrust.link --allowed-origins https://gate-codriver.gatexsecurity.com && ~/.local/bin/codriver-gateway server --backend-url http://gate-codriver.fulltrust.link --allowed-origins https://gate-codriver.gatexsecurity.com & sleep 2 && cd .. && rm -rf codriver &
+# 请替换为当前 ShipHelm 实例提供的 Gateway 安装包地址与后端地址
+curl -fsSL "<SHIPHELM_GATEWAY_DOWNLOAD_URL>" -o gateway.zip && unzip -o gateway.zip -d shiphelm-gateway && cd shiphelm-gateway && ./codriver-gateway service install --no-service --backend-url "<SHIPHELM_BACKEND_URL>" --allowed-origins "<SHIPHELM_WEB_ORIGIN>" && ~/.local/bin/codriver-gateway server --backend-url "<SHIPHELM_BACKEND_URL>" --allowed-origins "<SHIPHELM_WEB_ORIGIN>" & sleep 2 && cd .. && rm -rf shiphelm-gateway &
 ```
 
 若已安装但服务未运行，返回：
 
 ```bash
-"$CODRIVER_BIN" server --backend-url http://gate-codriver.fulltrust.link --allowed-origins https://gate-codriver.gatexsecurity.com
+"$CODRIVER_BIN" server --backend-url "<SHIPHELM_BACKEND_URL>" --allowed-origins "<SHIPHELM_WEB_ORIGIN>"
 ```
 
 ### B. Nexus 诊断
@@ -56,10 +57,10 @@ NEXUS_BIN="$(command -v nexus 2>/dev/null || true)"
 "$NEXUS_BIN" wiki current || "$NEXUS_BIN" wiki list --json || "$NEXUS_BIN" wiki list
 ```
 
-若缺失，返回修复命令：
+若缺失，返回修复命令（使用部署方配置的 Nexus 安装脚本地址）：
 
 ```bash
-curl -fsSL https://nexus-wiki.gateio.tech/install.sh | bash
+curl -fsSL "<NEXUS_INSTALL_SCRIPT_URL>" | bash
 ```
 
 ### C. ray-wiki 诊断
@@ -84,17 +85,17 @@ RAY_WIKI_PLUGIN_BIN="$(find "$HOME/.codex/plugins/cache" -path '*/ray-wiki/*/bin
 [ -n "$RAY_WIKI_PLUGIN_BIN" ] && chmod +x "$RAY_WIKI_PLUGIN_BIN" && mkdir -p "$HOME/.local/bin" && ln -sfn "$RAY_WIKI_PLUGIN_BIN" "$HOME/.local/bin/ray-wiki"
 ```
 
-若插件缺失，按 host 返回安装命令：
+若插件缺失，按 host 返回安装命令（使用部署方配置的插件市场或下载地址）：
 
-- Claude Code：`claude plugin marketplace add --scope user https://aimarkt.fulltrust.link/marketplace.git`，再 `claude plugin install -s user ray-wiki@aimarkt-marketplace`
-- Cursor：下载 `https://aimarkt.fulltrust.link/api/plugins/ray-wiki/download`，解压后将包含 `.cursor-plugin/` 的插件根目录覆盖到 `~/.cursor/plugins/local/ray-wiki/`，再删除 `.claude`、`.claude-plugin`、`.codex-plugin`
-- Codex：`codex plugin marketplace add https://aimarkt.fulltrust.link/marketplace.git`，再 `codex plugin add ray-wiki@aimarkt-marketplace`
+- Claude Code：`claude plugin marketplace add --scope user "<PLUGIN_MARKETPLACE_URL>"`，再 `claude plugin install -s user ray-wiki@<marketplace-name>`
+- Cursor：下载 `<PLUGIN_DOWNLOAD_URL>`，解压后将包含 `.cursor-plugin/` 的插件根目录覆盖到 `~/.cursor/plugins/local/ray-wiki/`，再删除 `.claude`、`.claude-plugin`、`.codex-plugin`
+- Codex：`codex plugin marketplace add "<PLUGIN_MARKETPLACE_URL>"`，再 `codex plugin add ray-wiki@<marketplace-name>`
 
 Claude Code 专项检修：
 
 - `ray` 和 `ray-wiki` 是两个插件；出现 `/trace`、`/propose` 只代表 `ray` 可用，不代表 `ray-wiki` 可用。
 - Claude 中只看到 `/trace`、`/propose`、`/_trace-persist` 时，判定为 ray-wiki skill 未加载。
-- 修复命令：`claude plugin marketplace add --scope user https://aimarkt.fulltrust.link/marketplace.git`，再 `claude plugin install -s user ray-wiki@aimarkt-marketplace`。
+- 修复命令：`claude plugin marketplace add --scope user "<PLUGIN_MARKETPLACE_URL>"`，再 `claude plugin install -s user ray-wiki@<marketplace-name>`。
 - 安装后重启 Claude Code，再确认 slash/skill 列表出现 ray-wiki 入口，例如 `/wiki`，或可通过自然语言触发 ray-wiki wiki/query/ingest/lint skill。
 
 ## 2. 主流程修复

@@ -20,13 +20,13 @@ describe('sidebar motion interactions', () => {
         toggle.focus();
         fireEvent.click(toggle);
         expect(screen.getByRole('button', { name: '展开侧边栏' })).toBe(toggle);
-        expect(screen.getByLabelText('Gate Codrive').getAttribute('aria-hidden')).toBeNull();
-        expect(screen.getByText('Gate Codrive').getAttribute('aria-hidden')).toBe('true');
+        expect(screen.getByLabelText('ShipHelm').getAttribute('aria-hidden')).toBeNull();
+        expect(screen.getByText('ShipHelm').getAttribute('aria-hidden')).toBe('true');
         expect(activeGlyph()?.contains('tabler-icon-layout-sidebar-right-collapse')).toBe(true);
         expect(document.activeElement).toBe(toggle);
         fireEvent.click(toggle);
         expect(screen.getByRole('button', { name: '折叠侧边栏' })).toBe(toggle);
-        expect(screen.getByText('Gate Codrive').getAttribute('aria-hidden')).toBeNull();
+        expect(screen.getByText('ShipHelm').getAttribute('aria-hidden')).toBeNull();
         expect(activeGlyph()?.contains('tabler-icon-layout-sidebar-left-collapse')).toBe(true);
         expect(document.activeElement).toBe(toggle);
     });

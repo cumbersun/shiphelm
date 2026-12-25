@@ -10,10 +10,10 @@ import {
 const boardPageV5Source = readFileSync(new URL('./BoardPageV5.tsx', import.meta.url), 'utf8');
 const buttonSource = readFileSync(new URL('./NimbusApplicationsLinkButton.tsx', import.meta.url), 'utf8');
 
-test('defaults to the Demo Nimbus applications list', () => {
-    assert.equal(DEFAULT_NIMBUS_APPLICATIONS_URL, 'https://nimbus.fulltrust.link/applications');
-    assert.equal(resolveNimbusApplicationsUrl(), DEFAULT_NIMBUS_APPLICATIONS_URL);
-    assert.equal(resolveNimbusApplicationsUrl('  '), DEFAULT_NIMBUS_APPLICATIONS_URL);
+test('defaults to empty when no Nimbus applications URL is configured', () => {
+    assert.equal(DEFAULT_NIMBUS_APPLICATIONS_URL, '');
+    assert.equal(resolveNimbusApplicationsUrl(), '');
+    assert.equal(resolveNimbusApplicationsUrl('  '), '');
 });
 
 test('uses the environment URL when it is a safe http(s) address', () => {
@@ -30,12 +30,13 @@ test('rejects unsafe or invalid jump targets', () => {
 
 test('opens the list in a new tab without tokens or requirement context', () => {
     const opened: Array<[string, string, string]> = [];
+    const configuredUrl = 'https://nimbus.example.com/applications';
     assert.equal(openNimbusApplicationsList((url, target, features) => {
         opened.push([String(url), String(target), String(features)]);
         return null;
-    }), true);
+    }, configuredUrl), true);
     assert.deepEqual(opened, [[
-        DEFAULT_NIMBUS_APPLICATIONS_URL,
+        configuredUrl,
         '_blank',
         'noopener,noreferrer',
     ]]);

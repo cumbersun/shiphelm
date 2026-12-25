@@ -11,8 +11,8 @@ import {
 } from './clientPresets';
 
 const connection: AgentMcpConnection = {
-    endpoint: 'http://gate-codriver-pre.fulltrust.link/agent-mcp/mcp',
-    cursor_endpoint: 'http://gate-codriver-pre.fulltrust.link/agent-mcp/cursor/mcp',
+    endpoint: 'https://shiphelm.example.com/agent-mcp/mcp',
+    cursor_endpoint: 'https://shiphelm.example.com/agent-mcp/cursor/mcp',
     transport: 'streamable-http',
     server_name: 'codrive',
 };

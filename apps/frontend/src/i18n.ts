@@ -1372,14 +1372,14 @@ i18n
         resources: {
             en: {
                 translation: {
-                    welcome: "Gate Codrive 🚀",
+                    welcome: "ShipHelm 🚀",
                     switch_lang: "Switch to Chinese",
                     caseManagement: caseManagementEn
                 }
             },
             zh: {
                 translation: {
-                    welcome: "Gate Codrive 🚀",
+                    welcome: "ShipHelm 🚀",
                     switch_lang: "切换到英文",
                     caseManagement: caseManagementZh
                 }

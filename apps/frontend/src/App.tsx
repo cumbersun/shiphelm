@@ -28,7 +28,6 @@ import { setDocumentTitle } from './utils/documentTitle';
 import { useCurrentUserStore } from './store/useCurrentUserStore';
 import { canAccessResourcePool } from './views/admin/resourcePoolAccess';
 import { LoginPage } from './views/LoginPage';
-import { CosignalAuthorizePage } from './views/CosignalAuthorizePage';
 import { useAbeeIconWeekdayAttribute } from './views/codrive-agent/useAbeeIconWeekdayAttribute';
 import { useSpacesQuery } from './api/spaceApi';
 import {
@@ -39,7 +38,6 @@ import {
 
 const Board = lazyWithPreload(() => import('./views/BoardV5'));
 const WorkbenchBoardPage = lazyWithPreload(() => import('./views/workbench/WorkbenchBoardPage').then((module) => ({ default: module.WorkbenchBoardPage })));
-const OpenCosignalPage = lazy(() => import('./views/requirement-workflow/OpenCosignalPage'));
 const RequirementCreateEntry = lazy(() => import('./views/requirement-create/RequirementCreateEntry').then((module) => ({ default: module.RequirementCreateEntry })));
 const CreateRequirementPage = lazy(() =>
     import('./views/requirement-create/CreateRequirementPage').then((module) => ({ default: module.CreateRequirementPage })),
@@ -494,9 +492,7 @@ export default function App() {
                                 <Routes>
                                 {/* 登录页：不受 AuthGuard 保护 */}
                                 <Route path="/login" element={<LoginPage />} />
-                                <Route path="/open/cosignal" element={<AuthGuard>{withRouteSuspense(<OpenCosignalPage />)}</AuthGuard>} />
                                 <Route path={REQUIREMENT_ENTRY_PATH} element={<RequirementEntry />} />
-                                <Route path="/oauth/authorize" element={<AuthGuard><CosignalAuthorizePage /></AuthGuard>} />
                                 <Route path="/local-conversation" element={<AuthGuard><LocalConversationPage /></AuthGuard>} />
                                 {import.meta.env.DEV ? <Route path="/__dev/activity-preview" element={withRouteSuspense(<ActivityPreviewPage />)} /> : null}
 

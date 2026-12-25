@@ -125,7 +125,7 @@ it('replaces the body with a withdrawal notice after background revalidation', a
 it('shows the product logo in both the announcement sender avatar and article header', async () => {
     mount(); await screen.findByText('完整的发布正文');
     render(<NotificationSenderAvatar group={group} />);
-    const logos = screen.getAllByRole('img', { name: 'Gate Codrive' });
+    const logos = screen.getAllByRole('img', { name: 'ShipHelm' });
     expect(logos).toHaveLength(2);
     // The shared test setup renders Gate Avatar as a labelled span.
     expect(logos.find(logo => logo.tagName === 'IMG')?.getAttribute('src')).toBe(codriveLogoUrl);

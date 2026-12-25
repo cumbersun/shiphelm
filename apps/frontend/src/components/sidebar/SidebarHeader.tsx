@@ -14,13 +14,13 @@ export function SidebarHeader({ collapsed, onCollapsedChange }: SidebarHeaderPro
             data-node-id={collapsed ? '3464:417408' : '3464:417283'}
         >
             <div
-                title="Gate Codrive"
+                title="ShipHelm"
                 className="sidebar-brand absolute left-[15px] flex items-center gap-1.5 whitespace-nowrap"
-                aria-label="Gate Codrive"
+                aria-label="ShipHelm"
             >
                 <img src={codriveLogoUrl} alt="" aria-hidden className="h-5 w-5 shrink-0 object-contain" draggable={false} />
                 <div aria-hidden={collapsed || undefined} className="sidebar-brand-name text-[14px] font-bold leading-[1.3] text-[var(--color-text-text-primary,var(--app-text))]">
-                    Gate Codrive
+                    ShipHelm
                 </div>
             </div>
             <button
