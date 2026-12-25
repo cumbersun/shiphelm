@@ -2,7 +2,7 @@ import { DocumentTypeIcon } from './DocumentTypeIcon';
 import { ContextResourceChip } from './ContextResourceChip';
 import { ExecutionResourceLoading } from './ExecutionResourceLoading';
 import { useEffect, useRef, useState, type MutableRefObject } from 'react';
-import { Button } from '@gate/gate-ui';
+import { Button } from '@/ui/compat';
 import { Dialog, InlineLoading, PopupMenu } from '@/ui';
 import { EmptyState } from '@/ui/EmptyState';
 import { IconRefresh } from '@/ui/icons';

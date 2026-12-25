@@ -1,13 +1,13 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
-import { ThemeProvider } from '@gate/gate-ui';
+import { ThemeProvider } from '@/ui/compat';
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import type { ReactNode } from 'react';
 import { request } from '@/utils/request';
 import { CreateRequirementPage } from './CreateRequirementPage';
 
-vi.unmock('@gate/gate-ui');
+vi.unmock('@/ui/compat');
 const fixture = vi.hoisted(() => ({
     empty: [], user: { userId: 'user-1', username: '测试用户' },
     templates: { list: [{ id: 'template-1', name: '标准需求' }] },

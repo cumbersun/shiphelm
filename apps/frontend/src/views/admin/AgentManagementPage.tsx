@@ -5,7 +5,7 @@ import { UseInTaskDialog } from '@/views/requirement-lifecycle/UseInTaskDialog';
 import { buildRequirementWorkItemExecutionPath } from '@/views/requirement-lifecycle/requirementDetailPreview';
 import { useEffect, useState, type MouseEvent as ReactMouseEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Button as GateButton, Checkbox as GateCheckbox, Switch as GateSwitch, Textarea as GateTextarea, showNotification } from '@gate/gate-ui';
+import { Button as GateButton, Checkbox as GateCheckbox, Switch as GateSwitch, Textarea as GateTextarea, showNotification } from '@/ui/compat';
 import {
     useAddPlatformAgentMutation,
     useAgentDetailQuery,

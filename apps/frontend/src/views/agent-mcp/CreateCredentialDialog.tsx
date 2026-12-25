@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Alert, Button, Input, Radio, RadioGroup } from '@gate/gate-ui';
+import { Alert, Button, Input, Radio, RadioGroup } from '@/ui/compat';
 import { Dialog } from '@/ui';
 import { getApiErrorCode } from '@/utils/request';
 import {

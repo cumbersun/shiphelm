@@ -2,7 +2,7 @@ import { afterEach, expect, test, vi } from 'vitest';
 import { cleanup, render } from '@testing-library/react';
 import { ConversationTurns } from './RunTimeline';
 import type { Message } from './session';
-vi.mock('@gate/gate-ui', () => ({ Tooltip: ({children}: {children: React.ReactNode}) => children, showNotification: vi.fn() }));
+vi.mock('@/ui/compat', () => ({ Tooltip: ({children}: {children: React.ReactNode}) => children, showNotification: vi.fn() }));
 vi.mock('@/ui', () => ({ InlineLoading: () => <span /> }));
 vi.mock('./api', () => ({ conversationAPI: {} }));
 afterEach(cleanup);

@@ -1,7 +1,7 @@
 
 import { afterEach, expect, test, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { ThemeProvider } from '@gate/gate-ui';
+import { ThemeProvider } from '@/ui/compat';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { DocumentPreview, UpstreamDocuments, WorkflowDocumentPreviewModal } from './WorkflowDocumentPreview';
 import { request } from '@/utils/request';

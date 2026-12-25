@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Button, Tooltip } from '@gate/gate-ui';
+import { Button, Tooltip } from '@/ui/compat';
 import { Pencil, X, Pause, Play, ChevronDown } from 'lucide-react';
 import { Dialog, InlineLoading } from '@/ui';
 import { APP_OVERLAY_Z_INDEX } from '@/ui/overlayZIndex';

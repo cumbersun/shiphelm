@@ -14,7 +14,7 @@ import { useSearchParams } from 'react-router-dom';
 import { NotificationObjectDetail } from './NotificationObjectDetail';
 import { NotificationSenderAvatar } from './NotificationSenderAvatar';
 import { NotificationTypeBadge } from './NotificationTypeBadge';
-import { Avatar, Button, Checkbox, Tooltip } from '@gate/gate-ui';
+import { Avatar, Button, Checkbox, Tooltip } from '@/ui/compat';
 import { InlineLoading, SearchInput } from '@/ui';
 import { OverflowTooltipText } from '@/ui/OverflowTooltipText';
 import { PopupMenu } from '@/ui/PopupMenu';

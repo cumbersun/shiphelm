@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Navigate, useSearchParams } from 'react-router-dom';
-import { Alert, Button } from '@gate/gate-ui';
+import { Alert, Button } from '@/ui/compat';
 import { ConcentricRing } from '@/ui/ConcentricRing';
 import { request } from '@/utils/request';
 import { CreateRequirementPage } from './CreateRequirementPage';

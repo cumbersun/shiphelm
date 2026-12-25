@@ -7,7 +7,7 @@ import { AgentAnalysisIcon } from './AgentAnalysisIcon';
 import suitableScenarioIcon from '@/assets/hub/scenario-suitable.svg';
 import unsuitableScenarioIcon from '@/assets/hub/scenario-unsuitable.svg';
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { Avatar, Button, Checkbox, Input, Select, Textarea, showNotification } from '@gate/gate-ui';
+import { Avatar, Button, Checkbox, Input, Select, Textarea, showNotification } from '@/ui/compat';
 import { IconRobot as Bot, IconBookmark as Bookmark, IconCheck as Check, IconClipboardCheck as ClipboardCheck, IconFileText as FileText, IconFlag as Flag, IconInfoCircle as Info, IconRotate as RotateCcw, IconSearch as Search, IconSettings as Settings2, IconTarget as Target, IconUser as UserRound, IconSitemap as Workflow } from '@/ui/icons';
 import { useUserSkillsQuery } from '@/api/globalSkillApi';
 import { analyzeGlobalSkillContent, type SkillOverview, type SkillOverviewCard } from '@/api/spaceSkillApi';

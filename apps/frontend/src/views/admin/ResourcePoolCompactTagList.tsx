@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Tooltip } from '@gate/gate-ui';
+import { Tooltip } from '@/ui/compat';
 import { Tag } from '@/ui/Tag';
 import '@/components/advanced-entity/RequirementMultiValueCell.css';
 

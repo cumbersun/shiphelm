@@ -2,7 +2,7 @@ import { DocumentTypeIcon, type DocumentType } from './DocumentTypeIcon';
 import { ExecutionResourceLoading } from './ExecutionResourceLoading';
 import { useEffect, useRef, useState } from 'react';
 import { Check } from 'lucide-react';
-import { Button } from '@gate/gate-ui';
+import { Button } from '@/ui/compat';
 import { Dialog, InlineLoading } from '@/ui';
 import { EmptyState } from '@/ui/EmptyState';
 import { APP_OVERLAY_Z_INDEX } from '@/ui/overlayZIndex';

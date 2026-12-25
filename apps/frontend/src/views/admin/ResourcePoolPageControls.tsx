@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button } from '@gate/gate-ui';
+import { Button } from '@/ui/compat';
 import type { ResourcePoolGroupDimension } from '@/api/resourcePoolApi';
 import { EntityDraftGroupPopover } from '@/components/advanced-entity/EntityDraftGroupPopover';
 import type { EntityFieldDef } from '@/components/advanced-entity/advancedEntityTypes';

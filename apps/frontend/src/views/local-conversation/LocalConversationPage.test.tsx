@@ -4,7 +4,7 @@ import LocalConversationPage from './LocalConversationPage';
 
 const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
 vi.mock('@/utils/request', () => ({ request: api }));
-vi.mock('@gate/gate-ui', () => ({
+vi.mock('@/ui/compat', () => ({
     Button: ({ htmlType, children, ...props }: { htmlType?: 'submit'; children: React.ReactNode }) => <button type={htmlType} {...props}>{children}</button>,
     Empty: () => <span>暂无数据</span>,
 }));

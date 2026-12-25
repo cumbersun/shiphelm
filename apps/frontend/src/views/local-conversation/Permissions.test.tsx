@@ -1,6 +1,6 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { ThemeProvider } from '@gate/gate-ui';
+import { ThemeProvider } from '@/ui/compat';
 import { PermissionPicker, ApprovalPanel } from './Permissions';
 import { selectionPayload } from './RequestContextPicker';
 const api = vi.hoisted(() => ({ localGet: vi.fn() }));

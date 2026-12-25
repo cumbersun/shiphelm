@@ -1,4 +1,4 @@
-import { Button } from '@gate/gate-ui';
+import { Button } from '@/ui/compat';
 import { Copy } from 'lucide-react';
 import { DrawerClose, RightDrawer, Tag } from '@/ui';
 import type { UserWebhookEvent } from '@/api/userWebhookApi';

@@ -3,7 +3,7 @@ import { WorkbenchOnboardingProvider } from './workbench/onboarding';
 import { setAnalyticsSpaceId } from '@/lib/analytics/spaceContext';
 import { analytics, PAGE_EVENTS } from '@/lib/analytics';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { NotificationsProvider, Notifications, Button, Modal as GateModal } from '@gate/gate-ui';
+import { NotificationsProvider, Notifications, Button, Modal as GateModal } from '@/ui/compat';
 import { logout } from '@/api/user';
 import { fetchLatestDesktopRelease } from '@/api/desktopReleaseApi';
 import { AnnouncementBanner } from './notifications/AnnouncementBanner';

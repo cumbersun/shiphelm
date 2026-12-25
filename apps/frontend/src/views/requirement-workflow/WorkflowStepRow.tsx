@@ -2,7 +2,7 @@ import type { StepActivity } from './workflowActivity';
 import { useEffect, useRef, useState } from 'react';
 import { PopupMenu } from '@/ui';
 import { IconDotsVertical, IconRefresh, IconPlus, IconStack2 } from '@/ui/icons';
-import { Tooltip } from '@gate/gate-ui';
+import { Tooltip } from '@/ui/compat';
 import { APP_OVERLAY_Z_INDEX } from '@/ui/overlayZIndex';
 import type { RuntimeNode, RuntimeStep } from './runtimeApi';
 

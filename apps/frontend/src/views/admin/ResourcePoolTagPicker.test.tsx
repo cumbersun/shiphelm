@@ -3,7 +3,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import { ResourcePoolTagPicker, type ResourcePoolTagOption } from './ResourcePoolTagPicker';
 
-vi.mock('@gate/gate-ui', async () => {
+vi.mock('@/ui/compat', async () => {
     const React = await import('react');
 
     return {

@@ -1,5 +1,5 @@
 import { useRef, useState, type ReactNode } from 'react';
-import { Button } from '@gate/gate-ui';
+import { Button } from '@/ui/compat';
 import { IconArrowRight } from '@/ui/icons';
 import { InlineLoading } from '@/ui/InlineLoading';
 import { Dialog } from '@/ui/Dialog';

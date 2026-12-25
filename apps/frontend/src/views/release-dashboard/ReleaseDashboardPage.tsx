@@ -7,7 +7,7 @@ import releaseStyles from './ReleaseDashboardPage.module.css';
 import { ReleaseBusinessDistribution, ReleaseClientDonut } from './components/ReleaseDistributionCharts';
 import { ReleaseScopeFilter } from './components/ReleaseScopeFilter';
 import { useDebounce } from 'ahooks';
-import { Button, Select } from '@gate/gate-ui';
+import { Button, Select } from '@/ui/compat';
 import { useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { IconLayoutGrid as Monitor, IconChevronRight as ChevronRight, IconCalendar, IconClock, IconClipboardCheck, IconRefresh, IconX } from '@/ui/icons';

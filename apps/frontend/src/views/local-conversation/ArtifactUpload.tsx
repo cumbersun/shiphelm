@@ -1,7 +1,7 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Upload } from 'lucide-react';
-import { Button, showNotification, Tooltip } from '@gate/gate-ui';
+import { Button, showNotification, Tooltip } from '@/ui/compat';
 import { Dialog } from '@/ui';
 import { APP_OVERLAY_Z_INDEX } from '@/ui/overlayZIndex';
 import { useUploadRequirementArtifactMutation } from '@/api/requirementApi';

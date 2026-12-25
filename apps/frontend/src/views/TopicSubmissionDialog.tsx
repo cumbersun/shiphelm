@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
-import { Avatar, Button, Input, NumberInputV2, Select, Switch, Textarea, showNotification } from '@gate/gate-ui';
+import { Avatar, Button, Input, NumberInputV2, Select, Switch, Textarea, showNotification } from '@/ui/compat';
 import { DatePickerDesktop } from '@/ui/DatePicker';
 
 

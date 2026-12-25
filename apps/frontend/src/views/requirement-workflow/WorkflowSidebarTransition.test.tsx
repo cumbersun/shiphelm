@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { ThemeProvider } from '@gate/gate-ui';
+import { ThemeProvider } from '@/ui/compat';
 import { SidebarGlide } from '@/components/sidebar/SidebarGlide';
 import { WorkflowStepRow } from './WorkflowStepRow';
 import { WorkflowSidebarTransition } from './WorkflowSidebarTransition';

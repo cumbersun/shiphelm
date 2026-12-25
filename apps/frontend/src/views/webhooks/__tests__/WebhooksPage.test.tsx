@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render as rtlRender, screen } from '@testing-library/react';
-import { ThemeProvider } from '@gate/gate-ui';
+import { ThemeProvider } from '@/ui/compat';
 import type { ReactNode } from 'react';
 import { WebhooksPage } from '../WebhooksPage';
 import { WebhookDeliveryDrawer } from '../WebhookDeliveryDrawer';
@@ -36,8 +36,8 @@ vi.mock('@/api/userWebhookApi', async (original) => ({
     useCreateUserWebhookMutation: () => ({ mutateAsync: state.mutateAsync }),
     useReplayUserWebhookDeliveryMutation: () => ({ mutateAsync: state.mutateAsync }),
 }));
-vi.mock('@gate/gate-ui', async () => {
-    const actual = await vi.importActual<typeof import('@gate/gate-ui')>('@gate/gate-ui');
+vi.mock('@/ui/compat', async () => {
+    const actual = await vi.importActual<typeof import('@/ui/compat')>('@/ui/compat');
     return { ...actual, showNotification: vi.fn() };
 });
 // Gate's portal is an external boundary; retain the actual content and callbacks.

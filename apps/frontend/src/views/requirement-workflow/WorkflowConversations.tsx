@@ -2,7 +2,7 @@ import { useWorkflowActivity } from './useWorkflowActivity';
 import { createContext, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
-import { Button } from '@gate/gate-ui';
+import { Button } from '@/ui/compat';
 import { Dialog } from '@/ui/Dialog';
 import { APP_OVERLAY_Z_INDEX } from '@/ui/overlayZIndex';
 import { useCurrentUserStore } from '@/store/useCurrentUserStore';

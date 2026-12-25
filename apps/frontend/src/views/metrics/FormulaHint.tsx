@@ -1,4 +1,4 @@
-import { Tooltip } from '@gate/gate-ui';
+import { Tooltip } from '@/ui/compat';
 
 function FormulaHintIcon() {
     return (

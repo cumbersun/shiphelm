@@ -1,5 +1,5 @@
 import { useEffect, useState, type RefObject } from 'react';
-import { Tooltip } from '@gate/gate-ui';
+import { Tooltip } from '@/ui/compat';
 import { ChevronDown } from 'lucide-react';
 import { PopupMenu } from '@/ui';
 import { APP_OVERLAY_Z_INDEX } from '@/ui/overlayZIndex';

@@ -8,7 +8,7 @@ vi.mock('@/utils/request', () => ({ request: { get: mocks.get } }));
 vi.mock('./CreateRequirementPage', () => ({ CreateRequirementPage: (props: any) => {
     mocks.form(props); return <div>新建需求表单：{props.initialValues?.title ?? '普通创建'}</div>;
 } }));
-vi.mock('@gate/gate-ui', () => ({ Alert: ({ title, children }: any) => <div role="alert">{title}{children}</div>, Button: ({ children, ...p }: any) => <button {...p}>{children}</button> }));
+vi.mock('@/ui/compat', () => ({ Alert: ({ title, children }: any) => <div role="alert">{title}{children}</div>, Button: ({ children, ...p }: any) => <button {...p}>{children}</button> }));
 vi.mock('@/ui/ConcentricRing', () => ({ ConcentricRing: () => <span>加载中</span> }));
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
 function open(path: string) {

@@ -1,4 +1,4 @@
-import { SearchSelect } from '@gate/gate-ui';
+import { SearchSelect } from '@/ui/compat';
 import '@/components/advanced-entity/RequirementMultiValueCell.css';
 import { createContext, useContext } from 'react';
 import type { ComponentProps } from 'react';

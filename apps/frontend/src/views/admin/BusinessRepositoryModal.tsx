@@ -1,4 +1,4 @@
-import { Button, MultiSelect, Textarea, showNotification } from '@gate/gate-ui';
+import { Button, MultiSelect, Textarea, showNotification } from '@/ui/compat';
 import { useEffect, useMemo, useState } from 'react';
 import {
     type BusinessChild,

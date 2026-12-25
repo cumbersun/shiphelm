@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Switch, Tooltip } from '@gate/gate-ui';
+import { Switch, Tooltip } from '@/ui/compat';
 import { PopupMenu } from '@/ui/PopupMenu';
 import { IconCircleCheck, IconList, IconDotsVertical, IconRefresh, IconRotate } from '@/ui/icons';
 import '@/ui/DetailHeaderActions/style.css';

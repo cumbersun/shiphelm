@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Form } from 'antd';
-import { Button, Input, Textarea } from '@gate/gate-ui';
+import { Button, Input, Textarea } from '@/ui/compat';
 import { EmptyState } from '@/ui/EmptyState';
 import { FeedbackFormItem } from '@/ui/FormFieldFeedback';
 import { findMdBodyHeadingLine } from './markdownEdit';

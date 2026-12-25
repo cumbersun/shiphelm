@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { ThemeProvider } from '@gate/gate-ui';
+import { ThemeProvider } from '@/ui/compat';
 import { WorkflowConfirmButton } from './WorkflowConfirmButton';
 import { get } from '../local-conversation/api';
 vi.mock('../local-conversation/api', () => ({ get: vi.fn() }));

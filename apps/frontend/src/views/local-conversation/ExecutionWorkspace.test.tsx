@@ -2,13 +2,13 @@ import { editComposer, appendComposerText } from './composerTestUtils';
 import { beforeEach, afterEach, expect, test, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
-import { ThemeProvider } from '@gate/gate-ui';
+import { ThemeProvider } from '@/ui/compat';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ExecutionWorkspace, type WorkflowConversationScope } from './ExecutionWorkspace';
 import { taskWorkspaceMemoryKey } from './useTaskWorkspace';
 
 const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn() }));
-vi.mock('@gate/gate-ui', async (original) => ({ ...await original<typeof import('@gate/gate-ui')>(), showNotification: vi.fn() }));
+vi.mock('@/ui/compat', async (original) => ({ ...await original<typeof import('@/ui/compat')>(), showNotification: vi.fn() }));
 // Fake the platform boundary, including its combined history/sync contract.
 // Existing scenario fixtures still control messages and runs independently.
 vi.mock('@/utils/request', () => {

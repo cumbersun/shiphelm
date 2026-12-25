@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { showNotification } from '@gate/gate-ui';
+import { showNotification } from '@/ui/compat';
 import { request } from '@/utils/request';
 import { taskWorkflowKey, type TaskWorkflow } from './runtimeApi';
 import { workflowAccessReason } from './workflowAccess';

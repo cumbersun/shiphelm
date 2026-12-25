@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Form } from 'antd';
-import { Button, Input, Select, showNotification } from '@gate/gate-ui';
+import { Button, Input, Select, showNotification } from '@/ui/compat';
 import { useDebounce } from 'ahooks';
 import { RightDrawer, UserSelect, type UserPickerOption } from '@/ui';
 import { FeedbackFormItem, RequiredFieldLabel } from '@/ui/FormFieldFeedback';

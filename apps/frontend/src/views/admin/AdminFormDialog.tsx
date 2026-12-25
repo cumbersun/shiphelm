@@ -1,4 +1,4 @@
-import { Button, Select } from '@gate/gate-ui';
+import { Button, Select } from '@/ui/compat';
 import { useEffect, useRef, type ComponentProps, type ReactNode } from 'react';
 import { Dialog } from '@/ui';
 import { PROPERTY_OPTION_CLASS, PROPERTY_SEARCH_CLASS } from '@/ui/propertyPresentation';

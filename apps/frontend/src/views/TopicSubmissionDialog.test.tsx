@@ -74,7 +74,7 @@ vi.mock("@/ui", () => {
   };
 });
 
-vi.mock("@gate/gate-ui", () => {
+vi.mock("@/ui/compat", () => {
   const MockButton = ({
     children,
     onClick,

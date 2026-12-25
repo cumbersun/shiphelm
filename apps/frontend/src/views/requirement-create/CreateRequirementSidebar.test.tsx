@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { PrioritySidebarField, ParticipantRoleRow, BusinessLineEditableRow } from './CreateRequirementSidebar';
-vi.mock('@gate/gate-ui', () => ({
+vi.mock('@/ui/compat', () => ({
     Select: (p: any) => createPortal(<div role="listbox">{p.topSection}<input autoFocus aria-label="选择器" />{p.data.map((o: any) => <button key={o.value} onClick={() => p.onChange(o.value)}>{o.label}</button>)}{!p.data.length && p.nothingFound}</div>, document.body),
     Input: ({ value, onChange, placeholder }: any) => <input value={value} onChange={onChange} placeholder={placeholder} />,
     Avatar: ({ name }: any) => <span>{name}</span>, Checkbox: () => null,

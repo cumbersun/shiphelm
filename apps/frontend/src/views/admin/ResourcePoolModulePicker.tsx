@@ -1,4 +1,4 @@
-import { MultiSelect, Tooltip } from '@gate/gate-ui';
+import { MultiSelect, Tooltip } from '@/ui/compat';
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import type { ComponentProps } from 'react';
 import { EmptyState } from '@/ui/EmptyState';

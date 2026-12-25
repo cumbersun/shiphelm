@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import { Tooltip } from '@gate/gate-ui';
+import { Tooltip } from '@/ui/compat';
 import { Sector } from 'recharts';
 import { formatReleaseRatio, getReleaseClientColor, getReleaseClientLabel, getReleaseDistributionColor, getReleaseDistributionWidth } from '../releaseDashboardViewModel';
 import styles from '../ReleaseDashboardPage.module.css';

@@ -26,7 +26,7 @@ import { IconChevronDown } from '@/ui/icons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { DatePickerDesktop } from '@/ui/DatePicker';
 import dayjs from 'dayjs';
-import { Button, Input, Textarea, showNotification } from '@gate/gate-ui';
+import { Button, Input, Textarea, showNotification } from '@/ui/compat';
 import { ConversationWelcome } from '@/components/execution-workspace/ConversationWelcome';
 import { WorkflowStepsLoading, WorkflowStepLoading, WorkflowResultLoading, WorkflowRefreshNotice } from './WorkflowLoading';
 import { Tag } from '@/ui/Tag';

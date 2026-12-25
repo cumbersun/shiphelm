@@ -1,4 +1,4 @@
-import { Avatar, Button } from '@gate/gate-ui';
+import { Avatar, Button } from '@/ui/compat';
 
 import { useAgentDetailQuery, type AgentUsageRecordItem } from '@/api/agentApi';
 import { EmptyState } from '@/ui/EmptyState';

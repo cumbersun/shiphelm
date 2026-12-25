@@ -1,7 +1,7 @@
 /** External application entry for competitive research; never creates an AI conversation. @owner Codrive */
 import { useEffect, useRef, useState } from 'react';
 import { IconExternalLink, IconDownload, IconInfoCircle, IconCircleCheck } from '@/ui/icons';
-import { showNotification } from '@gate/gate-ui';
+import { showNotification } from '@/ui/compat';
 import { InlineLoading } from '@/ui/InlineLoading';
 import './researchStepPanel.css';
 import { request } from '@/utils/request';

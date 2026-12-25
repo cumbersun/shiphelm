@@ -53,7 +53,7 @@ vi.mock("@dnd-kit/dom", () => ({
   PointerActivationConstraints: { Distance: class {} },
 }));
 
-const gateMocks = await import("@gate/gate-ui");
+const gateMocks = await import("@/ui/compat");
 const MockAvatarGroup = ({ children }: { children: ReactNode }) => (
   <div>{children}</div>
 );
@@ -89,7 +89,7 @@ const MockTabs = Object.assign(
   },
 );
 const MockIcon = ({ icon }: { icon?: ReactNode }) => <>{icon}</>;
-vi.doMock("@gate/gate-ui", () => ({
+vi.doMock("@/ui/compat", () => ({
   ...gateMocks,
   Avatar: AvatarWithGroup,
   Icon: MockIcon,

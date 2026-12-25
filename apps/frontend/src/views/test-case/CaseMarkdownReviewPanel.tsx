@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
-import { Button, Modal, Textarea, showNotification } from '@gate/gate-ui';
+import { Button, Modal, Textarea, showNotification } from '@/ui/compat';
 import { SectionLoading, Tag } from '@/ui';
 import { EmptyState } from '@/ui/EmptyState';
 import { getApiErrorCode } from '@/utils/request';

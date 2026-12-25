@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import dayjs from 'dayjs';
 import { IconDownload as Download, IconExternalLink as ExternalLink } from '@/ui/icons';
-import { Button, showNotification } from '@gate/gate-ui';
+import { Button, showNotification } from '@/ui/compat';
 
 import {
     fetchAllQualityReviewDetails,

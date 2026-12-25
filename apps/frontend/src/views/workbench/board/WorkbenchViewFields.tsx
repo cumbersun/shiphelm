@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Avatar } from '@gate/gate-ui';
+import { Avatar } from '@/ui/compat';
 import { useDebounce } from 'ahooks';
 import * as Popover from '@radix-ui/react-popover';
 import { RequirementDocumentIcon } from '@/views/requirement-lifecycle/RequirementDocumentIcon';

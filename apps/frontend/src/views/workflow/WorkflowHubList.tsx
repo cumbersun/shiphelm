@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import type { SortingState } from '@tanstack/react-table';
-import { Button, Select } from '@gate/gate-ui';
+import { Button, Select } from '@/ui/compat';
 import { IconCircleCheck, IconCircleDashed, IconCircleMinus, IconLayoutGrid, IconSitemap, IconStack2 } from '@/ui/icons';
 
 import { managementFilterSelectClassNames } from '@/components/advanced-entity/managementListStyles';

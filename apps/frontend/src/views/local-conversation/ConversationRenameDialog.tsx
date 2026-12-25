@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button } from '@gate/gate-ui';
+import { Button } from '@/ui/compat';
 import { Dialog } from '@/ui';
 import { APP_OVERLAY_Z_INDEX } from '@/ui/overlayZIndex';
 import { patchConversation, type Conversation } from './api';

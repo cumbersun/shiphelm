@@ -3,7 +3,7 @@ import { saveRecentUserPicks } from '@/ui/userPickerOrder';
 import { useState } from 'react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, act } from '@testing-library/react';
-import { ThemeProvider } from '@gate/gate-ui';
+import { ThemeProvider } from '@/ui/compat';
 import { WorkflowPropertyField } from './WorkflowPropertyField';
 import type { FormValue, RuntimeField } from './runtimeApi';
 

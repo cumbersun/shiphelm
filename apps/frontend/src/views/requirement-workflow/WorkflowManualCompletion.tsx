@@ -5,7 +5,7 @@ import { useWorkflowFieldOptions, changeWorkflowField } from './useWorkflowField
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Button, Tooltip, Input, Select, SearchMultiSelect, showNotification } from '@gate/gate-ui';
+import { Button, Tooltip, Input, Select, SearchMultiSelect, showNotification } from '@/ui/compat';
 import { Dialog } from '@/ui/Dialog';
 import { DangerConfirmDialog } from '@/ui/DangerConfirmDialog';
 import { IconPlus, IconTrash } from '@/ui/icons';

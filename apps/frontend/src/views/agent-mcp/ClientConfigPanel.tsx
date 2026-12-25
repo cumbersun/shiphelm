@@ -1,5 +1,5 @@
 import { analytics, MCP_EVENTS } from '@/lib/analytics';
-import { Button, Tabs } from '@gate/gate-ui';
+import { Button, Tabs } from '@/ui/compat';
 import { IconCopy as Copy } from '@/ui/icons';
 import type { AgentMcpConnection } from '@/api/agentMcpCatalogApi';
 import {

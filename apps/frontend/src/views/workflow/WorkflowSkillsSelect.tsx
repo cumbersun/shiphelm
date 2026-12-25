@@ -1,4 +1,4 @@
-import { SearchMultiSelect, SelectItemCheckIcon } from '@gate/gate-ui';
+import { SearchMultiSelect, SelectItemCheckIcon } from '@/ui/compat';
 import type { AgentSkillOptionDTO } from '@/api/agentApi';
 import { selectWorkflowSkillBindings } from './workflowConfiguration';
 import type { WorkflowSkillBinding } from './workflowTypes';

@@ -1,11 +1,11 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { ThemeProvider } from '@gate/gate-ui';
+import { ThemeProvider } from '@/ui/compat';
 import { expect, test, vi } from 'vitest';
 import { WorkflowAgentConfigurationDialog } from './WorkflowAgentConfigurationDialog';
 
 // Exercise the actual Select: the shared lightweight mock cannot validate search.
-vi.unmock('@gate/gate-ui');
+vi.unmock('@/ui/compat');
 const api = vi.hoisted(() => ({ get: vi.fn() }));
 vi.mock('@/utils/request', () => ({ request: api }));
 

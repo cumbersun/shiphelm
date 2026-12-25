@@ -1,11 +1,11 @@
-import { showNotification } from '@gate/gate-ui';
+import { showNotification } from '@/ui/compat';
 import { beforeEach, afterEach, expect, test, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, act } from '@testing-library/react';
 import { ResearchStepPanel } from './ResearchStepPanel';
 import { request } from '@/utils/request';
 import type { StepDetail } from './runtimeApi';
 vi.mock('@/utils/request', () => ({ request: { post: vi.fn(), get: vi.fn() } }));
-vi.mock('@gate/gate-ui', () => ({ showNotification: vi.fn() }));
+vi.mock('@/ui/compat', () => ({ showNotification: vi.fn() }));
 const production = { name: 'Cosignal', scheme: 'cosignal' };
 let configuredApp = production;
 const pollGet = vi.fn();

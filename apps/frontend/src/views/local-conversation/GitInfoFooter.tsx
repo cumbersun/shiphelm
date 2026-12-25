@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ExternalLink, GitBranch, RefreshCw } from 'lucide-react';
-import { showNotification } from '@gate/gate-ui';
+import { showNotification } from '@/ui/compat';
 import { InlineLoading } from '@/ui';
 import { copyText } from '@/utils/clipboard';
 import { localGet } from './api';

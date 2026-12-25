@@ -1,6 +1,6 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { ThemeProvider } from '@gate/gate-ui';
+import { ThemeProvider } from '@/ui/compat';
 import { useState } from 'react';
 import { QueuePanel } from './QueuePanel';
 import { TaskMaterialPicker, type TaskMaterial } from './TaskMaterialPicker';

@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import * as GateUI from '@gate/gate-ui';
+import * as GateUI from '@/ui/compat';
 import { ReleaseBusinessDistribution, ReleaseClientDonut } from './ReleaseDistributionCharts';
 
 beforeEach(() => {

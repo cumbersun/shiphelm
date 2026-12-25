@@ -2,7 +2,7 @@ import { type ReactNode } from 'react';
 import { useListCollapsedGroups } from './useListCollapsedGroups';
 import type { BoardCard, BoardColumn, BoardStatus } from '@/api/workbenchApi';
 import type { LifecycleUser } from '@/api/requirementApi';
-import { Tooltip } from '@gate/gate-ui';
+import { Tooltip } from '@/ui/compat';
 import { MANAGEMENT_TOOLBAR_BUTTON_CLASS_NAME } from '@/components/advanced-entity/managementListStyles';
 import { WorkbenchExpandIcon } from './WorkbenchExpandIcon';
 import { IconChevronDown, IconSparkles } from '@/ui/icons';

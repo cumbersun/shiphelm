@@ -14,7 +14,7 @@ import {
   Pagination,
   Textarea,
   showNotification,
-} from '@gate/gate-ui';
+} from '@/ui/compat';
 import {
   CreateButton,
   DangerConfirmDialog,

@@ -1,6 +1,6 @@
 import { beforeEach, afterEach, expect, test, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { ThemeProvider } from '@gate/gate-ui';
+import { ThemeProvider } from '@/ui/compat';
 import { WorkflowJSONOutputs, hasVisibleJSONOutput } from './WorkflowJSONOutputs';
 import type { JSONPresentation } from './jsonPresentation';
 import type { DocumentMaterial, StepDetail } from './runtimeApi';

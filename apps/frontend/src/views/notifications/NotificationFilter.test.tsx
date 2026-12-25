@@ -2,11 +2,11 @@ import { useState } from 'react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { ThemeProvider } from '@gate/gate-ui';
+import { ThemeProvider } from '@/ui/compat';
 import type { NotificationFilters } from '@/api/notificationsApi';
 import { NotificationFilter, NotificationFilterSummary, type NotificationFilterEditing } from './NotificationFilter';
 
-vi.mock('@gate/gate-ui', async (importOriginal) => ({ ...await importOriginal<object>(), showNotification: vi.fn() }));
+vi.mock('@/ui/compat', async (importOriginal) => ({ ...await importOriginal<object>(), showNotification: vi.fn() }));
 vi.unmock('@/ui/Popover');
 const applied = vi.fn();
 function Harness() {

@@ -21,6 +21,8 @@ export interface AvatarProps extends HTMLAttributes<HTMLDivElement> {
     bg?: string;
     autoContrast?: boolean;
     customDefaultImage?: ReactNode;
+    customBrokenImage?: ReactNode;
+    objectFit?: CSSProperties['objectFit'];
     children?: ReactNode;
 }
 
@@ -95,6 +97,8 @@ function AvatarRoot({
     bg,
     autoContrast: _autoContrast,
     customDefaultImage,
+    customBrokenImage,
+    objectFit = 'cover',
     className,
     style,
     children,
@@ -144,10 +148,13 @@ function AvatarRoot({
                     src={src ?? undefined}
                     alt={alt ?? name ?? ''}
                     onError={() => setImgFailed(true)}
-                    className="h-full w-full object-cover"
+                    className="h-full w-full"
+                    style={{ objectFit }}
                 />
             ) : children !== undefined ? (
                 children
+            ) : imgFailed && customBrokenImage !== undefined ? (
+                customBrokenImage
             ) : customDefaultImage !== undefined ? (
                 customDefaultImage
             ) : initials ? (

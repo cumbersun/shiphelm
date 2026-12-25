@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, Modal, Radio } from '@gate/gate-ui';
+import { Button, Modal, Radio } from '@/ui/compat';
 import { Tag } from '@/ui';
 import type {
     CaseCommitConflictItem,

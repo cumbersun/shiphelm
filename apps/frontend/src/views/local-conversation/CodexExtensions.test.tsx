@@ -1,6 +1,6 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { ThemeProvider } from '@gate/gate-ui';
+import { ThemeProvider } from '@/ui/compat';
 import { CursorInteractionCard } from './CursorExtensions';
 import { CodexExtensionRecord } from './CodexExtensions';
 import { runProgress } from './runProgress';

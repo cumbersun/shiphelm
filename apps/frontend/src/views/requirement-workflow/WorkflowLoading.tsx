@@ -1,4 +1,4 @@
-import { Skeleton } from '@gate/gate-ui';
+import { Skeleton } from '@/ui/compat';
 import { ConversationLoading } from '../local-conversation/ConversationLoading';
 import { WorkflowLayout, WorkflowResultPanel, WorkflowSidebar } from './WorkflowLayout';
 import type { RuntimeField } from './runtimeApi';

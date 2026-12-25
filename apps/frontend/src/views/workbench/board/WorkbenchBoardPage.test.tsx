@@ -56,8 +56,8 @@ vi.mock('@/ui/DatePicker', () => ({
     }),
 }));
 
-const gateMocks = await import('@gate/gate-ui');
-vi.doMock('@gate/gate-ui', () => ({ ...gateMocks, showNotification: mocks.notify, hideNotification: vi.fn() }));
+const gateMocks = await import('@/ui/compat');
+vi.doMock('@/ui/compat', () => ({ ...gateMocks, showNotification: mocks.notify, hideNotification: vi.fn() }));
 const { WorkbenchBoardPage } = await import('../WorkbenchBoardPage');
 
 const generatedAt = '2026-09-10T04:00:00Z';

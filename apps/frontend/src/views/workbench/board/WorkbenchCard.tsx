@@ -4,7 +4,7 @@ import { memo, useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, 
 import { useDebounce } from 'ahooks';
 import dayjs from 'dayjs';
 import { UserRound } from 'lucide-react';
-import { Avatar, Input as GateInput, Select as GateSelect, MultiSelect as GateMultiSelect, type MultiSelectProps, SelectItemCheckIcon, Tooltip, showNotification } from '@gate/gate-ui';
+import { Avatar, Input as GateInput, Select as GateSelect, MultiSelect as GateMultiSelect, type MultiSelectProps, SelectItemCheckIcon, Tooltip, showNotification } from '@/ui/compat';
 import { DatePickerDesktop, DateRangePickerDesktop, type DatePickerDesktopProps, type DateRangePickerRef } from '@/ui/DatePicker';
 import type { BoardAssignee, BoardCard } from '@/api/workbenchApi';
 import { useUsersQuery, type LifecycleUser } from '@/api/requirementApi';

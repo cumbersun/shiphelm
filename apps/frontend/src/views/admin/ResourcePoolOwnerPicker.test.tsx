@@ -3,7 +3,7 @@ import { expect, it, vi } from 'vitest';
 import type { ChangeEventHandler } from 'react';
 import { ResourcePoolOwnerPicker } from './ResourcePoolOwnerPicker';
 
-vi.mock('@gate/gate-ui', async () => {
+vi.mock('@/ui/compat', async () => {
     return {
         Switch: ({ checked, disabled, onChange, 'aria-label': ariaLabel }: { checked?: boolean; disabled?: boolean; onChange?: ChangeEventHandler<HTMLInputElement>; 'aria-label'?: string }) => (
             <input type="checkbox" role="switch" aria-label={ariaLabel} checked={checked} disabled={disabled} onChange={onChange} />

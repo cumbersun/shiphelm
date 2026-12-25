@@ -4,7 +4,7 @@ import { usePropertySelectionDraft, propertySelectionEqual } from '@/ui/usePrope
 import { RequirementMultiValueCell } from '@/components/advanced-entity/RequirementMultiValueCell';
 import { PropertyMenuFeedback } from '@/ui/PropertyMenuFeedback';
 import { CascaderOptionLabel } from '@/ui/CascaderOptionViews';
-import { Checkbox as GateCheckbox } from '@gate/gate-ui';
+import { Checkbox as GateCheckbox } from '@/ui/compat';
 import { FeedbackFormItem, RequiredFieldLabel } from '@/ui/FormFieldFeedback';
 import './requirementCreatePresentation.css';
 import { PROPERTY_TAG_CLASS } from '@/ui/PropertyTag';
@@ -19,7 +19,7 @@ import {
     Alert as GateAlert,
     Button as GateButton,
     showNotification,
-} from '@gate/gate-ui';
+} from '@/ui/compat';
 import { DrawerClose, FileUpload, type FileUploadItem } from '@/ui';
 import { useUserPickerOrder } from '@/ui/useUserPickerOrder';
 import { ConcentricRing as GateLoading } from '@/ui/ConcentricRing';

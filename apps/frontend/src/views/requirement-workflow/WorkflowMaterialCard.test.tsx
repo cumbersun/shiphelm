@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { ThemeProvider } from '@gate/gate-ui';
+import { ThemeProvider } from '@/ui/compat';
 import { MaterialCard, downloadMaterial } from './WorkflowMaterialCard';
 import type { Material } from './model';
 const document: Material = { id: 'notes', nodeId: 'solution', name: '验证说明.md', version: 2, body: '# 正文', format: 'markdown', group: 'output', origin: 'generated', read: 'ready' };

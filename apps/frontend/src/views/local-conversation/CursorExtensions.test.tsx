@@ -1,6 +1,6 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { ThemeProvider } from '@gate/gate-ui';
+import { ThemeProvider } from '@/ui/compat';
 import { ApprovalPanel } from './Permissions';
 import { CursorExtensionRecord } from './CursorExtensions';
 import { timelineSteps } from './RunTimeline';

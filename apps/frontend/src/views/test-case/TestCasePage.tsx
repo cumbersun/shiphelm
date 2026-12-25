@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useDebounce } from 'ahooks';
-import { Button, Input, Modal, Select, Tooltip, showNotification } from '@gate/gate-ui';
+import { Button, Input, Modal, Select, Tooltip, showNotification } from '@/ui/compat';
 import tableStyles from '@/components/advanced-entity/ManagementTableHeader.module.css';
 import {
     MANAGEMENT_DATA_TABLE_CLASS_NAME,

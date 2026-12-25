@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Filter } from 'lucide-react';
-import { SelectItemCheckIcon } from '@gate/gate-ui';
+import { SelectItemCheckIcon } from '@/ui/compat';
 import { PopupMenu } from '@/ui/PopupMenu';
 import { SelectChevronIcon } from '@/ui/SelectChevronIcon';
 

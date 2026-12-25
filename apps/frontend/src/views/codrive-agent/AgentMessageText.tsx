@@ -1,5 +1,5 @@
 import { useMemo, useState, type ComponentProps } from 'react';
-import { Button, Modal } from '@gate/gate-ui';
+import { Button, Modal } from '@/ui/compat';
 import { Link } from 'react-router-dom';
 import { Streamdown, type ExtraProps } from 'streamdown';
 import { AGENT_LONG_TEXT_COLLAPSE_CHARS } from './constants/agentCopy';

@@ -4,7 +4,7 @@ import type { ReactElement } from 'react';
 import { ResourcePoolModuleBusinessPrerequisite, ResourcePoolModulePicker } from './ResourcePoolModulePicker';
 import type { ResourcePoolTagOption } from './ResourcePoolTagPicker';
 
-vi.mock('@gate/gate-ui', async () => {
+vi.mock('@/ui/compat', async () => {
     const React = await import('react');
 
     return {

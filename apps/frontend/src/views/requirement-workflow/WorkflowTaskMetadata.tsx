@@ -1,4 +1,4 @@
-import { Tooltip } from '@gate/gate-ui';
+import { Tooltip } from '@/ui/compat';
 import { APP_OVERLAY_Z_INDEX } from '@/ui/overlayZIndex';
 import { ParticipantAvatarStack, ParticipantMembersTooltip } from '../requirement-lifecycle/ParticipantMembersPresentation';
 import type { WorkItem } from '@/types/requirementWorkflow';

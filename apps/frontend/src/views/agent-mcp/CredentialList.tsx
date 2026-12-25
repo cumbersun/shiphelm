@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Button, Skeleton } from '@gate/gate-ui';
+import { Button, Skeleton } from '@/ui/compat';
 import { DeleteButton, EditButton, ROW_TEXT_ACTION_BUTTON_PROPS, Tag } from '@/ui';
 import { EntityPropertyValue } from '@/components/advanced-entity/EntityPropertyValue';
 import { IconAlertTriangle, IconCircleCheck, IconCircleMinus, IconCircleX } from '@/ui/icons';

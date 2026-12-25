@@ -31,7 +31,7 @@ import { PointerActivationConstraints } from '@dnd-kit/dom';
 import { RotateCcw } from 'lucide-react';
 import { IconBug } from '@/ui/icons';
 import { ManagementTabs } from '@/components/advanced-entity/ManagementTabs';
-import { Button, Tooltip, showNotification, hideNotification } from '@gate/gate-ui';
+import { Button, Tooltip, showNotification, hideNotification } from '@/ui/compat';
 import { MANAGEMENT_LIST_SEARCH_INPUT_CLASS_NAME, MANAGEMENT_LIST_SEARCH_INPUT_STYLES, MANAGEMENT_TOOLBAR_BUTTON_CLASS_NAME } from '@/components/advanced-entity/managementListStyles';
 import '@/ui/detailSectionActionButton.css';
 import { useSearchParams } from 'react-router-dom';

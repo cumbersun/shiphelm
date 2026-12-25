@@ -1,4 +1,4 @@
-import { Tooltip } from '@gate/gate-ui';
+import { Tooltip } from '@/ui/compat';
 import { Tag } from '@/ui/Tag';
 import { IconAt, IconBellRinging, IconMessageReply, IconMessage, IconSparkles, IconSpeakerphone } from '@/ui/icons';
 import type { NotificationGroup } from '@/api/notificationsApi';

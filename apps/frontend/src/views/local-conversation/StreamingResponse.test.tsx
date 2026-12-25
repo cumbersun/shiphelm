@@ -7,7 +7,7 @@ import type { Snapshot, RunEvent } from './session';
 
 vi.mock('./api', () => ({ conversationAPI: { events: async () => [] } }));
 vi.mock('@/ui', () => ({ InlineLoading: () => <span>加载</span> }));
-vi.mock('@gate/gate-ui', () => ({ Tooltip: ({ children }: { children: React.ReactNode }) => children, showNotification: vi.fn() }));
+vi.mock('@/ui/compat', () => ({ Tooltip: ({ children }: { children: React.ReactNode }) => children, showNotification: vi.fn() }));
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 function frames() {
     vi.useFakeTimers();

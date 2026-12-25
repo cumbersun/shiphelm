@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, showNotification } from '@gate/gate-ui';
+import { Button, showNotification } from '@/ui/compat';
 import { DataTable, RightDrawer, type DataTableColumnDef } from '@/ui';
 import { EmptyState } from '@/ui/EmptyState';
 import { getApiErrorCode } from '@/utils/request';

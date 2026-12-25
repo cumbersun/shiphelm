@@ -1,5 +1,5 @@
 import tableStyles from '@/components/advanced-entity/ManagementTableHeader.module.css';
-import { Alert, Button, Checkbox, Input, Tabs, showNotification } from '@gate/gate-ui';
+import { Alert, Button, Checkbox, Input, Tabs, showNotification } from '@/ui/compat';
 import { SectionLoading } from '@/ui/SectionLoading';
 import { AdminFormDialog } from './AdminFormDialog';
 import { keepPreviousData } from '@tanstack/react-query';

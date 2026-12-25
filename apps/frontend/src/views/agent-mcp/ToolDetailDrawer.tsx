@@ -1,4 +1,4 @@
-import { Button } from '@gate/gate-ui';
+import { Button } from '@/ui/compat';
 import { IconCopy as Copy } from '@/ui/icons';
 import { DrawerClose, RightDrawer, Tag } from '@/ui';
 import type { AgentMcpToolItem } from '@/api/agentMcpCatalogApi';

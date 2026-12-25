@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { Skeleton } from '@gate/gate-ui';
+import { Skeleton } from '@/ui/compat';
 import { ActivitySkeleton } from '@/ui/ContentSkeletons';
 import frameStyles from '@/ui/ManagementPageFrame.module.css';
 import { readNotificationWidth } from './notificationPresentation';

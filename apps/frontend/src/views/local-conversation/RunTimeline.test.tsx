@@ -10,7 +10,7 @@ const eventsAPI = vi.hoisted(() => vi.fn());
 const copy = vi.hoisted(() => vi.fn());
 const notify = vi.hoisted(() => vi.fn());
 vi.mock('@/utils/clipboard', () => ({ copyText: copy }));
-vi.mock('@gate/gate-ui', () => ({ Tooltip: ({ children }: { children: React.ReactNode }) => children, showNotification: notify }));
+vi.mock('@/ui/compat', () => ({ Tooltip: ({ children }: { children: React.ReactNode }) => children, showNotification: notify }));
 vi.mock('./api', () => ({ conversationAPI: { events: eventsAPI } }));
 vi.mock('@/ui', () => ({ InlineLoading: () => <span>加载指示</span> }));
 afterEach(() => { cleanup(); vi.clearAllMocks(); });

@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { fetchAnnouncementBanner, dismissAnnouncementBanner } from '@/api/notificationsApi';
 import { useCurrentUserStore } from '@/store/useCurrentUserStore';
-import { Button, Tooltip } from '@gate/gate-ui';
+import { Button, Tooltip } from '@/ui/compat';
 import { IconArrowUpRight, IconBell, IconX } from '@/ui/icons';
 import { useNotificationWindow } from './NotificationWindow';
 import './announcements.css';

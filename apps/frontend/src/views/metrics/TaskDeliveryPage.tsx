@@ -1,7 +1,7 @@
 import { usePublishPageSnapshot } from '@/views/codrive-agent/context/pageSnapshot';
 import { useMemo, useRef, useState, type ReactNode } from 'react';
 import dayjs from 'dayjs';
-import { Skeleton, Tooltip } from '@gate/gate-ui';
+import { Skeleton, Tooltip } from '@/ui/compat';
 import type { ExpandedState, OnChangeFn, SortingState } from '@tanstack/react-table';
 import { BusinessLineMultiCascader } from '@/components/BusinessLineMultiCascader';
 import { ManagementDateRangePicker } from '@/components/advanced-entity/ManagementDatePicker';

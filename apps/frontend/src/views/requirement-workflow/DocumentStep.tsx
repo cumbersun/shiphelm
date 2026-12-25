@@ -5,7 +5,7 @@ import { WorkflowRefreshButton } from './WorkflowRefreshButton';
 import { readManualDocumentFile } from './manualDocuments';
 import { Dialog } from '@/ui/Dialog';
 import { APP_OVERLAY_Z_INDEX } from '@/ui/overlayZIndex';
-import { Button, showNotification } from '@gate/gate-ui';
+import { Button, showNotification } from '@/ui/compat';
 import { WorkflowConfirmButton } from './WorkflowConfirmButton';
 import { WorkflowFiles } from './WorkflowFiles';
 import { WorkflowResultPanel } from './WorkflowLayout';

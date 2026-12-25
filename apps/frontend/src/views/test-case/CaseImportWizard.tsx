@@ -7,7 +7,7 @@ import {
 } from '@/views/requirement-lifecycle/RelatedRequirementsSidebarField';
 import { AlertTriangle } from 'lucide-react';
 import { Form } from 'antd';
-import { Button, Input, Modal, Radio, Select, Textarea, Tooltip, showNotification } from '@gate/gate-ui';
+import { Button, Input, Modal, Radio, Select, Textarea, Tooltip, showNotification } from '@/ui/compat';
 import { DataTable, InlineLoading, SectionLoading, Tag, type DataTableColumnDef } from '@/ui';
 import { EmptyState } from '@/ui/EmptyState';
 import { FeedbackFormItem } from '@/ui/FormFieldFeedback';

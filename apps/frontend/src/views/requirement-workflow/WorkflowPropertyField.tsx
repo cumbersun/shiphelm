@@ -6,7 +6,7 @@ import { RichTextHtmlPreview } from '@/components/RichTextHtmlPreview';
 import { isRichTextBlank } from '@/utils/richTextBlank';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { SidebarFieldEditor, SidebarFieldTrigger, sidebarFieldValueTextClass } from '../requirement-lifecycle/requirementDetailSidebarRowLayout';
-import { Button } from '@gate/gate-ui';
+import { Button } from '@/ui/compat';
 import { Dialog } from '@/ui/Dialog';
 import { APP_OVERLAY_Z_INDEX } from '@/ui/overlayZIndex';
 import { Check, X } from 'lucide-react';

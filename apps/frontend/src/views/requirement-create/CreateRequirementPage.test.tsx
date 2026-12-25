@@ -21,7 +21,7 @@ const fixture = vi.hoisted(() => ({
     ] }] },
     empty: [],
 }));
-vi.mock('@gate/gate-ui', () => ({
+vi.mock('@/ui/compat', () => ({
     showNotification: fixture.notify,
     Tooltip: ({ children }: any) => <>{children}</>,
     Button: ({ children, htmlType, disabled, loading, onClick }: any) => <button type={htmlType || 'button'} disabled={disabled || loading} onClick={onClick}>{children}</button>,

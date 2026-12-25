@@ -31,7 +31,7 @@ import { PanelResizeHandle, useExecutionLayout } from './ExecutionLayout';
 import { useSearchParams } from 'react-router-dom';
 import { DraftImages, useImageDrafts } from './MessageImages';
 import { RequestContextChips, selectionPayload, type HubItem } from './RequestContextPicker';
-import { Button, Tabs, showNotification } from '@gate/gate-ui';
+import { Button, Tabs, showNotification } from '@/ui/compat';
 import { Dialog } from '@/ui';
 import { MANAGEMENT_COMPACT_PRIMARY_TAB_CLASS_NAMES, MANAGEMENT_PRIMARY_TAB_SIZE } from '@/components/advanced-entity/managementListStyles';
 import { GatewayConnectionDialog, WorkflowConnectionDialog } from '@/components/gateway-connection/GatewayConnectionDialog';

@@ -1,6 +1,6 @@
 import { EmptyState } from '@/ui/EmptyState';
 import { useState } from 'react';
-import { Alert, Button, Skeleton, showNotification } from '@gate/gate-ui';
+import { Alert, Button, Skeleton, showNotification } from '@/ui/compat';
 import { DrawerClose, RightDrawer, SectionLoading } from '@/ui';
 import {
     useReplayUserWebhookDeliveryMutation,

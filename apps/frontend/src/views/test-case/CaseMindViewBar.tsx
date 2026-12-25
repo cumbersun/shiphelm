@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Tooltip } from '@gate/gate-ui';
+import { Tooltip } from '@/ui/compat';
 import { Maximize2, Minimize2, Redo2, Undo2 } from 'lucide-react';
 import type { LevelTarget } from './mindLevels';
 

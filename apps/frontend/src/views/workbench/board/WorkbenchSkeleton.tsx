@@ -1,4 +1,4 @@
-import { Skeleton } from '@gate/gate-ui';
+import { Skeleton } from '@/ui/compat';
 import { BOARD_COLUMNS } from './boardModel';
 import { WorkbenchPageFrame } from './WorkbenchPageFrame';
 

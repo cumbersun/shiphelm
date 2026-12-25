@@ -1,4 +1,4 @@
-import { Tooltip, showNotification } from '@gate/gate-ui';
+import { Tooltip, showNotification } from '@/ui/compat';
 import { copyText } from '@/utils/clipboard';
 
 export function MessageActions({ content, timestamp, assistant = false, alwaysVisible = false }: { alwaysVisible?: boolean; content: string; timestamp?: string; assistant?: boolean }) {

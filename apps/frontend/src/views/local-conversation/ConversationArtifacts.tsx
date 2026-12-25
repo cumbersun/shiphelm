@@ -1,6 +1,6 @@
 import { ExecutionResourceLoading } from './ExecutionResourceLoading';
 import { useEffect, useRef, useState } from 'react';
-import { Button, Tooltip } from '@gate/gate-ui';
+import { Button, Tooltip } from '@/ui/compat';
 import { FolderOpen } from 'lucide-react';
 import { Dialog } from '@/ui';
 import { EmptyState } from '@/ui/EmptyState';
