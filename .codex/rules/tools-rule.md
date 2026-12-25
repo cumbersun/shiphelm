@@ -25,7 +25,7 @@ gh -R cumbersun/shiphelm pr checks <N> --json name,state,bucket
 - `gh issue list` 默认 `--state open`、`--limit 30`；查全量/复核标签须显式传参。**严禁**用 `gh issue list --json ...,body` 一次拉多条长正文（易触发工具输出截断丢单且不含评论）；应先拉轻量列表（`number,title,labels`），再逐条 `gh issue view <N> --comments` 或调用 `python3 scripts/shiphelm/dispatch.py plan --json`。
 - 阶段标签（`task-todo` / `task-agent-doing` / `task-reviewing` / `task-blocked` / `task-failed`）互斥；流转时同时 `--add-label` 与 `--remove-label`。
 - 多行评论/PR 正文用 `--body-file` 或 heredoc 临时文件；Worker PR 正文写 `Refs #<N>`，禁止自动关单关键字。
-- `gh pr checks` 仍有 pending 时退出码为 **8**，需结合 `--json` 的 `bucket`/`state` 判断；Verifier 不 checkout Worker 分支，不得 `gh pr merge` 或 `gh issue close`。
+- `gh pr checks` 仍有 pending 时退出码为 **8**，需结合 `--json` 的 `bucket`/`state` 判断；Verifier 不 checkout Worker 分支，不得由 Agent 自行 `gh pr merge` 或 `gh issue close`。自动合并目标方案只能经由 0-Token 门禁脚本 `scripts/shiphelm/automerge.py`（**目标，未上线**；上线前由维护者人工合并；见 [MultiCA 自动化工作流 §4.1](../../docs/automation/multica-workflow.md#41-角色职责精简三角色)）。
 - 不要打印 `gh auth token`；HTTPS 登录配置见 [开发指南](../../docs/development.md)。
 
 ## 3. MultiCA：`multica`（已安装，daemon 托管）

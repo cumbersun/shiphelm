@@ -452,6 +452,59 @@ systemctl --user list-timers multica-quota-recover.timer --no-pager
 
 ---
 
+### 6.6 PR 自动合并（AutoMerge）定时器部署与验证（目标，未上线）
+
+为消除“Verifier 已 `VERIFIER_RESULT: PASS` 但无人合并 PR，导致下游 `DEPENDS_ON` 依赖链永久停在 `waiting_deps`”的断链，目标方案由本机 0-Token 脚本 `scripts/shiphelm/automerge.py` 在严格门禁下自动执行 `gh pr merge <N> --merge --match-head-commit <sha>`，合并后触发 `dispatch.py apply` 解锁下游。完整门禁、降级与文书约定见 [MultiCA 自动化工作流 §4.1](../automation/multica-workflow.md#41-角色职责精简三角色)。以下 unit 与命令仅为部署预案，**尚未在本机启用**，待脚本、测试与 Verifier 卡片新字段（`VERIFIER_PR` / `VERIFIER_SHA`）落地后再执行：
+
+```bash
+# 0. 预检：脚本启动会先校验 gh auth status 与 multica daemon status，认证失效直接非 0 退出
+# 1. 只读预检（0 副作用）：列出满足合并条件 / 待降级 / 被跳过的 PR（含 legacy_no_sha 原因）
+python3 /data/home/shiphelm/scripts/shiphelm/automerge.py plan
+
+# 2. 灰度演练
+python3 /data/home/shiphelm/scripts/shiphelm/automerge.py apply --dry-run
+
+# 3. 注册用户级 systemd service + timer（每 5 分钟执行一次，与 quota-recover 同款）
+cat >~/.config/systemd/user/shiphelm-automerge.service <<'EOF'
+[Unit]
+Description=ShipHelm PR auto-merge gate after VERIFIER_RESULT PASS
+After=multica-daemon.service
+
+[Service]
+Type=oneshot
+Environment="PATH=/data/home/.local/bin:/usr/local/bin:/usr/bin:/bin"
+ExecStart=/usr/bin/python3 /data/home/shiphelm/scripts/shiphelm/automerge.py apply --repo cumbersun/shiphelm
+EOF
+
+cat >~/.config/systemd/user/shiphelm-automerge.timer <<'EOF'
+[Unit]
+Description=Run ShipHelm PR auto-merge gate every 5 minutes
+
+[Timer]
+OnBootSec=4m
+OnUnitActiveSec=5m
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+EOF
+
+systemctl --user daemon-reload
+systemctl --user enable --now shiphelm-automerge.timer
+systemctl --user list-timers shiphelm-automerge.timer --no-pager
+
+# 4. 回滚/暂停（立即停止自动合并，不影响已合并 PR）
+systemctl --user disable --now shiphelm-automerge.timer
+```
+
+- 认证预检：每轮先校验 `gh auth status` 与 `multica daemon status`，失败时非 0 退出并记录错误，不能静默当作“无待办”。
+- 互斥：脚本内部使用 `/data/home/.local/state/shiphelm-automerge.lock` 排他锁；合并后调用 `dispatch.py apply` 时使用 `dispatch.py` 自己的 `shiphelm-dispatch.lock`，若返回 `{"skipped": true, ...}`（Webhook Dispatcher 正在运行）或异常，则保留 `~/.local/state/shiphelm-automerge.json` 中的待办并在下一轮重试，直到刷新成功才清除，避免合并后解锁动作丢失。
+- 边界：只处理 `OPEN` + `base=main` + 非 draft + `mergeable == MERGEABLE` + 最新 PASS 卡片带 `VERIFIER_PR`/`VERIFIER_SHA` 且 `VERIFIER_SHA == headRefOid` 的 PR；`statusCheckRollup` 须至少有一条检查且无进行中项（不要求全绿）；`BEHIND` 不阻断，仅 `DIRTY` 或合并失败触发退回 Worker；缺新字段的历史 PASS 卡片（`legacy_no_sha`）一律跳过，继续由维护者人工合并。不碰 GitHub `task-reviewing → wbs-done` 人类验收闭环，不关闭 GitHub Issue。
+- 联动：合并后 MultiCA 默认自动置 `done`（代码侧收口）；`shiphelm-uat close-merged` 在 MultiCA 已 `done` 时会跳过其状态/评论写入，只完成 GitHub `wbs-done` 关单，人类 dev 验收记录以 GitHub Issue 为准（如需 MultiCA 侧 UAT 评论，后续在 `uat.py` 单独调整）。
+- 节奏：`shiphelm-automerge.timer` 与 `multica-quota-recover.timer` 均为 5 分钟（`OnBootSec` 分别为 4m / 3m），两者互不依赖，可同时启用。
+
+---
+
 ## 7. 常见问题 FAQ 与排障手册
 
 ### Q1：`worker.js` 的 `fetch` 增加了 `ctx` 参数，代码里其他 `fetch(...)` 需要改吗？不传 `ctx` 会报错吗？
