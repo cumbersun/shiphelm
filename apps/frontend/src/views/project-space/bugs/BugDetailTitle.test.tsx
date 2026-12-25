@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { BugDetailTitle } from './BugDetailTitle';
 import type { InputHTMLAttributes } from 'react';
 
-vi.mock('@gate/gate-ui', () => ({
+vi.mock('@/ui/compat', () => ({
     showNotification: vi.fn(),
     Input: ({ classNames: _classNames, h: _height, size: _size, ...props }: InputHTMLAttributes<HTMLInputElement> & { classNames?: unknown; h?: number }) => <input {...props} />,
 }));

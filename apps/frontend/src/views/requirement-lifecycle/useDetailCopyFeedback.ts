@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { showNotification } from '@gate/gate-ui';
+import { showNotification } from '@/ui/compat';
 
 export function useDetailCopyFeedback(ownerKey: string) {
     const [copied, setCopied] = useState(false);

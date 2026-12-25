@@ -5,7 +5,7 @@ import { parseWorkItemScheduleDate as parseScheduleDate } from '../workItemSched
 import { useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useDebounce } from 'ahooks';
 import dayjs, { type Dayjs } from 'dayjs';
-import { Avatar as GateAvatar, Textarea as GateTextarea, showNotification } from '@gate/gate-ui';
+import { Avatar as GateAvatar, Textarea as GateTextarea, showNotification } from '@/ui/compat';
 import { SidebarUserOptionRow, SidebarUserSelect } from '@/ui';
 import { useUserPickerOrder } from '@/ui/useUserPickerOrder';
 import { CascaderOptionLabel } from '@/ui/CascaderOptionViews';

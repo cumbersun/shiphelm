@@ -12,7 +12,7 @@ import scenarioListCheckIcon from '@/assets/hub/scenario-list-check.svg';
 import suitableScenarioIcon from '@/assets/hub/scenario-suitable.svg';
 import unsuitableScenarioIcon from '@/assets/hub/scenario-unsuitable.svg';
 import { IconTarget as AimOutlinedIcon, IconHierarchy as ApartmentOutlinedIcon, IconClipboardCheck as AuditOutlinedIcon, IconBook as BookOutlinedIcon, IconGitBranch as BranchesOutlinedIcon, IconRepeat as RetweetOutlinedIcon, IconShieldCheck as SafetyCertificateOutlinedIcon, IconUser as UserOutlinedIcon } from '@/ui/icons';
-import { Avatar, Button, Input, Select, Textarea, showNotification } from '@gate/gate-ui';
+import { Avatar, Button, Input, Select, Textarea, showNotification } from '@/ui/compat';
 import JSZip from 'jszip';
 import { useCallback, useRef, useState, type ChangeEvent, type DragEvent, type KeyboardEvent, type ReactNode } from 'react';
 import { Dialog } from '@/ui';

@@ -1,4 +1,4 @@
-import { Radio } from '@gate/gate-ui';
+import { Radio } from '@/ui/compat';
 import type { RegionalFlowControlKey, RegionalFlowState } from '@/types/requirementWorkflow';
 
 const controls: Array<[RegionalFlowControlKey, string]> = [

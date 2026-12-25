@@ -1,12 +1,12 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, expect, it, vi } from 'vitest';
-import { ThemeProvider } from '@gate/gate-ui';
+import { ThemeProvider } from '@/ui/compat';
 import { buildProjectMemberPickerOptions, collaborationRoleMenuContentStyle, CollaborationBusinessConfirmButton, CollaborationRoleLabel, OverflowMemberPills, PeoplePicker } from './ProjectMembersPanel';
 import { PopupMenu as RealPopupMenu } from '@/ui/PopupMenu';
 
-vi.mock('@gate/gate-ui', async (importOriginal) => {
-    const actual = await importOriginal<typeof import('@gate/gate-ui')>();
+vi.mock('@/ui/compat', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('@/ui/compat')>();
     return {
         ...actual,
         Avatar: ({ name, size }: { name: string; size: number }) => <span aria-label={name} data-size={size}>{name.slice(0, 1)}</span>,

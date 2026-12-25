@@ -5,7 +5,7 @@
  * @owner wick-fe
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Button, showNotification } from '@gate/gate-ui';
+import { Button, showNotification } from '@/ui/compat';
 import type { BugEnumItem, BugEnumsMap, PatchBugInput } from '@/api/bugApi';
 import type { BugDetail, BugRetrospectivePatch } from '@/types/bug';
 import { SectionHeaderTitle, Tag } from '@/ui';

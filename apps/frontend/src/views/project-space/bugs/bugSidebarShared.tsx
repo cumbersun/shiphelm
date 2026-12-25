@@ -2,7 +2,7 @@ import { BUG_STATUS_LABELS, type BugStatusTagTone } from '@/components/advanced-
 import type { BugStatus } from '@/types/bug';
 import { PROPERTY_NEUTRAL_ICON_CLASS, PROPERTY_OPTION_CLASS, PROPERTY_SEARCH_CLASS, propertyMenuProps } from '@/ui/propertyPresentation';
 import { IconBug, IconCheck, IconDeviceMobile, IconEye, IconFileText, IconMinus, IconRefresh, IconTarget } from '@/ui/icons';
-import { Avatar as GateAvatar } from '@gate/gate-ui';
+import { Avatar as GateAvatar } from '@/ui/compat';
 import type { BugEnumItem } from '@/api/bugApi';
 import type { BugReproducible, BugSeverity } from '@/types/bug';
 

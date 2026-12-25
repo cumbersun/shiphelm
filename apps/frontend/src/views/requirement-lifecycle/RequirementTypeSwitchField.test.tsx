@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { ThemeProvider } from '@gate/gate-ui';
+import { ThemeProvider } from '@/ui/compat';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import type { Requirement } from '@/types/requirementWorkflow';
@@ -32,8 +32,8 @@ const mocks = vi.hoisted(() => ({
     },
 }));
 
-vi.mock('@gate/gate-ui', async (importOriginal) => {
-    const actual = await importOriginal<typeof import('@gate/gate-ui')>();
+vi.mock('@/ui/compat', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('@/ui/compat')>();
     const { MockModal } = await import('@/ui/test/gateUiMocks');
     return { ...actual, Modal: MockModal, showNotification: mocks.notify };
 });

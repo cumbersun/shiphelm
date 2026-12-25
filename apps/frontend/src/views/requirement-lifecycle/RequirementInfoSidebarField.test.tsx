@@ -6,7 +6,7 @@ import { RequirementInfoSidebarField } from './RequirementInfoSidebarField';
 import { notifyRequirementDetailEditStart } from './requirementDetailEditSession';
 
 // Vendor boundary deliberately delivers callbacks even while disabled.
-vi.mock('@gate/gate-ui', () => {
+vi.mock('@/ui/compat', () => {
     type Props = { withSearchBox?: boolean; minDropdownHeight?: number; classNames?: { dropdown?: string }; value: string | string[]; data: Array<{ value: string; label: string; disabled?: boolean }>; dropdownOpened: boolean; onDropdownOpen: () => void; onDropdownClose: () => void; onChange: (value: string | string[]) => void; footerSection?: ReactNode; targetComponent: (p: { onClick: () => void }) => ReactNode; };
     const Menu = ({ multiple = false, ...props }: Props & { multiple?: boolean }) => <>
         {props.targetComponent({ onClick: () => props.dropdownOpened ? props.onDropdownClose() : props.onDropdownOpen() })}

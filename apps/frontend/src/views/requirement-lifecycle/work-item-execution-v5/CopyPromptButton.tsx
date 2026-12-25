@@ -2,7 +2,7 @@ import { useExecutionEntry } from '@/lib/analytics/executionUsage';
 import { trackUsage, usageId } from '@/lib/analytics/usage';
 import { ConcentricRing as Loading } from '@/ui/ConcentricRing';
 import { useMemo, useRef, useState } from 'react';
-import { showNotification, Tooltip } from '@gate/gate-ui';
+import { showNotification, Tooltip } from '@/ui/compat';
 import { Popover } from '@/ui/Popover';
 import { useAgentsQuery } from '@/api/agentApi';
 import { useCurrentUserStore } from '@/store/useCurrentUserStore';

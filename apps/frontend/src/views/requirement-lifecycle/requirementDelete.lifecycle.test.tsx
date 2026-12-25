@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { showNotification } from '@gate/gate-ui';
+import { showNotification } from '@/ui/compat';
 import { request } from '@/utils/request';
 import { REQUIREMENT_LIST_REFRESH_EVENT, useRequirementArtifactsQuery, useRequirementQuery } from '@/api/requirementApi';
 import { useRequirementAcceptanceReportsQuery } from '@/api/acceptanceReportApi';
@@ -12,7 +12,7 @@ import { useRequirementDeleteAction } from './useRequirementDeleteAction';
 
 const mocks = vi.hoisted(() => ({ error: vi.fn() }));
 vi.mock('@/store/useCurrentUserStore', () => ({ useCurrentUserStore: (selector: (state: unknown) => unknown) => selector({ user: { is_super_admin: true } }) }));
-vi.mock('@gate/gate-ui', async () => {
+vi.mock('@/ui/compat', async () => {
     const { MockModal } = await import('@/ui/test/gateUiMocks');
     return {
         Modal: MockModal,

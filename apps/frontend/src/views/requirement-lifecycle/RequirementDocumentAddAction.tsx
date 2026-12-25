@@ -1,7 +1,7 @@
 import '@/ui/detailSectionActionButton.css';
 import { documentAddMenuStyles } from './documentAddMenuStyles';
 import { useEffect, useRef, useState } from 'react';
-import { Button, Input, Modal, showNotification, Tooltip } from '@gate/gate-ui';
+import { Button, Input, Modal, showNotification, Tooltip } from '@/ui/compat';
 import { InlineLoading, PopupMenu } from '@/ui';
 import { IconAlertCircle, IconCircleCheck, IconFileText, IconInfoCircle, IconLink, IconPlus } from '@/ui/icons';
 import { resolveLarkDocumentTitle, useCreateRequirementArtifactLinkMutation } from '@/api/requirementApi';

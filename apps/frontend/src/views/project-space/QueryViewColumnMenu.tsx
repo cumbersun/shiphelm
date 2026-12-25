@@ -7,7 +7,7 @@ import { IconDots } from '@/ui/icons';
  */
 import { COMPACT_DIALOG_CLASS_NAMES, COMPACT_DIALOG_FOOTER_CLASS_NAME } from '@/ui/compactDialogStyles';
 import { useState } from 'react';
-import { Button, Input, Modal, NumberInput } from '@gate/gate-ui';
+import { Button, Input, Modal, NumberInput } from '@/ui/compat';
 
 import { PopupMenu } from '@/ui';
 import type { EntityColumnConfig, EntityFieldDef } from '@/components/advanced-entity/advancedEntityTypes';

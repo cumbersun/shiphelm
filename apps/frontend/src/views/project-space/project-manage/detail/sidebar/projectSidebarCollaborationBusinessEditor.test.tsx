@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { ThemeProvider } from '@gate/gate-ui';
+import { ThemeProvider } from '@/ui/compat';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { ProjectSidebarCollaborationBusinessEditor } from './projectSidebarFormFields';
 
-vi.mock('@gate/gate-ui', async (importOriginal) => {
-    const actual = await importOriginal<typeof import('@gate/gate-ui')>();
+vi.mock('@/ui/compat', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('@/ui/compat')>();
     return {
         ...actual,
         Input: ({ value, onChange, placeholder }: React.InputHTMLAttributes<HTMLInputElement>) => (

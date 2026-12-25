@@ -10,7 +10,7 @@ import { PropertyEmptyValue } from '@/ui/PropertyEmptyValue';
  */
 import { useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { Avatar as GateAvatar, showNotification } from '@gate/gate-ui';
+import { Avatar as GateAvatar, showNotification } from '@/ui/compat';
 import {
     usePatchProjectMemberMutation,
     useProjectMembersQuery,

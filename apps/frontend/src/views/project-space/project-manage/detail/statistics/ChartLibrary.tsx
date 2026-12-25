@@ -2,7 +2,7 @@ import * as Popover from '@radix-ui/react-popover';
 import { useMediaQuery } from '@mantine/hooks';
 import { useDrawerDismissLayer } from '@/ui/RightDrawer';
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
-import { Button, Checkbox } from '@gate/gate-ui';
+import { Button, Checkbox } from '@/ui/compat';
 import { SearchInput } from '@/ui/SearchInput';
 import { EmptyState } from '@/ui/EmptyState';
 import { Tag } from '@/ui/Tag';

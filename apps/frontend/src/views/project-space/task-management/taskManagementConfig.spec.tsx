@@ -38,7 +38,7 @@ test('存为视图完整恢复列、排序、分组和关系条件', async () =>
     expect(await config.views!.fetch({})).toHaveLength(0);
 });
 
-vi.mock('@gate/gate-ui', () => ({ Tooltip: ({ children }: any) => <>{children}</>, Avatar: ({ src, alt }: { src?: string; alt?: string }) => <img src={src} alt={alt} /> }));
+vi.mock('@/ui/compat', () => ({ Tooltip: ({ children }: any) => <>{children}</>, Avatar: ({ src, alt }: { src?: string; alt?: string }) => <img src={src} alt={alt} /> }));
 
 test('人员列使用任务接口中的姓名和头像，不依赖首批人员选项', async () => {
     const gateway = createTaskFake();

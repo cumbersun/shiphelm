@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
-import { showNotification } from '@gate/gate-ui';
+import { showNotification } from '@/ui/compat';
 import { showErrorToast } from '@/utils/errorToast';
 import type { Requirement, WorkItem } from '@/types/requirementWorkflow';
 import { WorkItemExecutionDocumentsPanel } from './WorkItemExecutionDocumentsPanel';

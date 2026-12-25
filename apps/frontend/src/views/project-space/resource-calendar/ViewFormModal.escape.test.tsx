@@ -1,12 +1,12 @@
 import { useState } from 'react';
-import { ThemeProvider } from '@gate/gate-ui';
+import { ThemeProvider } from '@/ui/compat';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeAll, expect, it, vi } from 'vitest';
 import { ScheduleViewFormModal } from './ViewFormModal';
 import type { CreateViewFormState, PeopleGroupOption } from './types';
 
-vi.unmock('@gate/gate-ui');
+vi.unmock('@/ui/compat');
 vi.unmock('@/ui/Popover');
 const data = vi.hoisted(() => ({ users: [{ id: 'one', username: '成员甲' }], groups: [], orderOptions: (items: unknown) => items }));
 vi.mock('@/api/requirementApi', () => ({ useUsersQuery: () => ({ data: { list: data.users }, isFetching: false }) }));

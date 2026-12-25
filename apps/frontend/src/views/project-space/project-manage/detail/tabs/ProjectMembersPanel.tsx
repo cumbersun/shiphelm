@@ -16,7 +16,7 @@ import {
 } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
-import { Avatar as GateAvatar, Button as GateButton, Checkbox as GateCheckbox, Input as GateInput, HoverCard, Tooltip as GateTooltip, showNotification } from '@gate/gate-ui';
+import { Avatar as GateAvatar, Button as GateButton, Checkbox as GateCheckbox, Input as GateInput, HoverCard, Tooltip as GateTooltip, showNotification } from '@/ui/compat';
 import { IconPlus } from '@/ui/icons';
 import { collectProjectMemberRoleUserIds } from '@/api/projectMemberModel';
 import {

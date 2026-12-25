@@ -26,7 +26,7 @@ import {
     Skeleton,
     Tooltip as GateTooltip,
     showNotification,
-} from '@gate/gate-ui';
+} from '@/ui/compat';
 import { IconTarget, IconInfoCircle, IconChevronRight } from '@/ui/icons';
 import dayjs, { type Dayjs } from 'dayjs';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';

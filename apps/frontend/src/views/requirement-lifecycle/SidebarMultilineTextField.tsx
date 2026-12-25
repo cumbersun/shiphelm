@@ -1,6 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import * as Popover from '@radix-ui/react-popover';
-import { Textarea } from '@gate/gate-ui';
+import { Textarea } from '@/ui/compat';
 import { PropertyEmptyValue } from '@/ui/PropertyEmptyValue';
 import { PropertySelectionFooter } from '@/ui/PropertySelectionFooter';
 import { IconChevronDown } from '@/ui/icons';

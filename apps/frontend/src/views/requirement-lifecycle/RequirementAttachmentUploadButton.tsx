@@ -1,5 +1,5 @@
 import type { ButtonHTMLAttributes } from 'react';
-import { Tooltip } from '@gate/gate-ui';
+import { Tooltip } from '@/ui/compat';
 import { InlineLoading } from '@/ui/InlineLoading';
 import { REQUIREMENT_ATTACHMENT_MAX_COUNT } from '@/api/attachmentApi';
 import { REQUIREMENT_ATTACHMENT_MAX_SIZE_BYTES, REQUIREMENT_ATTACHMENT_SUPPORTED_DESCRIPTION } from './requirementAttachmentModel';

@@ -28,7 +28,7 @@ import { isBlankAreaClick } from '@/utils/blankAreaClick';
 import { REQUIREMENT_DETAIL_PREVIEW_DRAWER_MIN_WIDTH, REQUIREMENT_DETAIL_PREVIEW_DRAWER_WIDTH } from '@/views/requirement-lifecycle/requirementDetailPreview';
 import { IconTarget as AimOutlinedIcon, IconHierarchy as ApartmentOutlinedIcon, IconClipboardCheck as AuditOutlinedIcon, IconBook as BookOutlinedIcon, IconGitBranch as BranchesOutlinedIcon, IconTool as BuildOutlinedIcon, IconFileText as FileTextOutlinedIcon, IconRepeat as RetweetOutlinedIcon, IconShieldCheck as SafetyCertificateOutlinedIcon, IconStarFilled as StarFilledIcon, IconStar as StarOutlinedIcon, IconUser as UserOutlinedIcon } from '@/ui/icons';
 import { copyText } from '@/utils/clipboard';
-import { Avatar, Button as GateButton, Input as GateInput, Select as GateSelect, Textarea, showNotification } from '@gate/gate-ui';
+import { Avatar, Button as GateButton, Input as GateInput, Select as GateSelect, Textarea, showNotification } from '@/ui/compat';
 import JSZip from 'jszip';
 import type { DragEvent, MouseEvent as ReactMouseEvent, ReactNode } from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';

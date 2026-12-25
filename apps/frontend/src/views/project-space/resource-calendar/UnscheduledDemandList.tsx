@@ -4,7 +4,7 @@
  * @description 人员下拉面板中的未排期需求列表，被 SchedulePersonRow.tsx 引用。
  * @owner totoro-wbe wick-fe
  */
-import { Tooltip as GateTooltip } from '@gate/gate-ui';
+import { Tooltip as GateTooltip } from '@/ui/compat';
 import { resolveRequirementNodeStatusMeta } from '@/components/advanced-entity/entityListTagModel';
 import { Tag } from '@/ui/Tag';
 import { EmptyState } from '@/ui/EmptyState';

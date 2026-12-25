@@ -9,7 +9,7 @@ vi.mock('@/api/requirementApi', () => ({
 }));
 vi.mock('../hooks/useProjectUserOptions', () => ({ useProjectUserOptions: () => ({ options: [{value:'one',label:'人员一'},{value:'two',label:'人员二'}], clearKeyword: vi.fn(), setKeyword: vi.fn() }) }));
 vi.mock('@/ui/useUserPickerOrder', () => ({ useUserPickerOrder: () => ({ orderOptions: (options:unknown) => options, rememberPicks: vi.fn() }), pickAddedUserIds: () => [] }));
-vi.mock('@gate/gate-ui', () => ({ Avatar: ({name}:any) => <span>{name}</span>, showNotification: api.notify }));
+vi.mock('@/ui/compat', () => ({ Avatar: ({name}:any) => <span>{name}</span>, showNotification: api.notify }));
 vi.mock('@/ui', () => {
     const Picker = ({ onChange, onDropdownClose, single }:any) => <div role="listbox">
         <button onClick={() => onChange(single ? 'two' : ['two'])}>选择人员二</button>

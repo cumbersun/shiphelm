@@ -11,7 +11,7 @@ vi.mock('@/ui', () => {
     const Dialog = Object.assign(Container, { Content: Container, Header: Container, Body: Container, Footer: Container });
     return { Dialog };
 });
-vi.mock('@gate/gate-ui', () => ({
+vi.mock('@/ui/compat', () => ({
     Tooltip: ({ children }: { children?: ReactNode }) => <>{children}</>,
     Avatar: () => null,
     Button: ({ children, disabled, onClick }: { children?: ReactNode; disabled?: boolean; onClick?: () => void }) => <button disabled={disabled} onClick={onClick}>{children}</button>,

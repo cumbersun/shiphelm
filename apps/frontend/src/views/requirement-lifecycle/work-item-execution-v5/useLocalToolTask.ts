@@ -1,4 +1,4 @@
-import { showNotification } from '@gate/gate-ui';
+import { showNotification } from '@/ui/compat';
 import {
     getGatewayProxyState,
     getLaunchableGatewayTools,

@@ -27,12 +27,12 @@ const datePickerSource = readFileSync(
 const cascaderSource = readFileSync(new URL('../../ui/CascaderSelect.tsx', import.meta.url), 'utf8');
 const mainSource = readFileSync(new URL('../../main.tsx', import.meta.url), 'utf8');
 
-test('loads Gate UI H5 tokens before responsive component styles', () => {
-    const h5GlobalIndex = mainSource.indexOf("import '@gate/gate-ui/styles/h5-global.css';");
-    const componentStylesIndex = mainSource.indexOf("import '@gate/gate-ui/styles.css';");
+test('loads public UI design tokens before app styles', () => {
+    const tokensIndex = mainSource.indexOf("import './ui/theme/tokens.css';");
+    const appStylesIndex = mainSource.indexOf("import './index.css';");
 
-    assert.ok(h5GlobalIndex >= 0);
-    assert.ok(componentStylesIndex > h5GlobalIndex);
+    assert.ok(tokensIndex >= 0);
+    assert.ok(appStylesIndex > tokensIndex);
 });
 
 test('keeps project and requirement drawers on their annotated form geometry', () => {

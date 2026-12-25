@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { showNotification } from '@gate/gate-ui';
+import { showNotification } from '@/ui/compat';
 import {
     useRequirementTypeSwitchMutation,
     useRequirementTypeSwitchPreview,

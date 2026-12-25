@@ -12,7 +12,7 @@ import '@/ui/detailSectionActionButton.css';
  */
 import { useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Button as GateButton, Checkbox as GateCheckbox, showNotification } from '@gate/gate-ui';
+import { Button as GateButton, Checkbox as GateCheckbox, showNotification } from '@/ui/compat';
 import { Plus } from 'lucide-react';
 import {
     AvatarStack,

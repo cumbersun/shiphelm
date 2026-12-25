@@ -1,12 +1,12 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { ThemeProvider } from '@gate/gate-ui';
+import { ThemeProvider } from '@/ui/compat';
 import { QueryViewToolbarActions } from './QueryViewToolbarActions';
 
 beforeEach(() => vi.stubGlobal('matchMedia', vi.fn((media: string) => ({ matches: false, media,
     addListener: vi.fn(), removeListener: vi.fn(), addEventListener: vi.fn(), removeEventListener: vi.fn() }))));
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
-vi.unmock('@gate/gate-ui');
+vi.unmock('@/ui/compat');
 vi.mock('./QueryViewSharePopover', () => ({ QueryViewSharePopover: () => <button>分享</button> }));
 
 it('keeps save-as and column actions unique when both callers use the view id as their key', () => {

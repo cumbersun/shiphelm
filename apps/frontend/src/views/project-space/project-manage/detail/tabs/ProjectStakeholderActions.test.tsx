@@ -11,7 +11,7 @@ vi.mock('@/api/projectCollaborationApi', () => ({
     fetchStakeholderConclusion: vi.fn().mockResolvedValue(null),
 }));
 
-vi.mock('@gate/gate-ui', () => ({
+vi.mock('@/ui/compat', () => ({
     Button: ({ children, onClick, disabled, 'aria-label': label }: ButtonHTMLAttributes<HTMLButtonElement>) => (
         <button type="button" onClick={onClick} disabled={disabled} aria-label={label}>{children}</button>
     ),

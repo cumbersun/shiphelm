@@ -1,4 +1,4 @@
-import { Button } from '@gate/gate-ui';
+import { Button } from '@/ui/compat';
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 

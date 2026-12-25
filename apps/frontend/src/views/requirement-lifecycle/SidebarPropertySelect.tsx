@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Avatar, SearchSelect, SearchMultiSelect, Checkbox } from '@gate/gate-ui';
+import { Avatar, SearchSelect, SearchMultiSelect, Checkbox } from '@/ui/compat';
 import { useUserPickerOrder, pickAddedUserIds } from '@/ui/useUserPickerOrder';
 import { InlineLoading } from '@/ui/InlineLoading';
 import { EmptyState } from '@/ui/EmptyState';

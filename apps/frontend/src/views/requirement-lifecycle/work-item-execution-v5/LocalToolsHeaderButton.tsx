@@ -3,7 +3,7 @@ import { trackUsage, usageId, useUsageExposure } from '@/lib/analytics/usage';
 import { ConcentricRing as Loading } from '@/ui/ConcentricRing';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Button as GateButton, showNotification, Tooltip } from '@gate/gate-ui';
+import { Button as GateButton, showNotification, Tooltip } from '@/ui/compat';
 import { Popover } from '@/ui/Popover';
 import { useAgentsQuery, usePlatformAgentsQuery } from '@/api/agentApi';
 import {

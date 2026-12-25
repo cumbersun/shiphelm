@@ -13,7 +13,7 @@ import {
     Radio,
     RadioGroup,
     Tooltip,
-} from '@gate/gate-ui';
+} from '@/ui/compat';
 import { ManagementDateRangePicker } from '@/components/advanced-entity/ManagementDatePicker';
 import { useDropdownEscape } from '@/hooks/useDropdownEscape';
 import { PeopleGroupSelect } from './PeopleGroupSelect';

@@ -19,7 +19,7 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import layoutStyles from '../ProjectSpaceManagementRenewal.module.css';
 import { useDebounce } from 'ahooks';
-import { Button, Select as GateSelect, Tooltip as GateTooltip } from '@gate/gate-ui';
+import { Button, Select as GateSelect, Tooltip as GateTooltip } from '@/ui/compat';
 import {
     DataTable,
     DataTablePagination,

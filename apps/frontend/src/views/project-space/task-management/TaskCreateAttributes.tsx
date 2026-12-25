@@ -4,7 +4,7 @@ import { CascaderOptionLabel } from '@/ui/CascaderOptionViews';
 import { propertyPersonName } from '@/ui/propertyPresentation';
 import { useEffect, useRef, useState } from 'react';
 import { IconCalendar, IconClock } from '@/ui/icons';
-import { Avatar, Button, Input } from '@gate/gate-ui';
+import { Avatar, Button, Input } from '@/ui/compat';
 import { ManagementDatePicker } from '@/components/advanced-entity/ManagementDatePicker';
 import { REQUIREMENT_CREATE_SIDEBAR_Z_INDEX, SidebarGroup, PrioritySidebarField, BusinessLineEditableRow, IterationEditableField, ParticipantRoleRow } from '@/views/requirement-create/CreateRequirementSidebar';
 import { SidebarFieldTrigger, SidebarFieldEditor, SIDEBAR_FIELD_VALUE_TEXT_CLASS } from '@/views/requirement-lifecycle/requirementDetailSidebarRowLayout';

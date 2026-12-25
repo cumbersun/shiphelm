@@ -1,4 +1,4 @@
-import { ThemeProvider } from '@gate/gate-ui';
+import { ThemeProvider } from '@/ui/compat';
 import { fireEvent, render as renderWithoutTheme, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
@@ -11,7 +11,7 @@ beforeAll(() => vi.stubGlobal('matchMedia', (media: string) => ({ matches: false
 afterAll(() => vi.unstubAllGlobals());
 const render = (ui: React.ReactNode) => renderWithoutTheme(<ThemeProvider>{ui}</ThemeProvider>);
 const search = vi.hoisted(() => vi.fn());
-vi.mock('@gate/gate-ui', async (original) => ({
+vi.mock('@/ui/compat', async (original) => ({
     ...await original<object>(),
     Checkbox: () => null,
     SearchMultiSelect: ({ onChange, onDropdownClose }: {

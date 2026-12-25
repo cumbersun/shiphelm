@@ -1,11 +1,11 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
-import { showNotification } from '@gate/gate-ui';
+import { showNotification } from '@/ui/compat';
 import { copyText } from '@/utils/clipboard';
 import { ProjectDetailDrawerHeader, type ProjectDetailDrawerHeaderProps } from './ProjectDetailDrawerHeader';
 
 vi.mock('@/utils/clipboard', () => ({ copyText: vi.fn() }));
-vi.mock('@gate/gate-ui', () => ({
+vi.mock('@/ui/compat', () => ({
     showNotification: vi.fn(),
     Input: ({ styles: _styles, h: _h, size: _size, ...props }: any) => <input {...props} />,
 }));

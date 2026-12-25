@@ -1,13 +1,13 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeAll, expect, it, vi } from 'vitest';
-import { ThemeProvider } from '@gate/gate-ui';
+import { ThemeProvider } from '@/ui/compat';
 import { AdvancedFilterBuilder } from '@/components/advanced-entity/AdvancedFilterBuilder';
 import type { QueryPlatformSchema } from '@/api/queryPlatformApi';
 import type { FilterGroup } from '@/components/advanced-entity/advancedEntityTypes';
 import { loadQueryEntityMetadata } from '../requirementManagementQueryAdapter';
 
 // Exercise the real dropdown; stub HTTP and observer visibility at the jsdom boundary.
-vi.unmock('@gate/gate-ui');
+vi.unmock('@/ui/compat');
 vi.mock('@/ui', () => ({ CascaderSelect: () => null, MultiCascaderSelect: () => null, PopupMenu: () => null }));
 
 beforeAll(() => {

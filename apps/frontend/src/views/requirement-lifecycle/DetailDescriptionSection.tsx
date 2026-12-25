@@ -1,6 +1,6 @@
 import { Tag } from '@/ui/Tag';
 import { IconCopy, IconPencil } from '@/ui/icons';
-import { showNotification, Tooltip } from '@gate/gate-ui';
+import { showNotification, Tooltip } from '@/ui/compat';
 import { useCallback, useRef, useState, type ForwardedRef, type ReactNode } from 'react';
 import { InlineRichTextField, type InlineRichTextFieldHandle, type InlineRichTextFieldProps } from '@/components/rich-text-editor/InlineRichTextField';
 import { prepareHtml } from '@/components/rich-text-editor/html';

@@ -6,7 +6,7 @@ import '@/ui/detailSectionActionButton.css';
  * @owner miquel-fe
  */
 import { useCallback, useEffect, useState } from 'react';
-import { Avatar, showNotification } from '@gate/gate-ui';
+import { Avatar, showNotification } from '@/ui/compat';
 import type { Project } from '@/api/requirementApi';
 import { useAllUsersQuery } from '@/api/requirementApi';
 import {

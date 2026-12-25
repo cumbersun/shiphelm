@@ -1,4 +1,4 @@
-import { ThemeProvider } from '@gate/gate-ui';
+import { ThemeProvider } from '@/ui/compat';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -6,8 +6,8 @@ import { fetchQueryPlatformSchema, searchQueryPlatform } from '@/api/queryPlatfo
 import { useCurrentUserStore } from '@/store/useCurrentUserStore';
 import { ProjectRequirementsTab } from './ProjectRequirementsTab';
 
-vi.mock('@gate/gate-ui', async (importOriginal) => ({
-    ...await importOriginal<typeof import('@gate/gate-ui')>(),
+vi.mock('@/ui/compat', async (importOriginal) => ({
+    ...await importOriginal<typeof import('@/ui/compat')>(),
 }));
 
 vi.mock('@/api/queryPlatformApi', async (importOriginal) => ({

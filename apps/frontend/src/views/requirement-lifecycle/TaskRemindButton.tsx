@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Tooltip } from '@gate/gate-ui';
+import { Tooltip } from '@/ui/compat';
 import { IconBellRinging } from '@/ui/icons';
 import { showErrorToast } from '@/utils/errorToast';
 import './TaskRemindButton.css';

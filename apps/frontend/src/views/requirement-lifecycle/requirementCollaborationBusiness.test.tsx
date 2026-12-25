@@ -1,5 +1,5 @@
 import type { InputHTMLAttributes, ReactNode } from 'react';
-import { ThemeProvider } from '@gate/gate-ui';
+import { ThemeProvider } from '@/ui/compat';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
@@ -11,8 +11,8 @@ import type { Requirement } from '@/types/requirementWorkflow';
 const notify = vi.hoisted(() => vi.fn());
 const businessSearch = vi.hoisted(() => vi.fn());
 vi.mock('@/api/queryPlatformApi', () => ({ searchQueryPlatform: businessSearch }));
-vi.mock('@gate/gate-ui', async (importOriginal) => {
-    const actual = await importOriginal<typeof import('@gate/gate-ui')>();
+vi.mock('@/ui/compat', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('@/ui/compat')>();
     return {
         ...actual,
         Input: ({ value, onChange, placeholder }: InputHTMLAttributes<HTMLInputElement>) => <input value={value} onChange={onChange} placeholder={placeholder} />,

@@ -4,7 +4,7 @@
  * @description 项目详情通用 UI 片段
  * @owner miquel-fe
  */
-import { Input as GateInput, type InputProps as GateInputProps } from '@gate/gate-ui';
+import { Input as GateInput, type InputProps as GateInputProps } from '@/ui/compat';
 import type { ReactNode } from 'react';
 import { SectionHeaderTitle } from '@/ui';
 import { EmptyState } from '@/ui/EmptyState';

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { IconInfoCircle } from '@/ui/icons';
-import { Alert as GateAlert, Button as GateButton, Checkbox, Radio, Tooltip } from '@gate/gate-ui';
+import { Alert as GateAlert, Button as GateButton, Checkbox, Radio, Tooltip } from '@/ui/compat';
 import { Tag } from '@/ui';
 import type { WorkItem } from '@/types/requirementWorkflow';
 import { getErrorMessage } from '@/utils/errorToast';

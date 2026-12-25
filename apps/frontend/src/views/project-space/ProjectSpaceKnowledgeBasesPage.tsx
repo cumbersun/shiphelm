@@ -4,7 +4,7 @@ import { ConcentricRing as Loading } from '@/ui/ConcentricRing';
 import { MANAGEMENT_FILTER_SELECT_CLASS_NAMES } from '@/components/advanced-entity/managementListStyles';
 import { ManagementTabs } from '@/components/advanced-entity/ManagementTabs';
 import { IconRefresh, IconSitemap, IconX } from '@/ui/icons';
-import { Alert as GateAlert, Avatar as GateAvatar, Button as GateButton, Input as GateInput, MultiSelect as GateMultiSelect, Select as GateSelect, Tooltip as GateTooltip, showNotification } from '@gate/gate-ui';
+import { Alert as GateAlert, Avatar as GateAvatar, Button as GateButton, Input as GateInput, MultiSelect as GateMultiSelect, Select as GateSelect, Tooltip as GateTooltip, showNotification } from '@/ui/compat';
 import { useEffect, useMemo, useState } from 'react';
 import { CreateButton, DangerConfirmDialog, Dialog, PageHeader as CodrivePageHeader, RightDrawer, SearchInput, Tag as CodriveTag } from '@/ui';
 import styles from '@/views/project-space/ProjectSpaceManagementRenewal.module.css';

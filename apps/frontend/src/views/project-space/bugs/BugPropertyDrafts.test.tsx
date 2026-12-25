@@ -1,4 +1,4 @@
-import { ThemeProvider } from '@gate/gate-ui';
+import { ThemeProvider } from '@/ui/compat';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, within, waitFor, act } from '@testing-library/react';
 import type { ReactNode } from 'react';
@@ -107,7 +107,7 @@ beforeEach(() => {
 });
 
 
-vi.mock('@gate/gate-ui', async original => ({
+vi.mock('@/ui/compat', async original => ({
     ...await original<object>(),
     SearchMultiSelect: ({ onChange, onDropdownClose }: any) => <div><button onClick={() => onChange(['fe', 'app'])}>增加 App</button><button onClick={onDropdownClose}>收起所属端</button></div>,
 }));

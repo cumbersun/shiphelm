@@ -5,7 +5,7 @@ import { WorkflowAccessNotice } from '../../requirement-workflow/WorkflowAccessN
 import { lazy, Suspense, useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useAnalyticsView } from '@/lib/analytics/AnalyticsRuntime';
 import { TASK_EVENTS } from '@/lib/analytics';
-import { Tabs, Tooltip, useNotifications } from '@gate/gate-ui';
+import { Tabs, Tooltip, useNotifications } from '@/ui/compat';
 import { MANAGEMENT_COMPACT_PRIMARY_TAB_CLASS_NAMES, MANAGEMENT_PRIMARY_TAB_SIZE } from '@/components/advanced-entity/managementListStyles';
 import { useSearchParams } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';

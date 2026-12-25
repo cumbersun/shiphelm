@@ -8,7 +8,7 @@ import { useRequirementDeleteAction } from './useRequirementDeleteAction';
 
 const mocks = vi.hoisted(() => ({ user: { is_super_admin: false, admin_space_ids: [] as string[] }, error: vi.fn() }));
 vi.mock('@/store/useCurrentUserStore', () => ({ useCurrentUserStore: (selector: (state: unknown) => unknown) => selector({ user: mocks.user }) }));
-vi.mock('@gate/gate-ui', async () => {
+vi.mock('@/ui/compat', async () => {
     const { MockModal } = await import('@/ui/test/gateUiMocks');
     return {
         Modal: MockModal,

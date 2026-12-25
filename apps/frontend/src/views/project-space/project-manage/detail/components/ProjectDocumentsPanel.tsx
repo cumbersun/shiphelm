@@ -5,7 +5,7 @@ import '@/ui/detailSectionActionButton.css';
  * @file 项目文档：独立于描述附件，使用通用附件记录保存文档清单。
  */
 import { useRef, useState } from 'react';
-import { showNotification } from '@gate/gate-ui';
+import { showNotification } from '@/ui/compat';
 import { DangerConfirmDialog, InlineLoading } from '@/ui';
 import { PopupMenu } from '@/ui/PopupMenu';
 import { DocumentAddAction, isProjectLarkDocumentLink } from '@/views/requirement-lifecycle/RequirementDocumentAddAction';

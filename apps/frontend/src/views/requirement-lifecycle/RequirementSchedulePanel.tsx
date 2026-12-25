@@ -7,7 +7,7 @@ import {
     Button as GateButton,
     Input as GateInput,
     SearchSelect as GateSearchSelect,
-} from '@gate/gate-ui';
+} from '@/ui/compat';
 import { useUsersQuery } from '@/api/requirementApi';
 import { usePatchWorkItemMutation, useWorkItemsQuery } from '@/api/workItemsApi';
 import type { Requirement } from '@/types/requirementWorkflow';

@@ -1,7 +1,7 @@
 import { useId, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Button } from '@gate/gate-ui';
+import { Button } from '@/ui/compat';
 import { IconCaretDownFilled } from '@/ui/icons';
 import {
     analyzeProjectStakeholders,

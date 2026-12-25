@@ -1,5 +1,5 @@
 import { render, screen, fireEvent } from '@testing-library/react';
-import { ThemeProvider } from '@gate/gate-ui';
+import { ThemeProvider } from '@/ui/compat';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { expect, it, vi } from 'vitest';
 import type { EntityView, EntityViewStore } from '@/components/advanced-entity/advancedEntityTypes';
@@ -7,10 +7,10 @@ import { EntityViewManagementPage } from '@/components/advanced-entity/EntityVie
 
 vi.mock('@/api/spaceApi', () => ({ fetchSpaces: vi.fn().mockResolvedValue([]) }));
 
-vi.mock('@gate/gate-ui', async (importOriginal) => {
+vi.mock('@/ui/compat', async (importOriginal) => {
     const Wrapper = ({ children }: any) => <div>{children}</div>;
     return {
-        ...await importOriginal<typeof import('@gate/gate-ui')>(),
+        ...await importOriginal<typeof import('@/ui/compat')>(),
         Avatar: Wrapper, Tooltip: Wrapper, Empty: () => null,
         Tabs: Object.assign(Wrapper, { List: Wrapper, Tab: Wrapper }),
         Button: ({ children, onClick, 'aria-label': label }: any) => <button aria-label={label} onClick={onClick}>{children}</button>,

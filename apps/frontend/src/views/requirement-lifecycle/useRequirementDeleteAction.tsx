@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { showNotification } from '@gate/gate-ui';
+import { showNotification } from '@/ui/compat';
 import { useDeleteRequirementMutation } from '@/api/requirementApi';
 import { useCurrentUserStore } from '@/store/useCurrentUserStore';
 import type { Requirement } from '@/types/requirementWorkflow';

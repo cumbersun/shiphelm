@@ -6,7 +6,7 @@ import { IconDots, IconRefresh, IconRotate, IconDeviceFloppy } from '@/ui/icons'
  * @owner hankin
  */
 import { Fragment, type ComponentProps, type ReactNode } from 'react';
-import { Button, Tooltip } from '@gate/gate-ui';
+import { Button, Tooltip } from '@/ui/compat';
 
 import { InlineLoading, PopupMenu, Tag } from '@/ui';
 import { MANAGEMENT_TOOLBAR_BUTTON_CLASS_NAME } from '@/components/advanced-entity/managementListStyles';

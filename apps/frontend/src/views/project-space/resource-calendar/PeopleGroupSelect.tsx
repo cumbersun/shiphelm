@@ -6,7 +6,7 @@
  */
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Input, Popover, type InputRef } from 'antd';
-import { Avatar } from '@gate/gate-ui';
+import { Avatar } from '@/ui/compat';
 import { IconSearch, IconX, IconChevronDown, IconCheck } from '@/ui/icons';
 import { MANAGEMENT_TOOLBAR_BUTTON_CLASS_NAME } from '@/components/advanced-entity/managementListStyles';
 import { PROPERTY_SEARCH_CLASS } from '@/ui/propertyPresentation';

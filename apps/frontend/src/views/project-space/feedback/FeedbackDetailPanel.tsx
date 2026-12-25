@@ -5,7 +5,7 @@ import { FeedbackSuspensionDialog } from './FeedbackSuspensionDialog';
 import { FeedbackHistoryPanel } from './FeedbackHistoryPanel';
 import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query';
-import { Alert, Button, showNotification } from '@gate/gate-ui';
+import { Alert, Button, showNotification } from '@/ui/compat';
 import { IconLink, IconPaperclip } from '@/ui/icons';
 import { associateFeedback, bindFeedbackAttachment, deleteFeedback, dissociateFeedback, executeFeedbackAction, fetchFeedbackAttachmentDownloadURL, fetchFeedbackDetail, saveFeedbackDraft, unbindFeedbackAttachment, type FeedbackAttachmentModule, type FeedbackDetail, type FeedbackNodeResult } from '@/api/feedbackApi';
 import { FeedbackAttachmentPreview } from './FeedbackAttachmentPreview';

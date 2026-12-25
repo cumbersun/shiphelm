@@ -74,8 +74,8 @@ beforeEach(() => {
 });
 
 
-vi.mock('@gate/gate-ui', async () => ({
-    ...await vi.importActual<typeof import('@gate/gate-ui')>('@gate/gate-ui'),
+vi.mock('@/ui/compat', async () => ({
+    ...await vi.importActual<typeof import('@/ui/compat')>('@/ui/compat'),
     Tooltip: ({children}:any)=>children,
     Avatar: ({name}:any)=><span>{name}</span>,
     Loading: ()=> <span>加载中</span>,

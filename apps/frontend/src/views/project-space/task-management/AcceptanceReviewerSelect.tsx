@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { Button } from '@gate/gate-ui';
+import { Button } from '@/ui/compat';
 import { SidebarUserSelect } from '@/ui/SidebarUserSelect';
 import { EmptyState } from '@/ui/EmptyState';
 import { searchAcceptanceReviewers, type AcceptanceReviewer } from '@/api/productAcceptanceReviewApi';

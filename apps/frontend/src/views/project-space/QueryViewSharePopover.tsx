@@ -8,7 +8,7 @@ import { IconShare } from '@/ui/icons';
 import { useState } from 'react';
 import { MANAGEMENT_TOOLBAR_BUTTON_CLASS_NAME } from '@/components/advanced-entity/managementListStyles';
 import { Popover } from '@/ui/Popover';
-import { Button, Input, Tooltip, showNotification } from '@gate/gate-ui';
+import { Button, Input, Tooltip, showNotification } from '@/ui/compat';
 
 export function buildViewShareUrl(origin: string, id: string, spaceId: string) {
     const url = new URL(`/project-space/view-management/${encodeURIComponent(id)}`, origin);

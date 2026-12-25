@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Select as GateSelect, Tooltip as GateTooltip } from '@gate/gate-ui';
+import { Select as GateSelect, Tooltip as GateTooltip } from '@/ui/compat';
 import { getErrorMessage } from '@/utils/errorToast';
 import {
     useRequirementTypeSwitchPreview,

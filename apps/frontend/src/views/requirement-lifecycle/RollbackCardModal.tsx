@@ -3,7 +3,7 @@ import {
     Button as GateButton,
     Select as GateSelect,
     Textarea as GateTextarea,
-} from '@gate/gate-ui';
+} from '@/ui/compat';
 import { Dialog, Tag as CodriveTag } from '@/ui';
 import { APP_OVERLAY_Z_INDEX } from '@/ui/overlayZIndex';
 import type { RollbackReason } from '@/api/requirementApi';

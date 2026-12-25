@@ -10,7 +10,7 @@ import type { ScheduleBug, ScheduleDemand, SchedulePerson } from '@/api/schedule
 import type { UnscheduledDemandTableRow } from './utils';
 import { EmptyState } from '@/ui/EmptyState';
 import { IconChevronRight } from '@/ui/icons';
-import { Skeleton } from '@gate/gate-ui';
+import { Skeleton } from '@/ui/compat';
 import '@/ui/ContentSkeletons.css';
 import {
     BOARD_PERSON_COLUMN_WIDTH,

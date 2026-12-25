@@ -2,7 +2,7 @@ import { useLayoutEffect, useMemo, useRef, useState, type ComponentProps } from 
 import type { RequirementWorkflowStatus } from '@/types/requirementWorkflow';
 import { MindMapViewV5 } from './MindMapViewV5';
 import './requirementDetailSchedule.css';
-import { Tooltip } from '@gate/gate-ui';
+import { Tooltip } from '@/ui/compat';
 
 type Props = Omit<ComponentProps<typeof MindMapViewV5>, 'contentScale' | 'schedule' | 'scheduleTerminalStatus'> & {
     showAll?: boolean;

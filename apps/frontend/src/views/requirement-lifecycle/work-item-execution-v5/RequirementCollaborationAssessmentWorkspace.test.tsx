@@ -20,7 +20,7 @@ vi.mock('@/api/requirementCollaborationAssessmentApi', () => ({
     }),
 }));
 vi.mock('@/ui', () => ({ Tag: ({ children }: { children: React.ReactNode }) => <span>{children}</span> }));
-vi.mock('@gate/gate-ui', async () => {
+vi.mock('@/ui/compat', async () => {
     const React = await import('react');
     const radio = React.createContext<(value: string) => void>(() => undefined);
     const checkbox = React.createContext<{ values: string[]; onChange: (values: string[]) => void }>({ values: [], onChange: () => undefined });

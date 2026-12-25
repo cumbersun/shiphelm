@@ -1,4 +1,4 @@
-import { Tooltip } from '@gate/gate-ui';
+import { Tooltip } from '@/ui/compat';
 import { IconPlus } from '@/ui/icons';
 import { ColumnConfigPopover } from '@/components/advanced-entity/ColumnConfigPopover';
 import type { EntityColumnConfig, EntityColumnDef } from '@/components/advanced-entity/advancedEntityTypes';

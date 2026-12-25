@@ -1,9 +1,9 @@
 import { createElement } from 'react';
 import { vi } from 'vitest';
-import * as ui from '@gate/gate-ui';
+import * as ui from '@/ui/compat';
 
 // Extend the common UI primitive fakes only for this integration suite.
-vi.doMock('@gate/gate-ui', () => ({
+vi.doMock('@/ui/compat', () => ({
     ...ui,
     showNotification: vi.fn(),
     SearchSelect: ({ data, value, onChange, placeholder }: {

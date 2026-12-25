@@ -1,7 +1,7 @@
 import { ExecutionSurface } from '@/lib/analytics/executionUsage';
 import { trackUsage, usageId } from '@/lib/analytics/usage';
 import { useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { Button, Input, Selector, showNotification } from '@gate/gate-ui';
+import { Button, Input, Selector, showNotification } from '@/ui/compat';
 import {
     useCreateMulticaIssueMutation,
     useMulticaAgentsQuery,

@@ -1,5 +1,5 @@
 import { ConcentricRing as Loading } from '@/ui/ConcentricRing';
-import { Button as GateButton } from '@gate/gate-ui';
+import { Button as GateButton } from '@/ui/compat';
 import { useMemo, useState } from 'react';
 import { useWorkItemsQuery, type WorkItem } from '@/api/workbenchApi';
 import { Dialog, SearchInput } from '@/ui';

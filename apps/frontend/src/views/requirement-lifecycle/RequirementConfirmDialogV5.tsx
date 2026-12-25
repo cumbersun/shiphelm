@@ -1,4 +1,4 @@
-import { Button, Modal } from '@gate/gate-ui';
+import { Button, Modal } from '@/ui/compat';
 import type { CSSProperties, ReactNode } from 'react';
 
 interface RequirementConfirmDialogV5Props {

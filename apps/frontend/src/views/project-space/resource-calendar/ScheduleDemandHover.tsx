@@ -4,7 +4,7 @@
  * @description 看板排期条悬停浮层：状态图标、悬停详情卡片与定位浮层，被 ResourceCalendarBoard.tsx 引用。
  * @owner miquel-fe
  */
-import { Avatar } from '@gate/gate-ui';
+import { Avatar } from '@/ui/compat';
 import type { ScheduleDemand } from '@/api/scheduleCalendarApi';
 import {
     formatBoardDate,

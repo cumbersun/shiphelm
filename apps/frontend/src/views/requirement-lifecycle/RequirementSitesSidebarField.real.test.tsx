@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeAll, expect, it, vi } from 'vitest';
-import { ThemeProvider } from '@gate/gate-ui';
+import { ThemeProvider } from '@/ui/compat';
 import { RequirementSitesSidebarField } from './RequirementSitesSidebarField';
 
 // These regressions need the actual Gate menu: its disabled prop alone does not block option callbacks.
-vi.unmock('@gate/gate-ui');
+vi.unmock('@/ui/compat');
 vi.unmock('@/ui/Popover');
 
 beforeAll(() => {

@@ -10,7 +10,7 @@ import type { ReactNode } from 'react';
 
 const api = vi.hoisted(() => ({ addMembers: vi.fn().mockResolvedValue(undefined), deleteMember: vi.fn().mockResolvedValue(undefined) }));
 // Only replace third-party controls and data boundaries; the sidebar's draft and save logic is real.
-vi.mock('@gate/gate-ui', () => ({
+vi.mock('@/ui/compat', () => ({
     Avatar: () => <span />,
     Tooltip: ({ children }: { children: ReactNode }) => children,
     Checkbox: () => <span />,
@@ -25,7 +25,7 @@ vi.mock('@gate/gate-ui', () => ({
     </div>,
 }));
 vi.mock('@/ui', async () => {
-    const gate = await import('@gate/gate-ui');
+    const gate = await import('@/ui/compat');
     return { PopupMenu: () => null, SidebarUserSelect: gate.SearchSelect, SidebarUserMultiSelect: gate.SearchMultiSelect };
 });
 vi.mock('@/api/requirementApi', () => ({

@@ -1,4 +1,4 @@
-import { Tooltip } from '@gate/gate-ui';
+import { Tooltip } from '@/ui/compat';
 import { FeedbackSidebarSelectField } from './FeedbackCreateSidebarFields';
 import { feedbackSiteOptions, feedbackSiteSelection, feedbackSiteValues } from './feedbackAttributeChoices';
 

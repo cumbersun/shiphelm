@@ -1,6 +1,6 @@
 import { DocumentFormatIcon, RequirementDocumentCover, type DocumentCoverSource } from './RequirementDocumentCover';
 import { Popover } from 'antd';
-import { Avatar as GateAvatar, Tooltip } from '@gate/gate-ui';
+import { Avatar as GateAvatar, Tooltip } from '@/ui/compat';
 import { InlineLoading } from '@/ui/InlineLoading';
 import { RequirementDocumentIcon } from './RequirementDocumentIcon';
 import './requirementDocumentCard.css';

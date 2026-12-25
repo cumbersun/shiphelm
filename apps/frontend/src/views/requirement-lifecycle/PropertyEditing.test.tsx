@@ -7,7 +7,7 @@ import { createPortal } from 'react-dom';
 const options = vi.hoisted(() => [{ id: 'one', requirementNo: 'REQ-1', title: '关联一' }, { id: 'two', requirementNo: 'REQ-2', title: '关联二' }]);
 vi.mock('@/ui', () => ({ InlineLoading: () => <span>加载中</span> }));
 vi.mock('@/api/requirementApi', () => ({ useSearchRequirementsForRelatedQuery: () => ({ data: options }) }));
-vi.mock('@gate/gate-ui', () => ({ Checkbox: () => null, SearchMultiSelect: (p: any) => <div role="listbox">
+vi.mock('@/ui/compat', () => ({ Checkbox: () => null, SearchMultiSelect: (p: any) => <div role="listbox">
     <input aria-label="搜索关联" />{p.data.map((o: any) => <button key={o.value} role="option" onClick={() => p.onChange([...p.value, o.value])}>{o.label}</button>)}
     <button onClick={p.onDropdownClose}>外部关闭</button>{p.footerSection}</div> }));
 describe('属性编辑统一退出', () => {

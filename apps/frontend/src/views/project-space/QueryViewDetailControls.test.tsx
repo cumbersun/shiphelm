@@ -18,7 +18,7 @@ import type { EntityColumnConfig } from '@/components/advanced-entity/advancedEn
 import { QueryViewDescription } from './QueryViewDescription';
 import { applySavedViewDescription } from './queryViewManagementModel';
 import { patchQueryView, type QueryViewPatchPayload } from '@/api/queryPlatformApi';
-vi.mock('@gate/gate-ui', async () => {
+vi.mock('@/ui/compat', async () => {
     const { MockModal } = await import('@/ui/test/gateUiMocks');
     const { forwardRef } = await import('react');
     return {

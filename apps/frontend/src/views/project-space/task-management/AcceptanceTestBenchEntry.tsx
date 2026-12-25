@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Button } from '@gate/gate-ui';
+import { Button } from '@/ui/compat';
 import { Dialog } from '@/ui/Dialog';
 import { getAcceptanceManagementCapabilities } from '@/api/productAcceptanceReviewApi';
 import { AcceptanceTestBench } from './AcceptanceTestBench';

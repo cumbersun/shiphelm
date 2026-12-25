@@ -29,7 +29,7 @@ import {
     Button as GateButton,
     Select as GateSelect,
     Tooltip,
-} from '@gate/gate-ui';
+} from '@/ui/compat';
 import type { ColumnsType, ColumnType } from 'antd/es/table';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useProjectEnumsQuery } from '@/api/projectEnumApi';

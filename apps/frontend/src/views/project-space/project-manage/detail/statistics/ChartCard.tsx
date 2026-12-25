@@ -1,6 +1,6 @@
 import { StatisticsIconButton } from './StatisticsIconButton';
 import { useChartFocus } from './useChartFocus';
-import { Button, Input, Select } from '@gate/gate-ui';
+import { Button, Input, Select } from '@/ui/compat';
 import { useId, useMemo, useState } from 'react';
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { IconGripVertical, IconInfoCircle, IconTable, IconTrash } from '@/ui/icons';

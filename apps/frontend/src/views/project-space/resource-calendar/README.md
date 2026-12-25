@@ -46,7 +46,7 @@ resource-calendar/
 | `SchedulePersonRow.tsx` | 人员行 + 需求/任务条 | `utils`（排期定位）、`types` |
 | `ScheduleDemandHover.tsx` | 悬停卡片与浮层 | `utils`、`types` |
 | `BugDrawer.tsx` | BUG 明细抽屉 | `utils`（BUG 排序/状态）、`@/ui` |
-| `UnscheduledDemandsModal.tsx` | 未排期需求明细弹窗 | `@gate/gate-ui` Modal + `@/ui` DataTable、`utils` |
+| `UnscheduledDemandsModal.tsx` | 未排期需求明细弹窗 | `@/ui/compat` Modal + `@/ui` DataTable、`utils` |
 | `utils.ts` | 纯函数工具（无业务状态） | `@/types/bug`（`BUG_STATUS_LABEL`） |
 
 ## 加载态约定

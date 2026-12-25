@@ -5,7 +5,7 @@
  * @owner Steve-Tools-FE
  */
 import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
-import { Select as GateSelect, SelectItemCheckIcon as GateSelectItemCheckIcon, Tooltip as GateTooltip } from '@gate/gate-ui';
+import { Select as GateSelect, SelectItemCheckIcon as GateSelectItemCheckIcon, Tooltip as GateTooltip } from '@/ui/compat';
 import { IconInfoCircle } from '@/ui/icons';
 import { SelectChevronIcon } from '@/ui/SelectChevronIcon';
 import { OverflowTooltipText } from '@/ui/OverflowTooltipText';

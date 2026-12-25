@@ -1,12 +1,12 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import type { PropsWithChildren } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { showNotification } from '@gate/gate-ui';
+import { showNotification } from '@/ui/compat';
 import { copyText } from '@/utils/clipboard';
 import { DetailNumberCopy } from './DetailNumberCopy';
 
 vi.mock('@/utils/clipboard', () => ({ copyText: vi.fn() }));
-vi.mock('@gate/gate-ui', () => ({
+vi.mock('@/ui/compat', () => ({
     showNotification: vi.fn(),
     Tooltip: ({ children }: PropsWithChildren) => children,
 }));

@@ -15,7 +15,7 @@ import {
     Textarea as GateTextarea,
     showNotification,
     type InputProps as GateInputProps,
-} from '@gate/gate-ui';
+} from '@/ui/compat';
 import { useDebounce } from 'ahooks';
 import type { Dayjs } from 'dayjs';
 import {

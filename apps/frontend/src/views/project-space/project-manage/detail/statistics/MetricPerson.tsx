@@ -1,4 +1,4 @@
-import { Avatar } from '@gate/gate-ui';
+import { Avatar } from '@/ui/compat';
 import type { PropertyMember } from '@/ui/PropertyMembersList';
 
 export function MetricPerson({ person }: { person: PropertyMember }) {

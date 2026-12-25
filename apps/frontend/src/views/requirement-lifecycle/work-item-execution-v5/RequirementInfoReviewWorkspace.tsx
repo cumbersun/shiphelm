@@ -11,7 +11,7 @@ import {
     SelectItemCheckIcon,
     Tooltip,
     showNotification,
-} from '@gate/gate-ui';
+} from '@/ui/compat';
 import { useDebounce } from 'ahooks';
 import { useSearchParams } from 'react-router-dom';
 import {
