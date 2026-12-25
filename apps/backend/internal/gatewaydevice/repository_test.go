@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/json"
+	"errors"
 	"testing"
 	"time"
 
@@ -69,6 +70,78 @@ func TestStatusPreservesProviderCapabilities(t *testing.T) {
 	}
 	if status.GatewayID != "device" || !status.Online || !status.SupportsConversationWSV1 || status.UpgradeRequired {
 		t.Fatalf("unexpected status: %+v", status)
+	}
+	if err := mock.ExpectationsWereMet(); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestRepositoryListByUserAndRevokeOwnership(t *testing.T) {
+	sqlDB, mock, err := sqlmock.New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer sqlDB.Close()
+	db, err := gorm.Open(postgres.New(postgres.Config{Conn: sqlDB}), &gorm.Config{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	repo := NewRepository(db)
+	now := time.Now().UTC()
+	revokedAt := now.Add(-time.Hour)
+
+	mock.ExpectQuery(`SELECT id,device_name,platform,arch,COALESCE\(gateway_version,''\) version,bound_at,last_seen_at,revoked_at FROM local_gateway_devices WHERE user_id=\$1 ORDER BY`).
+		WithArgs("owner-1").
+		WillReturnRows(sqlmock.NewRows([]string{"id", "device_name", "platform", "arch", "version", "bound_at", "last_seen_at", "revoked_at"}).
+			AddRow("gw-linux", "Linux Box", "linux", "amd64", "v1.0.0", now, now, nil).
+			AddRow("gw-win", "Win Box", "windows", "amd64", "v1.0.0", now.Add(-2*time.Hour), nil, &revokedAt))
+
+	items, err := repo.ListByUser(context.Background(), "owner-1")
+	if err != nil || len(items) != 2 {
+		t.Fatalf("items=%+v err=%v", items, err)
+	}
+	if !items[0].Online || items[0].Revoked || items[0].Platform != "linux" {
+		t.Fatalf("unexpected active device: %+v", items[0])
+	}
+	if items[1].Online || !items[1].Revoked || items[1].Platform != "windows" {
+		t.Fatalf("unexpected revoked device: %+v", items[1])
+	}
+
+	// Cross-user revoke must fail with ErrDeviceForbidden and not issue UPDATE.
+	mock.ExpectBegin()
+	mock.ExpectQuery(`SELECT id,user_id,device_name,platform,arch,COALESCE\(gateway_version,''\) version,bound_at,last_seen_at,revoked_at FROM local_gateway_devices WHERE id=\$1 FOR UPDATE`).
+		WithArgs("gw-linux").
+		WillReturnRows(sqlmock.NewRows([]string{"id", "user_id", "device_name", "platform", "arch", "version", "bound_at", "last_seen_at", "revoked_at"}).
+			AddRow("gw-linux", "owner-1", "Linux Box", "linux", "amd64", "v1.0.0", now, now, nil))
+	mock.ExpectRollback()
+	if _, err := repo.Revoke(context.Background(), "attacker-2", "gw-linux"); !errors.Is(err, ErrDeviceForbidden) {
+		t.Fatalf("expected ErrDeviceForbidden, got %v", err)
+	}
+
+	// Missing device returns ErrDeviceNotFound.
+	mock.ExpectBegin()
+	mock.ExpectQuery(`SELECT id,user_id,device_name,platform,arch,COALESCE\(gateway_version,''\) version,bound_at,last_seen_at,revoked_at FROM local_gateway_devices WHERE id=\$1 FOR UPDATE`).
+		WithArgs("gw-missing").
+		WillReturnRows(sqlmock.NewRows([]string{"id", "user_id", "device_name", "platform", "arch", "version", "bound_at", "last_seen_at", "revoked_at"}))
+	mock.ExpectRollback()
+	if _, err := repo.Revoke(context.Background(), "owner-1", "gw-missing"); !errors.Is(err, ErrDeviceNotFound) {
+		t.Fatalf("expected ErrDeviceNotFound, got %v", err)
+	}
+
+	// Owner revoke sets revoked_at and clears presence atomically.
+	mock.ExpectBegin()
+	mock.ExpectQuery(`SELECT id,user_id,device_name,platform,arch,COALESCE\(gateway_version,''\) version,bound_at,last_seen_at,revoked_at FROM local_gateway_devices WHERE id=\$1 FOR UPDATE`).
+		WithArgs("gw-linux").
+		WillReturnRows(sqlmock.NewRows([]string{"id", "user_id", "device_name", "platform", "arch", "version", "bound_at", "last_seen_at", "revoked_at"}).
+			AddRow("gw-linux", "owner-1", "Linux Box", "linux", "amd64", "v1.0.0", now, now, nil))
+	mock.ExpectExec(`UPDATE local_gateway_devices SET revoked_at=\$1,last_seen_at=NULL,last_boot_id=NULL,last_connection_id=NULL,updated_at=\$2 WHERE id=\$3 AND user_id=\$4 AND revoked_at IS NULL`).
+		WithArgs(sqlmock.AnyArg(), sqlmock.AnyArg(), "gw-linux", "owner-1").
+		WillReturnResult(sqlmock.NewResult(0, 1))
+	mock.ExpectCommit()
+
+	revoked, err := repo.Revoke(context.Background(), "owner-1", "gw-linux")
+	if err != nil || !revoked.Revoked || revoked.Online || revoked.RevokedAt == nil {
+		t.Fatalf("unexpected revoke result: %+v err=%v", revoked, err)
 	}
 	if err := mock.ExpectationsWereMet(); err != nil {
 		t.Fatal(err)

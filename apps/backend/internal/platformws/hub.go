@@ -36,6 +36,13 @@ func (c *connection) write(envelope protocol.Envelope) error {
 	return c.ws.WriteJSON(envelope)
 }
 
+func (c *connection) close(code int, reason string) {
+	c.writeMu.Lock()
+	defer c.writeMu.Unlock()
+	_ = c.ws.WriteControl(websocket.CloseMessage, websocket.FormatCloseMessage(code, reason), time.Now().Add(time.Second))
+	_ = c.ws.Close()
+}
+
 type Hub struct {
 	backend  Backend
 	upgrader websocket.Upgrader
@@ -72,7 +79,7 @@ func (h *Hub) Handler() http.HandlerFunc {
 		}
 		token := strings.TrimSpace(strings.TrimPrefix(authorization, "Bearer "))
 		device, err := h.backend.Authenticate(r.Context(), token)
-		if err != nil || token == "" {
+		if err != nil || token == "" || device.Revoked || device.ID == "" {
 			http.Error(w, "unauthorized", http.StatusUnauthorized)
 			return
 		}
@@ -177,8 +184,35 @@ func (h *Hub) replace(next *connection) {
 	h.current[next.gatewayID] = next
 	h.mu.Unlock()
 	if previous != nil {
-		_ = previous.ws.WriteControl(websocket.CloseMessage, websocket.FormatCloseMessage(4001, "replaced"), time.Now().Add(time.Second))
-		_ = previous.ws.Close()
+		previous.close(4001, "replaced")
+	}
+}
+
+func (h *Hub) Disconnect(ctx context.Context, gatewayID string) error {
+	if h == nil || strings.TrimSpace(gatewayID) == "" {
+		return nil
+	}
+	h.disconnectLocal(gatewayID)
+	if h.router != nil {
+		if bridge, ok := h.router.(DisconnectBridge); ok {
+			return bridge.PublishDisconnect(ctx, gatewayID)
+		}
+	}
+	return nil
+}
+
+func (h *Hub) disconnectLocal(gatewayID string) {
+	h.mu.Lock()
+	target := h.current[gatewayID]
+	if target != nil {
+		delete(h.current, gatewayID)
+	}
+	h.mu.Unlock()
+	if target != nil {
+		target.close(4003, "device revoked")
+	}
+	if h.router != nil {
+		_ = h.router.Offline(context.Background(), gatewayID)
 	}
 }
 

@@ -173,6 +173,13 @@ func (m *RequestEventMiddleware) shouldIgnore(method, path string) bool {
 	if path == "/api/mcp/tokens" || strings.HasPrefix(path, "/api/mcp/tokens/") {
 		return true
 	}
+	if path == "/api/execution/local-gateway/install-token" ||
+		path == "/api/execution/local-gateway/setup-ticket" ||
+		path == "/api/execution/local-gateway/devices" ||
+		strings.HasPrefix(path, "/api/execution/local-gateway/devices/") ||
+		strings.HasPrefix(path, "/internal/v1/local-gateways/") {
+		return true
+	}
 	// PMO commands contain unpublished role decisions and immutable private
 	// audit receipts. They must never enter the generic downstream request
 	// event stream; committed public task/source events use the domain outbox.

@@ -170,3 +170,121 @@ func gatewayFrame(dispatch protocol.Envelope, connectionID string, messageType p
 	data, _ := json.Marshal(payload)
 	return protocol.Envelope{Version: 1, Type: messageType, RequestID: dispatch.RequestID, GatewayID: "gateway-1", BootID: "boot-1", ConnectionID: connectionID, SentAt: protocol.RFC3339Time{Time: time.Now().UTC()}, ConversationID: dispatch.ConversationID, RunID: dispatch.RunID, Payload: data}
 }
+
+type multiDeviceHubBackend struct {
+	hubBackendFake
+	mu      sync.Mutex
+	devices map[string]gatewaydevice.Device
+	revoked map[string]bool
+	claimed map[string]int
+}
+
+func (b *multiDeviceHubBackend) Authenticate(_ context.Context, token string) (gatewaydevice.Device, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	device, ok := b.devices[token]
+	if !ok || b.revoked[device.ID] {
+		return gatewaydevice.Device{}, errors.New("invalid gateway device token")
+	}
+	return device, nil
+}
+
+func (b *multiDeviceHubBackend) ClaimDispatches(_ context.Context, gatewayID string, limit int) ([]Dispatch, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if b.claimed == nil {
+		b.claimed = map[string]int{}
+	}
+	b.claimed[gatewayID]++
+	return []Dispatch{}, nil
+}
+
+func TestHubDisconnectClosesRevokedDeviceWithoutAffectingOtherDevices(t *testing.T) {
+	backend := &multiDeviceHubBackend{
+		devices: map[string]gatewaydevice.Device{
+			"linux-token":   {ID: "gw-linux", UserID: "user-1", Platform: "linux", Arch: "amd64"},
+			"windows-token": {ID: "gw-windows", UserID: "user-2", Platform: "windows", Arch: "amd64"},
+		},
+		revoked: map[string]bool{},
+	}
+	hub := NewHub(backend)
+	server := httptest.NewServer(hub.Handler())
+	defer server.Close()
+
+	dial := func(token, gwID, platform, arch string) *websocket.Conn {
+		t.Helper()
+		dialer := websocket.Dialer{Subprotocols: []string{Subprotocol}}
+		conn, _, err := dialer.Dial("ws"+strings.TrimPrefix(server.URL, "http"), http.Header{"Authorization": []string{"Bearer " + token}})
+		if err != nil {
+			t.Fatalf("dial %s failed: %v", gwID, err)
+		}
+		writeGatewayFrame(t, conn, protocol.Envelope{
+			Version: 1, Type: protocol.TypeHello, RequestID: "hello-" + gwID, GatewayID: gwID, BootID: "boot-" + gwID,
+			SentAt:  protocol.RFC3339Time{Time: time.Now().UTC()},
+			Payload: mustJSON(t, protocol.HelloPayload{ProtocolVersions: []int{1}, Capabilities: []string{"conversation_ws_v1"}, Platform: platform, Arch: arch, MaxSlots: 1, AvailableSlots: 1}),
+		})
+		var ack protocol.Envelope
+		if err := conn.ReadJSON(&ack); err != nil || ack.Type != protocol.TypeHelloAck {
+			t.Fatalf("hello ack for %s failed: ack=%+v err=%v", gwID, ack, err)
+		}
+		return conn
+	}
+
+	linuxConn := dial("linux-token", "gw-linux", "linux", "amd64")
+	defer linuxConn.Close()
+	windowsConn := dial("windows-token", "gw-windows", "windows", "amd64")
+	defer windowsConn.Close()
+
+	// Revoke linux device and disconnect it via Hub.
+	backend.mu.Lock()
+	backend.revoked["gw-linux"] = true
+	backend.mu.Unlock()
+
+	if err := hub.Disconnect(context.Background(), "gw-linux"); err != nil {
+		t.Fatalf("Disconnect failed: %v", err)
+	}
+
+	// Active linux WS connection must receive close frame 4003 immediately.
+	_ = linuxConn.SetReadDeadline(time.Now().Add(2 * time.Second))
+	_, _, readErr := linuxConn.ReadMessage()
+	var closeErr *websocket.CloseError
+	if !errors.As(readErr, &closeErr) || closeErr.Code != 4003 {
+		t.Fatalf("expected close code 4003 for revoked device, got err=%v", readErr)
+	}
+
+	// Notify for revoked linux device must not claim dispatches.
+	backend.mu.Lock()
+	beforeClaims := backend.claimed["gw-linux"]
+	backend.mu.Unlock()
+	if err := hub.Notify(context.Background(), "gw-linux"); err != nil {
+		t.Fatalf("Notify failed: %v", err)
+	}
+	backend.mu.Lock()
+	afterClaims := backend.claimed["gw-linux"]
+	backend.mu.Unlock()
+	if afterClaims != beforeClaims {
+		t.Fatalf("revoked device must not receive dispatches: before=%d after=%d", beforeClaims, afterClaims)
+	}
+
+	// Reconnecting with revoked linux token must return HTTP 401.
+	dialer := websocket.Dialer{Subprotocols: []string{Subprotocol}}
+	_, resp, err := dialer.Dial("ws"+strings.TrimPrefix(server.URL, "http"), http.Header{"Authorization": []string{"Bearer linux-token"}})
+	if err == nil || resp == nil || resp.StatusCode != http.StatusUnauthorized {
+		status := 0
+		if resp != nil {
+			status = resp.StatusCode
+		}
+		t.Fatalf("expected 401 on revoked device reconnect, got status=%d err=%v", status, err)
+	}
+
+	// Other active device (windows) must remain connected and healthy.
+	if err := hub.Notify(context.Background(), "gw-windows"); err != nil {
+		t.Fatalf("Notify windows device failed: %v", err)
+	}
+	backend.mu.Lock()
+	winClaims := backend.claimed["gw-windows"]
+	backend.mu.Unlock()
+	if winClaims < 2 {
+		t.Fatalf("expected windows device to stay active and receive notify dispatch, claims=%d", winClaims)
+	}
+}

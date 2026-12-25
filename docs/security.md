@@ -23,6 +23,11 @@
 - MCP Server（`apps/mcp-server`）独立凭据客户端闭环已落地（`S3-2`）：
   - 启动期强制 fail-closed 校验独立 MCP 凭据（`SHIPHELM_MCP_TOKEN`，兼容别名 `MCP_TOKEN`，严禁复用 Web 会话 Cookie 或 Gateway 设备凭据）、`BACKEND_URL`（仅允许合法 `http://`/`https://` 且禁止 URL 内嵌凭据）与 `BACKEND_TIMEOUT_MS`，缺失或非法配置立即向 `stderr` 输出脱敏错误并退出，不发送匿名请求、不污染 `stdout`（MCP JSON-RPC 通道）；
   - 所有 `/internal/v1/*` 请求统一附带 `Authorization: Bearer <token>`，将后端 `401`（凭据无效/过期/已撤销）、`403`（跨空间无权）及网络不可达/超时映射为清晰的脱敏 MCP 工具错误，并在错误对象、诊断日志、`stdout` 与 `stderr` 中对凭据全程零泄露。
+- Backend 侧 Gateway 跨平台绑定与设备凭据撤销闭环已落地（`S3-3`）：
+  - 绑定校验（`POST /internal/v1/local-gateways/bind`）正式允许显式白名单平台 `linux`、`windows`（及兼容 `darwin`）与架构 `amd64`、`arm64`，未知/空/大小写异常/路径注入等非法值在消费一次性票据前即返回 `400`；
+  - 一次性安装/绑定票据由 Redis `GETDEL` 原子单次消费（10 分钟有效期），重放或过期返回 `401`；兑换的持久设备凭据仅在数据库持久化 SHA-256 哈希，明文仅在绑定响应（`Cache-Control: no-store`）返回一次，且严禁替代 Web 会话 Cookie 或 MCP `shmcp_` 凭据；
+  - Outer `:3460` 提供需已验 Web 会话的设备列表与主动撤销接口（`GET /api/execution/local-gateway/devices`、`POST /api/execution/local-gateway/devices/:device_id/revoke`、`DELETE /api/execution/local-gateway/devices/:device_id`），响应仅返回脱敏设备元数据（无 Token 明文/哈希）；跨用户撤销他人设备返回 `403`，不存在返回 `404`；
+  - 撤销操作在事务内原子设置 `revoked_at` 并清空在线状态，同时通知 `PlatformGatewayHub`（及 Redis 跨实例广播通道）以关闭码 `4003` 立即断开目标设备活跃 Platform WS 连接且不影响其他设备，后续使用已撤销设备凭据重连 WS 或调用 `/internal/v1/local-gateways/*` 接口均返回 `401`；上述 Gateway 凭据路由已纳入 HTTP 日志脱敏与 `request_events` 忽略清单。
 - 真实凭据不得进入源码、测试夹具、日志、错误消息或发布制品。测试凭据必须合成且作用域隔离。
 
 ## 凭据隔离目标
@@ -42,7 +47,7 @@
 
 - Backend 侧公开认证闭环（GitHub OAuth、显式本地登录开关、首位平台管理员显式引导及开源 Profile 默认关闭 `/api/auth/login/sso`）已闭合；Frontend 公开登录页与会话流接入仍在 Stage 2（`S2-5`）交付中。
 - Backend 侧独立 MCP 个人凭据签发/轮换/撤销与 Inner 四项路由鉴权隔离已由 `S3-1` 闭合，MCP Server 客户端独立凭据头、fail-closed 校验与错误映射已由 `S3-2` 闭合；Frontend 个人凭据管理页对接（`S3-6`）仍在 Stage 3 交付中。
-- Gateway 默认企业地址、旧内部命名及空 `SharedSecret` / 通配 CORS 旁路已由 `S3-4` 闭合；Linux / Windows 原生设备凭据受保护存储、撤销重连与公开构建发行仍分别归属 `S3-5`、`S3-6`、`S3-7`。
+- Backend 侧 Gateway 跨平台绑定（Linux/Windows）、设备列表/撤销接口与活跃 WS 即时断连已由 `S3-3` 闭合；Gateway 默认企业地址、旧内部命名及空 `SharedSecret` / 通配 CORS 旁路已由 `S3-4` 闭合；Linux / Windows 原生设备凭据受保护存储、客户端撤销重连与前端设备管理页及公开构建发行仍分别归属 `S3-5`、`S3-6`、`S3-7`。
 - 根 Compose 已不再映射 Inner `:9580` 到宿主机（仅容器内网可达），密钥改由 `.env` 显式提供；仍是自托管/开发组合，不得直接作为面向公网的部署模板。
 - Backend Dockerfile 已改用公开基础镜像（`golang:1.24-alpine` / `alpine:3.21`）；Frontend、Gateway 等其余 Dockerfile 中仍有内部包源、基础镜像或企业配置引用。
 

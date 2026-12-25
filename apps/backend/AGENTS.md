@@ -8,6 +8,7 @@
 2. **数据库与事务**：采用公开单主源 `PGConf.Connect`；GORM（`internal/repo`）与 goctl sqlx（`internal/model`）跨层事务必须经 `internal/sqladapter` 共用同一 `*sql.DB` / `*sql.Tx`。
 3. **认证与隔离**：复用内置 Redis `AuthCenter` 与现有权限中间件；调用者身份必须从已验会话/凭据派生，严禁信任请求体或未校验 Header 传入的 `user_id`；业务读写强制校验 `space_id` 隔离，敏感凭据在日志与报错中脱敏。
    - Inner `:9580` 不得直接暴露公网；经反向代理开放的 `/internal/v1/*` 路由必须有独立凭据鉴权（其中四项 MCP 路由强制使用 `NewInnerMCPTokenAuthMiddleware` 校验独立 `shmcp_` 个人凭据与空间隔离，拒绝 Cookie/Gateway 凭据替代）。
+   - Gateway 设备绑定（`POST /internal/v1/local-gateways/bind`）仅允许白名单平台（`linux`/`windows`/`darwin`）与架构（`amd64`/`arm64`），一次性安装票据经 Redis `GETDEL` 原子单次消费；Outer 设备列表/撤销路由（`/api/execution/local-gateway/devices*`）严格校验会话归属（跨用户返回 `403`），撤销后立即通知 `PlatformGatewayHub` 断开活跃 WS 并拒绝旧凭据重连（`401`）；相关凭据路由严禁进入 HTTP 详情日志或 `request_events` 原始体捕获。
    - 公开或生产配置不得设置 `Auth.DisableMiddleware: true` 或启用 `Auth.SSO.Debug` 旁路。
    - 首位管理员引导必须显式配置 `SHIPHELM_BOOTSTRAP_ADMIN_GITHUB_ID`；不得依赖固定或隐式管理员身份。
 4. **领域与数据兼容**：

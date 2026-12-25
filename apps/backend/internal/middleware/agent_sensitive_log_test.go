@@ -72,3 +72,35 @@ func TestAgentSafeHTTPLogNeverCapturesSecretsOrBugPayload(t *testing.T) {
 		}
 	}
 }
+
+func TestAgentSafeHTTPLogRedactsLocalGatewayCredentials(t *testing.T) {
+	paths := []string{
+		"/api/execution/local-gateway/install-token",
+		"/api/execution/local-gateway/setup-ticket",
+		"/api/execution/local-gateway/devices/gw-1/revoke",
+		"/internal/v1/local-gateways/bind",
+		"/internal/v1/local-gateways/ws",
+	}
+	for _, target := range paths {
+		var output bytes.Buffer
+		logx.SetWriter(logx.NewWriter(&output))
+		req := httptest.NewRequest(http.MethodPost, target, strings.NewReader(`{"install_token":"synthetic-install-token","previous_device_token":"synthetic-old-device-token"}`))
+		req.Header.Set("Authorization", "Bearer synthetic-device-bearer-token")
+		rec := httptest.NewRecorder()
+		NewAgentSafeHTTPLogMiddleware(true)(func(w http.ResponseWriter, r *http.Request) {
+			w.WriteHeader(http.StatusCreated)
+			_, _ = w.Write([]byte(`{"device_token":"synthetic-issued-device-token"}`))
+		})(rec, req)
+		logx.Reset()
+		for _, secret := range []string{
+			"synthetic-install-token",
+			"synthetic-old-device-token",
+			"synthetic-device-bearer-token",
+			"synthetic-issued-device-token",
+		} {
+			if strings.Contains(output.String(), secret) {
+				t.Fatalf("gateway credential %q leaked in log for %s", secret, target)
+			}
+		}
+	}
+}

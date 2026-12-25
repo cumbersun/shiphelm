@@ -7,7 +7,7 @@
 | TD-01 | P0 | Backend Dockerfile 已公开化（S1-7）；Frontend、Event Consumer 等 Dockerfile 仍使用私有基础镜像；Frontend 还包含内部上传和 Console 构建路径。 | 首发镜像全部使用公开基础镜像；空缓存构建与 Compose 冷启动通过。 |
 | TD-02 | P0 | Frontend 仍直接依赖 `@gate/*` 与私有包源；`build` 前运行产品知识同步脚本。 | 首发依赖公开可安装；内部知识和同步钩子退出公开构建；公开锁文件冻结安装通过。 |
 | TD-03 | P0 | Backend 侧公开认证闭环已由 `S1-4` + `S1-5` 完成（GitHub OAuth、显式本地登录开关、首位管理员显式引导与开源 Profile 默认关闭 `/api/auth/login/sso`）；剩余 Frontend 登录流与界面接入归属 Stage 2 `S2-5`。 | Frontend 公开登录流接入 `GET /api/auth/providers`、GitHub OAuth 与可选本地登录，完成前后端端到端登录、会话撤销与跨空间拒绝验收后关闭本条目。 |
-| TD-04 | P0 | Gateway 企业默认地址与空 `SharedSecret`/通配 CORS 旁路已由 `S3-4` 清除并闭合；剩余绑定请求、设备凭据受保护存储与 Backend 校验仍限定 Darwin（归属 `S3-5` / `S3-6`）。 | 无企业默认地址；Linux/Windows 原生绑定、设备凭据保护、撤销和重连实机通过。 |
+| TD-04 | P0 | Backend 侧跨平台（Linux/Windows）Gateway 绑定校验、设备列表/主动撤销接口与活跃 WS 即时断连已由 `S3-3` 完成；Gateway 企业默认地址与空 `SharedSecret`/通配 CORS 旁路已由 `S3-4` 清除并闭合；剩余 Linux/Windows 原生设备凭据受保护存储、客户端撤销重连与前端设备管理页对接归属 `S3-5` / `S3-6`（且安装引导脚本 `gateway_native_download.go` 的跨平台命名改造留待下游发行任务）。 | 无企业默认地址；Linux/Windows 原生绑定、设备凭据保护、撤销和重连实机通过。 |
 | TD-05 | P0 | Backend 侧独立 MCP 个人凭据（`shmcp_`、`mcp_personal_tokens`、Outer `/api/mcp/tokens*` 与 Inner 四项路由独立 Bearer 鉴权及跨空间隔离）已由 `S3-1` 完成；MCP Server 客户端独立 `SHIPHELM_MCP_TOKEN` 校验、`Authorization: Bearer` 传输与 `401`/`403`/零泄露错误映射已由 `S3-2` 完成；剩余 Frontend 管理页对接（`S3-6`）及全链路撤销验收待交付。 | 凭据可签发、限权、轮换、撤销；Backend 对四项工具执行身份和资源授权，跨空间负例通过，且 MCP Server 客户端与 Frontend 管理页端到端闭环后关闭。 |
 | TD-06 | P0 | 公开有序迁移集（`001~015`，含全部保留业务模块基线与全量表对账脚本）及合成 `demo-seed.sql` 已由 `S1-6a` + `S1-6b` 收口冻结；根 Compose `migrate` 服务接入（`S1-7`）待端到端冷启动实测确认。 | 根 Compose 端到端冷启动实测确认 `migrate` 自动迁移与 Backend 健康就绪后关闭本条目。 |
 | TD-07 | P0 | Backend/Frontend/可选应用的 Docker 配置和仓库配置仍含企业域名、内部默认值或集成路径。 | 对首发源码、依赖、配置、容器、脚本和制品完成卫生扫描；默认自托管非 GitHub 外部出站为零。 |

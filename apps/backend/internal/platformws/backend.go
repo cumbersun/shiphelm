@@ -107,8 +107,12 @@ func (b *SQLBackend) Authenticate(ctx context.Context, token string) (gatewaydev
 func (b *SQLBackend) Hello(ctx context.Context, device gatewaydevice.Device, bootID, connectionID string, hello protocol.HelloPayload) ([]protocol.RunReconcile, error) {
 	capabilities, _ := json.Marshal(hello.Capabilities)
 	now := time.Now().UTC()
-	if err := b.db.WithContext(ctx).Exec(`UPDATE local_gateway_devices SET gateway_version=?,protocol_version=1,capabilities=?::jsonb,last_boot_id=?,last_connection_id=?,last_seen_at=?,updated_at=? WHERE id=? AND revoked_at IS NULL`, hello.GatewayVersion, string(capabilities), bootID, connectionID, now, now, device.ID).Error; err != nil {
-		return nil, err
+	res := b.db.WithContext(ctx).Exec(`UPDATE local_gateway_devices SET gateway_version=?,protocol_version=1,capabilities=?::jsonb,last_boot_id=?,last_connection_id=?,last_seen_at=?,updated_at=? WHERE id=? AND revoked_at IS NULL`, hello.GatewayVersion, string(capabilities), bootID, connectionID, now, now, device.ID)
+	if res.Error != nil {
+		return nil, res.Error
+	}
+	if res.RowsAffected != 1 {
+		return nil, errors.New("gateway device revoked")
 	}
 	for _, orphan := range hello.OrphanedRuns {
 		if orphan.ExecutionBootID == "" {

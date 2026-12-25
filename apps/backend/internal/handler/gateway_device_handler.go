@@ -16,6 +16,7 @@ import (
 	"gateai_aicp/apps/backend/internal/gatewaydevice"
 	"gateai_aicp/apps/backend/internal/svc"
 	"github.com/zeromicro/go-zero/rest/httpx"
+	"github.com/zeromicro/go-zero/rest/pathvar"
 )
 
 func GetLocalGatewayStatusHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
@@ -95,7 +96,9 @@ func shellQuote(value string) string {
 
 func PostLocalGatewayBindHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if svcCtx.GatewayDevices == nil {
+		w.Header().Set("Cache-Control", "no-store")
+		w.Header().Set("Pragma", "no-cache")
+		if svcCtx == nil || svcCtx.GatewayDevices == nil {
 			writeExecutionError(r, w, http.StatusServiceUnavailable, "gateway_binding_unavailable", "gateway binding unavailable")
 			return
 		}
@@ -103,12 +106,16 @@ func PostLocalGatewayBindHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
 			InstallToken string `json:"install_token"`
 			gatewaydevice.BindInput
 		}
-		if decodeBody(r, &req) != nil || req.InstallToken == "" || req.Platform != "darwin" || (req.Arch != "arm64" && req.Arch != "amd64") {
+		if decodeBody(r, &req) != nil || strings.TrimSpace(req.InstallToken) == "" || gatewaydevice.ValidateBindInput(req.BindInput) != nil {
 			writeExecutionError(r, w, http.StatusBadRequest, "invalid_payload", "invalid gateway bind request")
 			return
 		}
 		result, err := svcCtx.GatewayDevices.Bind(r.Context(), req.InstallToken, req.BindInput)
 		if err != nil {
+			if errors.Is(err, gatewaydevice.ErrInvalidBindInput) {
+				writeExecutionError(r, w, http.StatusBadRequest, "invalid_payload", "invalid gateway bind request")
+				return
+			}
 			if errors.Is(err, gatewaydevice.ErrRebindProofInvalid) {
 				writeExecutionError(r, w, http.StatusConflict, "gateway_rebind_proof_invalid", "本机原绑定凭据已失效或不属于当前账号；未替换设备绑定，请确认账号和环境")
 				return
@@ -117,5 +124,74 @@ func PostLocalGatewayBindHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
 			return
 		}
 		httpx.WriteJsonCtx(r.Context(), w, http.StatusCreated, executionResponse{Code: 201, Message: "success", Data: result})
+	}
+}
+
+func ListLocalGatewayDevicesHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-store")
+		userID, _ := r.Context().Value(ctxkey.UserIDKey).(string)
+		userID = strings.TrimSpace(userID)
+		if userID == "" {
+			writeExecutionError(r, w, http.StatusUnauthorized, "unauthorized", "authentication required")
+			return
+		}
+		if svcCtx == nil || svcCtx.GatewayDevices == nil {
+			writeExecutionError(r, w, http.StatusServiceUnavailable, "gateway_devices_unavailable", "gateway devices unavailable")
+			return
+		}
+		items, err := svcCtx.GatewayDevices.ListByUser(r.Context(), userID)
+		if err != nil {
+			writeExecutionError(r, w, http.StatusInternalServerError, "internal_error", "internal server error")
+			return
+		}
+		if items == nil {
+			items = []gatewaydevice.DeviceSummary{}
+		}
+		httpx.OkJsonCtx(r.Context(), w, executionResponse{
+			Code:    200,
+			Message: "success",
+			Data: map[string]any{
+				"items": items,
+				"total": len(items),
+			},
+		})
+	}
+}
+
+func RevokeLocalGatewayDeviceHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-store")
+		userID, _ := r.Context().Value(ctxkey.UserIDKey).(string)
+		userID = strings.TrimSpace(userID)
+		if userID == "" {
+			writeExecutionError(r, w, http.StatusUnauthorized, "unauthorized", "authentication required")
+			return
+		}
+		if svcCtx == nil || svcCtx.GatewayDevices == nil {
+			writeExecutionError(r, w, http.StatusServiceUnavailable, "gateway_devices_unavailable", "gateway devices unavailable")
+			return
+		}
+		deviceID := strings.TrimSpace(pathvar.Vars(r)["device_id"])
+		if deviceID == "" {
+			writeExecutionError(r, w, http.StatusBadRequest, "invalid_payload", "device_id is required")
+			return
+		}
+		revoked, err := svcCtx.GatewayDevices.Revoke(r.Context(), userID, deviceID)
+		if err != nil {
+			switch {
+			case errors.Is(err, gatewaydevice.ErrDeviceForbidden):
+				writeExecutionError(r, w, http.StatusForbidden, "gateway_device_forbidden", "gateway device belongs to another user")
+			case errors.Is(err, gatewaydevice.ErrDeviceNotFound):
+				writeExecutionError(r, w, http.StatusNotFound, "gateway_device_not_found", "gateway device not found")
+			default:
+				writeExecutionError(r, w, http.StatusInternalServerError, "internal_error", "internal server error")
+			}
+			return
+		}
+		if svcCtx.PlatformGatewayHub != nil && revoked.GatewayID != "" {
+			_ = svcCtx.PlatformGatewayHub.Disconnect(r.Context(), revoked.GatewayID)
+		}
+		httpx.OkJsonCtx(r.Context(), w, executionResponse{Code: 200, Message: "success", Data: revoked})
 	}
 }

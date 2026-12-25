@@ -590,6 +590,7 @@ func NewServiceContext(c config.Config) *ServiceContext {
 			})
 			platformBackend.StartOfflineSweeper(context.Background())
 			svcCtx.PlatformGatewayHub = platformws.NewHub(platformBackend)
+			svcCtx.GatewayDevices.SetRevokeNotifier(svcCtx.PlatformGatewayHub)
 			routeBridge := platformws.NewRedisRouteBridge(newRealtimeBridgeClient(c), c.Redis.Key, uuid.NewString())
 			svcCtx.PlatformGatewayHub.SetRouteBridge(routeBridge)
 			routeBridge.Start(context.Background(), svcCtx.PlatformGatewayHub)
