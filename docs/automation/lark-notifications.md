@@ -24,7 +24,7 @@
 每日摘要每天 **09:00 UTC** 发送，统计前一个 UTC 自然日：
 
 - **窗口内发生**：新建 Issue、合并到 main 的 PR、新增 `task-blocked` 事件、配额等待开始/恢复 Run 启动/超时升级次数。每次重新添加 `task-blocked` 都是一个事件。
-- **窗口结束时仍开放**：`task-todo`、`task-agent-doing`、`task-reviewing`、`task-blocked` 数量，以及 quota-recover 中等待的 Issue/Autopilot 数量。
+- **日报生成时仍开放（状态快照）**：发送时刻读取的 `task-todo`、`task-agent-doing`、`task-reviewing`、`task-blocked` 数量，以及 quota-recover 中等待的 Issue/Autopilot 数量。日报于 09:00 UTC 生成，状态数不是前一日 00:00 UTC 的历史快照。
 - `task-reviewing` 包含待审查、待合并或待人类 dev 验收；`task-todo` 是待派单，不称为进行中。MVP 不统计“已完成”任务。
 
 ## 实现与可靠性
@@ -60,9 +60,9 @@ PR: #{{pr_number}} · {{title}}
 ### 任务阻塞 / 需要人处理
 
 ```text
-🧑‍💻 任务需要人处理
+⚠️ 任务曾进入阻塞阶段
 Issue: #{{issue_number}} · {{title}}
-当前阶段: 阻塞（task-blocked）
+发生变化: 进入阻塞（task-blocked）
 原因摘要: {{BLOCKER_or_open_issue}}
 需要补充/决定: {{NEEDS_HUMAN_or_open_issue}}
 负责人线索: {{assignee_or_unassigned}}
@@ -98,7 +98,7 @@ Provider: {{provider}} · Run: {{run_short_id}}
 🚨 Agent 等待额度/限流超过 {{max_wait_hours}} 小时
 任务: Issue #{{issue_number}} · {{title}}
 Provider: {{provider}} · 等待开始: {{first_seen_at}}
-当前状态: 已转为阻塞（task-blocked）
+发生变化: 已转为阻塞（task-blocked）
 需要处理: 检查 Provider 可用性或决定是否手动恢复任务。
 查看任务: {{issue_url}}
 ```
@@ -115,7 +115,7 @@ Provider: {{provider}} · 等待开始: {{first_seen_at}}
 • 新增阻塞事件: {{blocked_events}}
 • 配额等待开始 / 恢复尝试 / 超时转人工: {{quota_waits}} / {{quota_resumes}} / {{quota_escalations}}
 
-窗口结束时仍开放
+日报生成时仍开放（状态快照）
 • 待派单（task-todo）: {{todo_open}}
 • 执行中（task-agent-doing）: {{doing_open}}
 • 待审查、待合并或待人类 dev 验收（task-reviewing）: {{reviewing_open}}

@@ -136,7 +136,7 @@ def emit_lark_event(
 ) -> None:
     """Write a deterministic event before quota state can be cleaned up."""
     run_id = str(entry.get("failed_run_id") or "unknown")
-    attempt = int(entry.get("attempts", 0)) + 1 if event_type == "quota_resume_started" else 0
+    attempt = int(entry.get("attempt", int(entry.get("attempts", 0)) + 1)) if event_type in {"quota_resume_intent", "quota_resume_started"} else 0
     event_id = hashlib.sha256(f"quota:{run_id}:{event_type}:{attempt}".encode()).hexdigest()[:24]
     gh_num = extract_gh_issue_number(issue)
     event = {
@@ -151,6 +151,7 @@ def emit_lark_event(
         "issue_title": str(issue.get("title") or ""),
         "provider": str(entry.get("provider") or "unknown"),
         "run_id": run_id,
+        "attempt": attempt,
         "first_seen_at": str(entry.get("first_seen_at") or ""),
         "next_retry_at": str(entry.get("next_retry_at") or ""),
         "max_wait_hours": max_wait_hours,
@@ -164,6 +165,37 @@ def emit_lark_event(
     temp.write_text(json.dumps(event, ensure_ascii=False, sort_keys=True) + "\n", encoding="utf-8")
     os.chmod(temp, 0o600)
     temp.replace(target)
+
+
+def pending_resume_intent(event_dir: pathlib.Path, issue_id: str, run_id: str | None = None) -> pathlib.Path | None:
+    if not event_dir.exists():
+        return None
+    for path in event_dir.glob("*.json"):
+        try:
+            item = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        if (item.get("event_type") == "quota_resume_intent" and item.get("issue_id") == issue_id
+                and (run_id is None or item.get("run_id") == run_id)):
+            return path
+    return None
+
+
+def promote_resume_intent(path: pathlib.Path, now: dt.datetime) -> None:
+    event = json.loads(path.read_text(encoding="utf-8"))
+    event["event_type"] = "quota_resume_started"
+    event["occurred_at"] = to_iso(now)
+    event_id = hashlib.sha256(
+        f"quota:{event.get('run_id', 'unknown')}:quota_resume_started:{int(event.get('attempt', 1))}".encode()
+    ).hexdigest()[:24]
+    event["event_id"] = event_id
+    target = path.parent / f"{event_id}.json"
+    temp = path.parent / f".{event_id}.{os.getpid()}.tmp"
+    temp.write_text(json.dumps(event, ensure_ascii=False, sort_keys=True) + "\n", encoding="utf-8")
+    os.chmod(temp, 0o600)
+    temp.replace(target)
+    if path != target:
+        path.unlink(missing_ok=True)
 
 
 def sync_github_blocked(repo: str, gh_num: str, dry_run: bool) -> None:
@@ -317,6 +349,9 @@ def main() -> int:
 
             active_runs = unwrap_list(multica_json(["issue", "runs", iid, "--active"]), "runs", "tasks", "items")
             if active_runs:
+                intent = pending_resume_intent(pathlib.Path(args.lark_event_dir), iid)
+                if intent:
+                    promote_resume_intent(intent, now)
                 if args.verbose:
                     print(f"[{ident}] active run in flight; skip.")
                 continue
@@ -332,6 +367,17 @@ def main() -> int:
             if not runs:
                 continue
             latest = runs[0]
+            intent = pending_resume_intent(pathlib.Path(args.lark_event_dir), iid)
+            if intent:
+                pending = json.loads(intent.read_text(encoding="utf-8"))
+                if str(latest.get("id") or "") != str(pending.get("run_id") or ""):
+                    promote_resume_intent(intent, now)
+                elif now - dt.datetime.fromtimestamp(intent.stat().st_mtime, dt.timezone.utc) < dt.timedelta(minutes=10):
+                    if args.verbose:
+                        print(f"[{ident}] quota resume intent is awaiting reconciliation; skip duplicate rerun.")
+                    continue
+                else:
+                    intent.unlink(missing_ok=True)
             if not is_quota_failure(latest):
                 continue
 
@@ -409,12 +455,17 @@ def main() -> int:
             run_id = entry["failed_run_id"]
             print(f"[{ident}] canary resuming provider={provider} run={run_id} (checkpoint mode)")
             if not args.dry_run:
+                attempt = int(entry.get("attempts", 0)) + 1
+                entry["attempt"] = attempt
+                emit_lark_event(pathlib.Path(args.lark_event_dir), "quota_resume_intent", issue, entry, now, args.max_wait_hours)
                 proc = run_cmd(["multica", "issue", "rerun-task", run_id, "--output", "json"])
                 if proc.returncode != 0 and any(k in (proc.stderr + proc.stdout).lower() for k in ("no such file", "missing", "not found", "corrupt")):
                     print(f"[{ident}] checkpoint workdir unavailable, falling back to --fresh")
                     proc = run_cmd(["multica", "issue", "rerun-task", run_id, "--fresh", "--output", "json"])
                 if proc.returncode == 0:
-                    emit_lark_event(pathlib.Path(args.lark_event_dir), "quota_resume_started", issue, entry, now, args.max_wait_hours)
+                    intent = pending_resume_intent(pathlib.Path(args.lark_event_dir), iid, run_id)
+                    if intent:
+                        promote_resume_intent(intent, now)
                     entry["attempts"] = int(entry.get("attempts", 0)) + 1
                     entry["next_retry_at"] = to_iso(parse_reset_time("", now, entry["attempts"]))
                     total_active_runs += 1
@@ -437,6 +488,16 @@ def main() -> int:
             ap_runs = ap_runs_resp.get("runs", ap_runs_resp if isinstance(ap_runs_resp, list) else [])
             if ap_runs:
                 latest_ap = ap_runs[0]
+                ap_intent = pending_resume_intent(pathlib.Path(args.lark_event_dir), f"autopilot:{ap_id}")
+                if ap_intent:
+                    pending = json.loads(ap_intent.read_text(encoding="utf-8"))
+                    if (str(latest_ap.get("id") or "") != str(pending.get("run_id") or "")
+                            or latest_ap.get("status") in ACTIVE_STATUSES):
+                        promote_resume_intent(ap_intent, now)
+                        ap_intent = None
+                    elif now - dt.datetime.fromtimestamp(ap_intent.stat().st_mtime, dt.timezone.utc) >= dt.timedelta(minutes=10):
+                        ap_intent.unlink(missing_ok=True)
+                        ap_intent = None
                 if latest_ap.get("status") == "failed" and is_quota_failure(latest_ap) and has_open_gh_task_todo(args.repo):
                     ap_entry = state["autopilots"].get(ap_id)
                     if not ap_entry or ap_entry.get("failed_run_id") != latest_ap["id"]:
@@ -457,16 +518,21 @@ def main() -> int:
                                 {"id": f"autopilot:{ap_id}", "title": str(ap.get("title") or "Dispatcher Autopilot")},
                                 ap_entry, now, args.max_wait_hours,
                             )
-                    elif now >= (parse_iso(ap_entry.get("next_retry_at")) or now) and total_active_runs < 3:
+                    elif (not ap_intent and now >= (parse_iso(ap_entry.get("next_retry_at")) or now)
+                          and total_active_runs < 3):
                         print(f"[autopilot:{ap.get('title')}] triggering quota recovery run")
                         if not args.dry_run:
+                            ap_entry["attempt"] = int(ap_entry.get("attempts", 0)) + 1
+                            emit_lark_event(
+                                pathlib.Path(args.lark_event_dir), "quota_resume_intent",
+                                {"id": f"autopilot:{ap_id}", "title": str(ap.get("title") or "Dispatcher Autopilot")},
+                                ap_entry, now, args.max_wait_hours,
+                            )
                             proc = run_cmd(["multica", "autopilot", "trigger", ap_id])
                             if proc.returncode == 0:
-                                emit_lark_event(
-                                    pathlib.Path(args.lark_event_dir), "quota_resume_started",
-                                    {"id": f"autopilot:{ap_id}", "title": str(ap.get("title") or "Dispatcher Autopilot")},
-                                    ap_entry, now, args.max_wait_hours,
-                                )
+                                intent = pending_resume_intent(pathlib.Path(args.lark_event_dir), f"autopilot:{ap_id}")
+                                if intent:
+                                    promote_resume_intent(intent, now)
                                 ap_entry["attempts"] = int(ap_entry.get("attempts", 0)) + 1
                                 ap_entry["next_retry_at"] = to_iso(parse_reset_time("", now, ap_entry["attempts"]))
                 else:

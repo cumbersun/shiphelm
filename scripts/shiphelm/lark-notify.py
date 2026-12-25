@@ -181,6 +181,8 @@ def quota_events(state: dict[str, Any], directory: pathlib.Path) -> tuple[list[d
     sent = set(state["sent"])
     for path in sorted(directory.glob("*.json")):
         event = json.loads(path.read_text(encoding="utf-8"))
+        if event.get("event_type") == "quota_resume_intent":
+            continue
         event_id = str(event.get("event_id") or path.stem)
         if event_id in sent:
             archive = directory / "sent"
@@ -219,9 +221,10 @@ def render_event(event: dict[str, Any], zone: ZoneInfo) -> str:
                 blocker_text = safe_summary(blocker.group(1)) if blocker else "未提供"
                 action_text = safe_summary(action.group(1)) if action else "请打开 Issue 查看"
                 break
-        return "\n".join(["🧑‍💻 任务需要人处理", f"Issue: #{number} · {short(event.get('title', ''))}",
-                           "当前阶段: 阻塞（task-blocked）", f"原因摘要: {blocker_text}", f"需要补充/决定: {action_text}",
+        return "\n".join(["⚠️ 任务曾进入阻塞阶段", f"Issue: #{number} · {short(event.get('title', ''))}",
+                           "发生变化: 进入阻塞（task-blocked）", f"原因摘要: {blocker_text}", f"需要补充/决定: {action_text}",
                            f"负责人线索: {event.get('assignee') or '未指派'}", f"发现时间: {at}",
+                           "请打开任务确认当前状态和待处理事项。",
                            f"查看任务: https://github.com/{REPO}/issues/{number}"])
     target = (f"Issue #{number} · {short(event.get('issue_title', ''))}" if number
               else short(event.get("target", "Dispatcher Autopilot")))
@@ -238,7 +241,7 @@ def render_event(event: dict[str, Any], zone: ZoneInfo) -> str:
     if typ == "quota_escalated":
         return "\n".join([f"🚨 Agent 等待额度/限流超过 {event.get('max_wait_hours', 6):g} 小时", f"任务: {target}",
                            f"Provider: {provider} · 等待开始: {shown_time(event.get('first_seen_at'), zone)}",
-                           "当前状态: 已转为阻塞（task-blocked）",
+                           "发生变化: 已转为阻塞（task-blocked）",
                            "需要处理: 检查 Provider 可用性或决定是否手动恢复任务。", f"查看任务: {link}"])
     raise RuntimeError(f"未知通知类型: {typ}")
 
@@ -285,7 +288,7 @@ def render_daily(event: dict[str, Any], zone: ZoneInfo) -> str:
              "窗口内发生", f"• 新建任务: {len(event['created'])}", f"• PR 合并到 main: {len(event['merged'])}",
              f"• 新增阻塞事件: {event['blocked']}",
              f"• 配额等待开始 / 恢复尝试 / 超时转人工: {quota['quota_wait']} / {quota['quota_resume_started']} / {quota['quota_escalated']}", "",
-             "窗口结束时仍开放"]
+             "日报生成时仍开放（状态快照）"]
     for label, text in (("task-todo", "待派单"), ("task-agent-doing", "执行中"),
                         ("task-reviewing", "待审查、待合并或待人类 dev 验收"), ("task-blocked", "阻塞待处理")):
         lines.append(f"• {text}（{label}）: {event['statuses'][label]}")
