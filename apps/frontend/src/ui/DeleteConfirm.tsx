@@ -9,7 +9,7 @@ import {
     type OverlayTriggerProps,
 } from './overlayShared';
 import { COMPACT_DIALOG_CLASS_NAMES, COMPACT_DIALOG_FOOTER_CLASS_NAME } from './compactDialogStyles';
-import { Button, Modal } from '@gate/gate-ui';
+import { Button, Modal } from '@/ui/compat';
 import type { CSSProperties, ReactElement, ReactNode } from 'react';
 
 const { Ctx, useOverlayContext } = createOverlayContext('DeleteConfirm');

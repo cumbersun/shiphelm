@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Empty as GateEmpty } from '@gate/gate-ui';
+import { Empty as GateEmpty } from '@/ui/compat';
 
 // 空状态只展示文字；Gate Empty 不传 img 时会补默认插画，这里统一隐藏图片位。
 const TEXT_ONLY_EMPTY_STYLES = { img: { display: 'none' } } as const;

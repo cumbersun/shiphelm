@@ -1,6 +1,6 @@
 import { Fragment, type CSSProperties, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { Avatar, Tooltip, showNotification } from '@gate/gate-ui';
+import { Avatar, Tooltip, showNotification } from '@/ui/compat';
 import type { ActivityDisplaySnapshot, ActivityEventDetail, ActivityFieldChange, ActivityTimelineItem } from '@/api/activityApi';
 import { isAgentMarkdownExternalHref, resolveAgentMarkdownInternalHref } from '@/views/codrive-agent/navigation/resolveAgentMarkdownLink';
 import iconCalendar from '@/assets/activity/icon-calendar.svg';

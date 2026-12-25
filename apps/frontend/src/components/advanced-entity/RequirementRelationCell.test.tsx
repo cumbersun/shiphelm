@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { ThemeProvider } from '@gate/gate-ui';
+import { ThemeProvider } from '@/ui/compat';
 import { RequirementRelationCell } from './RequirementRelationCell';
 
 it('related work items use an explicit open action without entering the host row', () => {
@@ -14,7 +14,7 @@ it('related work items use an explicit open action without entering the host row
     expect(row).not.toHaveBeenCalled();
 });
 
-vi.mock('@gate/gate-ui', async (importOriginal) => ({ ...await importOriginal<object>() }));
+vi.mock('@/ui/compat', async (importOriginal) => ({ ...await importOriginal<object>() }));
 
 beforeEach(() => {
     vi.stubGlobal('matchMedia', (media: string) => ({ matches: false, media, addListener: vi.fn(), removeListener: vi.fn(), addEventListener: vi.fn(), removeEventListener: vi.fn() }));

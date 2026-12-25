@@ -1,4 +1,4 @@
-import { Button, Modal } from '@gate/gate-ui';
+import { Button, Modal } from '@/ui/compat';
 import { useEffect, type CSSProperties, type ReactNode } from 'react';
 import { usePreviewTransition } from './usePreviewTransition';
 import { PreviewCloseButton } from './PreviewCloseButton';

@@ -1,4 +1,4 @@
-import { Skeleton } from '@gate/gate-ui';
+import { Skeleton } from '@/ui/compat';
 import './SectionHeaderTitle.css';
 
 /** 左侧内容区的区块正文高度，长短交错更像真实内容 */

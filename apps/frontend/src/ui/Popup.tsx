@@ -5,7 +5,7 @@ import {
     type ReactElement,
     type ReactNode,
 } from 'react';
-import { Popup as GatePopup } from '@gate/gate-ui';
+import { Popup as GatePopup } from '@/ui/compat';
 import {
     createOverlayContext,
     renderOverlayClose,
@@ -17,7 +17,7 @@ import {
 } from './overlayShared';
 
 /**
- * Radix-style Popup over @gate/gate-ui Popup (H5 bottom/top sheet).
+ * Radix-style Popup over @/ui/compat Popup (H5 bottom/top sheet).
  *
  * @example
  * ```tsx

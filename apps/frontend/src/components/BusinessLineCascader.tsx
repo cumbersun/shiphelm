@@ -1,4 +1,4 @@
-import type { SelectProps } from '@gate/gate-ui';
+import type { SelectProps } from '@/ui/compat';
 import {
     type BusinessLineCascaderOption,
     resolveBusinessLineCascaderPath,

@@ -1,5 +1,5 @@
 import { type ComponentProps, type ReactElement } from 'react';
-import { ActionSheet as GateActionSheet } from '@gate/gate-ui';
+import { ActionSheet as GateActionSheet } from '@/ui/compat';
 import {
     createOverlayContext,
     renderOverlayClose,
@@ -11,7 +11,7 @@ import {
 } from './overlayShared';
 
 /**
- * Radix-style ActionSheet over @gate/gate-ui ActionSheet (H5 action panel).
+ * Radix-style ActionSheet over @/ui/compat ActionSheet (H5 action panel).
  *
  * @example
  * ```tsx

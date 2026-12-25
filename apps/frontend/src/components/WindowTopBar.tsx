@@ -1,6 +1,6 @@
 import { appMessage } from '@/utils/appMessage';
 import { LoadingOutlined, ReloadOutlined } from '@ant-design/icons';
-import { Tooltip } from '@gate/gate-ui';
+import { Tooltip } from '@/ui/compat';
 import { useEffect, useState, type CSSProperties } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { AssistantBallIcon } from './AssistantBallIcon';

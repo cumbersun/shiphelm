@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Tooltip } from '@gate/gate-ui';
+import { Tooltip } from '@/ui/compat';
 import { IconLink, IconUsers } from '@/ui/icons';
 
 // Keep collaboration chat overlays above the details drawer.

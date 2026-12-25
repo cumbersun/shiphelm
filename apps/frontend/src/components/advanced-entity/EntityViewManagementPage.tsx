@@ -7,7 +7,7 @@ import { useListPagination } from '@/ui/useListPagination';
  */
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Alert, Button, Modal, Tabs, showNotification } from '@gate/gate-ui';
+import { Alert, Button, Modal, Tabs, showNotification } from '@/ui/compat';
 import { IconFolderPlus, IconRefresh } from '@/ui/icons';
 import { CreateButton, DangerConfirmDialog, InlineLoading, PageHeader, Pagination, SearchInput } from '@/ui';
 import { fetchSpaces } from '@/api/spaceApi';

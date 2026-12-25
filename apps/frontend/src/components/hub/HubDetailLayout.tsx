@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Avatar } from '@gate/gate-ui';
+import { Avatar } from '@/ui/compat';
 import { SectionHeaderTitle } from '@/ui';
 import { DetailHeaderActions, type DetailHeaderActionsProps } from '@/ui/DetailHeaderActions';
 import { ManagementTabs, type ManagementTabItem } from '@/components/advanced-entity/ManagementTabs';

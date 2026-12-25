@@ -1,6 +1,6 @@
 import { InlineLoading } from './InlineLoading';
 import { useEffect, useState, type ReactNode } from 'react';
-import { Button, Input, Modal, Select } from '@gate/gate-ui';
+import { Button, Input, Modal, Select } from '@/ui/compat';
 import { UserSelect, type UserPickerOption } from './UserSelect';
 
 export type SaveViewVisibility = 'private' | 'space' | 'specified';

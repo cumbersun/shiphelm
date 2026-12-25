@@ -1,9 +1,9 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { cleanup } from '@testing-library/react';
-import { ThemeProvider } from '@gate/gate-ui';
+import { ThemeProvider } from '@/ui/compat';
 import type { ReactNode } from 'react';
-vi.unmock('@gate/gate-ui');
+vi.unmock('@/ui/compat');
 import { CreateButton } from './ListToolbarActions';
 
 Object.defineProperty(window, 'matchMedia', { configurable: true, value: (query: string) => ({

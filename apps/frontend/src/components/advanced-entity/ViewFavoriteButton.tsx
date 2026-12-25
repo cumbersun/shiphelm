@@ -5,7 +5,7 @@ import { IconStar } from '@/ui/icons';
  * @description 列表和详情共用的收藏操作，展示当前项目的实际收藏状态。
  * @owner hankin
  */
-import { Tooltip } from '@gate/gate-ui';
+import { Tooltip } from '@/ui/compat';
 
 export function ViewFavoriteButton({ name, active, loading = false, onToggle }: {
     name: string; active: boolean; loading?: boolean; onToggle: () => void;

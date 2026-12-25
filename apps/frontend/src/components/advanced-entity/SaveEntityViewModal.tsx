@@ -19,7 +19,7 @@ import { ViewFieldHelp } from './ViewFieldHelp';
 import { ViewSourcePicker } from './ViewSourcePicker';
 import { ViewManagementFields } from './ViewManagementFields';
 import { useQuery } from '@tanstack/react-query';
-import { Button, Input, Modal, Select } from '@gate/gate-ui';
+import { Button, Input, Modal, Select } from '@/ui/compat';
 import { InlineLoading, UserSelect, type UserPickerOption } from '@/ui';
 import type {
     EntityKind,

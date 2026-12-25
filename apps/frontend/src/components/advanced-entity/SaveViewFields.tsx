@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useId, useRef, useState, type ComponentProps, type RefObject } from 'react';
-import { Avatar, SearchMultiSelect, SearchSelect, SelectItemCheckIcon, type SearchMultiSelectProps } from '@gate/gate-ui';
+import { Avatar, SearchMultiSelect, SearchSelect, SelectItemCheckIcon, type SearchMultiSelectProps } from '@/ui/compat';
 import { IconChevronDown, IconX } from '@/ui/icons';
 import type { UserPickerOption } from '@/ui/UserSelect';
 import { useFilterDropdown } from './FilterEditingContext';

@@ -1,7 +1,7 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { ThemeProvider } from '@gate/gate-ui';
+import { ThemeProvider } from '@/ui/compat';
 import { render as testingRender } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { ListPeopleCell, ListPersonCell } from './ListPeopleCell';
@@ -10,7 +10,7 @@ import { RequirementPeopleCell } from './RequirementPeopleCell';
 import { RequirementDetailV5Layout, RequirementPropertiesToggle } from '@/views/requirement-lifecycle/RequirementDetailV5Layout';
 import { RequirementRoleFocusTarget } from './RequirementRoleFocusTarget';
 
-vi.mock('@gate/gate-ui', async (importOriginal) => ({ ...await importOriginal<object>() }));
+vi.mock('@/ui/compat', async (importOriginal) => ({ ...await importOriginal<object>() }));
 const render = (ui: ReactNode) => testingRender(ui, { wrapper: ThemeProvider });
 beforeEach(() => vi.stubGlobal('matchMedia', (media: string) => ({ matches: false, media, addListener: vi.fn(), removeListener: vi.fn(), addEventListener: vi.fn(), removeEventListener: vi.fn() })));
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });

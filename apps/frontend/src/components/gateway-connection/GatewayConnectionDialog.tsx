@@ -5,7 +5,7 @@ import { GatewayEnvironmentConnection } from './GatewayEnvironmentConnection';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useQueries } from '@tanstack/react-query';
 import { cliProviders, cliStatusQuery } from './cliStatusQuery';
-import { Button, Tooltip } from '@gate/gate-ui';
+import { Button, Tooltip } from '@/ui/compat';
 import { RotateCw, Power, Info } from 'lucide-react';
 import { IconCheck as Check, IconCircleCheck, IconCircleMinus, IconUserCheck, IconUser, IconHelp, IconRefresh, IconArrowLeft } from '@/ui/icons';
 import { Dialog, InlineLoading } from '@/ui';

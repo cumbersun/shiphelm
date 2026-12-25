@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Avatar, Switch } from '@gate/gate-ui';
+import { Avatar, Switch } from '@/ui/compat';
 import { PopupMenu } from '@/ui/PopupMenu';
 import { GatewayProxyCollapsedButton } from '@/components/GatewayProxyPanel';
 import type { SsoUser } from '@/store/useCurrentUserStore';

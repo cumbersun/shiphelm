@@ -3,7 +3,7 @@ import { useListOperationFeedback } from './useListOperationFeedback';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Alert as GateAlert, Button as GateButton, showNotification } from '@gate/gate-ui';
+import { Alert as GateAlert, Button as GateButton, showNotification } from '@/ui/compat';
 import { AppliedFilterSummary } from './AppliedFilterSummary';
 import { AdvancedFilterPopover } from './AdvancedFilterPopover';
 import { EntityDraftSortPopover } from './EntityDraftSortPopover';

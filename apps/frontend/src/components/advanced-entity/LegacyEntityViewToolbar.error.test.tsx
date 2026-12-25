@@ -9,7 +9,7 @@ vi.mock('@/views/project-space/requirementManagementQueryAdapter', () => ({
     loadQueryEntityMetadata: api.metadata, createQueryEntityViewStore: () => ({}),
     searchQueryUsers: vi.fn(), resolveQueryUsers: vi.fn(), searchQueryViewCollaborators: vi.fn(),
 }));
-vi.mock('@gate/gate-ui', () => ({
+vi.mock('@/ui/compat', () => ({
     Button: ({ children, onClick, disabled }: any) => <button onClick={onClick} disabled={disabled}>{children}</button>,
     Alert: ({ title, children, rightSection }: any) => <div role="alert">{title}{children}{rightSection}</div>,
     showNotification: vi.fn(),

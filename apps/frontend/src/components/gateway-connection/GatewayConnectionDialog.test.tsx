@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { ThemeProvider, showNotification } from '@gate/gate-ui';
+import { ThemeProvider, showNotification } from '@/ui/compat';
 import { GatewayConnectionDialog, type GatewayConnectionDialogProps } from './GatewayConnectionDialog';
 import { GatewayCommand, GeneratedGatewayCommand } from './GatewayCommand';
 import { connectionStage, type ConnectionSnapshot } from './connectionState';
@@ -9,7 +9,7 @@ const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), copy: vi.fn(), user
 vi.mock('@/utils/request', () => ({ request: { get: api.get, post: api.post } }));
 vi.mock('@/utils/clipboard', () => ({ copyText: api.copy }));
 vi.mock('@/store/useCurrentUserStore', () => ({ useCurrentUserStore: Object.assign((selector: (value: object) => unknown) => selector({ user: { userId: api.userID, username: '测试用户' } }), { getState: () => ({ user: { userId: api.userID } }) }) }));
-vi.mock('@gate/gate-ui', async (original) => ({ ...await original<typeof import('@gate/gate-ui')>(), showNotification: vi.fn() }));
+vi.mock('@/ui/compat', async (original) => ({ ...await original<typeof import('@/ui/compat')>(), showNotification: vi.fn() }));
 const local = { enabled: true, gateway_version: '0.5.0', platforms: [{ name: 'codex', status: 'installed', mode: 'cli' }] };
 const gateway = { gateway_id: 'device', online: true, supports_conversation_ws_v1: true, upgrade_required: false, provider_capabilities: [{ provider: 'codex', available: true, installed: true, models: [], version: '1', model_catalog_source: 'cli' }] };
 const base: GatewayConnectionDialogProps = { entry: 'execution', open: true, onClose: vi.fn(), onRecheck: vi.fn(), checked: true, localOnline: false };

@@ -1,13 +1,13 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { ThemeProvider } from '@gate/gate-ui';
+import { ThemeProvider } from '@/ui/compat';
 import { ProviderSetupPanel } from './ProviderSetupPanel';
 import { environmentReadiness } from '@/views/local-conversation/readiness';
 import type { GatewayStatus } from '@/views/local-conversation/api';
 import type { SetupSnapshot } from './providerSetupClient';
 
 const api = vi.hoisted(() => ({ post: vi.fn(), userID: 'u1' }));
-vi.mock('@gate/gate-ui', async (original) => ({ ...await original<typeof import('@gate/gate-ui')>() }));
+vi.mock('@/ui/compat', async (original) => ({ ...await original<typeof import('@/ui/compat')>() }));
 vi.mock('@/utils/request', () => ({ request: { post: api.post } }));
 vi.mock('@/store/useCurrentUserStore', () => ({ useCurrentUserStore: (select: (state: object) => unknown) => select({ user: { userId: api.userID } }) }));
 beforeEach(() => {

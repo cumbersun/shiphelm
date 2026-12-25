@@ -1,4 +1,4 @@
-import { Button } from '@gate/gate-ui';
+import { Button } from '@/ui/compat';
 import { InlineLoading } from '@/ui';
 import { useGatewayEnvironment } from './useGatewayEnvironment';
 

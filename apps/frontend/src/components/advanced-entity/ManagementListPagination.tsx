@@ -1,4 +1,4 @@
-import { Select as GateSelect } from '@gate/gate-ui';
+import { Select as GateSelect } from '@/ui/compat';
 import { DataTablePagination } from '@/ui';
 
 const PAGE_SIZE_OPTIONS = ['10', '20', '50', '100'].map((value) => ({ value, label: `${value} 条/页` }));

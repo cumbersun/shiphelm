@@ -2,10 +2,10 @@ import { useState } from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { ThemeProvider } from '@gate/gate-ui';
+import { ThemeProvider } from '@/ui/compat';
 import { RequirementSortPopover } from './RequirementSortPopover';
 import type { EntityFieldDef, EntitySortRule } from './advancedEntityTypes';
-vi.mock('@gate/gate-ui', async (importOriginal) => ({ ...await importOriginal<object>(), showNotification: vi.fn() }));
+vi.mock('@/ui/compat', async (importOriginal) => ({ ...await importOriginal<object>(), showNotification: vi.fn() }));
 vi.unmock('@/ui/Popover');
 const fields: EntityFieldDef[] = [
     { key: 'created_at', label: '创建时间', type: 'date', operators: [], sortable: true },

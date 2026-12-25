@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, AlertTriangle, Settings2, SquareTerminal, Download, RefreshCw, ChevronRight, Info, CheckCircle2 } from 'lucide-react';
-import { Badge, Button, Switch, notifications, showNotification } from '@gate/gate-ui';
+import { Badge, Button, Switch, notifications, showNotification } from '@/ui/compat';
 import { useQueries, useQueryClient } from '@tanstack/react-query';
 import { PopupMenu } from '@/ui/PopupMenu';
 import { InlineLoading } from '@/ui';

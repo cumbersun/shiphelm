@@ -1,4 +1,4 @@
-import { Tooltip } from '@gate/gate-ui';
+import { Tooltip } from '@/ui/compat';
 import { IconInfoCircle } from '@/ui/icons';
 
 /** 字段说明支持鼠标悬停和键盘聚焦。 */

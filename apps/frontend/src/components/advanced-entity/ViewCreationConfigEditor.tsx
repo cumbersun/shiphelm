@@ -7,7 +7,7 @@ import { IconFilter, IconArrowsSort, IconListTree, IconPalette } from '@/ui/icon
  * @owner hankin
  */
 import { InlineLoading } from '@/ui/InlineLoading';
-import { Button } from '@gate/gate-ui';
+import { Button } from '@/ui/compat';
 
 import { useEffect, useState } from 'react';
 import { useFilterDropdown } from './FilterEditingContext';

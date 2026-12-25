@@ -1,6 +1,6 @@
 import { ConcentricRing as Loading } from '@/ui/ConcentricRing';
 import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
-import { Button, Modal, showNotification } from '@gate/gate-ui';
+import { Button, Modal, showNotification } from '@/ui/compat';
 import { ArtifactPreviewBody } from '@/components/ArtifactPreviewBody';
 import type { RichTextEditorHandle } from '@/components/rich-text-editor';
 import {

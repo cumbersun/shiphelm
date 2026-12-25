@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
-import { Button, Tabs, showNotification } from '@gate/gate-ui';
+import { Button, Tabs, showNotification } from '@/ui/compat';
 import { IconCode, IconSparkles, IconCheck as Check, IconCopy as Copy } from '@/ui/icons';
 import './gatewayConnection.css';
 import { InlineLoading } from '@/ui';

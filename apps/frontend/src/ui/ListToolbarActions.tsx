@@ -1,6 +1,6 @@
 import { IconPlus } from '@/ui/icons';
-import { Button } from '@gate/gate-ui';
-import type { ButtonProps } from '@gate/gate-ui';
+import { Button } from '@/ui/compat';
+import type { ButtonProps } from '@/ui/compat';
 import type { ReactNode } from 'react';
 
 import { SearchInput } from './SearchInput';

@@ -7,7 +7,7 @@ import {
     useEditor,
     useEditorState,
 } from '@domternal/react';
-import { Select, showNotification } from '@gate/gate-ui';
+import { Select, showNotification } from '@/ui/compat';
 import { ACTIVITY_COMMENT_CONTENT_MAX_LENGTH, type ActivityAttachmentInput, type ActivityMentionUser, type ActivityObjectType } from '@/api/activityApi';
 import { PROJECT_MATERIAL_MAX_UPLOAD_BYTES, PROJECT_MATERIAL_MAX_UPLOAD_SIZE_LABEL, uploadActivityAttachment } from '@/api/projectMaterialsApi';
 import { createActivityEditorExtensions, defaultPlaceholder } from './activityEditorExtensions';

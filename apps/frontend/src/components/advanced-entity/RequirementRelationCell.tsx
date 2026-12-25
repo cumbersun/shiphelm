@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { Tooltip } from '@gate/gate-ui';
+import { Tooltip } from '@/ui/compat';
 import { IconArrowUpRight } from '@/ui/icons';
 import { SidebarMenuItemIcon } from '@/components/sidebar/SidebarMenuItemIcon';
 import './RequirementToolbarSummary.css';

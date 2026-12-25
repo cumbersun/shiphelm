@@ -5,7 +5,7 @@ import { useGatewayEnvironment } from './useGatewayEnvironment';
 const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
 vi.mock('@/utils/request', () => ({ request: api }));
 vi.mock('@/store/useCurrentUserStore', () => ({ useCurrentUserStore: Object.assign((select: (s: unknown) => unknown) => select({ user: { userId: 'user-1' } }), { getState: () => ({ user: { userId: 'user-1' } }) }) }));
-vi.mock('@gate/gate-ui', () => ({ Tooltip: ({ children }: any) => children, Button: ({ children, type: _type, size: _size, ...props }: any) => <button {...props}>{children}</button> }));
+vi.mock('@/ui/compat', () => ({ Tooltip: ({ children }: any) => children, Button: ({ children, type: _type, size: _size, ...props }: any) => <button {...props}>{children}</button> }));
 vi.mock('@/ui', () => ({ InlineLoading: () => <span>加载中</span> }));
 const target = { id: 'local', name: '本地环境', backend_url: 'http://127.0.0.1:9580', origins: ['http://localhost:5173'] };
 function View({ connected }: { connected: () => void }) { const control = useGatewayEnvironment(true, connected); return <GatewayEnvironmentConnection control={control} />; }

@@ -1,4 +1,4 @@
-import { Avatar } from '@gate/gate-ui';
+import { Avatar } from '@/ui/compat';
 import { IconX } from './icons';
 import type { UserPickerOption } from './userSelectOptions';
 

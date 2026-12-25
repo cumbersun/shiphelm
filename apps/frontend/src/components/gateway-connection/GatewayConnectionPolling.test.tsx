@@ -1,14 +1,14 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { ThemeProvider } from '@gate/gate-ui';
+import { ThemeProvider } from '@/ui/compat';
 import { GatewayProxyPanel, GatewaySetupModal } from '../GatewayProxyPanel';
 import { useGatewayStatusQuery } from '@/api/gatewayApi';
 
 const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
 vi.mock('@/utils/request', () => ({ request: { get: api.get, post: api.post } }));
 vi.mock('@/store/useCurrentUserStore', () => ({ useCurrentUserStore: Object.assign((selector: (value: object) => unknown) => selector({ user: { userId: 'poll-test' } }), { getState: () => ({ user: { userId: 'poll-test' } }) }) }));
-vi.mock('@gate/gate-ui', async original => ({ ...await original<typeof import('@gate/gate-ui')>(), showNotification: vi.fn() }));
+vi.mock('@/ui/compat', async original => ({ ...await original<typeof import('@/ui/compat')>(), showNotification: vi.fn() }));
 
 function QueryProbe() {
     const query = useGatewayStatusQuery('http://127.0.0.1:18082');

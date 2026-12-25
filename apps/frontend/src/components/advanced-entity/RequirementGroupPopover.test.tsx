@@ -2,11 +2,11 @@ import { useState } from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, afterEach, expect, it, vi } from 'vitest';
-import { ThemeProvider } from '@gate/gate-ui';
+import { ThemeProvider } from '@/ui/compat';
 import { EntityGroupPopover } from './EntityGroupPopover';
 import { RequirementGroupPopover } from './RequirementGroupPopover';
 import type { EntityFieldDef } from './advancedEntityTypes';
-vi.mock('@gate/gate-ui', async (importOriginal) => ({ ...await importOriginal<object>(), showNotification: vi.fn() }));
+vi.mock('@/ui/compat', async (importOriginal) => ({ ...await importOriginal<object>(), showNotification: vi.fn() }));
 vi.unmock('@/ui/Popover');
 const fields: EntityFieldDef[] = [
     { key: 'status', label: '需求状态', type: 'enum', groupable: true, operators: [] },

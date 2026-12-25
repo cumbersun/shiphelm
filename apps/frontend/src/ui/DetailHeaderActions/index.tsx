@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
-import { Tooltip } from '@gate/gate-ui';
+import { Tooltip } from '@/ui/compat';
 import { PopupMenu, type PopupMenuContentProps } from '../PopupMenu';
 import { IconCopy, IconDots, IconLink, IconMaximize, IconMinimize, IconX } from '../icons';
 import './style.css';

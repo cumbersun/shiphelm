@@ -1,4 +1,4 @@
-import { Tooltip as GateTooltip } from '@gate/gate-ui';
+import { Tooltip as GateTooltip } from '@/ui/compat';
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 
 type OverflowTooltipTextProps = {

@@ -8,7 +8,7 @@ import { ProjectAddIcon } from '@/views/project-space/detail-sidebar/icons';
 import {
     SearchMultiSelect as GateSearchMultiSelect,
     Tooltip,
-} from '@gate/gate-ui';
+} from '@/ui/compat';
 import { useReplaceWorkItemTagsMutation, useVisibleTagsQuery, type WorkItemTagEntity } from '@/api/tagApi';
 import { Tag } from '@/ui';
 import type { WorkItemTag } from '@/types/tag';

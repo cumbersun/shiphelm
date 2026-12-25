@@ -1,5 +1,5 @@
 import { cloneElement, isValidElement, useMemo, useState, type MouseEvent, type ReactElement } from 'react';
-import { Button, Input as GateInput, Select as GateSelect, showNotification } from '@gate/gate-ui';
+import { Button, Input as GateInput, Select as GateSelect, showNotification } from '@/ui/compat';
 import { RichTextEditor } from '@/components/RichTextEditor';
 import { useBugEnumsQuery, usePatchBugMutation, useUpdateBugStatusMutation, type BugEnumItem, type BugEnumsMap } from '@/api/bugApi';
 import { PopupMenu, type PopupMenuContentProps } from '@/ui';

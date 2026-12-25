@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Avatar, Button, Tooltip, showNotification } from '@gate/gate-ui';
+import { Avatar, Button, Tooltip, showNotification } from '@/ui/compat';
 import { Dialog } from '@/ui/Dialog';
 import { useCurrentUserStore } from '@/store/useCurrentUserStore';
 import { extractApiErrorMessage } from '@/utils/apiErrorMessage';

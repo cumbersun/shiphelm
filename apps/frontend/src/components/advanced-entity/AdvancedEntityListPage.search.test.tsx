@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
-import { ThemeProvider } from '@gate/gate-ui';
+import { ThemeProvider } from '@/ui/compat';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AdvancedEntityListPage } from './AdvancedEntityListPage';
 import type { EntityListConfig, EntityQueryResponse } from './advancedEntityTypes';
@@ -14,7 +14,7 @@ vi.mock('./viewManagementCache', async (original) => ({ ...await original<object
 // Configuration editing has its own suite; here retain the real save form and async lifecycle.
 vi.mock('./ViewCreationConfigEditor', () => ({ ViewCreationConfigEditor: () => null }));
 
-vi.mock('@gate/gate-ui', async (importOriginal) => ({
+vi.mock('@/ui/compat', async (importOriginal) => ({
     ...await importOriginal<object>(), showNotification: vi.fn(),
 }));
 vi.unmock('@/ui/Popover');

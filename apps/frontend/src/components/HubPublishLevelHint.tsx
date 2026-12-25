@@ -1,5 +1,5 @@
 import { IconInfoCircleFilled } from '@/ui/icons';
-import { Tooltip } from '@gate/gate-ui';
+import { Tooltip } from '@/ui/compat';
 
 interface HubPublishLevelHintProps {
     label?: string;

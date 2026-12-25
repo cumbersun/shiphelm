@@ -1,4 +1,4 @@
-import { Tooltip } from '@gate/gate-ui';
+import { Tooltip } from '@/ui/compat';
 import { IconTrash } from '@/ui/icons';
 
 /** Shared presentation only; each form retains its own role-removal rules. */

@@ -1,7 +1,7 @@
 import { useFilterDropdown } from './FilterEditingContext';
 import { useState, useRef, useEffect, useLayoutEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Avatar, Button, Checkbox, Tabs } from '@gate/gate-ui';
+import { Avatar, Button, Checkbox, Tabs } from '@/ui/compat';
 import { Popover } from '@/ui/Popover';
 import { SelectedUserPill } from '@/ui/SelectedUserPill';
 import { EmptyState } from '@/ui/EmptyState';

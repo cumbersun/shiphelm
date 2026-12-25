@@ -1,4 +1,4 @@
-import { Button, Tooltip } from '@gate/gate-ui';
+import { Button, Tooltip } from '@/ui/compat';
 import queryViewPinIconUrl from '@/assets/svg/query-view-pin.svg';
 import queryViewUnpinIconUrl from '@/assets/svg/query-view-unpin.svg';
 

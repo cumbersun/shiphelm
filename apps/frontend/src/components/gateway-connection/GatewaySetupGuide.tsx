@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import * as Popover from '@radix-ui/react-popover';
 import { APP_OVERLAY_Z_INDEX } from '@/ui/overlayZIndex';
 import { IconX } from '@/ui/icons';
-import { Tabs } from '@gate/gate-ui';
+import { Tabs } from '@/ui/compat';
 import { GatewayCommand, InstallationSnippet } from './GatewayCommand';
 
 const providers = {

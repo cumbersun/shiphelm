@@ -8,7 +8,7 @@ import { isReplacedPersonnelShortcut } from './selectionFilterValue';
  */
 import { createContext, useContext, useState } from 'react';
 import { Popover } from '@/ui/Popover';
-import { Button } from '@gate/gate-ui';
+import { Button } from '@/ui/compat';
 
 import { SearchInput } from '@/ui';
 import type { EntityFieldDef } from './advancedEntityTypes';

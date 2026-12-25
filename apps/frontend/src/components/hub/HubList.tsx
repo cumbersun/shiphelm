@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useMediaQuery } from '@mantine/hooks';
 import type { SortingState } from '@tanstack/react-table';
-import { Alert, Button } from '@gate/gate-ui';
+import { Alert, Button } from '@/ui/compat';
 import tableStyles from '@/components/advanced-entity/ManagementTableHeader.module.css';
 import { ListTitleCell } from '@/components/advanced-entity/ListTitleCell';
 import { ListPeopleCell } from '@/components/advanced-entity/ListPeopleCell';

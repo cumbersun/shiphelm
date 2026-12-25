@@ -1,7 +1,7 @@
 /**
  * Vitest setup for src/ui tests.
  * - jsdom environment (from vitest.config)
- * - mock @gate/gate-ui to avoid ThemeProvider / Mantine runtime
+ * - mock @/ui/compat for lightweight unit test rendering
  * - cleanup RTL after each test
  * - filter expected React throw noise from assertion tests
  */
@@ -458,12 +458,26 @@ function MockHoverCard({ children, label }: { children: ReactElement; label?: Re
     );
 }
 
-const notificationMocks = vi.hoisted(() => ({ show: vi.fn() }));
+const notificationMocks = vi.hoisted(() => ({ show: vi.fn(), hide: vi.fn(), update: vi.fn() }));
 
-vi.mock('@gate/gate-ui', () => ({
+vi.mock('@/ui/compat', () => ({
     Divider: (props: { className?: string }) => createElement('hr', props),
+    ThemeProvider: ({ children }: { children?: ReactNode }) => createElement(Fragment, {}, children),
+    NotificationsProvider: ({ children }: { children?: ReactNode }) => createElement(Fragment, {}, children),
+    Notifications: () => null,
     showNotification: notificationMocks.show,
-    useNotifications: () => ({ showNotification: notificationMocks.show }),
+    hideNotification: notificationMocks.hide,
+    updateNotification: notificationMocks.update,
+    notifications: {
+        show: notificationMocks.show,
+        hide: notificationMocks.hide,
+        update: notificationMocks.update,
+    },
+    useNotifications: () => ({
+        showNotification: notificationMocks.show,
+        hideNotification: notificationMocks.hide,
+        updateNotification: notificationMocks.update,
+    }),
     Modal: MockModal,
     Popup: MockPopup,
     ActionSheet: MockActionSheet,
@@ -472,11 +486,14 @@ vi.mock('@gate/gate-ui', () => ({
     Button: MockButton,
     Checkbox: MockCheckbox,
     Avatar: MockAvatar,
+    Badge: ({ children, className }: { children?: ReactNode; className?: string }) => createElement('span', { className }, children),
+    Tag: ({ children, className }: { children?: ReactNode; className?: string }) => createElement('span', { className }, children),
     Skeleton: MockSkeleton,
     Empty: MockEmpty,
     Tooltip: MockTooltip,
     HoverCard: MockHoverCard,
     Loading: MockLoading,
+    InlineLoading: MockLoading,
     SelectItemCheckIcon: MockSelectItemCheckIcon,
     Selector: {
         Group: ({ children }: { children?: ReactNode }) => createElement('div', {}, children),
@@ -491,8 +508,10 @@ vi.mock('@gate/gate-ui', () => ({
     Textarea: MockTextarea,
     MultiSelect: MockMultiSelect,
     SearchMultiSelect: MockSearchMultiSelect,
+    AsyncSearchMultiSelect: MockSearchMultiSelect,
     Select: MockSelect,
     SearchSelect: MockSelect,
+    AsyncSearchSelect: MockSelect,
     Radio: MockRadio,
     Tabs: MockTabs,
     // rightSection 承载「重试」等操作，渲染出来以便测试错误恢复。

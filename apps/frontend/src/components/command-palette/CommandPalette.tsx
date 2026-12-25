@@ -1,6 +1,6 @@
 import { markNavigation, sourcedUrl } from '@/lib/analytics/navigationUsage';
 import { ConcentricRing } from '@/ui/ConcentricRing';
-import { Tooltip } from '@gate/gate-ui';
+import { Tooltip } from '@/ui/compat';
 import { useEffect, useMemo, useRef } from 'react';
 import { Search, SquareTerminal, X } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';

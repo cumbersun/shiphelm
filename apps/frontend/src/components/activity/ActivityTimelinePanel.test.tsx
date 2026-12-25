@@ -58,7 +58,7 @@ const mocks = vi.hoisted(() => ({
     limenEnabled: false,
     limenSubmit: vi.fn(),
 }));
-vi.mock('@gate/gate-ui', async () => {
+vi.mock('@/ui/compat', async () => {
     const { forwardRef } = await import('react');
     return ({
     Avatar: ({ name }: { name?: string }) => <span>{name}</span>,

@@ -1,6 +1,6 @@
 /** 文件夹归属不可更换；二级目录始终继承根目录授权。 */
 import { useId, useState } from 'react';
-import { Button, Input, Modal, Select } from '@gate/gate-ui';
+import { Button, Input, Modal, Select } from '@/ui/compat';
 import { CascaderSelect, type CascaderOption } from '@/ui/CascaderSelect';
 import { EmptyState } from '@/ui/EmptyState';
 import { IconChevronDown } from '@/ui/icons';

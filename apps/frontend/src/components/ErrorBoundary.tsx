@@ -1,5 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
-import { Button, Empty } from '@gate/gate-ui';
+import { Button, Empty } from '@/ui/compat';
 
 type ErrorBoundaryProps = {
     children: ReactNode;

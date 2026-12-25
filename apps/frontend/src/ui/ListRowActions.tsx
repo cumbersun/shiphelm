@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Tooltip } from '@gate/gate-ui';
+import { Tooltip } from '@/ui/compat';
 import { PopupMenu } from './PopupMenu';
 import { IconDots } from './icons';
 import { PROPERTY_OPTION_CLASS } from './propertyPresentation';

@@ -7,7 +7,7 @@ import {
     Avatar as GateAvatar,
     SearchMultiSelect as GateSearchMultiSelect,
     SearchSelect as GateSearchSelect,
-} from '@gate/gate-ui';
+} from '@/ui/compat';
 
 /**
  * 详情页右侧属性面板里「选择用户」的统一实现（需求 / BUG / 任务详情共用）。

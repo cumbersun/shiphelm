@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Tooltip } from '@gate/gate-ui';
+import { Tooltip } from '@/ui/compat';
 import { AvatarStack, type AvatarStackItem } from '@/ui/AvatarStack';
 import { RequirementPeopleCell } from './RequirementPeopleCell';
 import { Tag } from '@/ui/Tag';

@@ -126,10 +126,12 @@ export interface SelectBaseProps extends CompatStyleShorthandProps {
     rightSection?: ReactNode;
     noDefaultIcon?: boolean;
     noDefaultCheckIcon?: boolean;
+    defaultArrowType?: 'line' | 'solid' | string;
     renderOption?: (context: SelectRenderOptionContext) => ReactNode;
     renderGroup?: (group: { group?: string }) => ReactNode;
     renderValue?: (option: NormalizedSelectOption | null) => ReactNode;
     targetComponent?: SelectTargetComponent;
+    dropdownTitle?: ReactNode;
     topSection?: ReactNode;
     bottomSection?: ReactNode;
     optionsInnerContent?: ReactNode;
@@ -140,6 +142,9 @@ export interface SelectBaseProps extends CompatStyleShorthandProps {
     onDropdownOpen?: () => void;
     onDropdownClose?: () => void;
     dropdownPosition?: FloatingPosition;
+    dropdownStyle?: CSSProperties;
+    popoverWidth?: 'target' | CssLength;
+    middlewares?: { flip?: boolean; shift?: boolean; size?: boolean } | Record<string, unknown>;
     maxDropdownHeight?: CssLength;
     h5DropdownHeight?: CssLength;
     withinPortal?: boolean;
@@ -154,6 +159,7 @@ export interface SelectBaseProps extends CompatStyleShorthandProps {
     'aria-label'?: string;
     onInput?: (event: FormEvent<HTMLElement>) => void;
     onKeyDown?: (event: KeyboardEvent<HTMLElement>) => void;
+    onKeyDownCapture?: (event: KeyboardEvent<HTMLElement>) => void;
 }
 
 export interface SelectProps extends SelectBaseProps {
@@ -276,6 +282,7 @@ function CompatSelectCore({
     renderGroup,
     renderValue,
     targetComponent,
+    dropdownTitle,
     topSection,
     bottomSection,
     optionsInnerContent,
@@ -286,6 +293,9 @@ function CompatSelectCore({
     onDropdownOpen,
     onDropdownClose,
     dropdownPosition = 'bottom-start',
+    dropdownStyle,
+    popoverWidth,
+    middlewares,
     maxDropdownHeight = 260,
     withinPortal = true,
     zIndex = APP_OVERLAY_Z_INDEX.notification,
@@ -297,6 +307,7 @@ function CompatSelectCore({
     'aria-label': ariaLabel,
     onInput,
     onKeyDown,
+    onKeyDownCapture,
     w,
     h,
     miw,
@@ -625,13 +636,24 @@ function CompatSelectCore({
 
     let flatOptionIndex = -1;
 
+    const popoverWidthStyle: CSSProperties | undefined =
+        popoverWidth === 'target'
+            ? { width: 'var(--radix-popover-trigger-width)' }
+            : popoverWidth !== undefined
+              ? { width: toCssSize(popoverWidth) }
+              : undefined;
+    const avoidCollisions =
+        middlewares && typeof middlewares === 'object' && 'flip' in middlewares && middlewares.flip === false
+            ? false
+            : true;
+
     const dropdownBody = (
         <RadixPopover.Content
             ref={contentRef}
             side={side}
             align={align}
             sideOffset={4}
-            avoidCollisions
+            avoidCollisions={avoidCollisions}
             collisionPadding={8}
             onOpenAutoFocus={(event) => event.preventDefault()}
             onEscapeKeyDown={(event) => {
@@ -640,12 +662,14 @@ function CompatSelectCore({
             }}
             onPointerDownOutside={() => setOpen(false)}
             onKeyDown={handleKeyDown}
+            onKeyDownCapture={onKeyDownCapture}
             className={cx(
                 'min-w-[var(--radix-popover-trigger-width)] overflow-hidden rounded-[8px] border border-solid border-[var(--color-line-border,var(--app-border,#e4e7ec))] bg-[var(--color-bg-primary,var(--app-surface,#ffffff))] text-[var(--color-text-text-primary,var(--app-text,#101828))] shadow-lg outline-none',
                 classNames?.dropdown,
             )}
-            style={mergeStyles({ zIndex }, styles?.dropdown)}
+            style={mergeStyles({ zIndex }, popoverWidthStyle, dropdownStyle, styles?.dropdown)}
         >
+            {dropdownTitle}
             {topSection}
 
             {showSearchBox ? (
@@ -795,6 +819,7 @@ function CompatSelectCore({
         <div
             className={cx('inline-flex w-full flex-col gap-1', classNames?.root, className)}
             style={mergeStyles(styles?.root, style)}
+            onKeyDownCapture={onKeyDownCapture}
         >
             {label ? (
                 <label

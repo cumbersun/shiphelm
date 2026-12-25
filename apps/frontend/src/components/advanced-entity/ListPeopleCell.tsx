@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Avatar, Tooltip } from '@gate/gate-ui';
+import { Avatar, Tooltip } from '@/ui/compat';
 import * as Popover from '@radix-ui/react-popover';
 import type { AvatarStackItem } from '@/ui/AvatarStack';
 import { PropertyMembersList } from '@/ui/PropertyMembersList';

@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { OverflowTooltipText } from './OverflowTooltipText';
-import { ThemeProvider } from '@gate/gate-ui';
+import { ThemeProvider } from '@/ui/compat';
 
 // Exercise the actual shared tooltip timer rather than the synchronous UI mock.
-vi.unmock('@gate/gate-ui');
+vi.unmock('@/ui/compat');
 afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 describe('OverflowTooltipText delayed disclosure', () => {

@@ -1,4 +1,4 @@
-import { hideNotification, showNotification, type NotificationData } from '@gate/gate-ui';
+import { hideNotification, showNotification, type NotificationData } from '@/ui/compat';
 
 const ERROR_DEDUPE_WINDOW_MS = 1200;
 

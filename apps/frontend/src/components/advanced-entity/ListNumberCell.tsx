@@ -1,6 +1,6 @@
 import type { EntityKind } from './advancedEntityTypes';
 import { useEffect, useRef, useState } from 'react';
-import { showNotification } from '@gate/gate-ui';
+import { showNotification } from '@/ui/compat';
 import { IconCheck, IconCopy } from '@/ui/icons';
 import { copyText } from '@/utils/clipboard';
 

@@ -1,4 +1,4 @@
-import { Tooltip } from '@gate/gate-ui';
+import { Tooltip } from '@/ui/compat';
 import { getBusinessFilterPresentation } from './businessFilterPresentation';
 import { IconCalendar, IconFileText, IconLink, IconListTree, IconUser, IconHash } from '@/ui/icons';
 import { Tag } from '@/ui/Tag';

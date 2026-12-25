@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { Avatar } from '@gate/gate-ui';
+import { Avatar } from '@/ui/compat';
 import type { Message } from '@langchain/langgraph-sdk';
 import type { AgentEntityListItem } from '@/api/codriveAgentTypes';
 import { staticMessage } from '@/utils/antdStatic';
