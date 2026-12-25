@@ -23,6 +23,7 @@ import (
 	"gateai_aicp/apps/backend/internal/pkg/inspectionauth"
 	"gateai_aicp/apps/backend/internal/pkg/larkavatar"
 	"gateai_aicp/apps/backend/internal/pkg/larkopenapi"
+	"gateai_aicp/apps/backend/internal/pkg/mcptoken"
 	"gateai_aicp/apps/backend/internal/pkg/nexus"
 	"gateai_aicp/apps/backend/internal/pkg/realtimehub"
 	"gateai_aicp/apps/backend/internal/pkg/sso"
@@ -96,6 +97,7 @@ type ServiceContext struct {
 	LocalLoginRateLimiter   auth.LoginRateLimiter
 	UserIdentityRepo        repo.UserIdentityRepository
 	UserLocalCredentialRepo repo.UserLocalCredentialRepository
+	MCPPersonalTokenRepo    mcptoken.MCPPersonalTokenRepository
 	SystemAdminBootstrapper repo.SystemAdminBootstrapper
 	// Redis 客户端
 	Redis                 *redis.Redis
@@ -508,6 +510,7 @@ func NewServiceContext(c config.Config) *ServiceContext {
 	svcCtx.CommentRepo = repo.NewCommentRepository(db)
 	svcCtx.UserIdentityRepo = repo.NewUserIdentityRepository(db)
 	svcCtx.UserLocalCredentialRepo = repo.NewUserLocalCredentialRepository(db)
+	svcCtx.MCPPersonalTokenRepo = mcptoken.NewMCPPersonalTokenRepository(db)
 	svcCtx.SystemAdminBootstrapper = repo.NewSystemAdminBootstrapper(db)
 
 	if c.RedisEnabled() {

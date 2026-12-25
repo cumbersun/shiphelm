@@ -12,6 +12,7 @@ type ssoUsernameKey struct{}
 type sessionIDKey struct{}
 type inspectionCredentialIDKey struct{}
 type agentMCPAuthKey struct{}
+type mcpTokenAuthKey struct{}
 type agentBugReadAllKey struct{}
 type activityOperationIDKey struct{}
 type httpMethodKey struct{}
@@ -35,6 +36,7 @@ var (
 	SessionIDKey              = sessionIDKey{}
 	InspectionCredentialIDKey = inspectionCredentialIDKey{}
 	AgentMCPAuthKey           = agentMCPAuthKey{}
+	MCPTokenAuthKey           = mcpTokenAuthKey{}
 	ActivityOperationIDKey    = activityOperationIDKey{}
 	HTTPMethodKey             = httpMethodKey{}
 	HTTPPathKey               = httpPathKey{}
@@ -49,6 +51,22 @@ type AgentMCPAuth struct {
 	PersonalCredential bool
 	CredentialID       string
 	Scopes             []string
+}
+
+// MCPTokenAuth holds verified identity and space scope derived exclusively from
+// an independent personal MCP token (shmcp_) on Inner /internal/v1/* routes.
+type MCPTokenAuth struct {
+	TokenID  string
+	UserID   string
+	SpaceIDs []string
+}
+
+func GetMCPTokenAuth(ctx context.Context) (MCPTokenAuth, bool) {
+	if ctx == nil {
+		return MCPTokenAuth{}, false
+	}
+	v, ok := ctx.Value(MCPTokenAuthKey).(MCPTokenAuth)
+	return v, ok
 }
 
 // WithAgentBugReadAll is set only after authenticated credential scope and exact

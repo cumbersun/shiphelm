@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"gateai_aicp/apps/backend/internal/pkg/agentcredential"
+	"gateai_aicp/apps/backend/internal/pkg/mcptoken"
 	"github.com/zeromicro/go-zero/core/logx"
 	"github.com/zeromicro/go-zero/rest"
 	zerohandler "github.com/zeromicro/go-zero/rest/handler"
@@ -24,7 +25,12 @@ func NewAgentSafeHTTPLogMiddleware(verbose bool) rest.Middleware {
 		return func(w http.ResponseWriter, r *http.Request) {
 			// go-zero matches the cleaned path but passes the original URL to middleware.
 			cleanPath := path.Clean(r.URL.Path)
-			sensitive := strings.HasPrefix(cleanPath, "/api/agent/bug-read-credentials") || agentcredential.HasSecretPrefix(readBearerToken(r))
+			bearer := readBearerToken(r)
+			sensitive := strings.HasPrefix(cleanPath, "/api/agent/bug-read-credentials") ||
+				cleanPath == "/api/mcp/tokens" ||
+				strings.HasPrefix(cleanPath, "/api/mcp/tokens/") ||
+				agentcredential.HasSecretPrefix(bearer) ||
+				mcptoken.HasPrefix(bearer)
 			var route string
 			switch {
 			case cleanPath == "/api/console" || strings.HasPrefix(cleanPath, "/api/console/"):

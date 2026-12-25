@@ -7,7 +7,7 @@
 1. **路由与装配真源**：实际接口以 [internal/handler/routes.go](internal/handler/routes.go) 为准（非 `.api` 草案）；所有依赖注入收口在 [internal/svc/service_context.go](internal/svc/service_context.go)。
 2. **数据库与事务**：采用公开单主源 `PGConf.Connect`；GORM（`internal/repo`）与 goctl sqlx（`internal/model`）跨层事务必须经 `internal/sqladapter` 共用同一 `*sql.DB` / `*sql.Tx`。
 3. **认证与隔离**：复用内置 Redis `AuthCenter` 与现有权限中间件；调用者身份必须从已验会话/凭据派生，严禁信任请求体或未校验 Header 传入的 `user_id`；业务读写强制校验 `space_id` 隔离，敏感凭据在日志与报错中脱敏。
-   - Inner `:9580` 不得直接暴露公网；经反向代理开放的 `/internal/v1/*` 路由必须有独立凭据鉴权。
+   - Inner `:9580` 不得直接暴露公网；经反向代理开放的 `/internal/v1/*` 路由必须有独立凭据鉴权（其中四项 MCP 路由强制使用 `NewInnerMCPTokenAuthMiddleware` 校验独立 `shmcp_` 个人凭据与空间隔离，拒绝 Cookie/Gateway 凭据替代）。
    - 公开或生产配置不得设置 `Auth.DisableMiddleware: true` 或启用 `Auth.SSO.Debug` 旁路。
    - 首位管理员引导必须显式配置 `SHIPHELM_BOOTSTRAP_ADMIN_GITHUB_ID`；不得依赖固定或隐式管理员身份。
 4. **领域与数据兼容**：

@@ -14,3 +14,4 @@
 013 apps/backend/sql/migrations/20261224_user_identities.sql
 014 apps/backend/sql/migrations/20261224_user_local_credentials.sql
 015 scripts/sql/shiphelm/migrations/015_extended_collaboration_cases_workflows.sql
+016 scripts/sql/shiphelm/migrations/016_mcp_personal_tokens.sql
