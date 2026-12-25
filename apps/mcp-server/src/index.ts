@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { loadConfig } from './config.js';
+import { redactSensitiveText } from './errors.js';
 import { createServer } from './server.js';
 
 async function main(): Promise<void> {
@@ -15,6 +16,8 @@ async function main(): Promise<void> {
 }
 
 main().catch((err) => {
-    process.stderr.write(`[mcp-server] fatal: ${String(err)}\n`);
+    const secrets = [process.env.SHIPHELM_MCP_TOKEN ?? '', process.env.MCP_TOKEN ?? ''];
+    const rawMessage = err instanceof Error ? `${err.name}: ${err.message}` : String(err);
+    process.stderr.write(`[mcp-server] fatal: ${redactSensitiveText(rawMessage, secrets)}\n`);
     process.exit(1);
 });
