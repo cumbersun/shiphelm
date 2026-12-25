@@ -47,6 +47,7 @@ import {
 | `RightDrawer` | 右侧抽屉 | - |
 | `SaveViewDialog` | 保存视图弹窗 | - |
 | `InlineLoading` / `SectionLoading` / `ManagementSkeleton` | 加载/骨架屏 | - |
+| `compat/*` (`@/ui/compat`) | `@gate/gate-ui` 公开等价原语层（零 `@gate/*` 依赖） | 上篇已覆盖 27 个表单与反馈符号：`Button`/`ButtonProps`、`Input`/`InputProps`、`NumberInput`/`NumberInputV2`、`Textarea`、`Checkbox`、`Radio`/`RadioGroup`、`Switch`、`Alert`、`showNotification`/`hideNotification`/`useNotifications`/`Notifications`/`NotificationsProvider`/`NotificationData`/`notifications`、`Skeleton`、`Loading`/`InlineLoading`、`Empty`、`Tag`、`Icon`、`Badge`、`ActionSheet` |
 
 ## 约定
 

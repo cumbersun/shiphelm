@@ -62,3 +62,4 @@ export type {
 export * from './ConcentricRing';
 export * from './Popover';
 export * from './DatePicker';
+export * as compat from './compat';
