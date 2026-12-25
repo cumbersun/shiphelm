@@ -19,7 +19,6 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
-	"syscall"
 	"time"
 
 	"gateai_aicp/packages/local-conversation-contract/protocol"
@@ -86,26 +85,11 @@ func (c *Cache) Install(ctx context.Context, ref protocol.SkillRef, downloadURL 
 		return Installed{}, err
 	}
 	// A process-shared lock also makes capacity checks and cache publication atomic.
-	fd, err := syscall.Open(filepath.Join(c.root, ".lock"), syscall.O_CREAT|syscall.O_RDWR|syscall.O_NOFOLLOW, 0600)
+	unlock, err := acquireCacheLock(ctx, filepath.Join(c.root, ".lock"))
 	if err != nil {
 		return Installed{}, err
 	}
-	defer syscall.Close(fd)
-	for {
-		err = syscall.Flock(fd, syscall.LOCK_EX|syscall.LOCK_NB)
-		if err == nil {
-			break
-		}
-		if err != syscall.EWOULDBLOCK && err != syscall.EAGAIN {
-			return Installed{}, err
-		}
-		select {
-		case <-ctx.Done():
-			return Installed{}, ctx.Err()
-		case <-time.After(50 * time.Millisecond):
-		}
-	}
-	defer syscall.Flock(fd, syscall.LOCK_UN)
+	defer unlock()
 	key := fmt.Sprintf("%x", sha256.Sum256([]byte(ref.SkillID+"\x00"+ref.Version+"\x00"+ref.Digest)))
 	target := filepath.Join(c.root, key)
 	if _, err := os.Lstat(target); err == nil {
@@ -156,10 +140,13 @@ func (c *Cache) Install(ctx context.Context, ref protocol.SkillRef, downloadURL 
 	defer func() {
 		// Only this unpublished temporary tree is made writable for cleanup.
 		_ = filepath.WalkDir(temp, func(p string, d fs.DirEntry, err error) error {
-			if err == nil && d.IsDir() {
+			if err != nil {
+				return err
+			}
+			if d.IsDir() {
 				return os.Chmod(p, 0700)
 			}
-			return err
+			return os.Chmod(p, 0600)
 		})
 		_ = os.RemoveAll(temp)
 	}()

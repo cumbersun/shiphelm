@@ -15,7 +15,6 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
-	"syscall"
 
 	"gateai_aicp/packages/local-conversation-contract/protocol"
 )
@@ -38,13 +37,8 @@ func New(tempDir, userID, gatewayID string) (*Store, error) {
 	if err := os.Mkdir(root, 0700); err != nil && !os.IsExist(err) {
 		return nil, err
 	}
-	info, err := os.Lstat(root)
-	if err != nil || !info.IsDir() || info.Mode().Perm() != 0700 {
-		return nil, ErrUnavailable
-	}
-	stat, ok := info.Sys().(*syscall.Stat_t)
-	if !ok || stat.Uid != uint32(os.Getuid()) {
-		return nil, ErrUnavailable
+	if err := verifyPrivateDir(root); err != nil {
+		return nil, err
 	}
 	return &Store{root: root, userID: userID, gatewayID: gatewayID}, nil
 }
@@ -110,7 +104,7 @@ func (s *Store) Read(ref protocol.ImageRef, userID string) ([]byte, error) {
 		return nil, ErrUnavailable
 	}
 	path := filepath.Join(s.root, ref.ID)
-	file, err := os.OpenFile(path, os.O_RDONLY|syscall.O_NOFOLLOW|syscall.O_NONBLOCK, 0)
+	file, err := openPrivateFileReadOnly(path)
 	if err != nil {
 		return nil, ErrUnavailable
 	}

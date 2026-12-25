@@ -18,7 +18,6 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
-	"syscall"
 	"time"
 
 	"gateai_aicp/packages/local-conversation-contract/protocol"
@@ -157,7 +156,7 @@ func (a *JSONLAdapter) start(ctx context.Context, input RunInput, sink EventSink
 		return ProcessHandle{}, err
 	}
 	cmd := exec.CommandContext(ctx, path, invocation.Args...)
-	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	setProcessGroup(cmd)
 	cmd.Env = providerEnvironment(a.provider, extraEnv)
 	stdin, err := cmd.StdinPipe()
 	if err != nil {
@@ -174,7 +173,7 @@ func (a *JSONLAdapter) start(ctx context.Context, input RunInput, sink EventSink
 	if err := cmd.Start(); err != nil {
 		return ProcessHandle{}, err
 	}
-	pgid, err := syscall.Getpgid(cmd.Process.Pid)
+	pgid, err := getProcessGroup(cmd.Process.Pid)
 	if err != nil {
 		_ = cmd.Process.Kill()
 		_ = cmd.Wait()
@@ -182,7 +181,7 @@ func (a *JSONLAdapter) start(ctx context.Context, input RunInput, sink EventSink
 	}
 	identity, err := executableIdentity(path)
 	if err != nil {
-		_ = syscall.Kill(-pgid, syscall.SIGKILL)
+		_ = signalProcessGroupKill(pgid)
 		_ = cmd.Wait()
 		return ProcessHandle{}, err
 	}

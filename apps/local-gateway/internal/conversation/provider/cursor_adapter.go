@@ -12,7 +12,6 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
-	"syscall"
 	"time"
 
 	"gateai_aicp/apps/local-gateway/internal/conversation/skillcache"
@@ -106,13 +105,9 @@ func (a *cursorAdapter) start(ctx context.Context, input RunInput, sink EventSin
 	cmd := exec.CommandContext(ctx, path, inv.Args...)
 	cmd.Dir = input.Workspace
 	cmd.Env = providerEnvironment(Cursor, env)
-	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	setProcessGroup(cmd)
 	cmd.Cancel = func() error {
-		err := syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
-		if errors.Is(err, syscall.ESRCH) {
-			return nil
-		}
-		return err
+		return signalProcessGroupKill(cmd.Process.Pid)
 	}
 	stdin, err := cmd.StdinPipe()
 	if err != nil {
@@ -176,7 +171,7 @@ func (a *cursorAdapter) run(parent context.Context, input RunInput, sink EventSi
 	startupExpired := make(chan struct{})
 	timer := time.AfterFunc(startupTimeout, func() {
 		close(startupExpired)
-		_ = syscall.Kill(-state.cmd.Process.Pid, syscall.SIGKILL)
+		_ = signalProcessGroupKill(state.cmd.Process.Pid)
 	})
 	defer timer.Stop()
 	send := func(id int, method string, p any) {

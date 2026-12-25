@@ -10,7 +10,6 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-	"syscall"
 
 	"gateai_aicp/apps/local-gateway/internal/conversation/skillcache"
 	"gateai_aicp/packages/local-conversation-contract/protocol"
@@ -64,8 +63,7 @@ func privateCodexDir(path string) error {
 	if err != nil {
 		return err
 	}
-	stat, ok := info.Sys().(*syscall.Stat_t)
-	if !info.IsDir() || info.Mode().Perm() != 0700 || !ok || stat.Uid != uint32(os.Getuid()) {
+	if !verifyOwnedPrivateDir(path, info) {
 		return errors.New("Codex 隔离目录必须是当前系统用户拥有的私有目录")
 	}
 	return nil
@@ -238,15 +236,11 @@ func acquireCodexConversation(home, conversation string) (func(), error) {
 	if err := privateCodexDir(dir); err != nil {
 		return nil, err
 	}
-	file, err := os.OpenFile(filepath.Join(dir, scopeHash(conversation)+".lock"), os.O_CREATE|os.O_RDWR|syscall.O_NOFOLLOW, 0600)
+	unlock, err := lockPrivateFile(filepath.Join(dir, scopeHash(conversation)+".lock"))
 	if err != nil {
-		return nil, err
-	}
-	if err = syscall.Flock(int(file.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
-		file.Close()
 		return nil, errors.New("此平台会话正在执行，请等待完成后重试")
 	}
-	return func() { _ = syscall.Flock(int(file.Fd()), syscall.LOCK_UN); _ = file.Close() }, nil
+	return unlock, nil
 }
 
 type scopedCodexAdapter struct {

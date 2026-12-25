@@ -18,15 +18,8 @@
 ```bash
 GOMAXPROCS=2 go test -p 1 -count=1 ./...
 GOOS=linux GOARCH=amd64 go build ./...
-make build-local && make build-linux && make clean
-make -n build-windows
-```
-
-Windows 平台缺口跟踪命令（当前阶段受 Unix 专属 syscall 阻塞，由 Stage 3 `S3-5` 解决；关闭前不能视为应当通过的门禁）：
-
-```bash
 GOOS=windows GOARCH=amd64 go build ./...
-make build-windows
+make build-local && make build-linux && make build-windows && make clean
 ```
 
-> [Makefile](Makefile) 公开二进制名为 `shiphelm-gateway`（仅保留 Linux/Windows 目标，已移除 `build-darwin`；产物输出到 `bin/`，构建后务必 `make clean`，严禁入仓）；Darwin 专属进程探测与安装测试通过 `//go:build darwin` 排除出 Linux/Windows 编译与测试；单元测试与交叉编译不替代 Linux / Windows 实机安装、设备绑定、真实 HTTPS 浏览器 loopback 与撤销恢复验收。
+> [Makefile](Makefile) 公开二进制名为 `shiphelm-gateway`（仅保留 Linux/Windows 目标，已移除 `build-darwin`；产物输出到 `bin/`，构建后务必 `make clean`，严禁入仓）；Darwin 专属进程探测与安装测试通过 `//go:build darwin` 排除出 Linux/Windows 编译与测试；设备凭据通过 `internal/conversation/device` 适配 Linux（Secret Service 优先，不可用时回退 `0700`/`0600` 受保护文件）与 Windows（DPAPI）；服务端返回 `401` 或 WS `4003` 撤销后立即停止重连、清除本地失效凭据并拒绝新任务；单元测试与交叉编译不替代 Linux / Windows 实机安装、设备绑定、真实 HTTPS 浏览器 loopback 与撤销恢复验收（归属 `S4-3`）。

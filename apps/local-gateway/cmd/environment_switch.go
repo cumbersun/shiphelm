@@ -51,14 +51,14 @@ func writeEnvironmentConfig(path string, body []byte) error {
 }
 func switchGatewayEnvironment(req maintenance.Request, job *maintenance.Job, work, path string, cfg config.Config, running bool, phase func(string)) error {
 	return switchGatewayEnvironmentWithRuntime(req, job, work, path, cfg, running, phase, environmentRuntime{
-		store:   device.MacKeychain{BackendURL: req.Backend},
+		store:   device.NewCredentialStore(req.Backend),
 		prepare: func() error { _, err := lifecycle.Request(managementDir(), http.MethodPost, "/prepare"); return err },
 		stop:    func() error { return stopManaged(path, cfg.Port, io.Discard) },
 		start:   func() error { return startManaged(path, cfg.Port, io.Discard) },
 		version: client.NewBackendClient(req.Backend, 10*time.Second).GetLatestVersion,
 		bind: func(ctx context.Context, previousBackend, backend, token string) error {
 			name, _ := os.Hostname()
-			_, err := (device.BindClient{HTTP: &http.Client{Timeout: 15 * time.Second}, Store: device.MacKeychain{BackendURL: backend}, PreviousBackendURL: previousBackend, ExpectedGatewayID: &req.GatewayID}).Bind(ctx, backend, token, name, runtime.GOARCH)
+			_, err := (device.BindClient{HTTP: &http.Client{Timeout: 15 * time.Second}, Store: device.NewCredentialStore(backend), PreviousBackendURL: previousBackend, ExpectedGatewayID: &req.GatewayID}).Bind(ctx, backend, token, name, runtime.GOARCH)
 			return err
 		},
 		verify: func() error {

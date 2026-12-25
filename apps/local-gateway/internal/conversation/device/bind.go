@@ -14,6 +14,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"runtime"
 	"strings"
 )
 
@@ -23,8 +24,10 @@ type BindClient struct {
 	ExpectedGatewayID *string
 	// Bootstrap legacy Keychain records from the existing local installation config.
 	PreviousBackendURL string
-	HTTP               *http.Client
-	Store              CredentialStore
+	// Optional platform override for tests; defaults to runtime.GOOS.
+	Platform string
+	HTTP     *http.Client
+	Store    CredentialStore
 }
 
 func (c BindClient) Bind(ctx context.Context, backendURL, installToken, deviceName, arch string) (Credentials, error) {
@@ -35,7 +38,16 @@ func (c BindClient) Bind(ctx context.Context, backendURL, installToken, deviceNa
 	if err != nil {
 		return Credentials{}, err
 	}
-	request := map[string]string{"install_token": installToken, "device_name": deviceName, "platform": "darwin", "arch": arch}
+	platform := strings.TrimSpace(c.Platform)
+	if platform == "" {
+		platform = runtime.GOOS
+	}
+	switch platform {
+	case "linux", "windows", "darwin":
+	default:
+		return Credentials{}, fmt.Errorf("unsupported gateway platform %q", platform)
+	}
+	request := map[string]string{"install_token": installToken, "device_name": deviceName, "platform": platform, "arch": arch}
 	previous, loadErr := c.Store.Load(ctx)
 	if loadErr != nil && !errors.Is(loadErr, ErrCredentialsNotFound) {
 		return Credentials{}, fmt.Errorf("无法读取当前环境的 Gateway 凭据，绑定未更改：%w", loadErr)

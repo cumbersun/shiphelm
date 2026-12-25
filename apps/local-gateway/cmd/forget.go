@@ -17,7 +17,7 @@ var forgetPortOccupied = portOccupied
 
 func init() {
 	serviceCmd.AddCommand(newForgetCommand(func(ctx context.Context, backend string) error {
-		return (device.MacKeychain{BackendURL: backend}).Forget(ctx)
+		return device.NewCredentialStore(backend).Forget(ctx)
 	}))
 }
 

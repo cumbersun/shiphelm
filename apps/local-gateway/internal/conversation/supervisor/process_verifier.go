@@ -16,7 +16,6 @@ import (
 	"os/exec"
 	"strconv"
 	"strings"
-	"syscall"
 	"time"
 
 	"gateai_aicp/apps/local-gateway/internal/conversation/store"
@@ -28,7 +27,7 @@ func (OSProcessVerifier) Matches(ctx context.Context, run store.ActiveRun) bool 
 	if run.PID == nil || run.PGID == nil || run.ProcessStartedAt == nil || run.ExecutableIdentity == nil || *run.PID <= 0 || *run.PGID <= 0 {
 		return false
 	}
-	pgid, err := syscall.Getpgid(*run.PID)
+	pgid, err := lookupProcessGroup(*run.PID)
 	if err != nil || pgid != *run.PGID {
 		return false
 	}
@@ -79,7 +78,7 @@ func (OSProcessVerifier) KillGroup(ctx context.Context, run store.ActiveRun) err
 	if run.PGID == nil || *run.PGID <= 0 {
 		return errors.New("invalid process group")
 	}
-	if err := syscall.Kill(-*run.PGID, syscall.SIGTERM); err != nil && !errors.Is(err, syscall.ESRCH) {
+	if err := terminateProcessGroup(*run.PGID); err != nil {
 		return err
 	}
 	deadline := time.NewTimer(5 * time.Second)
@@ -87,17 +86,14 @@ func (OSProcessVerifier) KillGroup(ctx context.Context, run store.ActiveRun) err
 	ticker := time.NewTicker(50 * time.Millisecond)
 	defer ticker.Stop()
 	for {
-		if err := syscall.Kill(-*run.PGID, 0); errors.Is(err, syscall.ESRCH) {
+		if !processGroupAlive(*run.PGID) {
 			return nil
 		}
 		select {
 		case <-ctx.Done():
 			return ctx.Err()
 		case <-deadline.C:
-			if err := syscall.Kill(-*run.PGID, syscall.SIGKILL); err != nil && !errors.Is(err, syscall.ESRCH) {
-				return err
-			}
-			return nil
+			return forceKillProcessGroup(*run.PGID)
 		case <-ticker.C:
 		}
 	}

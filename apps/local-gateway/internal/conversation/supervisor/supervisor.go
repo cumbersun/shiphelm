@@ -25,8 +25,9 @@ var (
 	ErrConversationBusy  = errors.New("conversation already has an active run")
 	ErrNoCapacity        = errors.New("gateway has no execution capacity")
 	ErrProviderSetupBusy = errors.New("当前工具正在准备，请稍后重试")
-	ErrProviderMissing   = errors.New("provider adapter unavailable")
-	ErrRunNotActive      = errors.New("run is not active")
+	ErrProviderMissing    = errors.New("provider adapter unavailable")
+	ErrRunNotActive       = errors.New("run is not active")
+	ErrCredentialsRevoked = errors.New("gateway device credentials revoked")
 )
 
 type ExecutionRequest struct {
@@ -62,6 +63,7 @@ type Supervisor struct {
 	active        map[string]*activeExecution
 	conversations map[string]string
 	pausedUntil   time.Time
+	revoked       bool
 	providerSetup map[provider.Name]bool
 }
 
@@ -71,7 +73,7 @@ func (s *Supervisor) AcquireProviderSetup(name string) (func(), error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	key := provider.Name(name)
-	if time.Now().Before(s.pausedUntil) || s.providerSetup[key] {
+	if s.revoked || time.Now().Before(s.pausedUntil) || s.providerSetup[key] {
 		return nil, ErrProviderSetupBusy
 	}
 	for _, execution := range s.active {
@@ -135,7 +137,7 @@ func New(durable *store.Store, maxSlots int, adapters map[provider.Name]provider
 func (s *Supervisor) AvailableSlots() int {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if time.Now().Before(s.pausedUntil) {
+	if s.revoked || time.Now().Before(s.pausedUntil) {
 		return 0
 	}
 	available := s.maxSlots - len(s.active)
@@ -149,6 +151,10 @@ func (s *Supervisor) Execute(ctx context.Context, request ExecutionRequest) (Exe
 	request.Input.ConversationID = request.Dispatch.ConversationID
 	request.Input.RunID = request.Dispatch.RunID
 	s.mu.Lock()
+	if s.revoked {
+		s.mu.Unlock()
+		return ExecutionResult{}, ErrCredentialsRevoked
+	}
 	if time.Now().Before(s.pausedUntil) {
 		s.mu.Unlock()
 		return ExecutionResult{}, ErrNoCapacity
@@ -449,6 +455,21 @@ func (s *Supervisor) Stop(ctx context.Context, runID, requestedBy string) error 
 		return fmt.Errorf("stop provider process group: %w", err)
 	}
 	return nil
+}
+
+// Revoke permanently stops accepting new executions for this process lifecycle
+// and terminates any active runs.
+func (s *Supervisor) Revoke(ctx context.Context) error {
+	s.mu.Lock()
+	s.revoked = true
+	s.mu.Unlock()
+	return s.Shutdown(ctx)
+}
+
+func (s *Supervisor) Revoked() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.revoked
 }
 
 func (s *Supervisor) Shutdown(ctx context.Context) error {

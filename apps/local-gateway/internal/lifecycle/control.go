@@ -12,7 +12,6 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
-	"syscall"
 	"time"
 )
 
@@ -116,11 +115,11 @@ func Lock(dir, name string) (func(), error) {
 	if err != nil {
 		return nil, err
 	}
-	if err = syscall.Flock(int(f.Fd()), syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
+	if err = lockFile(f); err != nil {
 		f.Close()
 		return nil, fmt.Errorf("另一 Gateway 操作或进程正在运行: %w", err)
 	}
-	return func() { _ = syscall.Flock(int(f.Fd()), syscall.LOCK_UN); _ = f.Close() }, nil
+	return func() { _ = unlockFile(f); _ = f.Close() }, nil
 }
 
 func (c *Control) Serve(dir string, status Status) (func(), error) {
@@ -153,7 +152,7 @@ func (c *Control) Serve(dir string, status Status) (func(), error) {
 	c.mu.Lock()
 	c.status = status
 	c.mu.Unlock()
-	srv := &http.Server{Handler: c.Handler(func() { _ = syscall.Kill(os.Getpid(), syscall.SIGTERM) }), ReadHeaderTimeout: 2 * time.Second}
+	srv := &http.Server{Handler: c.Handler(signalSelfStop), ReadHeaderTimeout: 2 * time.Second}
 	go func() { _ = srv.Serve(ln) }()
 	return func() { _ = srv.Close(); unlock() }, nil
 }

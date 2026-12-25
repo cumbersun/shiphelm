@@ -19,6 +19,7 @@ import (
 	"runtime"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"gateai_aicp/apps/local-gateway/internal/conversation/device"
@@ -40,9 +41,10 @@ type Executor interface {
 }
 
 type Config struct {
-	ProviderSetup      bool
-	AfterAuthenticated func(context.Context)
-	Logf               func(string, ...any)
+	ProviderSetup        bool
+	AfterAuthenticated   func(context.Context)
+	OnCredentialsRevoked func(context.Context)
+	Logf                 func(string, ...any)
 	ResolveImage       func(protocol.ImageRef, string) (string, error)
 	InstallSkill       func(context.Context, provider.Name, protocol.SkillRef, string) (provider.SkillInput, error)
 	WorkingDir         string
@@ -66,6 +68,7 @@ type Client struct {
 	pendingMu    sync.Mutex
 	pendingSkill map[string]chan protocol.SkillResolveResultPayload
 	connectionID string
+	revoked      atomic.Bool
 }
 
 func New(config Config, durable *store.Store, executor Executor) (*Client, error) {
@@ -84,24 +87,33 @@ func New(config Config, durable *store.Store, executor Executor) (*Client, error
 func (c *Client) Run(ctx context.Context) {
 	backoff := []time.Duration{time.Second, 2 * time.Second, 4 * time.Second, 8 * time.Second, 15 * time.Second, 30 * time.Second}
 	attempt := 0
-	for ctx.Err() == nil {
+	for ctx.Err() == nil && !c.revoked.Load() {
 		startedAt := time.Now()
 		c.config.Logf("[conversation-ws] connecting backend=%s gateway_id=%s boot_id=%s", diagnosticOrigin(c.config.BackendURL), c.config.Credentials.GatewayID, c.config.BootID)
 		err := c.connect(ctx)
-		lifecycle.Current.Connection(true, false)
 		if ctx.Err() != nil {
+			lifecycle.Current.Connection(true, false)
 			return
 		}
+		if isCredentialRevokedError(err) {
+			c.revoked.Store(true)
+			lifecycle.Current.Connection(false, false)
+			c.config.Logf("[conversation-ws] disconnected reason=%s action=stop_reconnect", diagnosticError(err))
+			if c.config.OnCredentialsRevoked != nil {
+				revokeCtx, revokeCancel := context.WithTimeout(context.Background(), 10*time.Second)
+				c.config.OnCredentialsRevoked(revokeCtx)
+				revokeCancel()
+			}
+			return
+		}
+		lifecycle.Current.Connection(true, false)
 		if err != nil {
-			log.Printf("[conversation] platform connection ended: %v", err)
+			log.Printf("[conversation] platform connection ended: %s", diagnosticError(err))
 		}
 		if time.Since(startedAt) >= time.Minute {
 			attempt = 0
 		}
 		delay := reconnectDelay(backoff[min(attempt, len(backoff)-1)])
-		if err != nil && strings.Contains(err.Error(), "401") {
-			delay = 5 * time.Minute
-		}
 		attempt++
 		c.config.Logf("[conversation-ws] disconnected reason=%s retry_in=%s", diagnosticError(err), delay)
 		timer := time.NewTimer(delay)
@@ -471,6 +483,9 @@ func (c *Client) handle(ctx context.Context, conn *websocket.Conn, incoming prot
 }
 
 func (c *Client) dispatch(ctx context.Context, conn *websocket.Conn, incoming protocol.Envelope) error {
+	if c.revoked.Load() {
+		return c.reject(conn, incoming, protocol.ErrProviderUnavailable, "gateway credentials revoked", false)
+	}
 	var payload protocol.RunDispatchPayload
 	if err := json.Unmarshal(incoming.Payload, &payload); err != nil {
 		return c.reject(conn, incoming, protocol.ErrInvalidDispatch, err.Error(), false)
@@ -670,4 +685,10 @@ func (c *Client) Online() bool {
 	c.activeMu.Lock()
 	defer c.activeMu.Unlock()
 	return c.activeConn != nil
+}
+
+// Revoked reports whether the server revoked this device's credentials and the
+// client permanently stopped reconnecting.
+func (c *Client) Revoked() bool {
+	return c.revoked.Load()
 }

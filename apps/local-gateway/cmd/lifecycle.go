@@ -8,7 +8,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"syscall"
 	"time"
 
 	"gateai_aicp/apps/local-gateway/internal/config"
@@ -138,7 +137,7 @@ func startManaged(path string, port int, out io.Writer) error {
 	child.Dir = managementDir()
 	child.Stdout = output
 	child.Stderr = output
-	child.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
+	detachChildProcess(child)
 	notice(out, "进行中", "正在启动本机服务，等待就绪…")
 	if err = child.Start(); err != nil {
 		return err

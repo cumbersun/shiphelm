@@ -19,7 +19,6 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
-	"syscall"
 	"time"
 
 	"gateai_aicp/packages/local-conversation-contract/protocol"
@@ -67,7 +66,7 @@ func (a *codexAdapter) start(ctx context.Context, input RunInput, sink EventSink
 		return ProcessHandle{}, err
 	}
 	cmd := exec.CommandContext(ctx, path, invocation.Args...)
-	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	setProcessGroup(cmd)
 	if input.Nexus != nil {
 		_, nexusEnv := codexNexusConfig(input.Nexus)
 		extraEnv = append(extraEnv, nexusEnv...)
@@ -105,16 +104,12 @@ func (a *codexAdapter) start(ctx context.Context, input RunInput, sink EventSink
 		if cmd.Process == nil {
 			return nil
 		}
-		err := syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
-		if errors.Is(err, syscall.ESRCH) {
-			return nil
-		}
-		return err
+		return signalProcessGroupKill(cmd.Process.Pid)
 	}
 	if err := cmd.Start(); err != nil {
 		return ProcessHandle{}, err
 	}
-	pgid, err := syscall.Getpgid(cmd.Process.Pid)
+	pgid, err := getProcessGroup(cmd.Process.Pid)
 	if err != nil {
 		_ = cmd.Process.Kill()
 		_ = cmd.Wait()
@@ -122,7 +117,7 @@ func (a *codexAdapter) start(ctx context.Context, input RunInput, sink EventSink
 	}
 	identity, err := executableIdentity(path)
 	if err != nil {
-		_ = syscall.Kill(-pgid, syscall.SIGKILL)
+		_ = signalProcessGroupKill(pgid)
 		_ = cmd.Wait()
 		return ProcessHandle{}, err
 	}
@@ -176,7 +171,7 @@ func (a *codexAdapter) run(ctx context.Context, input RunInput, sink EventSink, 
 		select {
 		case <-timer.C:
 			handshakeTimedOut.Store(true)
-			_ = syscall.Kill(-state.cmd.Process.Pid, syscall.SIGKILL)
+			_ = signalProcessGroupKill(state.cmd.Process.Pid)
 		case <-handshakeDone:
 		}
 	}()
@@ -673,7 +668,7 @@ func (a *codexAdapter) Stop(ctx context.Context, handle ProcessHandle) error {
 // for its stdin mutex or a successful interrupt notification.
 func stopProcessGroup(ctx context.Context, handle ProcessHandle) error {
 	state := handle.state
-	force := func() error { _ = syscall.Kill(-handle.PGID, syscall.SIGKILL); return ctx.Err() }
+	force := func() error { _ = signalProcessGroupKill(handle.PGID); return ctx.Err() }
 
 	select {
 	case <-state.processDone:
@@ -682,7 +677,7 @@ func stopProcessGroup(ctx context.Context, handle ProcessHandle) error {
 	case <-ctx.Done():
 		return force()
 	}
-	if err := syscall.Kill(-handle.PGID, syscall.SIGTERM); err != nil && !errors.Is(err, syscall.ESRCH) {
+	if err := signalProcessGroupTerm(handle.PGID); err != nil {
 		return err
 	}
 	select {
@@ -692,7 +687,7 @@ func stopProcessGroup(ctx context.Context, handle ProcessHandle) error {
 	case <-ctx.Done():
 		return force()
 	}
-	if err := syscall.Kill(-handle.PGID, syscall.SIGKILL); err != nil && !errors.Is(err, syscall.ESRCH) {
+	if err := signalProcessGroupKill(handle.PGID); err != nil {
 		return err
 	}
 	select {
@@ -843,13 +838,13 @@ func waitCodexProcess(cmd *exec.Cmd, pgid int) error {
 	case err := <-waitCh:
 		return err
 	case <-time.After(2 * time.Second):
-		_ = syscall.Kill(-pgid, syscall.SIGTERM)
+		_ = signalProcessGroupTerm(pgid)
 	}
 	select {
 	case err := <-waitCh:
 		return err
 	case <-time.After(5 * time.Second):
-		_ = syscall.Kill(-pgid, syscall.SIGKILL)
+		_ = signalProcessGroupKill(pgid)
 		return <-waitCh
 	}
 }
