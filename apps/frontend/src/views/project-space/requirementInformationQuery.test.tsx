@@ -10,7 +10,7 @@ import { loadRequirementManagementMetadata, createRequirementManagementQueryAdap
 import type { RequirementManagementRow } from './requirementManagementTypes';
 
 const row: RequirementManagementRow = {
-    id: 'requirement-a', title: '需求属性查询', projectName: 'Gate Codrive',
+    id: 'requirement-a', title: '需求属性查询', projectName: 'ShipHelm',
     status: 'in_progress', statusText: '需求设计', priority: 'P1',
     PM: '-', PD: '-', DEV: '-', QC: '-', updatedAt: 0, creatorId: 'user-a',
     participantIds: [], watcherIds: [], favoriteUserIds: [],

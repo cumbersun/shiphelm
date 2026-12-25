@@ -669,7 +669,7 @@ describe('ActivitySystemEventLine', () => {
                     detail: {
                         sentence: {
                             template: 'action',
-                            verb: '创建了云枢发布单「[40154](https://nimbus.fulltrust.link/approvals/deploy/40154)」并提交审批，关联发布任务「灰度发布」开始执行',
+                            verb: '创建了云枢发布单「[40154](https://nimbus.example.com/approvals/deploy/40154)」并提交审批，关联发布任务「灰度发布」开始执行',
                         },
                     },
                 }}
@@ -677,7 +677,7 @@ describe('ActivitySystemEventLine', () => {
         );
 
         const link = screen.getByRole('link', { name: '40154' });
-        expect(link.getAttribute('href')).toBe('https://nimbus.fulltrust.link/approvals/deploy/40154');
+        expect(link.getAttribute('href')).toBe('https://nimbus.example.com/approvals/deploy/40154');
         expect(screen.getByText(/创建了云枢发布单/)).toBeTruthy();
         expect(screen.getByText(/开始执行/)).toBeTruthy();
         expect(screen.queryByText(/\[40154\]/)).toBeNull();
@@ -697,7 +697,7 @@ describe('ActivitySystemEventLine', () => {
                             field: 'note',
                             label: '缺陷根因',
                             oldDisplay: { type: 'text', display: '1' },
-                            newDisplay: { type: 'text', display: '[gate-aicp](https://nimbus.fulltrust.link/applications/13155)' },
+                            newDisplay: { type: 'text', display: '[gate-aicp](https://nimbus.example.com/applications/13155)' },
                         }],
                     },
                 }}
@@ -705,10 +705,10 @@ describe('ActivitySystemEventLine', () => {
         );
 
         const link = screen.getByRole('link', { name: 'gate-aicp' });
-        expect(link.getAttribute('href')).toBe('https://nimbus.fulltrust.link/applications/13155');
+        expect(link.getAttribute('href')).toBe('https://nimbus.example.com/applications/13155');
         expect(link.getAttribute('target')).toBe('_blank');
         expect(link.getAttribute('rel')).toBe('noreferrer noopener');
-        expect(screen.queryByText('[gate-aicp](https://nimbus.fulltrust.link/applications/13155)')).toBeNull();
+        expect(screen.queryByText('[gate-aicp](https://nimbus.example.com/applications/13155)')).toBeNull();
     });
 
     it('does not turn an unsafe markdown link into an anchor', () => {

@@ -1,5 +1,5 @@
-/** Demo 默认入口；生产 / 预发地址只通过 VITE_NIMBUS_APPLICATIONS_URL 注入，不在源码写死。 */
-export const DEFAULT_NIMBUS_APPLICATIONS_URL = 'https://nimbus.fulltrust.link/applications';
+/** 外部云枢入口默认留空；仅通过 VITE_NIMBUS_APPLICATIONS_URL 显式注入，不在源码硬编码企业域名。 */
+export const DEFAULT_NIMBUS_APPLICATIONS_URL = '';
 
 export function resolveNimbusApplicationsUrl(configured?: string): string {
     const candidate = configured?.trim() || DEFAULT_NIMBUS_APPLICATIONS_URL;

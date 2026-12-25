@@ -1,6 +1,6 @@
-# Codrive + Nexus + ray-wiki 安装配置
+# ShipHelm + Nexus + ray-wiki 安装配置
 
-自动安装并配置 Codrive 本地代理、Nexus 上下文引擎客户端和 ray-wiki。安装定位阶段并行；登录、选库、绑定、hooks、doctor 串行。
+自动安装并配置 ShipHelm 本地代理、Nexus 上下文引擎客户端和 ray-wiki。安装定位阶段并行；登录、选库、绑定、hooks、doctor 串行。
 
 ## 规则
 
@@ -25,10 +25,11 @@ CODRIVER_BIN="$(command -v codriver-gateway 2>/dev/null || true)"
 [ -z "$CODRIVER_BIN" ] && [ -x "$HOME/.local/bin/codriver-gateway" ] && CODRIVER_BIN="$HOME/.local/bin/codriver-gateway"
 ```
 
-若为空，执行 Codrive/AICP 页面“首次配置代理”弹窗中的本地代理安装命令：
+若为空，执行 ShipHelm 页面“首次配置代理”弹窗中的本地代理安装命令（使用当前实例提供的安装包地址、后端地址与允许来源）：
 
 ```bash
-curl -fsSL https://test-gateio-admin.s3.ap-northeast-1.amazonaws.com/prod/codriver-gateway/install/uninstall.sh | bash | curl -O https://test-gateio-admin.s3.ap-northeast-1.amazonaws.com/prod/codriver-gateway/install/codriver-gateway-darwin-arm64.zip && unzip -o codriver-gateway-darwin-arm64.zip -d codriver && cd codriver && ./codriver-gateway service install --no-service --backend-url http://gate-codriver.fulltrust.link --allowed-origins https://gate-codriver.gatexsecurity.com && ~/.local/bin/codriver-gateway server --backend-url http://gate-codriver.fulltrust.link --allowed-origins https://gate-codriver.gatexsecurity.com & sleep 2 && cd .. && rm -rf codriver &
+# 请替换为当前 ShipHelm 实例提供的 Gateway 安装包地址与后端地址
+curl -fsSL "<SHIPHELM_GATEWAY_DOWNLOAD_URL>" -o gateway.zip && unzip -o gateway.zip -d shiphelm-gateway && cd shiphelm-gateway && ./codriver-gateway service install --no-service --backend-url "<SHIPHELM_BACKEND_URL>" --allowed-origins "<SHIPHELM_WEB_ORIGIN>" && ~/.local/bin/codriver-gateway server --backend-url "<SHIPHELM_BACKEND_URL>" --allowed-origins "<SHIPHELM_WEB_ORIGIN>" & sleep 2 && cd .. && rm -rf shiphelm-gateway &
 ```
 
 重新定位后验证：
@@ -52,10 +53,10 @@ NEXUS_BIN="$(command -v nexus 2>/dev/null || true)"
 [ -z "$NEXUS_BIN" ] && [ -x "$HOME/.local/bin/nexus" ] && NEXUS_BIN="$HOME/.local/bin/nexus"
 ```
 
-若为空：
+若为空（使用部署方配置的 Nexus 安装脚本地址）：
 
 ```bash
-curl -fsSL https://nexus-wiki.gateio.tech/install.sh | bash
+curl -fsSL "<NEXUS_INSTALL_SCRIPT_URL>" | bash
 ```
 
 重新定位后验证，不执行登录。Nexus CLI 不支持 `--version` 时不要使用版本探测；用实际支持的 wiki 命令探测。若提示未登录，说明 CLI 可用但待主流程 `login`：
@@ -73,18 +74,18 @@ RAY_WIKI_BIN="$(command -v ray-wiki 2>/dev/null || true)"
 [ -z "$RAY_WIKI_BIN" ] && [ -x "$HOME/.bin/ray-wiki" ] && mkdir -p "$HOME/.local/bin" && ln -sfn "$HOME/.bin/ray-wiki" "$HOME/.local/bin/ray-wiki" && RAY_WIKI_BIN="$HOME/.local/bin/ray-wiki"
 ```
 
-若为空，按 host 安装插件；host 未知时返回 `host_required=true`，等主流程确认后补装。
+若为空，按 host 安装插件（使用部署方配置的插件市场或下载地址）；host 未知时返回 `host_required=true`，等主流程确认后补装。
 
-- Claude Code：`claude plugin marketplace add --scope user https://aimarkt.fulltrust.link/marketplace.git`，再 `claude plugin install -s user ray-wiki@aimarkt-marketplace`
-- Cursor：下载 `https://aimarkt.fulltrust.link/api/plugins/ray-wiki/download`，解压后将包含 `.cursor-plugin/` 的插件根目录覆盖到 `~/.cursor/plugins/local/ray-wiki/`，再删除 `.claude`、`.claude-plugin`、`.codex-plugin`
-- Codex：`codex plugin marketplace add https://aimarkt.fulltrust.link/marketplace.git`，再 `codex plugin add ray-wiki@aimarkt-marketplace`
+- Claude Code：`claude plugin marketplace add --scope user "<PLUGIN_MARKETPLACE_URL>"`，再 `claude plugin install -s user ray-wiki@<marketplace-name>`
+- Cursor：下载 `<PLUGIN_DOWNLOAD_URL>`，解压后将包含 `.cursor-plugin/` 的插件根目录覆盖到 `~/.cursor/plugins/local/ray-wiki/`，再删除 `.claude`、`.claude-plugin`、`.codex-plugin`
+- Codex：`codex plugin marketplace add "<PLUGIN_MARKETPLACE_URL>"`，再 `codex plugin add ray-wiki@<marketplace-name>`
 
 Claude Code 专项校验：
 
 - `ray` 和 `ray-wiki` 是两个插件；出现 `/trace`、`/propose` 只代表 `ray` 可用，不代表 `ray-wiki` 可用。
-- 必须安装 `ray-wiki@aimarkt-marketplace`，安装后重启 Claude Code。
+- 必须安装 `ray-wiki@<marketplace-name>`，安装后重启 Claude Code。
 - 重启后确认 Claude 的 slash/skill 列表出现 ray-wiki 入口，例如 `/wiki`，或可通过自然语言触发 ray-wiki wiki/query/ingest/lint skill。
-- 如果只看到 `/trace`、`/propose`、`/_trace-persist`，判定为 ray-wiki skill 未加载，重新执行 `claude plugin install -s user ray-wiki@aimarkt-marketplace` 并重启。
+- 如果只看到 `/trace`、`/propose`、`/_trace-persist`，判定为 ray-wiki skill 未加载，重新执行 `claude plugin install -s user ray-wiki@<marketplace-name>` 并重启。
 
 Codex 插件已装但 CLI 找不到时：
 

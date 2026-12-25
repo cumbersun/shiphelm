@@ -97,7 +97,7 @@ test.each([false, true])('sidebar has one configuration entry and handles switch
     const localFetch = vi.fn(async (url: string, init?: RequestInit) => {
         if (url.endsWith('/api/gateway/environment')) return new Response(JSON.stringify({ code: 200, data: init?.method === 'POST'
             ? { task_id: 'switch', action: 'switch_environment', status: 'running', stage: 'binding', backend_url: target.backend_url }
-            : { protocol: 1, nonce: 'fixture-nonce', backend_url: 'http://gate-codriver-pre.fulltrust.link', target } }));
+            : { protocol: 1, nonce: 'fixture-nonce', backend_url: 'https://pre.example.com', target } }));
         return statusReachable ? new Response(JSON.stringify(status)) : new Response('{}', { status: 403 });
     });
     vi.stubGlobal('fetch', localFetch);

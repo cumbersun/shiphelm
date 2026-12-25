@@ -865,7 +865,7 @@ test.each([true, false])('environment authorization shows a single action; switc
     api.get.mockImplementation(async (url: string) => ({ data: url === '/api/gateway/config'
         ? { environment: target } : { gateway_id: switching ? 'device' : undefined, online: false } }));
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ code: 200, data: {
-        protocol: 1, nonce: 'nonce', backend_url: switching ? 'http://gate-codriver-pre.fulltrust.link' : target.backend_url, target,
+        protocol: 1, nonce: 'nonce', backend_url: switching ? 'https://pre.example.com' : target.backend_url, target,
     } }))));
     render(view({ localStatus: local, localOnline: true }));
     await screen.findByRole('button', { name: '授权连接' });

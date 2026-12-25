@@ -21,9 +21,9 @@ it.each([
     ['unknown', ''],
 ])('keeps initial, route, detail and view titles consistent for %s', (environment, prefix) => {
     vi.stubGlobal('__APP_BUILD_ENV__', environment);
-    document.title = 'Gate Codrive';
+    document.title = 'ShipHelm';
     window.eval(createDocumentTitleScript(environment));
-    expect(document.title).toBe(`${prefix}Gate Codrive`);
+    expect(document.title).toBe(`${prefix}ShipHelm`);
 
     setDocumentTitle(getPageTitle('/'));
     expect(document.title).toBe(`${prefix}工作台`);

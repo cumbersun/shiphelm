@@ -620,7 +620,7 @@ export function AgentManagementPage() {
                         ) : null}
                         {panel.kind === 'platform' && selectedPlatformAgent ? (
                             <DetailPanel
-                                agent={{ ...selectedPlatformAgent, instruction: selectedPlatformAgent.instruction ?? '', owner: selectedPlatformAgent.owner || 'Gate Codrive', scopeType: 'PUBLIC', readOnly: !canEditPlatformAgent, createdAt: selectedPlatformAgent.createdAt ?? '', updatedAt: selectedPlatformAgent.updatedAt ?? '' }}
+                                agent={{ ...selectedPlatformAgent, instruction: selectedPlatformAgent.instruction ?? '', owner: selectedPlatformAgent.owner || 'ShipHelm', scopeType: 'PUBLIC', readOnly: !canEditPlatformAgent, createdAt: selectedPlatformAgent.createdAt ?? '', updatedAt: selectedPlatformAgent.updatedAt ?? '' }}
                                 onDelete={closeDrawer}
                                 onClose={close}
                                 onEdit={setEditingAgent}

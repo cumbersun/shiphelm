@@ -395,7 +395,7 @@ export function getSidebarSelectedKey(pathname: string, overrideKey?: string) {
 }
 
 /** 浏览器标签与 index.html 默认标题；未匹配到页面时回退到此值。 */
-export const APP_DOCUMENT_TITLE = 'Gate Codrive';
+export const APP_DOCUMENT_TITLE = 'ShipHelm';
 
 /**
  * 当前路由对应的浏览器标签标题。

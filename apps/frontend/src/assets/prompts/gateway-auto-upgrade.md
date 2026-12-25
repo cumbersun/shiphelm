@@ -1,6 +1,6 @@
-# Codrive + Nexus + ray-wiki 更新升级
+# ShipHelm + Nexus + ray-wiki 更新升级
 
-更新 Codrive 本地代理、Nexus 上下文引擎客户端和 ray-wiki。升级/定位阶段并行；登录态复查、选库绑定、hooks、doctor 串行。
+更新 ShipHelm 本地代理、Nexus 上下文引擎客户端和 ray-wiki。升级/定位阶段并行；登录态复查、选库绑定、hooks、doctor 串行。
 
 ## 规则
 
@@ -26,10 +26,11 @@ CODRIVER_BIN="$(command -v codriver-gateway 2>/dev/null || true)"
 [ -n "$CODRIVER_BIN" ] && "$CODRIVER_BIN" version || true
 ```
 
-执行 prod 升级命令：
+执行升级命令（使用当前部署环境提供的安装包地址、后端地址与允许来源）：
 
 ```bash
-curl -fsSL https://test-gateio-admin.s3.ap-northeast-1.amazonaws.com/prod/codriver-gateway/install/uninstall.sh | bash | curl -O https://test-gateio-admin.s3.ap-northeast-1.amazonaws.com/prod/codriver-gateway/install/codriver-gateway-darwin-arm64.zip && unzip -o codriver-gateway-darwin-arm64.zip -d codriver && cd codriver && ./codriver-gateway service install --no-service --backend-url http://gate-codriver.fulltrust.link --allowed-origins https://gate-codriver.gatexsecurity.com && ~/.local/bin/codriver-gateway server --backend-url http://gate-codriver.fulltrust.link --allowed-origins https://gate-codriver.gatexsecurity.com & sleep 2 && cd .. && rm -rf codriver &
+# 请替换为当前 ShipHelm 实例提供的 Gateway 安装包地址与后端地址
+curl -fsSL "<SHIPHELM_GATEWAY_DOWNLOAD_URL>" -o gateway.zip && unzip -o gateway.zip -d shiphelm-gateway && cd shiphelm-gateway && ./codriver-gateway service install --no-service --backend-url "<SHIPHELM_BACKEND_URL>" --allowed-origins "<SHIPHELM_WEB_ORIGIN>" && ~/.local/bin/codriver-gateway server --backend-url "<SHIPHELM_BACKEND_URL>" --allowed-origins "<SHIPHELM_WEB_ORIGIN>" & sleep 2 && cd .. && rm -rf shiphelm-gateway &
 ```
 
 重新定位并验证：
@@ -51,10 +52,10 @@ NEXUS_BIN="$(command -v nexus 2>/dev/null || true)"
 [ -z "$NEXUS_BIN" ] && [ -x "$HOME/.local/bin/nexus" ] && NEXUS_BIN="$HOME/.local/bin/nexus"
 ```
 
-升级：
+升级（使用部署方配置的 Nexus 安装脚本地址）：
 
 ```bash
-curl -fsSL https://nexus-wiki.gateio.tech/install.sh | bash
+curl -fsSL "<NEXUS_INSTALL_SCRIPT_URL>" | bash
 ```
 
 重新定位并验证。Nexus 不支持 `--version` 时不要使用版本探测；未登录只代表待主流程登录：
@@ -75,18 +76,18 @@ RAY_WIKI_BIN="$(command -v ray-wiki 2>/dev/null || true)"
 [ -z "$RAY_WIKI_BIN" ] && [ -x "$HOME/.local/bin/ray-wiki" ] && RAY_WIKI_BIN="$HOME/.local/bin/ray-wiki"
 ```
 
-按 host 升级/重装插件：
+按 host 升级/重装插件（使用部署方配置的插件市场或安装地址）：
 
-- Claude Code：`/plugin marketplace add https://aimarkt.fulltrust.link/marketplace.git`，再 `/plugin install ray-wiki@aimarkt-marketplace`
-- Cursor：执行 `https://aimarkt.fulltrust.link/api/plugins/ray-wiki/install-prompt?scope=user`
-- Codex：`codex plugin marketplace add https://aimarkt.fulltrust.link/marketplace.git`，再到 `/plugins` 安装或更新 `ray-wiki`
+- Claude Code：`/plugin marketplace add "<PLUGIN_MARKETPLACE_URL>"`，再 `/plugin install ray-wiki@<marketplace-name>`
+- Cursor：按部署方提供的 ray-wiki 插件安装引导完成更新
+- Codex：`codex plugin marketplace add "<PLUGIN_MARKETPLACE_URL>"`，再到 `/plugins` 安装或更新 `ray-wiki`
 
 Claude Code 专项校验：
 
 - `ray` 和 `ray-wiki` 是两个插件；出现 `/trace`、`/propose` 只代表 `ray` 可用，不代表 `ray-wiki` 可用。
-- 必须安装或更新 `ray-wiki@aimarkt-marketplace`，安装后重启 Claude Code。
+- 必须安装或更新 `ray-wiki@<marketplace-name>`，安装后重启 Claude Code。
 - 重启后确认 Claude 的 slash/skill 列表出现 ray-wiki 入口，例如 `/wiki`，或可通过自然语言触发 ray-wiki wiki/query/ingest/lint skill。
-- 如果只看到 `/trace`、`/propose`、`/_trace-persist`，判定为 ray-wiki skill 未加载，重新执行 `/plugin install ray-wiki@aimarkt-marketplace` 并重启。
+- 如果只看到 `/trace`、`/propose`、`/_trace-persist`，判定为 ray-wiki skill 未加载，重新执行 `/plugin install ray-wiki@<marketplace-name>` 并重启。
 
 Codex CLI 桥接：
 

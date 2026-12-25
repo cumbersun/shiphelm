@@ -54,9 +54,9 @@ test('token failure preserves environment and offers retry without submitting lo
 test.each([
     'http://127.0.0.1:9580',
     'http://localhost:9580/',
-    'http://gate-aicp.test.halftrust.xyz',
-    'http://gate-codriver-pre.fulltrust.link/',
-    'http://gate-codriver.fulltrust.link',
+    'https://staging.example.com',
+    'https://pre.example.com/',
+    'https://app.example.com',
     'https://custom.example.com',
 ])('authorization copy is consistent for backend %s', async (backend) => {
     api.get.mockImplementation(async (url: string) => ({ data: url === '/api/gateway/config' ? { environment: target } : { online: false } }));

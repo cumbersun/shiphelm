@@ -16,7 +16,7 @@
 
 > **当前公开构建与静态检查边界**：
 > - 本目录尚未引入 ESLint 依赖与配置文件，`package.json` 已移除原失效的 `eslint` 版 `lint` 脚本；当前静态检查统一由 `pnpm typecheck`（`tsc --noEmit`）承担。
-> - `pnpm build` 当前受 [TD-02](../../docs/technical-debt.md) 阻塞（依赖 `@gate/*` 私有包且构建前会运行 `scripts/sync-product-knowledge.mjs`），在干净公开环境中尚不可执行，将在 Stage 2（`S2-4d`，见 [roadmap.md](../../docs/roadmap.md)）移除私有依赖并冻结公开锁文件后解锁。
+> - `pnpm build` 当前受 [TD-02](../../docs/technical-debt.md) 阻塞（仍依赖 `@gate/*` 私有 UI 包），在干净公开环境中尚不可执行，将在 Stage 2（`S2-4d`，见 [roadmap.md](../../docs/roadmap.md)）移除私有依赖并冻结公开锁文件后解锁。
 
 | 改动类型 | 验证命令 | 说明 / 当前状态 |
 | --- | --- | --- |
