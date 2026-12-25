@@ -9,7 +9,9 @@ This migration runner applies the ordered schema baseline in [manifest.txt](mani
   - `011_core_identity_spaces_rbac.sql`: `users`/`roles` incremental columns, `spaces`, `business`, `space_business`, `parent_business_info`, `business_repositories`, `business_modules`, RBAC tables (`permission_groups`, `permission_items`, `permission_group_items`, `user_groups`, `user_group_members`, `role_assignments`, `business_user_group_permissions`), `audit_rules`/`audit_logs`, `projects` extensions, project members/relations/risks, and `tags`.
   - `012_core_workitems_gateway_mcp_webhooks.sql`: `requirements`/template/phase/node extensions, dual-write `requirement_business` & `requirement_business_line`, comments/relations/tags, `work_items`, `requirement_tasks` extensions, `storage_objects`, `task_artifacts`, owner bindings, attachments, Local Gateway & Local Conversation tables (`gateway_configs`, `local_gateway_devices`, `local_conversations`, `local_conversation_messages`, `local_conversation_runs`, `local_conversation_run_events`, `local_conversation_artifacts`), MCP credentials & configs (`agent_api_credentials`, `mcp_server_configs`), and Webhook delivery tables (`webhook_subscriptions`, `webhook_events`, `webhook_deliveries`, `webhook_delivery_attempts`, `webhook_fanout_offsets`).
 - **`013`–`014` (v0.1 self-hosted authentication tables)**: Direct manifest references to `apps/backend/sql/migrations/20261224_user_identities.sql` (GitHub OAuth identity mappings) and `apps/backend/sql/migrations/20261224_user_local_credentials.sql` (explicit local password login).
-- **Exclusions & follow-up**: Removed Group-A enterprise tables (`competitor_monitor_*`, `cosignal_*`) and optional `console_*` tables are excluded. Remaining secondary Backend modules (bugs, missions, iterations, feedback, workflow runtime, query views, case management) are tracked separately by `S1-6b`.
+- **`015` (extended retained Backend modules under `migrations/`)**:
+  - `015_extended_collaboration_cases_workflows.sql`: Clean, idempotent, single-transaction baseline covering all remaining retained Backend modules: Bugs & progress (`bugs`, `bug_seq`, `bug_work_items`, `bug_documents`, `bug_tags`, `bug_progress_*`), Missions & work-item acceptance reports (`missions`, `mission_no_seq`, `mission_business`, `mission_members`, `mission_acceptance_records`, `acceptance_checklist_templates`, `work_item_acceptance_reports*`, `work_item_environment_acceptances`), Iterations (`iterations`, `iteration_calendars`), Feedback Center (`feedback_*`), Agents/Prompts/Skills extensions & MCP statistics (`agents`, `agent_*`, `prompt_templates`, `skill_favorites`, `skill_usage_events`, `mcp_stat_*`), Workflows & execution runtime (`workflows`, `workflow_*`), Query Views/Navigation/Workbench (`query_views`, `query_view_*`, `user_view_pins`, `navigation_favorites`, `user_workbench_onboarding`, `workbench_message_reads`), Knowledge Bases (`knowledge_bases`, `knowledge_base_permissions`), Requirement Node Members, Multica integration (`user_integration_credentials`, `work_item_multica_bindings`), Task urges/progress, Collaboration assessment, Context Sync outbox, Resource Pool, Vibe Share, and Case Management (29 `cases`/`case_*` tables).
+- **Exclusions**: Removed Group-A enterprise tables (`competitor_monitor_*`, `cosignal_*`), optional `apps/console` tables (`console_*`), and disabled-by-default Group-B enterprise tables (`lark_*`, `*_abee_*`, `product_acceptance_*`, `requirement_translation_orders`, `nimbus_release_orders`, `knowledge_source_mappings`) are explicitly excluded and enforced by automated schema reconciliation.
 
 ## Running migrations and upgrades
 
@@ -35,7 +37,15 @@ Run the isolated PostgreSQL 16 verification suite:
 bash scripts/sql/shiphelm/test-migrate.sh
 ```
 
-The test suite verifies empty PG16 full migration, concurrent startup locking, idempotent re-runs, incremental `001`–`010` → latest upgrades, transactional rollback on failure, ledger gap & checksum tamper blocking, core table existence & exclusion checks, and optional demo seed idempotency.
+The test suite verifies empty PG16 full migration, concurrent startup locking, idempotent re-runs, incremental `001`–`010` → latest and `001`–`012` → latest upgrades, transactional rollback on failure, ledger gap & checksum tamper blocking, full Backend Go schema reconciliation, and optional demo seed idempotency.
+
+You can also run the standalone schema reconciliation script directly (spins up an isolated `postgres:16-alpine` container, applies `migrate.py`, and reconciles every retained Backend table declared in `apps/backend/internal/` against `information_schema.tables`):
+
+```bash
+python3 scripts/sql/shiphelm/check-schema-reconciliation.py
+```
+
+To reconcile against an already-migrated PostgreSQL instance using standard `PG*` environment variables, pass `--use-pg-env`.
 
 ## Optional demo data
 
