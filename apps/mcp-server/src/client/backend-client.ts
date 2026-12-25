@@ -8,7 +8,13 @@ import type {
     SubmitTaskResultResponse,
     SkillContentResponse,
 } from './types.js';
-import { BackendUnavailableError, BackendApiError } from '../errors.js';
+import {
+    ConfigError,
+    BackendUnavailableError,
+    BackendAuthError,
+    BackendForbiddenError,
+    BackendApiError,
+} from '../errors.js';
 
 function isBackendEnvelope<T>(payload: unknown): payload is BackendEnvelope<T> {
     return (
@@ -20,13 +26,43 @@ function isBackendEnvelope<T>(payload: unknown): payload is BackendEnvelope<T> {
     );
 }
 
+function extractErrorDetail(rawText: string): string {
+    const trimmed = rawText.trim();
+    if (!trimmed) {
+        return '';
+    }
+    try {
+        const parsed: unknown = JSON.parse(trimmed);
+        if (
+            typeof parsed === 'object' &&
+            parsed !== null &&
+            'message' in parsed &&
+            typeof (parsed as { message: unknown }).message === 'string'
+        ) {
+            return (parsed as { message: string }).message;
+        }
+    } catch {
+        // Non-JSON error body; fall through to raw text
+    }
+    return trimmed;
+}
+
 export class BackendClient {
     private readonly baseUrl: string;
     private readonly timeoutMs: number;
+    // Stored as ECMAScript private field so the token is never exposed via Object.keys, JSON.stringify, or util.inspect.
+    readonly #mcpToken: string;
 
     constructor(config: Config) {
+        const token = config.mcpToken?.trim();
+        if (!token) {
+            throw new ConfigError(
+                'Missing required MCP credential: mcpToken must be configured before constructing BackendClient.',
+            );
+        }
         this.baseUrl = config.backendUrl.replace(/\/+$/, '');
         this.timeoutMs = config.backendTimeoutMs;
+        this.#mcpToken = token;
     }
 
     async getTask(taskId: string): Promise<TaskDetail> {
@@ -55,17 +91,28 @@ export class BackendClient {
 
     private async request<T>(method: string, path: string, body?: unknown): Promise<T> {
         const url = `${this.baseUrl}${path}`;
+        const secrets = [this.#mcpToken];
         try {
             const response = await fetch(url, {
                 method,
-                headers: { 'Content-Type': 'application/json' },
+                headers: {
+                    'Content-Type': 'application/json',
+                    Authorization: `Bearer ${this.#mcpToken}`,
+                },
                 body: body !== undefined ? JSON.stringify(body) : undefined,
                 signal: AbortSignal.timeout(this.timeoutMs),
             });
 
             if (!response.ok) {
                 const text = await response.text().catch(() => '');
-                throw new BackendApiError(response.status, text);
+                const detail = extractErrorDetail(text);
+                if (response.status === 401) {
+                    throw new BackendAuthError(detail, secrets);
+                }
+                if (response.status === 403) {
+                    throw new BackendForbiddenError(detail, secrets);
+                }
+                throw new BackendApiError(response.status, detail || text, secrets);
             }
 
             const payload = await response.json();
@@ -74,8 +121,14 @@ export class BackendClient {
             }
             return payload as T;
         } catch (error) {
-            if (error instanceof BackendApiError) throw error;
-            throw new BackendUnavailableError(error);
+            if (
+                error instanceof BackendAuthError ||
+                error instanceof BackendForbiddenError ||
+                error instanceof BackendApiError
+            ) {
+                throw error;
+            }
+            throw new BackendUnavailableError(error, secrets, this.timeoutMs);
         }
     }
 }

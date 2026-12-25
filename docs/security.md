@@ -20,6 +20,9 @@
   - Outer `:3460` 提供需已验 Web 会话的个人自助管理 API（`GET/POST /api/mcp/tokens`、`POST /api/mcp/tokens/:id/rotate`、`POST /api/mcp/tokens/:id/revoke`、`DELETE /api/mcp/tokens/:id`），仅存储 SHA-256 哈希与脱敏展示前缀（`shmcp_<8hex>...`），明文仅在创建/轮换响应返回一次且响应头禁用缓存（`Cache-Control: no-store`），管理端路由不进入 `request_events` 捕获；
   - Inner `:9580` 四项 MCP 工具路由（`GET /internal/v1/tasks/:task_id`、`POST /internal/v1/tasks/:task_id/status`、`POST /internal/v1/tasks/:task_id/result`、`GET /internal/v1/skills/:skill_id/content`）强制校验独立 `Authorization: Bearer shmcp_...` 凭据，拒绝 Web 会话 Cookie、Gateway 设备凭据与遗留 `amcp_` API 凭据替代，且不受 `DisableMiddleware`/`LocalAuthBypass` 旁路影响；
   - 调用者 `user_id` 与允许的 `space_id` 范围严格由已验 Token 记录与实时空间授权派生：缺失/无效/过期/已撤销/轮换前旧 Token 返回 `401`，跨空间访问或伪造 `X-User-Id`/查询参数/请求体 `user_id` 返回 `403`，日志、请求转储与错误响应对明文 Token 全程脱敏。
+- MCP Server（`apps/mcp-server`）独立凭据客户端闭环已落地（`S3-2`）：
+  - 启动期强制 fail-closed 校验独立 MCP 凭据（`SHIPHELM_MCP_TOKEN`，兼容别名 `MCP_TOKEN`，严禁复用 Web 会话 Cookie 或 Gateway 设备凭据）、`BACKEND_URL`（仅允许合法 `http://`/`https://` 且禁止 URL 内嵌凭据）与 `BACKEND_TIMEOUT_MS`，缺失或非法配置立即向 `stderr` 输出脱敏错误并退出，不发送匿名请求、不污染 `stdout`（MCP JSON-RPC 通道）；
+  - 所有 `/internal/v1/*` 请求统一附带 `Authorization: Bearer <token>`，将后端 `401`（凭据无效/过期/已撤销）、`403`（跨空间无权）及网络不可达/超时映射为清晰的脱敏 MCP 工具错误，并在错误对象、诊断日志、`stdout` 与 `stderr` 中对凭据全程零泄露。
 - 真实凭据不得进入源码、测试夹具、日志、错误消息或发布制品。测试凭据必须合成且作用域隔离。
 
 ## 凭据隔离目标
@@ -38,7 +41,7 @@
 ## 当前尚未闭合的边界
 
 - Backend 侧公开认证闭环（GitHub OAuth、显式本地登录开关、首位平台管理员显式引导及开源 Profile 默认关闭 `/api/auth/login/sso`）已闭合；Frontend 公开登录页与会话流接入仍在 Stage 2（`S2-5`）交付中。
-- Backend 侧独立 MCP 个人凭据签发/轮换/撤销与 Inner 四项路由鉴权隔离已由 `S3-1` 闭合；MCP Server 客户端携带 Bearer 凭据与错误映射（`S3-2`）及 Frontend 个人凭据管理页对接（`S3-6`）仍在 Stage 3 交付中。
+- Backend 侧独立 MCP 个人凭据签发/轮换/撤销与 Inner 四项路由鉴权隔离已由 `S3-1` 闭合，MCP Server 客户端独立凭据头、fail-closed 校验与错误映射已由 `S3-2` 闭合；Frontend 个人凭据管理页对接（`S3-6`）仍在 Stage 3 交付中。
 - Gateway 默认企业地址、旧内部命名及空 `SharedSecret` / 通配 CORS 旁路已由 `S3-4` 闭合；Linux / Windows 原生设备凭据受保护存储、撤销重连与公开构建发行仍分别归属 `S3-5`、`S3-6`、`S3-7`。
 - 根 Compose 已不再映射 Inner `:9580` 到宿主机（仅容器内网可达），密钥改由 `.env` 显式提供；仍是自托管/开发组合，不得直接作为面向公网的部署模板。
 - Backend Dockerfile 已改用公开基础镜像（`golang:1.24-alpine` / `alpine:3.21`）；Frontend、Gateway 等其余 Dockerfile 中仍有内部包源、基础镜像或企业配置引用。

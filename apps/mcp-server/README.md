@@ -16,10 +16,18 @@ npm install -g @shiphelm/mcp-server
 
 ## 环境变量
 
-| 变量名 | 默认值 | 说明 |
-|---|---|---|
-| `BACKEND_URL` | `http://127.0.0.1:9090` | ShipHelm 后端服务地址 |
-| `BACKEND_TIMEOUT_MS` | `10000` | 后端请求超时时间（毫秒） |
+| 变量名 | 必填 | 默认值 | 说明 |
+|---|---|---|---|
+| `SHIPHELM_MCP_TOKEN` | 是（或设置 `MCP_TOKEN`） | 无 | 独立个人 MCP 凭据（`shmcp_...`），由 ShipHelm Web/Outer `/api/mcp/tokens` 签发，统一通过 `Authorization: Bearer <token>` 发送，不可使用 Web Cookie 或 Gateway 设备凭据替代 |
+| `MCP_TOKEN` | 否 | 无 | 仅作为 `SHIPHELM_MCP_TOKEN` 的兼容别名；同时设置时优先使用 `SHIPHELM_MCP_TOKEN` |
+| `BACKEND_URL` | 否 | `http://127.0.0.1:9090` | ShipHelm Backend Inner 地址（必须为合法 `http://` 或 `https://` URL，禁止在 URL 中内嵌账号密码；本地自托管默认 Inner 端口为 `http://127.0.0.1:9580`） |
+| `BACKEND_TIMEOUT_MS` | 否 | `10000` | 后端请求超时时间（正数，单位毫秒） |
+
+### 鉴权、撤销与 Fail-Closed 行为
+
+- **独立使用**：无需安装 Local Gateway，仅配置 `BACKEND_URL` 与个人 `SHIPHELM_MCP_TOKEN` 即可直接调用全部四项 `platform_*` 工具。
+- **启动期 Fail-Closed**：未设置凭据（或为空白/含空白字符）、`BACKEND_URL` 非法（非 `http`/`https`、空串或含内嵌凭据）或 `BACKEND_TIMEOUT_MS` 非正数时，进程会向 `stderr` 输出脱敏错误并立即非零退出，不会静默发送匿名请求，也不会向 `stdout`（MCP JSON-RPC 通道）写入任何非协议文本。
+- **撤销即时失效与错误映射**：所有请求均附带 `Authorization: Bearer <token>`；在平台撤销或轮换凭据后，后端会立即返回 `401`，工具会返回脱敏可读的鉴权错误（进程不崩溃）；访问未授权空间资源返回 `403`；网络不可达或超时返回不可用提示。所有错误对象、`stdout` 与 `stderr` 均严格脱敏，绝不输出凭据原文。
 
 ## 在 Cursor 中使用
 
@@ -35,7 +43,8 @@ npm install -g @shiphelm/mcp-server
       "command": "npx",
       "args": ["-y", "@shiphelm/mcp-server"],
       "env": {
-        "BACKEND_URL": "https://your-shiphelm-backend.example.com"
+        "BACKEND_URL": "https://your-shiphelm-backend.example.com",
+        "SHIPHELM_MCP_TOKEN": "shmcp_replace_with_your_personal_token"
       }
     }
   }
@@ -60,7 +69,8 @@ npm install -g @shiphelm/mcp-server
       "command": "npx",
       "args": ["-y", "@shiphelm/mcp-server"],
       "env": {
-        "BACKEND_URL": "https://your-shiphelm-backend.example.com"
+        "BACKEND_URL": "https://your-shiphelm-backend.example.com",
+        "SHIPHELM_MCP_TOKEN": "shmcp_replace_with_your_personal_token"
       }
     }
   }
@@ -70,13 +80,24 @@ npm install -g @shiphelm/mcp-server
 ## 在 Claude Code 中使用
 
 ```bash
-claude mcp add shiphelm -- npx -y @shiphelm/mcp-server
+claude mcp add shiphelm \
+  -e BACKEND_URL=https://your-shiphelm-backend.example.com \
+  -e SHIPHELM_MCP_TOKEN=shmcp_replace_with_your_personal_token \
+  -- npx -y @shiphelm/mcp-server
 ```
 
-配置后端地址：
+## 在 Codex 中使用
 
-```bash
-claude mcp add shiphelm -e BACKEND_URL=https://your-shiphelm-backend.example.com -- npx -y @shiphelm/mcp-server
+在 `~/.codex/config.toml` 中添加：
+
+```toml
+[mcp_servers.shiphelm]
+command = "npx"
+args = ["-y", "@shiphelm/mcp-server"]
+
+[mcp_servers.shiphelm.env]
+BACKEND_URL = "https://your-shiphelm-backend.example.com"
+SHIPHELM_MCP_TOKEN = "shmcp_replace_with_your_personal_token"
 ```
 
 ## 提供的工具
