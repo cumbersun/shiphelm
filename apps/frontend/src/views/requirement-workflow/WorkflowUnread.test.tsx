@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { ThemeProvider } from '@gate/gate-ui';
+import { ThemeProvider } from '@/ui/compat';
 import { useState } from 'react';
 import { useWorkflowActivity } from './useWorkflowActivity';
 import { WorkflowStepRow } from './WorkflowStepRow';

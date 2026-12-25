@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { MetricsFilter } from '@/api/metricsApi';
 import { SkillCoverageDrilldownDialog } from './SkillCoverageDrilldownDialog';
-import { Button } from '@gate/gate-ui';
+import { Button } from '@/ui/compat';
 import { FormulaHint } from './FormulaHint';
 import { METRIC_EXPLANATIONS } from './metricExplanations';
 import { MetricLabel } from './MetricLabel';

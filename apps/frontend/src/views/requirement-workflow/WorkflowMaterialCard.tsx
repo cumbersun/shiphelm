@@ -4,7 +4,7 @@ import { documentTitle, WorkflowCategoryBadge, WorkflowDocumentIcon } from './Wo
 import { DocumentTypeIcon, type DocumentType } from '../local-conversation/DocumentTypeIcon';
 import { useEffect, useId, useState, type MouseEvent, type ReactNode } from 'react';
 import { IconFolder as Folder, IconCheck as Check, IconDownload as Download, IconEye as Eye, IconExternalLink as ExternalLink, IconFileSearch as FileSearch, IconHistory as History, IconDotsVertical as MoreVertical, IconPencil as Pencil, IconRefresh as RotateCcw, IconUpload as Upload, IconX as X } from '@/ui/icons';
-import { Tooltip } from '@gate/gate-ui';
+import { Tooltip } from '@/ui/compat';
 import { PopupMenu } from '@/ui';
 import { APP_OVERLAY_Z_INDEX } from '@/ui/overlayZIndex';
 import { downloadArtifactPreviewFile } from '@/utils/artifactMarkdown';

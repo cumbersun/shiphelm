@@ -2,7 +2,7 @@ import { IconSearch } from '@/ui/icons';
 import { ResearchNodeConfig } from './ResearchNodeConfig';
 import { WorkflowConversationPolicy } from './WorkflowConversationPolicy';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Button, Input, Select, Tabs, Textarea, Tooltip, Switch, Skeleton, showNotification } from '@gate/gate-ui';
+import { Button, Input, Select, Tabs, Textarea, Tooltip, Switch, Skeleton, showNotification } from '@/ui/compat';
 import { IconArrowLeft as ArrowLeft, IconRobot as Bot, IconGitBranch as GitBranch, IconSettings as Settings2, IconTrash as Trash2, IconUserCheck as UserCheck, IconWand as WandSparkles } from '@/ui/icons';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 

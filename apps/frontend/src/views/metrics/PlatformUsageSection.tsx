@@ -1,4 +1,4 @@
-import { Button, Skeleton } from '@gate/gate-ui';
+import { Button, Skeleton } from '@/ui/compat';
 import { usePlatformUsageQuery, type MetricsFilter } from '@/api/metricsApi';
 import { MetricsCard, MetricsKpiStrip } from './MetricsLayout';
 import styles from './MetricsPage.module.css';

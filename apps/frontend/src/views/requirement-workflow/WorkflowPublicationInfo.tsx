@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Button, Tooltip } from '@gate/gate-ui';
+import { Button, Tooltip } from '@/ui/compat';
 import { Info } from 'lucide-react';
 import { request } from '@/utils/request';
 import { APP_OVERLAY_Z_INDEX } from '@/ui/overlayZIndex';

@@ -52,7 +52,7 @@ vi.mock('@/ui', async () => {
         ...await import('@/ui/SectionHeaderTitle'),
         DangerConfirmDialog, Dialog, RightDrawer: ({ open, children, onOpenChange, width, removeScrollLock }: { removeScrollLock?: boolean; open: boolean; children: (p: { close: () => void }) => ReactNode; onOpenChange: (open: boolean) => void; width?: string }) => open ? <div data-testid="agent-detail-drawer" data-width={width} data-scroll-unlocked={Boolean(removeScrollLock)}>{children({ close: () => onOpenChange(false) })}</div> : null, PageHeader: Container, SearchInput: ({ value, onChange, placeholder }: InputHTMLAttributes<HTMLInputElement>) => <input value={value} onChange={onChange} placeholder={placeholder} />, SectionLoading: () => <span>加载中</span> };
 });
-vi.mock('@gate/gate-ui', async () => {
+vi.mock('@/ui/compat', async () => {
     const { createContext, useContext } = await import('react');
     const TabsContext = createContext<{ value?: string | null; onChange?: (value: string) => void }>({});
     const Tabs = Object.assign(

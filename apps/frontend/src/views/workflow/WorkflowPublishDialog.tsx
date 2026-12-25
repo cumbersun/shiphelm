@@ -1,4 +1,4 @@
-import { Button } from '@gate/gate-ui';
+import { Button } from '@/ui/compat';
 import { Dialog } from '@/ui/Dialog';
 import type { WorkflowPublishPayload } from './workflowTypes';
 

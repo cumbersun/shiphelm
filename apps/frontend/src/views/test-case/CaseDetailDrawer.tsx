@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { Tooltip } from '@gate/gate-ui';
+import { Tooltip } from '@/ui/compat';
 import { RightDrawer, Tag } from '@/ui';
 import { EmptyState } from '@/ui/EmptyState';
 import type { CaseGraphCase } from '@/api/testCase';

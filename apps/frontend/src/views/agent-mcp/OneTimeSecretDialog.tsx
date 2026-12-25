@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Alert, Button } from '@gate/gate-ui';
+import { Alert, Button } from '@/ui/compat';
 import { IconCopy as Copy } from '@/ui/icons';
 import { Dialog } from '@/ui';
 import type { AgentMcpConnection } from '@/api/agentMcpCatalogApi';

@@ -3,7 +3,7 @@ import scenarioListCheckIcon from '@/assets/hub/scenario-list-check.svg';
 import type { ReactNode } from 'react';
 import suitableScenarioIcon from '@/assets/hub/scenario-suitable.svg';
 import unsuitableScenarioIcon from '@/assets/hub/scenario-unsuitable.svg';
-import { Avatar, Button } from '@gate/gate-ui';
+import { Avatar, Button } from '@/ui/compat';
 import { Tag } from '@/ui/Tag';
 import { IconStarFilled, IconBookmark as Bookmark, IconClipboardCheck as ClipboardCheck, IconFlag as Flag, IconPencil as Pencil, IconRotate as RotateCcw, IconStar as Star, IconTarget as Target, IconUser as UserRound, IconSitemap as Workflow } from '@/ui/icons';
 import { EmptyState } from '@/ui/EmptyState';

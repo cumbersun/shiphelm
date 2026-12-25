@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ReactNode, type ReactElement } from '
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Markdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { Button, Tooltip, Checkbox } from '@gate/gate-ui';
+import { Button, Tooltip, Checkbox } from '@/ui/compat';
 import { MantineProvider, ScrollArea } from '@mantine/core';
 import { openPreviewModal } from '@/components/GlobalPreviewModal/store';
 import { IconBell, IconCopy, IconArrowLeft, IconArchive, IconArchiveOff, IconMail, IconMailOpened } from '@/ui/icons';

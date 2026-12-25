@@ -4,7 +4,7 @@ import { type ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CreativeTopicsStatisticsPage } from './CreativeTopicsStatisticsPage';
 
-vi.mock('@gate/gate-ui', () => {
+vi.mock('@/ui/compat', () => {
     const Avatar = Object.assign(
         ({ name }: { name?: string }) => <span>{name}</span>,
         { Group: ({ children }: { children?: ReactNode }) => <div>{children}</div> },

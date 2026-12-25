@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, Checkbox, Input } from '@gate/gate-ui';
+import { Button, Checkbox, Input } from '@/ui/compat';
 import { Dialog } from '@/ui/Dialog';
 import { DEFAULT_DELIVERY_OUTLIER_CONFIG, DELIVERY_OUTLIER_KEYS, isValidDeliveryOutlierConfig, type DeliveryOutlierConfig } from './metricsOutlierRules';
 

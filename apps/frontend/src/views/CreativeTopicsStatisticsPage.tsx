@@ -1,6 +1,6 @@
 import { usePublishPageSnapshot } from '@/views/codrive-agent/context/pageSnapshot';
 import { useState, type ReactNode } from 'react';
-import { Avatar } from '@gate/gate-ui';
+import { Avatar } from '@/ui/compat';
 import funnelHalo from '@/assets/creative-statistics-funnel-halo.svg';
 import {
     FUNCTION_CATEGORY_TONE,

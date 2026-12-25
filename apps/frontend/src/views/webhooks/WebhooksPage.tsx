@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Alert, Button, Tabs, showNotification } from '@gate/gate-ui';
+import { Alert, Button, Tabs, showNotification } from '@/ui/compat';
 import { CreateButton, DangerConfirmDialog, Dialog, PageHeader } from '@/ui';
 import styles from '@/views/project-space/ProjectSpaceManagementRenewal.module.css';
 import {

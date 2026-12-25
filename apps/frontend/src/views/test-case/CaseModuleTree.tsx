@@ -6,7 +6,7 @@ import { scrollToFirstFormError } from '@/utils/formScroll';
 import { getApiErrorCode } from '@/utils/request';
 import { useTranslation } from 'react-i18next';
 import { ChevronRight, FolderClosed, FolderOpen, MoreHorizontal, Plus } from 'lucide-react';
-import { Button, Input, Modal, Select, Tooltip, showNotification } from '@gate/gate-ui';
+import { Button, Input, Modal, Select, Tooltip, showNotification } from '@/ui/compat';
 import { DangerConfirmDialog, PopupMenu, SectionLoading, Tag } from '@/ui';
 import { EmptyState } from '@/ui/EmptyState';
 import {

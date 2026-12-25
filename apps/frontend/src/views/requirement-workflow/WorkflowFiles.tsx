@@ -12,7 +12,7 @@ import { workflowDocumentType } from '../local-conversation/DocumentTypeIcon';
 import { WorkflowManualDocuments } from './WorkflowManualDocuments';
 import { readManualDocumentFile } from './manualDocuments';
 import { useRef, useState } from 'react';
-import { Tooltip } from '@gate/gate-ui';
+import { Tooltip } from '@/ui/compat';
 import { ListChecks } from 'lucide-react';
 import { EmptyState } from '@/ui/EmptyState';
 import { APP_OVERLAY_Z_INDEX } from '@/ui/overlayZIndex';

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ElementRef } from 'react';
 import * as Popover from '@radix-ui/react-popover';
-import { Button, Checkbox, Tooltip } from '@gate/gate-ui';
+import { Button, Checkbox, Tooltip } from '@/ui/compat';
 import { SearchInput } from '@/ui';
 import { EmptyState } from '@/ui/EmptyState';
 import { IconArchive, IconCalendar, IconChevronRight, IconFileDescription, IconLayoutDashboard, IconMail, IconPlus, IconUser } from '@/ui/icons';

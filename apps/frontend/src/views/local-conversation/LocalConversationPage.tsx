@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Button } from '@gate/gate-ui';
+import { Button } from '@/ui/compat';
 import { request } from '@/utils/request';
 import { EmptyState } from '@/ui/EmptyState';
 import { ConversationSession, openLocalSocket, type Snapshot } from './session';

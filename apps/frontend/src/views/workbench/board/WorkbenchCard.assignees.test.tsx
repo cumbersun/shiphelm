@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeAll, expect, it, vi } from 'vitest';
-import { ThemeProvider } from '@gate/gate-ui';
+import { ThemeProvider } from '@/ui/compat';
 import type { BoardAssignee, BoardCard } from '@/api/workbenchApi';
 import { WorkbenchCard } from './WorkbenchCard';
 
-vi.unmock('@gate/gate-ui');
+vi.unmock('@/ui/compat');
 vi.unmock('@/ui/Popover');
 vi.mock('@/api/requirementApi', () => ({
     useUsersQuery: () => ({ data: { list: [{ id: 'c', username: '搜索成员C' }] }, isFetching: false }),

@@ -2,7 +2,7 @@ import { editComposer } from './composerTestUtils';
 import { afterEach, expect, test, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, act } from '@testing-library/react';
 import { useState } from 'react';
-import { ThemeProvider } from '@gate/gate-ui';
+import { ThemeProvider } from '@/ui/compat';
 import { ComposerInput, contextTrigger } from './ComposerInput';
 import { RequestContextChips, selectionPayload, type RequestContextChoice } from './RequestContextPicker';
 

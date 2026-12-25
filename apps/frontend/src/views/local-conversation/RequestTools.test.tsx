@@ -1,7 +1,7 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { useState } from 'react';
-import { ThemeProvider } from '@gate/gate-ui';
+import { ThemeProvider } from '@/ui/compat';
 import { ExecutionTools } from './ExecutionTools';
 import { RequestContextChips, RequestContextPicker, selectionPayload, type RequestContextChoice } from './RequestContextPicker';
 import { DraftImages, MessageImages, useImageDrafts } from './MessageImages';

@@ -10,7 +10,7 @@ import {
   type DragStartEvent,
 } from "@dnd-kit/react";
 import { PointerActivationConstraints } from "@dnd-kit/dom";
-import { Avatar, Button, Icon, Input, Tabs, Textarea, Tooltip, showNotification } from "@gate/gate-ui";
+import { Avatar, Button, Icon, Input, Tabs, Textarea, Tooltip, showNotification } from "@/ui/compat";
 import { Plus, Video } from "lucide-react";
 import frameStyles from "@/views/project-space/ProjectSpaceManagementRenewal.module.css";
 import { Dialog } from "@/ui";

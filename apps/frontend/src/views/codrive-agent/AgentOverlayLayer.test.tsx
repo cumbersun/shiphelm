@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { useState, type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { ThemeProvider } from '@gate/gate-ui';
+import { ThemeProvider } from '@/ui/compat';
 import { ConfigProvider } from 'antd';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -18,7 +18,7 @@ import { useLimenSessionStore } from './store/limenSessionStore';
 const layerCss = readFileSync('src/views/codrive-agent/agentOverlayLayer.css', 'utf8');
 
 vi.unmock('@/ui/Popover');
-vi.unmock('@gate/gate-ui');
+vi.unmock('@/ui/compat');
 vi.mock('./hooks/useCodriveAgentVisibility', () => ({ useCodriveAgentVisibility: () => true }));
 vi.mock('./agentEntryPreference', () => ({ useAgentEntryEnabledForCurrentClient: () => true }));
 vi.mock('./telemetry/agentTelemetry', () => ({ trackAgentEvent: vi.fn() }));

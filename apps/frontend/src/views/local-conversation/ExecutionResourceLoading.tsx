@@ -1,4 +1,4 @@
-import { Skeleton } from '@gate/gate-ui';
+import { Skeleton } from '@/ui/compat';
 import './executionResourceLoading.css';
 
 /** Reserve the shape of the resource being read; never render interactive placeholders. */

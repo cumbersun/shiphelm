@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { ChevronRight } from 'lucide-react';
-import { Alert, Button, Skeleton } from '@gate/gate-ui';
+import { Alert, Button, Skeleton } from '@/ui/compat';
 import { SearchInput, Tag } from '@/ui';
 import { EmptyState } from '@/ui/EmptyState';
 import type { UserWebhookEvent } from '@/api/userWebhookApi';

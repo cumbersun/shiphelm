@@ -4,7 +4,7 @@
  * 动态区（moments）走 gate-ui Button，hover / active / focus 态由设计系统提供；
  * 浮层（overlay）保持原来的原生 button + agentCardStyles 里的 class，外观不变。
  */
-import { Button } from '@gate/gate-ui';
+import { Button } from '@/ui/compat';
 import type { ReactNode } from 'react';
 import type { AgentCardClassNames, AgentCardVariant } from './agentCardStyles';
 

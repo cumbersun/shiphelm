@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Switch } from '@gate/gate-ui';
+import { Switch } from '@/ui/compat';
 import type { ResourcePoolBusinessRef } from '@/api/resourcePoolApi';
 
 type ResourcePoolOwnerPickerProps = {

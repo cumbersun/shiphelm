@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { ThemeProvider } from '@gate/gate-ui';
+import { ThemeProvider } from '@/ui/compat';
 import type { ReactNode } from 'react';
 import { WorkflowImageThumbnail } from './WorkflowImageThumbnail';
 import { MaterialCard } from './WorkflowMaterialCard';

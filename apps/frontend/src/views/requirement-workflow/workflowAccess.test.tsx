@@ -2,12 +2,12 @@ import { act, cleanup, renderHook } from '@testing-library/react';
 import { QueryClient, QueryClientProvider, focusManager, onlineManager } from '@tanstack/react-query';
 import { afterEach, expect, it, vi } from 'vitest';
 import { request } from '@/utils/request';
-import { showNotification } from '@gate/gate-ui';
+import { showNotification } from '@/ui/compat';
 import { useWorkflowEntry } from './useWorkflowEntry';
 import { useTaskWorkflow, type TaskWorkflow } from './runtimeApi';
 import { workflowAccessReason, WORKFLOW_ACCESS_DENIED } from './workflowAccess';
 vi.mock('@/utils/request', () => ({ request: { get: vi.fn() } }));
-vi.mock('@gate/gate-ui', () => ({ showNotification: vi.fn() }));
+vi.mock('@/ui/compat', () => ({ showNotification: vi.fn() }));
 const clients: QueryClient[] = [];
 function setup() {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });

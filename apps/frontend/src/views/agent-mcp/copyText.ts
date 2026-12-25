@@ -1,4 +1,4 @@
-import { showNotification } from '@gate/gate-ui';
+import { showNotification } from '@/ui/compat';
 
 /**
  * 复制反馈统一走 Message（DESIGN.md §6）：成功和失败同一个出口，

@@ -1,6 +1,6 @@
 import { EmptyState } from '@/ui/EmptyState';
 import { MoreVertical } from 'lucide-react';
-import { Button, Skeleton } from '@gate/gate-ui';
+import { Button, Skeleton } from '@/ui/compat';
 import { PopupMenu, Tag } from '@/ui';
 import type { UserWebhookItem } from '@/api/userWebhookApi';
 import * as copy from './webhookCopy';

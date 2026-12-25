@@ -1,6 +1,6 @@
 import { EmptyState } from '@/ui/EmptyState';
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, Button, Checkbox, Input } from '@gate/gate-ui';
+import { Alert, Button, Checkbox, Input } from '@/ui/compat';
 import { DrawerClose, RightDrawer, SearchInput, Tag } from '@/ui';
 import {
     usePatchUserWebhookMutation,

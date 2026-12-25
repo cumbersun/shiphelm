@@ -111,6 +111,7 @@ export interface SelectBaseProps extends CompatStyleShorthandProps {
     error?: ReactNode;
     invalid?: boolean;
     clearable?: boolean;
+    isShowClearButton?: boolean;
     searchable?: boolean;
     inlineSearchable?: boolean;
     withSearchBox?: boolean;
@@ -145,6 +146,7 @@ export interface SelectBaseProps extends CompatStyleShorthandProps {
     dropdownPosition?: FloatingPosition;
     dropdownStyle?: CSSProperties;
     popoverWidth?: 'target' | CssLength;
+    popoverOffset?: number;
     middlewares?: { flip?: boolean; shift?: boolean; size?: boolean } | Record<string, unknown>;
     maxDropdownHeight?: CssLength;
     h5DropdownHeight?: CssLength;
@@ -264,6 +266,7 @@ function CompatSelectCore({
     error,
     invalid,
     clearable = false,
+    isShowClearButton,
     searchable = false,
     inlineSearchable = false,
     withSearchBox = false,
@@ -297,6 +300,7 @@ function CompatSelectCore({
     dropdownPosition = 'bottom-start',
     dropdownStyle,
     popoverWidth,
+    popoverOffset,
     middlewares,
     maxDropdownHeight = 260,
     withinPortal = true,
@@ -602,7 +606,7 @@ function CompatSelectCore({
                     )}
                 </div>
 
-                {clearable && hasSelection && !disabled ? (
+                {(clearable || isShowClearButton) && hasSelection && !disabled ? (
                     <button
                         type="button"
                         aria-label="清空选择"
@@ -654,7 +658,7 @@ function CompatSelectCore({
             ref={contentRef}
             side={side}
             align={align}
-            sideOffset={4}
+            sideOffset={popoverOffset ?? 4}
             avoidCollisions={avoidCollisions}
             collisionPadding={8}
             onOpenAutoFocus={(event) => event.preventDefault()}

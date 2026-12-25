@@ -1,7 +1,7 @@
 import { beforeEach, afterEach, expect, test, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { ThemeProvider, showNotification } from '@gate/gate-ui';
+import { ThemeProvider, showNotification } from '@/ui/compat';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { WorkItem } from '@/types/requirementWorkflow';
 import type { StepDetail, TaskWorkflow } from './runtimeApi';
@@ -9,7 +9,7 @@ import { ManualWorkflow } from './ManualWorkflow';
 import { request } from '@/utils/request';
 
 const editorBehavior = vi.hoisted(() => ({ normalize: false }));
-vi.mock('@gate/gate-ui', async importOriginal => ({ ...await importOriginal<typeof import('@gate/gate-ui')>(), showNotification: vi.fn() }));
+vi.mock('@/ui/compat', async importOriginal => ({ ...await importOriginal<typeof import('@/ui/compat')>(), showNotification: vi.fn() }));
 vi.mock('@/components/RichTextEditor', async () => {
     const { forwardRef, useImperativeHandle, useEffect } = await import('react');
     return { RichTextEditor: forwardRef(({ value, onChange, disabled, onBlur }: { value: string; onChange: (html: string) => void; disabled: boolean; onBlur?: () => void }, ref) => {

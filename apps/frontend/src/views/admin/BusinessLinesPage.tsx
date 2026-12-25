@@ -3,7 +3,7 @@ import { ManagementPrimaryAction } from '@/components/advanced-entity/Management
 import { ListTitleCell } from '@/components/advanced-entity/ListTitleCell';
 import { RequirementMultiValueCell } from '@/components/advanced-entity/RequirementMultiValueCell';
 import { EntityPropertyValue } from '@/components/advanced-entity/EntityPropertyValue';
-import { Alert as GateAlert, Button, Input, Textarea, showNotification } from '@gate/gate-ui';
+import { Alert as GateAlert, Button, Input, Textarea, showNotification } from '@/ui/compat';
 import tableStyles from '@/components/advanced-entity/ManagementTableHeader.module.css';
 import { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';

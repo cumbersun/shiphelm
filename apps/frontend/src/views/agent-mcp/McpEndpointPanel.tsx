@@ -1,4 +1,4 @@
-import { Button } from '@gate/gate-ui';
+import { Button } from '@/ui/compat';
 import { IconCopy as Copy } from '@/ui/icons';
 import { SectionLoading } from '@/ui';
 import { copyText } from './copyText';

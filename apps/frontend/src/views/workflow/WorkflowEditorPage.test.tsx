@@ -2,7 +2,7 @@ import { normalizeFileOutputs } from './workflowOutputs';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { showNotification } from '@gate/gate-ui';
+import { showNotification } from '@/ui/compat';
 
 import { WorkflowEditorPage } from './WorkflowEditorPage';
 import { outputPresentation } from './workflowOutputs';

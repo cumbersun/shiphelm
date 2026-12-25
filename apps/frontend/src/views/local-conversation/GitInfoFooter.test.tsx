@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { ThemeProvider, NotificationsProvider } from '@gate/gate-ui';
+import { ThemeProvider, NotificationsProvider } from '@/ui/compat';
 import { GitChanges } from './GitChanges';
 import type { GitInfo } from './GitInfoFooter';
 

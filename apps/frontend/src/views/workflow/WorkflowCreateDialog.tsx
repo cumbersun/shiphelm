@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Button, Input, Select, Textarea } from '@gate/gate-ui';
+import { Button, Input, Select, Textarea } from '@/ui/compat';
 import { IconCopy as Copy, IconFilePlus as FilePlus2 } from '@/ui/icons';
 
 import { useCurrentUserStore } from '@/store/useCurrentUserStore';

@@ -1,7 +1,7 @@
 import { readEditableManualDocument, saveEditedManualDocument } from './editableDocuments';
 import { beforeEach, afterEach, expect, test, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { ThemeProvider } from '@gate/gate-ui';
+import { ThemeProvider } from '@/ui/compat';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { WorkflowDocumentEditor } from './WorkflowDocumentEditor';
 import { readWorkflowLocalDocument, overwriteWorkflowDocument } from './localDocuments';
@@ -16,7 +16,7 @@ vi.mock('@/components/RichTextEditor', async () => {
         return <textarea aria-label="富文本文档" disabled={disabled} value={value} onChange={e => onChange(e.target.value)} />;
     }) };
 });
-vi.mock('@gate/gate-ui', async original => ({ ...await original<typeof import('@gate/gate-ui')>(), showNotification: vi.fn() }));
+vi.mock('@/ui/compat', async original => ({ ...await original<typeof import('@/ui/compat')>(), showNotification: vi.fn() }));
 const material = { materialId: 'file', title: '方案.md', sourceType: 'LOCAL_FILE', localFileRef: { relativePath: 'docs/plan.md' } } as DocumentMaterial;
 const close = vi.fn();
 function mount(startInEditMode = true) {

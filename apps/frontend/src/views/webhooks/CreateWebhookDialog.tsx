@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Alert, Button, Input } from '@gate/gate-ui';
+import { Alert, Button, Input } from '@/ui/compat';
 import { Dialog } from '@/ui';
 import { useCreateUserWebhookMutation } from '@/api/userWebhookApi';
 import { isLarkBotUrl } from './larkUrl';

@@ -1,7 +1,7 @@
 import { resolveOutputUsage } from './outputUsage';
 import { classifiesDocuments } from './documentClassification';
 import { useState } from 'react';
-import { Button, Input, Select, MultiSelect, Switch, Textarea } from '@gate/gate-ui';
+import { Button, Input, Select, MultiSelect, Switch, Textarea } from '@/ui/compat';
 import { Dialog } from '@/ui/Dialog';
 import { request } from '@/utils/request';
 import { getErrorMessage } from '@/utils/errorToast';

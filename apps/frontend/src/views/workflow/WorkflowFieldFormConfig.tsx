@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, Input, Select, MultiSelect, Switch, Textarea } from '@gate/gate-ui';
+import { Button, Input, Select, MultiSelect, Switch, Textarea } from '@/ui/compat';
 import { EmptyState } from '@/ui/EmptyState';
 import { Dialog } from '@/ui/Dialog';
 import { Tag } from '@/ui/Tag';

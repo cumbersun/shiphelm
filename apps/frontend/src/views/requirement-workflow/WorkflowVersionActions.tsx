@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Button, Tooltip } from '@gate/gate-ui';
+import { Button, Tooltip } from '@/ui/compat';
 import { Dialog } from '@/ui/Dialog';
 import { WorkflowPublicationInfo } from './WorkflowPublicationInfo';
 import { IconAlertTriangle } from '@/ui/icons';

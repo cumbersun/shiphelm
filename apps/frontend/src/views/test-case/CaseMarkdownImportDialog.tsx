@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { Form } from 'antd';
-import { Button, Input, Modal, Select, Textarea, showNotification } from '@gate/gate-ui';
+import { Button, Input, Modal, Select, Textarea, showNotification } from '@/ui/compat';
 import { MANAGEMENT_FORM_CLASS_NAME, MANAGEMENT_FORM_GATE_CONTROL_CLASS_NAMES } from '@/components/advanced-entity/managementFormStyles';
 import { MANAGEMENT_TOOLBAR_BUTTON_CLASS_NAME } from '@/components/advanced-entity/managementListStyles';
 import { FeedbackFormItem, RequiredFieldLabel } from '@/ui/FormFieldFeedback';

@@ -18,7 +18,7 @@ import {
     PaperClipOutlined,
     RedoOutlined,
 } from '@ant-design/icons';
-import { Button, Modal } from '@gate/gate-ui';
+import { Button, Modal } from '@/ui/compat';
 import { PopupMenu } from '@/ui/PopupMenu';
 import { agentChromeZIndex, APP_OVERLAY_Z_INDEX } from '@/ui/overlayZIndex';
 import { staticMessage } from '@/utils/antdStatic';

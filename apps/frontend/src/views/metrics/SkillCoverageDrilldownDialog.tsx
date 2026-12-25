@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import dayjs from 'dayjs';
-import { Button, showNotification } from '@gate/gate-ui';
+import { Button, showNotification } from '@/ui/compat';
 import { DataTable, Dialog, Pagination, createDataTableColumn } from '@/ui';
 import { EmptyState } from '@/ui/EmptyState';
 import { fetchSkillCoverageDetails, type MetricsFilter } from '@/api/metricsApi';

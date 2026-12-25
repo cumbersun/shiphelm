@@ -19,7 +19,7 @@ import { CreateCredentialDialog } from './CreateCredentialDialog';
 import { OneTimeSecretDialog } from './OneTimeSecretDialog';
 import { ToolCatalogTab, type ToolKindFilter } from './ToolCatalogTab';
 import { ToolDetailDrawer } from './ToolDetailDrawer';
-import { Alert, Input, Tooltip, showNotification } from '@gate/gate-ui';
+import { Alert, Input, Tooltip, showNotification } from '@/ui/compat';
 import { ManagementTabs } from '@/components/advanced-entity/ManagementTabs';
 import { ADMIN_FORM_CONTROL_STYLES, AdminFormDialog } from '@/views/admin/AdminFormDialog';
 import { CreateButton, DangerConfirmDialog, PageHeader } from '@/ui';

@@ -1,6 +1,6 @@
 import { DocumentTypeIcon, workflowDocumentType } from './DocumentTypeIcon';
 import { useState } from 'react';
-import { Input, Tooltip } from '@gate/gate-ui';
+import { Input, Tooltip } from '@/ui/compat';
 import { IconFileSymlink, IconSearch } from '@/ui/icons';
 import { useQuery } from '@tanstack/react-query';
 import { Eye } from 'lucide-react';

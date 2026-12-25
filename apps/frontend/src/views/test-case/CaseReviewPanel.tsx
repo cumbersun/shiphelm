@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
 import { useDebounce } from 'ahooks';
 import { Form } from 'antd';
-import { Button, Checkbox, Input, Modal, Select, Textarea, Tooltip, showNotification } from '@gate/gate-ui';
+import { Button, Checkbox, Input, Modal, Select, Textarea, Tooltip, showNotification } from '@/ui/compat';
 import { SectionLoading, Tag, UserSelect, type UserPickerOption } from '@/ui';
 import { EmptyState } from '@/ui/EmptyState';
 import { FeedbackFormItem, RequiredFieldLabel } from '@/ui/FormFieldFeedback';

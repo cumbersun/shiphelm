@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Button, Input, Select, Tabs, Textarea } from '@gate/gate-ui';
+import { Button, Input, Select, Tabs, Textarea } from '@/ui/compat';
 import { useAgentDetailQuery, useAgentSkillsQuery, type AgentSkillOptionDTO } from '@/api/agentApi';
 import { Dialog } from '@/ui/Dialog';
 import { SectionLoading } from '@/ui/SectionLoading';

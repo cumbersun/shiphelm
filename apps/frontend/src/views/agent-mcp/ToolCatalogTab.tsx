@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Alert, Button, Skeleton, Tabs } from '@gate/gate-ui';
+import { Alert, Button, Skeleton, Tabs } from '@/ui/compat';
 import { IconTool as Wrench, IconChevronRight as ChevronRight } from '@/ui/icons';
 import { SearchInput, Tag } from '@/ui';
 import { EmptyState } from '@/ui/EmptyState';

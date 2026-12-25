@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { act, cleanup, fireEvent, render as renderUI, screen, waitFor } from '@testing-library/react';
-import { ThemeProvider } from '@gate/gate-ui';
+import { ThemeProvider } from '@/ui/compat';
 import { resolveFileLink } from './fileLinks';
 import { ConversationMarkdown } from './ConversationMarkdown';
 import { changedFiles, ChangedFiles } from './ChangedFiles';

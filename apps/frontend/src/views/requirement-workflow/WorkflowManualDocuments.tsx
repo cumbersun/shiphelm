@@ -4,7 +4,7 @@ import { IconPlus, IconFile, IconLink } from '@tabler/icons-react';
 import { PopupMenu } from '@/ui/PopupMenu';
 import { documentAddMenuStyles } from '../requirement-lifecycle/documentAddMenuStyles';
 import { useRef, useState } from 'react';
-import { Button, Input, Select } from '@gate/gate-ui';
+import { Button, Input, Select } from '@/ui/compat';
 import { Dialog } from '@/ui/Dialog';
 import { APP_OVERLAY_Z_INDEX } from '@/ui/overlayZIndex';
 import { useCreateRequirementArtifactLinkMutation } from '@/api/requirementApi';

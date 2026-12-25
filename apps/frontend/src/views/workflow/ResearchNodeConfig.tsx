@@ -1,5 +1,5 @@
 /** Research keeps stable output IDs while allowing names and required flags to change. @owner Codrive */
-import { Input, Textarea } from '@gate/gate-ui';
+import { Input, Textarea } from '@/ui/compat';
 import type { WorkflowNode } from './workflowTypes';
 export function ResearchNodeConfig({ node, onChange }: { node: WorkflowNode; onChange: (patch: Partial<WorkflowNode>) => void }) {
     return <div className="workflow-inspector-form">

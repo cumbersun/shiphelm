@@ -1,4 +1,4 @@
-import { Avatar, HoverCard } from '@gate/gate-ui';
+import { Avatar, HoverCard } from '@/ui/compat';
 import { IconUser } from '@/ui/icons';
 import type { NotificationGroup } from '@/api/notificationsApi';
 import codriveLogoUrl from '@/assets/logo.png';

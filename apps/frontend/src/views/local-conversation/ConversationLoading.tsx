@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Skeleton } from '@gate/gate-ui';
+import { Skeleton } from '@/ui/compat';
 
 /** Match the history list's 28px rows and 4px spacing while titles load. */
 export function ConversationListLoading() {

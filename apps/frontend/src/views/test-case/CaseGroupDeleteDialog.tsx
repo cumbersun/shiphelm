@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, Modal, Radio, RadioGroup } from '@gate/gate-ui';
+import { Button, Modal, Radio, RadioGroup } from '@/ui/compat';
 import type { CaseGroupDeleteCheck, CaseGroupDeleteMode } from '@/api/testCase';
 
 /**

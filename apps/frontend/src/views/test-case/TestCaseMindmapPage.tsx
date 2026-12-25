@@ -13,7 +13,7 @@ import {
     type Topic,
 } from 'mind-elixir';
 import { Form } from 'antd';
-import { Button, Modal, Select, Textarea, Tooltip, showNotification } from '@gate/gate-ui';
+import { Button, Modal, Select, Textarea, Tooltip, showNotification } from '@/ui/compat';
 import { DangerConfirmDialog, RightDrawer, SearchInput, SectionLoading, Tag } from '@/ui';
 import { EmptyState } from '@/ui/EmptyState';
 import { ArtifactPreviewBody } from '@/components/ArtifactPreviewBody';

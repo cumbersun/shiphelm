@@ -4,7 +4,7 @@ import { RequirementMultiValueCell } from '@/components/advanced-entity/Requirem
 import { HubInitialEmpty, HubListHeader, HubListTable, hubColumns } from '@/components/hub/HubList';
 import { AGENT_SCENES } from './agentScenes';
 import { useMemo, useState } from 'react';
-import { Select } from '@gate/gate-ui';
+import { Select } from '@/ui/compat';
 import type { AgentItemDTO, PlatformAgentItemDTO } from '@/api/agentApi';
 import { EmptyState } from '@/ui/EmptyState';
 import type { TagCategoryTone } from '@/ui/Tag';

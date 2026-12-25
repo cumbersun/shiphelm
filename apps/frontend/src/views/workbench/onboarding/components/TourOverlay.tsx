@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Button } from '@gate/gate-ui';
+import { Button } from '@/ui/compat';
 import type { WORKBENCH_TOUR_STEPS } from '../constant';
 import '../style.css';
 

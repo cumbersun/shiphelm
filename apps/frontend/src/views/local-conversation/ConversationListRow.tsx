@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Archive, ArchiveRestore, Clock3, Folder, MoreVertical, Pencil, RotateCcw } from 'lucide-react';
 import { ConversationRenameDialog } from './ConversationRenameDialog';
-import { Tooltip } from '@gate/gate-ui';
+import { Tooltip } from '@/ui/compat';
 import { InlineLoading, PopupMenu } from '@/ui';
 import { APP_OVERLAY_Z_INDEX } from '@/ui/overlayZIndex';
 import { archiveConversation, conversationAPI, localGet, type Conversation, type Workspace } from './api';

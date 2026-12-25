@@ -10,7 +10,7 @@ import {
     type ReactNode,
 } from 'react';
 import { Input } from 'antd';
-import { Avatar, InlineLoading } from '@gate/gate-ui';
+import { Avatar, InlineLoading } from '@/ui/compat';
 import type {
     AgentPendingWorkflowSummary,
     AgentUserMention,

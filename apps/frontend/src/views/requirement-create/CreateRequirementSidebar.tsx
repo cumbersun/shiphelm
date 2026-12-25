@@ -20,7 +20,7 @@ import { IconUserPlus } from '@/ui/icons';
 import {
     Avatar as GateAvatar,
     Checkbox as GateCheckbox,
-} from '@gate/gate-ui';
+} from '@/ui/compat';
 import { PopupMenu, SidebarUserSelect, SidebarUserMultiSelect, SidebarUserOptionRow } from '@/ui';
 import { useUserPickerOrder } from '@/ui/useUserPickerOrder';
 import {

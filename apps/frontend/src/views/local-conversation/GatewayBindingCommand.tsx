@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Button, showNotification } from '@gate/gate-ui';
+import { Button, showNotification } from '@/ui/compat';
 import { createGatewayBindingCommand, type GatewayBindingCommandData } from '@/api/gatewayApi';
 import { useCurrentUserStore } from '@/store/useCurrentUserStore';
 import { copyText } from '@/utils/clipboard';

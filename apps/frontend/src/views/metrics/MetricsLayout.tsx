@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { Skeleton } from '@gate/gate-ui';
+import { Skeleton } from '@/ui/compat';
 import { MetricSummaryCard } from '@/ui/MetricSummaryCard';
 import { AnimatedNumber } from '@/ui/AnimatedNumber';
 import styles from './MetricsPage.module.css';

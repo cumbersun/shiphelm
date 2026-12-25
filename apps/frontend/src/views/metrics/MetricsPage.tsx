@@ -21,7 +21,7 @@ import {
     IconRoute as Workflow,
 } from '@/ui/icons';
 import dayjs from 'dayjs';
-import { Alert as GateAlert, Button, Select, Tabs, Tooltip, showNotification } from '@gate/gate-ui';
+import { Alert as GateAlert, Button, Select, Tabs, Tooltip, showNotification } from '@/ui/compat';
 import { DateRangePickerDesktop } from '@/ui/DatePicker';
 import {
     Bar,

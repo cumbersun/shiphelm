@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, Checkbox, Input, Radio, RadioGroup } from '@gate/gate-ui';
+import { Button, Checkbox, Input, Radio, RadioGroup } from '@/ui/compat';
 import { ConversationMarkdown, type OpenConversationFile } from './ConversationMarkdown';
 import { EmptyState } from '@/ui/EmptyState';
 

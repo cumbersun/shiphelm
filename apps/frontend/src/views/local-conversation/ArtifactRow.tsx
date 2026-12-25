@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Button, showNotification } from '@gate/gate-ui';
+import { Button, showNotification } from '@/ui/compat';
 import { MoreVertical, Upload, Trash2, FolderOpen, Copy, Download, ExternalLink, FileText, AppWindow, X } from 'lucide-react';
 import { Dialog, PopupMenu } from '@/ui';
 import { APP_OVERLAY_Z_INDEX } from '@/ui/overlayZIndex';

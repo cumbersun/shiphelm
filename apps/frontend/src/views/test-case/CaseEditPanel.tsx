@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Plus, Trash2 } from 'lucide-react';
-import { Button, Input, MultiSelect, Select, Textarea } from '@gate/gate-ui';
+import { Button, Input, MultiSelect, Select, Textarea } from '@/ui/compat';
 import { Tag } from '@/ui';
 import { EmptyState } from '@/ui/EmptyState';
 import type { CaseData, CaseFieldDefItem, CaseLifecycle, CaseStep, CaseTagItem } from '@/api/testCase';

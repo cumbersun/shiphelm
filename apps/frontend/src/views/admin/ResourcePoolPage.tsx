@@ -1,6 +1,6 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useDebouncedResourcePoolSearchName } from './useDebouncedResourcePoolSearchName';
-import { Alert, Button, SearchSelect, showNotification } from '@gate/gate-ui';
+import { Alert, Button, SearchSelect, showNotification } from '@/ui/compat';
 import tableStyles from '@/components/advanced-entity/ManagementTableHeader.module.css';
 import styles from '@/views/project-space/ProjectSpaceManagementRenewal.module.css';
 import { ListPeopleCell } from '@/components/advanced-entity/ListPeopleCell';

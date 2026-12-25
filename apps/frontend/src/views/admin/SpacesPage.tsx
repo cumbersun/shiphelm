@@ -10,7 +10,7 @@ import { ADMIN_FORM_CONTROL_STYLES, ADMIN_FORM_FIELDS_CLASS_NAME, AdminFormDialo
 import tableStyles from '@/components/advanced-entity/ManagementTableHeader.module.css';
 import styles from '@/views/project-space/ProjectSpaceManagementRenewal.module.css';
 import { DangerConfirmDialog, CreateButton, DeleteButton, EditButton, ROW_TEXT_ACTION_BUTTON_PROPS, DataTable, PageHeader, SearchInput, UserSelect, type DataTableColumnDef, type UserPickerOption } from '@/ui';
-import { Alert, Button, Input, Textarea, showNotification } from '@gate/gate-ui';
+import { Alert, Button, Input, Textarea, showNotification } from '@/ui/compat';
 import { useDebounce } from 'ahooks';
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { useMediaQuery } from '@mantine/hooks';
