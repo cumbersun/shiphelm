@@ -85,7 +85,7 @@ func (s *SetupTicketService) Consume(ctx context.Context, ticket, deviceToken, p
 		return SetupGrant{}, ErrSetupTicketInvalid
 	}
 	device, err := s.devices.Authenticate(ctx, deviceToken)
-	if err != nil || device.Revoked || device.ID == "" || device.UserID == "" {
+	if err != nil || device.Revoked || device.ID == "" || device.UserID == "" || (device.Platform != "" && !IsSupportedPlatform(device.Platform)) {
 		return SetupGrant{}, ErrSetupTicketInvalid
 	}
 	status, err := s.devices.Status(ctx, device.UserID)

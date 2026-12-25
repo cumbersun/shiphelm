@@ -112,6 +112,9 @@ func RegisterOuterRoutes(server *rest.Server, svcCtx *svc.ServiceContext) {
 		rest.Route{Method: http.MethodGet, Path: "/api/execution/local-gateway/status", Handler: GetLocalGatewayStatusHandler(svcCtx)},
 		rest.Route{Method: http.MethodPost, Path: "/api/execution/local-gateway/install-token", Handler: PostLocalGatewayInstallTokenHandler(svcCtx)},
 		rest.Route{Method: http.MethodPost, Path: "/api/execution/local-gateway/setup-ticket", Handler: PostLocalGatewaySetupTicketHandler(svcCtx)},
+		rest.Route{Method: http.MethodGet, Path: "/api/execution/local-gateway/devices", Handler: ListLocalGatewayDevicesHandler(svcCtx)},
+		rest.Route{Method: http.MethodPost, Path: "/api/execution/local-gateway/devices/:device_id/revoke", Handler: RevokeLocalGatewayDeviceHandler(svcCtx)},
+		rest.Route{Method: http.MethodDelete, Path: "/api/execution/local-gateway/devices/:device_id", Handler: RevokeLocalGatewayDeviceHandler(svcCtx)},
 		// Credential management is an authenticated self-service surface.
 		// It must not depend on permission-group grants or Agent route mappings.
 		rest.Route{Method: http.MethodPost, Path: "/api/agent/api-credentials", Handler: CreateAgentAPICredentialHandler(svcCtx)},

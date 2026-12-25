@@ -55,7 +55,7 @@ func (r *SQLRepository) Bind(ctx context.Context, userID string, input BindInput
 		}
 		device = Device{ID: uuid.NewString(), UserID: userID, DeviceName: input.DeviceName, Platform: input.Platform, Arch: input.Arch}
 		if device.DeviceName == "" {
-			device.DeviceName = "My Mac"
+			device.DeviceName = "My Device"
 		}
 		return tx.Exec(`INSERT INTO local_gateway_devices (id,user_id,device_name,platform,arch,device_token_hash,bound_at,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?)`, device.ID, userID, device.DeviceName, input.Platform, input.Arch, tokenHash, now, now, now).Error
 	})
@@ -122,4 +122,88 @@ func (r *SQLRepository) Status(ctx context.Context, userID string) (Status, erro
 	status.Online = row.LastSeenAt != nil && time.Since(*row.LastSeenAt) < 60*time.Second
 	status.UpgradeRequired = row.ID != "" && !status.SupportsConversationWSV1
 	return status, nil
+}
+
+func (r *SQLRepository) ListByUser(ctx context.Context, userID string) ([]DeviceSummary, error) {
+	var rows []struct {
+		ID         string
+		DeviceName string
+		Platform   string
+		Arch       string
+		Version    string
+		BoundAt    time.Time
+		LastSeenAt *time.Time
+		RevokedAt  *time.Time
+	}
+	err := r.db.WithContext(ctx).Raw(`SELECT id,device_name,platform,arch,COALESCE(gateway_version,'') version,bound_at,last_seen_at,revoked_at FROM local_gateway_devices WHERE user_id=? ORDER BY (revoked_at IS NOT NULL) ASC, bound_at DESC`, userID).Scan(&rows).Error
+	if err != nil {
+		return nil, err
+	}
+	items := make([]DeviceSummary, 0, len(rows))
+	for _, row := range rows {
+		revoked := row.RevokedAt != nil
+		items = append(items, DeviceSummary{
+			GatewayID:  row.ID,
+			DeviceName: row.DeviceName,
+			Platform:   row.Platform,
+			Arch:       row.Arch,
+			Version:    row.Version,
+			Online:     !revoked && row.LastSeenAt != nil && time.Since(*row.LastSeenAt) < 60*time.Second,
+			Revoked:    revoked,
+			BoundAt:    row.BoundAt,
+			LastSeenAt: row.LastSeenAt,
+			RevokedAt:  row.RevokedAt,
+		})
+	}
+	return items, nil
+}
+
+func (r *SQLRepository) Revoke(ctx context.Context, userID, deviceID string) (DeviceSummary, error) {
+	now := time.Now().UTC()
+	var revoked DeviceSummary
+	err := r.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		var row struct {
+			ID         string
+			UserID     string
+			DeviceName string
+			Platform   string
+			Arch       string
+			Version    string
+			BoundAt    time.Time
+			LastSeenAt *time.Time
+			RevokedAt  *time.Time
+		}
+		if err := tx.Raw(`SELECT id,user_id,device_name,platform,arch,COALESCE(gateway_version,'') version,bound_at,last_seen_at,revoked_at FROM local_gateway_devices WHERE id=? FOR UPDATE`, deviceID).Scan(&row).Error; err != nil {
+			return err
+		}
+		if row.ID == "" {
+			return ErrDeviceNotFound
+		}
+		if row.UserID != userID {
+			return ErrDeviceForbidden
+		}
+		revokedAt := now
+		if row.RevokedAt != nil {
+			revokedAt = *row.RevokedAt
+		} else {
+			res := tx.Exec(`UPDATE local_gateway_devices SET revoked_at=?,last_seen_at=NULL,last_boot_id=NULL,last_connection_id=NULL,updated_at=? WHERE id=? AND user_id=? AND revoked_at IS NULL`, now, now, deviceID, userID)
+			if res.Error != nil {
+				return res.Error
+			}
+		}
+		revoked = DeviceSummary{
+			GatewayID:  row.ID,
+			DeviceName: row.DeviceName,
+			Platform:   row.Platform,
+			Arch:       row.Arch,
+			Version:    row.Version,
+			Online:     false,
+			Revoked:    true,
+			BoundAt:    row.BoundAt,
+			LastSeenAt: nil,
+			RevokedAt:  &revokedAt,
+		}
+		return nil
+	})
+	return revoked, err
 }

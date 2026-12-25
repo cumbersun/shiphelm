@@ -12,6 +12,7 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"errors"
+	"strings"
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
@@ -24,7 +25,39 @@ var (
 	ErrInstallTokenUsed   = errors.New("install token is invalid, expired, or already used")
 	ErrBindingDisabled    = errors.New("gateway binding is unavailable")
 	ErrRebindProofInvalid = errors.New("previous Gateway credentials are invalid or belong to another account")
+	ErrInvalidBindInput   = errors.New("invalid gateway bind input")
+	ErrDeviceNotFound     = errors.New("gateway device not found")
+	ErrDeviceForbidden    = errors.New("gateway device belongs to another user")
 )
+
+func IsSupportedPlatform(platform string) bool {
+	switch platform {
+	case "linux", "windows", "darwin":
+		return true
+	default:
+		return false
+	}
+}
+
+func IsSupportedArch(arch string) bool {
+	switch arch {
+	case "amd64", "arm64":
+		return true
+	default:
+		return false
+	}
+}
+
+func ValidateBindInput(input BindInput) error {
+	if !IsSupportedPlatform(input.Platform) || !IsSupportedArch(input.Arch) {
+		return ErrInvalidBindInput
+	}
+	return nil
+}
+
+type RevokeNotifier interface {
+	Disconnect(ctx context.Context, gatewayID string) error
+}
 
 type InstallTokenStore interface {
 	Put(context.Context, string, string, int) error
@@ -35,6 +68,8 @@ type DeviceRepository interface {
 	Bind(context.Context, string, BindInput, []byte) (Device, error)
 	Authenticate(context.Context, string) (Device, error)
 	Status(context.Context, string) (Status, error)
+	ListByUser(context.Context, string) ([]DeviceSummary, error)
+	Revoke(context.Context, string, string) (DeviceSummary, error)
 }
 
 type BindInput struct {
@@ -74,6 +109,19 @@ type Status struct {
 	UpgradeRequired          bool       `json:"upgrade_required"`
 }
 
+type DeviceSummary struct {
+	GatewayID  string     `json:"gateway_id"`
+	DeviceName string     `json:"device_name"`
+	Platform   string     `json:"platform"`
+	Arch       string     `json:"arch"`
+	Version    string     `json:"version,omitempty"`
+	Online     bool       `json:"online"`
+	Revoked    bool       `json:"revoked"`
+	BoundAt    time.Time  `json:"bound_at"`
+	LastSeenAt *time.Time `json:"last_seen_at,omitempty"`
+	RevokedAt  *time.Time `json:"revoked_at,omitempty"`
+}
+
 type BindResult struct {
 	UserID      string `json:"user_id"`
 	GatewayID   string `json:"gateway_id"`
@@ -86,9 +134,10 @@ type installClaims struct {
 }
 
 type Service struct {
-	secret  []byte
-	tokens  InstallTokenStore
-	devices DeviceRepository
+	secret         []byte
+	tokens         InstallTokenStore
+	devices        DeviceRepository
+	revokeNotifier RevokeNotifier
 }
 
 func NewService(secret string, tokens InstallTokenStore, devices DeviceRepository) (*Service, error) {
@@ -96,6 +145,12 @@ func NewService(secret string, tokens InstallTokenStore, devices DeviceRepositor
 		return nil, ErrBindingDisabled
 	}
 	return &Service{secret: []byte(secret), tokens: tokens, devices: devices}, nil
+}
+
+func (s *Service) SetRevokeNotifier(notifier RevokeNotifier) {
+	if s != nil {
+		s.revokeNotifier = notifier
+	}
 }
 
 func (s *Service) IssueInstallToken(ctx context.Context, userID string) (string, error) {
@@ -113,6 +168,9 @@ func (s *Service) IssueInstallToken(ctx context.Context, userID string) (string,
 }
 
 func (s *Service) Bind(ctx context.Context, token string, input BindInput) (BindResult, error) {
+	if err := ValidateBindInput(input); err != nil {
+		return BindResult{}, err
+	}
 	claims := &installClaims{}
 	parsed, err := jwt.ParseWithClaims(token, claims, func(candidate *jwt.Token) (any, error) {
 		if candidate.Method != jwt.SigningMethodHS256 {
@@ -146,4 +204,25 @@ func (s *Service) Authenticate(ctx context.Context, token string) (Device, error
 
 func (s *Service) Status(ctx context.Context, userID string) (Status, error) {
 	return s.devices.Status(ctx, userID)
+}
+
+func (s *Service) ListByUser(ctx context.Context, userID string) ([]DeviceSummary, error) {
+	if s == nil || s.devices == nil || strings.TrimSpace(userID) == "" {
+		return nil, ErrBindingDisabled
+	}
+	return s.devices.ListByUser(ctx, strings.TrimSpace(userID))
+}
+
+func (s *Service) Revoke(ctx context.Context, userID, deviceID string) (DeviceSummary, error) {
+	if s == nil || s.devices == nil || strings.TrimSpace(userID) == "" || strings.TrimSpace(deviceID) == "" {
+		return DeviceSummary{}, ErrBindingDisabled
+	}
+	revoked, err := s.devices.Revoke(ctx, strings.TrimSpace(userID), strings.TrimSpace(deviceID))
+	if err != nil {
+		return DeviceSummary{}, err
+	}
+	if s.revokeNotifier != nil && revoked.GatewayID != "" {
+		_ = s.revokeNotifier.Disconnect(ctx, revoked.GatewayID)
+	}
+	return revoked, nil
 }

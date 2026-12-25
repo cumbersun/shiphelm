@@ -29,6 +29,11 @@ func NewAgentSafeHTTPLogMiddleware(verbose bool) rest.Middleware {
 			sensitive := strings.HasPrefix(cleanPath, "/api/agent/bug-read-credentials") ||
 				cleanPath == "/api/mcp/tokens" ||
 				strings.HasPrefix(cleanPath, "/api/mcp/tokens/") ||
+				cleanPath == "/api/execution/local-gateway/install-token" ||
+				cleanPath == "/api/execution/local-gateway/setup-ticket" ||
+				cleanPath == "/api/execution/local-gateway/devices" ||
+				strings.HasPrefix(cleanPath, "/api/execution/local-gateway/devices/") ||
+				strings.HasPrefix(cleanPath, "/internal/v1/local-gateways/") ||
 				agentcredential.HasSecretPrefix(bearer) ||
 				mcptoken.HasPrefix(bearer)
 			var route string

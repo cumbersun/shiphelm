@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"gateai_aicp/apps/backend/internal/gatewaydevice"
 	"gateai_aicp/packages/local-conversation-contract/protocol"
 	"github.com/DATA-DOG/go-sqlmock"
 	"gorm.io/driver/postgres"
@@ -73,5 +74,23 @@ func TestClaimDispatchesResendsUnacceptedBeforeClaimingQueued(t *testing.T) {
 	}
 	if len(dispatches) != 1 || dispatches[0].RunID != "run-dispatched" || dispatches[0].RequestID != "request-existing" {
 		t.Fatalf("dispatches=%+v", dispatches)
+	}
+}
+
+func TestHelloRejectsRevokedGatewayDevice(t *testing.T) {
+	backend, mock := newPlatformBackendMock(t)
+	mock.ExpectExec(regexp.QuoteMeta("UPDATE local_gateway_devices SET gateway_version=$1,protocol_version=1,capabilities=$2::jsonb,last_boot_id=$3,last_connection_id=$4,last_seen_at=$5,updated_at=$6 WHERE id=$7 AND revoked_at IS NULL")).
+		WithArgs("v1.0.0", `["conversation_ws_v1"]`, "boot-1", "conn-1", sqlmock.AnyArg(), sqlmock.AnyArg(), "gw-revoked").
+		WillReturnResult(sqlmock.NewResult(0, 0))
+
+	_, err := backend.Hello(context.Background(), gatewaydevice.Device{ID: "gw-revoked"}, "boot-1", "conn-1", protocol.HelloPayload{
+		GatewayVersion:   "v1.0.0",
+		ProtocolVersions: []int{1},
+		Capabilities:     []string{"conversation_ws_v1"},
+		Platform:         "linux",
+		Arch:             "amd64",
+	})
+	if err == nil {
+		t.Fatal("expected Hello to reject revoked device when 0 rows updated")
 	}
 }

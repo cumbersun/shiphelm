@@ -13,12 +13,19 @@ import (
 	"github.com/redis/go-redis/v9"
 )
 
-const dispatchChannel = "codrive:local-gateway:dispatch"
+const (
+	dispatchChannel   = "codrive:local-gateway:dispatch"
+	disconnectChannel = "codrive:local-gateway:disconnect"
+)
 
 type RouteBridge interface {
 	Publish(context.Context, string) error
 	Online(context.Context, string) error
 	Offline(context.Context, string) error
+}
+
+type DisconnectBridge interface {
+	PublishDisconnect(context.Context, string) error
 }
 
 type RedisRouteBridge struct {
@@ -38,6 +45,10 @@ func (r *RedisRouteBridge) Publish(ctx context.Context, gatewayID string) error 
 	return r.client.Publish(ctx, dispatchChannel, gatewayID).Err()
 }
 
+func (r *RedisRouteBridge) PublishDisconnect(ctx context.Context, gatewayID string) error {
+	return r.client.Publish(ctx, disconnectChannel, gatewayID).Err()
+}
+
 func (r *RedisRouteBridge) Online(ctx context.Context, gatewayID string) error {
 	return r.client.Set(ctx, r.prefix+gatewayID, r.instanceID, 60*time.Second).Err()
 }
@@ -53,10 +64,15 @@ func (r *RedisRouteBridge) Start(ctx context.Context, hub *Hub) {
 	go func() {
 		backoff := time.Second
 		for ctx.Err() == nil {
-			sub := r.client.Subscribe(ctx, dispatchChannel)
+			sub := r.client.Subscribe(ctx, dispatchChannel, disconnectChannel)
 			channel := sub.Channel()
 			for message := range channel {
-				_ = hub.notifyLocal(ctx, message.Payload)
+				switch message.Channel {
+				case disconnectChannel:
+					hub.disconnectLocal(message.Payload)
+				default:
+					_ = hub.notifyLocal(ctx, message.Payload)
+				}
 			}
 			_ = sub.Close()
 			timer := time.NewTimer(backoff)
