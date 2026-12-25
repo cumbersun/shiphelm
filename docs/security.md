@@ -28,6 +28,10 @@
   - 一次性安装/绑定票据由 Redis `GETDEL` 原子单次消费（10 分钟有效期），重放或过期返回 `401`；兑换的持久设备凭据仅在数据库持久化 SHA-256 哈希，明文仅在绑定响应（`Cache-Control: no-store`）返回一次，且严禁替代 Web 会话 Cookie 或 MCP `shmcp_` 凭据；
   - Outer `:3460` 提供需已验 Web 会话的设备列表与主动撤销接口（`GET /api/execution/local-gateway/devices`、`POST /api/execution/local-gateway/devices/:device_id/revoke`、`DELETE /api/execution/local-gateway/devices/:device_id`），响应仅返回脱敏设备元数据（无 Token 明文/哈希）；跨用户撤销他人设备返回 `403`，不存在返回 `404`；
   - 撤销操作在事务内原子设置 `revoked_at` 并清空在线状态，同时通知 `PlatformGatewayHub`（及 Redis 跨实例广播通道）以关闭码 `4003` 立即断开目标设备活跃 Platform WS 连接且不影响其他设备，后续使用已撤销设备凭据重连 WS 或调用 `/internal/v1/local-gateways/*` 接口均返回 `401`；上述 Gateway 凭据路由已纳入 HTTP 日志脱敏与 `request_events` 忽略清单。
+- Local Gateway（`apps/local-gateway`）Linux / Windows 原生受保护凭据存储、跨平台编译与撤销断连闭环已落地（`S3-5`）：
+  - **受保护设备凭据存储**：通过 `internal/conversation/device` 抽象平台无关 `ProtectedCredentialStore` 接口并按 `backend_url` 哈希作用域隔离。Linux 优先使用 Secret Service keyring（通过 `secret-tool` 以 `stdin` 传参，严禁经命令行参数传递密钥），不可用时记录清晰脱敏告警并回退至 `0700` 目录 / `0600` 属主私有文件（拒绝符号链接与过宽权限）；Windows 使用当前用户作用域 DPAPI（`CryptProtectData`/`CryptUnprotectData`，`CRYPTPROTECT_UI_FORBIDDEN` + 按环境派生 entropy）加密持久化并校验属主与非重解析点；旧 macOS Keychain 通过 `//go:build darwin` 隔离；所有日志、错误与 stdout/stderr 零凭据明文；
+  - **跨平台系统调用隔离**：通过 `*_unix.go` / `*_windows.go` build tags 拆分 `lifecycle`、`attachments`、`skillcache`、`providersetup`、`provider`、`supervisor`、`browserws`、`maintenance` 与 `cmd` 中的文件锁（`Flock`/`LockFileEx`）、符号链接/重解析点防护（`O_NOFOLLOW`/`FILE_FLAG_OPEN_REPARSE_POINT`）、属主校验与子进程组/Windows Job Object 终止，`GOOS=linux` 与 `GOOS=windows` 均可零阻塞编译；外部输入一律以固定可执行文件与参数数组启动，严禁 shell 字符串拼接；
+  - **绑定与撤销断连停机**：绑定请求按实际运行平台（`linux`/`windows`）与架构上报；当服务端返回 HTTP `401` 或 WS 关闭码 `4003`（`device revoked`）时，Gateway 立即终止自动重连循环、清除本地已撤销凭据、将 `Supervisor` 置为永久撤销态（拒绝一切新任务并停止/收敛进行中执行），且诊断日志全程脱敏。
 - 真实凭据不得进入源码、测试夹具、日志、错误消息或发布制品。测试凭据必须合成且作用域隔离。
 
 ## 凭据隔离目标
@@ -47,7 +51,7 @@
 
 - Backend 侧公开认证闭环（GitHub OAuth、显式本地登录开关、首位平台管理员显式引导及开源 Profile 默认关闭 `/api/auth/login/sso`）已闭合；Frontend 公开登录页与会话流接入仍在 Stage 2（`S2-5`）交付中。
 - Backend 侧独立 MCP 个人凭据签发/轮换/撤销与 Inner 四项路由鉴权隔离已由 `S3-1` 闭合，MCP Server 客户端独立凭据头、fail-closed 校验与错误映射已由 `S3-2` 闭合；Frontend 个人凭据管理页对接（`S3-6`）仍在 Stage 3 交付中。
-- Backend 侧 Gateway 跨平台绑定（Linux/Windows）、设备列表/撤销接口与活跃 WS 即时断连已由 `S3-3` 闭合；Gateway 默认企业地址、旧内部命名及空 `SharedSecret` / 通配 CORS 旁路已由 `S3-4` 闭合；Linux / Windows 原生设备凭据受保护存储、客户端撤销重连与前端设备管理页及公开构建发行仍分别归属 `S3-5`、`S3-6`、`S3-7`。
+- Backend 侧 Gateway 跨平台绑定（Linux/Windows）、设备列表/撤销接口与活跃 WS 即时断连已由 `S3-3` 闭合；Gateway 默认企业地址、旧内部命名及空 `SharedSecret` / 通配 CORS 旁路已由 `S3-4` 闭合；Local Gateway Linux / Windows 原生受保护凭据存储、双平台编译与客户端撤销断连停机已由 `S3-5` 闭合；前端设备管理页对接（`S3-6`）、公开构建发行（`S3-7`）及 Linux/Windows 实机绑定撤销验收（`S4-3`）仍在推进中。
 - 根 Compose 已不再映射 Inner `:9580` 到宿主机（仅容器内网可达），密钥改由 `.env` 显式提供；仍是自托管/开发组合，不得直接作为面向公网的部署模板。
 - Backend Dockerfile 已改用公开基础镜像（`golang:1.24-alpine` / `alpine:3.21`）；Frontend、Gateway 等其余 Dockerfile 中仍有内部包源、基础镜像或企业配置引用。
 

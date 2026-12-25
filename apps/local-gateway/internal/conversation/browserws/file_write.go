@@ -9,7 +9,6 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-	"syscall"
 	"unicode/utf8"
 )
 
@@ -90,7 +89,7 @@ func (h *Files) writeDocument(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer root.Close()
-	f, err := root.OpenFile(in.Path, os.O_RDWR|syscall.O_NONBLOCK, 0)
+	f, err := root.OpenFile(in.Path, os.O_RDWR|openNonBlockFlag, 0)
 	if err != nil {
 		localError(w, 403, "file_unavailable")
 		return

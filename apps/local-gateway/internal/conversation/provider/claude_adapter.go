@@ -11,7 +11,6 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
-	"syscall"
 	"time"
 
 	"gateai_aicp/packages/local-conversation-contract/protocol"
@@ -137,13 +136,9 @@ func (a *claudeAdapter) start(ctx context.Context, in RunInput, sink EventSink, 
 	cmd := exec.CommandContext(ctx, path, inv.Args...)
 	cmd.Dir = in.Workspace
 	cmd.Env = providerEnvironment(Claude, env)
-	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	setProcessGroup(cmd)
 	cmd.Cancel = func() error {
-		e := syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
-		if errors.Is(e, syscall.ESRCH) {
-			return nil
-		}
-		return e
+		return signalProcessGroupKill(cmd.Process.Pid)
 	}
 	stdin, err := cmd.StdinPipe()
 	if err != nil {
@@ -197,7 +192,7 @@ func (a *claudeAdapter) run(ctx context.Context, in RunInput, sink EventSink, st
 		timeout = 60 * time.Second
 	}
 	expired := make(chan struct{})
-	timer := time.AfterFunc(timeout, func() { close(expired); _ = syscall.Kill(-state.cmd.Process.Pid, syscall.SIGKILL) })
+	timer := time.AfterFunc(timeout, func() { close(expired); _ = signalProcessGroupKill(state.cmd.Process.Pid) })
 	result.Err = claudeControl(state, "initialize", "initialize")
 	initialized, terminal, streamed := false, false, false
 	thinkingStreamed := false
@@ -241,7 +236,7 @@ func (a *claudeAdapter) run(ctx context.Context, in RunInput, sink EventSink, st
 				defer workers.Done()
 				defer cancel()
 				if err := claudeApproval(approvalCtx, in, state, id, request); err != nil {
-					_ = syscall.Kill(-state.cmd.Process.Pid, syscall.SIGKILL)
+					_ = signalProcessGroupKill(state.cmd.Process.Pid)
 				}
 			}()
 		case "control_response":
@@ -285,7 +280,7 @@ func (a *claudeAdapter) run(ctx context.Context, in RunInput, sink EventSink, st
 				err := codexWrite(state, map[string]any{"type": "user", "session_id": in.SessionID, "parent_tool_use_id": nil, "message": map[string]any{"role": "user", "content": []map[string]string{{"type": "text", "text": in.Prompt}}}})
 				promptWrite <- err
 				if err != nil {
-					_ = syscall.Kill(-state.cmd.Process.Pid, syscall.SIGKILL)
+					_ = signalProcessGroupKill(state.cmd.Process.Pid)
 				}
 			}()
 		case "system":

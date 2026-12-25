@@ -9,7 +9,6 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
-	"syscall"
 	"time"
 )
 
@@ -29,16 +28,12 @@ func GenerateConversationTitle(ctx context.Context, content string) (string, err
 		cmd.Stdin = strings.NewReader(prompt)
 		cmd.Stdout = io.Discard
 		cmd.Stderr = io.Discard
-		cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+		setProcessGroup(cmd)
 		cmd.Cancel = func() error {
 			if cmd.Process == nil {
 				return nil
 			}
-			err := syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
-			if errors.Is(err, syscall.ESRCH) {
-				return nil
-			}
-			return err
+			return signalProcessGroupKill(cmd.Process.Pid)
 		}
 		cmd.WaitDelay = time.Second
 		return cmd.Run()

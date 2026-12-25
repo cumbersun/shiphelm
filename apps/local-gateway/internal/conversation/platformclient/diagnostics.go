@@ -12,6 +12,28 @@ import (
 	"github.com/gorilla/websocket"
 )
 
+const CloseCodeDeviceRevoked = 4003
+
+var ErrCredentialsRevoked = errors.New("gateway device credentials revoked")
+
+func isCredentialRevokedError(err error) bool {
+	if err == nil {
+		return false
+	}
+	if errors.Is(err, ErrCredentialsRevoked) {
+		return true
+	}
+	var handshake *handshakeError
+	if errors.As(err, &handshake) && handshake.status == http.StatusUnauthorized {
+		return true
+	}
+	var closed *websocket.CloseError
+	if errors.As(err, &closed) && closed.Code == CloseCodeDeviceRevoked {
+		return true
+	}
+	return false
+}
+
 // Keep handshake metadata separate from untrusted response bodies and headers.
 type handshakeError struct {
 	status int
@@ -71,6 +93,9 @@ func diagnosticError(err error) string {
 	}
 	var closed *websocket.CloseError
 	if errors.As(err, &closed) {
+		if closed.Code == CloseCodeDeviceRevoked {
+			return fmt.Sprintf("device_revoked close_code=%d", closed.Code)
+		}
 		return "connection_closed"
 	}
 	var network *net.OpError

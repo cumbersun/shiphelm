@@ -7,7 +7,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"syscall"
 	"time"
 
 	"gateai_aicp/apps/local-gateway/internal/lifecycle"
@@ -136,7 +135,7 @@ func Start(req Request) (*Job, error) {
 	cmd.Dir = dir
 	cmd.Stdout = log
 	cmd.Stderr = log
-	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
+	detachJobProcess(cmd)
 	if err = cmd.Start(); err != nil {
 		job.Status = "failed"
 		job.Error = fmt.Sprint(err)

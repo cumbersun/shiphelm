@@ -15,7 +15,6 @@ import (
 	"io"
 	"strings"
 	"sync"
-	"syscall"
 	"time"
 
 	"gateai_aicp/packages/local-conversation-contract/protocol"
@@ -114,7 +113,7 @@ func (a *JSONLAdapter) collect(ctx context.Context, stdout, stderr io.Reader, si
 		result.Err = fmt.Errorf("provider stdout protocol: %w", scanErr)
 	}
 	if result.Err != nil {
-		_ = syscall.Kill(-state.cmd.Process.Pid, syscall.SIGTERM)
+		_ = signalProcessGroupTerm(state.cmd.Process.Pid)
 	}
 	stderrWG.Wait()
 	waitErr := state.cmd.Wait()
@@ -296,10 +295,7 @@ func (a *JSONLAdapter) Stop(ctx context.Context, handle ProcessHandle) error {
 	}
 	var signalErr error
 	handle.state.stopOnce.Do(func() {
-		signalErr = syscall.Kill(-handle.PGID, syscall.SIGTERM)
-		if errors.Is(signalErr, syscall.ESRCH) {
-			signalErr = nil
-		}
+		signalErr = signalProcessGroupTerm(handle.PGID)
 	})
 	if signalErr != nil {
 		return signalErr
@@ -308,7 +304,7 @@ func (a *JSONLAdapter) Stop(ctx context.Context, handle ProcessHandle) error {
 	case <-handle.state.processDone:
 		return waitForProcessGroupExit(ctx, handle.PGID, 2*time.Second)
 	case <-time.After(5 * time.Second):
-		if err := syscall.Kill(-handle.PGID, syscall.SIGKILL); err != nil && !errors.Is(err, syscall.ESRCH) {
+		if err := signalProcessGroupKill(handle.PGID); err != nil {
 			return err
 		}
 	case <-ctx.Done():
@@ -337,17 +333,11 @@ func waitForProcessGroupExit(ctx context.Context, pgid int, timeout time.Duratio
 		case <-ctx.Done():
 			return ctx.Err()
 		case <-deadline.C:
-			_ = syscall.Kill(-pgid, syscall.SIGKILL)
+			_ = signalProcessGroupKill(pgid)
 			return errors.New("provider process group is still alive after reap")
 		case <-ticker.C:
 		}
 	}
 }
 
-func processGroupAlive(pgid int) bool {
-	if pgid <= 0 {
-		return false
-	}
-	err := syscall.Kill(-pgid, 0)
-	return err == nil || errors.Is(err, syscall.EPERM)
-}
+

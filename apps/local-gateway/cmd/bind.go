@@ -18,7 +18,7 @@ import (
 
 var exchangeBinding = func(ctx context.Context, previousBackend, backend, token string) error {
 	name, _ := os.Hostname()
-	_, err := (device.BindClient{HTTP: &http.Client{Timeout: 15 * time.Second}, Store: device.MacKeychain{BackendURL: backend}, PreviousBackendURL: previousBackend}).Bind(ctx, backend, token, name, runtime.GOARCH)
+	_, err := (device.BindClient{HTTP: &http.Client{Timeout: 15 * time.Second}, Store: device.NewCredentialStore(backend), PreviousBackendURL: previousBackend}).Bind(ctx, backend, token, name, runtime.GOARCH)
 	return err
 }
 

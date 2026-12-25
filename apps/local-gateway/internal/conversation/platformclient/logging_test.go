@@ -37,8 +37,11 @@ func TestAuthenticationFailureIsLoggedWithoutCredentials(t *testing.T) {
 	}
 	client.Run(ctx)
 	joined := strings.Join(logs, "\n")
-	if !strings.Contains(joined, "auth_failed") || !strings.Contains(joined, "retry_in=5m0s") {
-		t.Fatalf("missing authentication diagnostic: %s", joined)
+	if !strings.Contains(joined, "auth_failed") || !strings.Contains(joined, "action=stop_reconnect") {
+		t.Fatalf("missing authentication revocation diagnostic: %s", joined)
+	}
+	if !client.Revoked() {
+		t.Fatal("expected client to enter revoked state on 401")
 	}
 	for _, secret := range []string{"query-secret", "device-secret"} {
 		if strings.Contains(joined, secret) {

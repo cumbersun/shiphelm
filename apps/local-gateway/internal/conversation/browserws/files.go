@@ -14,7 +14,6 @@ import (
 	"strconv"
 	"strings"
 	"sync/atomic"
-	"syscall"
 	"unicode/utf8"
 
 	"gateai_aicp/apps/local-gateway/internal/conversation/attachments"
@@ -265,7 +264,7 @@ func (h *Files) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		localReply(w, 200, map[string]any{"entries": entries, "truncated": partial})
 		return
 	}
-	file, err := root.OpenFile(path, os.O_RDONLY|syscall.O_NONBLOCK, 0)
+	file, err := root.OpenFile(path, os.O_RDONLY|openNonBlockFlag, 0)
 	if err != nil {
 		localError(w, 403, "file_unavailable")
 		return

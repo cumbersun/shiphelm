@@ -3,8 +3,6 @@ package providersetup
 import (
 	"context"
 	"encoding/json"
-	"errors"
-	"syscall"
 	"time"
 )
 
@@ -68,7 +66,7 @@ func (s *Store) recoverProcesses(scope string) (map[string]bool, error) {
 			blocked[p.provider] = true
 			continue
 		}
-		if errors.Is(syscall.Kill(old.PID, 0), syscall.ESRCH) && errors.Is(syscall.Kill(-old.PGID, 0), syscall.ESRCH) {
+		if processAndGroupMissing(old.PID, old.PGID) {
 			if err = s.clearProcess(scope, p.job); err != nil {
 				return nil, err
 			}
@@ -82,7 +80,7 @@ func (s *Store) recoverProcesses(scope string) (map[string]bool, error) {
 			continue
 		}
 		// Signal only the group whose leader, start time and binary still match.
-		if err = syscall.Kill(-old.PGID, syscall.SIGKILL); err != nil && !errors.Is(err, syscall.ESRCH) {
+		if err = killProcessGroup(old.PGID); err != nil {
 			blocked[p.provider] = true
 			continue
 		}

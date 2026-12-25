@@ -32,10 +32,13 @@ import (
 )
 
 func startConversationRuntime(ctx context.Context, cfg *config.Config, mux *http.ServeMux) (func(), error) {
-	if runtime.GOOS != "darwin" {
+	switch runtime.GOOS {
+	case "linux", "windows", "darwin":
+	default:
 		return func() {}, nil
 	}
-	credentials, err := (device.MacKeychain{BackendURL: cfg.BackendURL}).Load(ctx)
+	credStore := device.NewCredentialStore(cfg.BackendURL)
+	credentials, err := credStore.Load(ctx)
 	if err != nil {
 		return func() {}, nil
 	}
@@ -145,7 +148,27 @@ func startConversationRuntime(ctx context.Context, cfg *config.Config, mux *http
 			log.Printf("[nexus-mcp] setup incomplete: %v", err)
 		}
 	}
-	client, err = platformclient.New(platformclient.Config{ProviderSetup: setup != nil, AfterAuthenticated: ensureNexus, ResolveImage: images.Resolve, InstallSkill: installSkill, BackendURL: cfg.BackendURL, WorkingDir: cfg.WorkingDir, GatewayVersion: version.LocalVersion(), Credentials: credentials, Capabilities: capabilities, ProbeCapabilities: probeCapabilities}, durable, runner)
+	client, err = platformclient.New(platformclient.Config{
+		ProviderSetup:      setup != nil,
+		AfterAuthenticated: ensureNexus,
+		OnCredentialsRevoked: func(revokeCtx context.Context) {
+			lifecycle.Current.Connection(false, false)
+			if err := credStore.Forget(revokeCtx); err != nil {
+				log.Printf("[conversation] failed to clear revoked local device credentials: %v", err)
+			}
+			if err := runner.Revoke(revokeCtx); err != nil {
+				log.Printf("[conversation] failed to stop active runs after credential revocation: %v", err)
+			}
+		},
+		ResolveImage:      images.Resolve,
+		InstallSkill:      installSkill,
+		BackendURL:        cfg.BackendURL,
+		WorkingDir:        cfg.WorkingDir,
+		GatewayVersion:    version.LocalVersion(),
+		Credentials:       credentials,
+		Capabilities:      capabilities,
+		ProbeCapabilities: probeCapabilities,
+	}, durable, runner)
 	if err != nil {
 		_ = durable.Close()
 		return nil, err
