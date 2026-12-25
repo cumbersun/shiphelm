@@ -1,5 +1,5 @@
 #!/bin/bash
-# 构建工具在 Docker 主机原生架构运行；安装包仍交叉编译全部四个平台。
+# 构建工具在 Docker 主机原生架构运行；安装包交叉编译 v0.1 首发目标平台（Linux amd64/arm64 + Windows amd64）。
 set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/../../.." && pwd)"
@@ -13,4 +13,4 @@ esac
 docker build --platform "linux/$native_arch" \
   --build-arg "TARGETARCH=$native_arch" \
   -f "$PROJECT_ROOT/apps/local-gateway/Dockerfile" \
-  -t "${1:-codriver-gateway:latest}" "$PROJECT_ROOT"
+  -t "${1:-shiphelm-gateway:latest}" "$PROJECT_ROOT"

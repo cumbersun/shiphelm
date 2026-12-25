@@ -28,7 +28,7 @@ from coverage_unified_json import write_03_cases_from_coverage_json
 
 
 # ========== 配置 ==========
-QC_BACKEND_URL = os.getenv("QC_BACKEND_URL", "http://qc-coverage-backend-dev.halftrust.xyz")
+QC_BACKEND_URL = os.getenv("QC_BACKEND_URL", "http://localhost:8080")
 CREATOR = "cursor-skill"
 
 

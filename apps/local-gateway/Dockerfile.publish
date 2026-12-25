@@ -1,24 +1,36 @@
-# 先运行 scripts/build-publish.sh，或将同一版本的完整 CI 制品还原至 publish-artifacts/。
-# 该目录不进入 Git，仅拉取源码不能直接构建本发布镜像。
+# 公开源码多阶段构建：从仓库源码编译 Linux（amd64/arm64）与 Windows（amd64）制品，
+# 生成并校验 SHA256SUMS，不依赖私有镜像或未入仓的 publish-artifacts/。
+#
 # 从仓库根目录构建：
-# docker build -f apps/local-gateway/Dockerfile.publish -t codriver-gateway-publish .
-# 仅使用本地签名/公证后的产物，不重新编译，不包含 .env 或凭证。
-FROM nexus-dev-image.fulltrust.link/base-images/alpine:latest
-ARG TARGETARCH
+#   docker build -f apps/local-gateway/Dockerfile.publish -t shiphelm-gateway-publish .
+FROM golang:1.24-alpine AS build
+ARG TARGETARCH=amd64
+WORKDIR /workspace/apps/local-gateway
+
+RUN apk add --no-cache bash zip coreutils
+
+COPY apps/local-gateway/go.mod apps/local-gateway/go.sum ./
+COPY packages/local-conversation-contract/ /workspace/packages/local-conversation-contract/
+RUN go mod download
+
+COPY apps/local-gateway/ ./
+
+RUN bash ./scripts/build-release.sh --output-dir /workspace/apps/local-gateway/dist && \
+    (cd /workspace/apps/local-gateway/dist && sha256sum -c SHA256SUMS) && \
+    mkdir -p /workspace/out/bin && \
+    cp /workspace/apps/local-gateway/dist/shiphelm-gateway-linux-${TARGETARCH} /workspace/out/bin/shiphelm-gateway && \
+    chmod +x /workspace/out/bin/shiphelm-gateway
+
+FROM alpine:3.22
 WORKDIR /app
 RUN apk add --no-cache ca-certificates
-COPY apps/local-gateway/publish-artifacts/ /app/
-RUN sha256sum -c SHA256SUMS && \
-    test -s bin/codriver-gateway-linux-amd64 && \
-    test -s bin/codriver-gateway-linux-arm64 && \
-    test -s bin/codriver-gateway-darwin-amd64 && \
-    test -s bin/codriver-gateway-darwin-arm64 && \
-    test -s bin/codriver-gateway-linux-amd64.zip && \
-    test -s bin/codriver-gateway-linux-arm64.zip && \
-    test -s bin/codriver-gateway-darwin-amd64.zip && \
-    test -s bin/codriver-gateway-darwin-arm64.zip && \
-    cp bin/codriver-gateway-linux-${TARGETARCH} bin/codriver-gateway && \
-    chmod +x bin/codriver-gateway
+COPY --from=build /workspace/out/bin/shiphelm-gateway /app/bin/shiphelm-gateway
+COPY --from=build /workspace/apps/local-gateway/dist/ /app/dist/
+COPY --from=build /workspace/apps/local-gateway/scripts/install.sh /app/scripts/install.sh
+COPY --from=build /workspace/apps/local-gateway/scripts/uninstall.sh /app/scripts/uninstall.sh
+COPY --from=build /workspace/apps/local-gateway/skills/ /app/skills/
+
+RUN (cd /app/dist && sha256sum -c SHA256SUMS)
+
 EXPOSE 18082
-# 上传失败则退出，使部署能发现失败；成功后启动原有常驻服务。
-CMD ["sh", "-c", "./bin/codriver-gateway publish && exec ./bin/codriver-gateway server"]
+CMD ["./bin/shiphelm-gateway", "server"]

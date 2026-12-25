@@ -357,11 +357,8 @@ python3 implementation.py <config_file.json>
 默认服务地址（可通过环境变量覆盖）：
 
 ```bash
-# 默认地址
-QC_BACKEND_URL=http://qc-coverage-backend-dev.halftrust.xyz
-
-# 自定义地址（可选）
-export QC_BACKEND_URL=http://your-backend-url:port
+# 请配置为自托管的覆盖率后端地址
+export QC_BACKEND_URL=http://localhost:8080
 ```
 
 **服务连通性检查：**
@@ -838,7 +835,7 @@ stage('Generate Test Cases') {
 错误: qc-coverage-backend 服务不可达
 解决: 
 1. 检查 QC_BACKEND_URL 环境变量是否正确
-2. 验证网络连通性：ping qc-coverage-backend-dev.halftrust.xyz
+2. 验证网络连通性：curl -I "$QC_BACKEND_URL/health"
 3. 确认服务是否正在运行
 4. 检查防火墙和代理设置
 ```

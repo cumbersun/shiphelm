@@ -1,6 +1,0 @@
-# publish 镜像只允许读取本地生成的发布包，覆盖仓库根目录忽略规则。
-**
-!apps/
-!apps/local-gateway/
-!apps/local-gateway/publish-artifacts/
-!apps/local-gateway/publish-artifacts/**
