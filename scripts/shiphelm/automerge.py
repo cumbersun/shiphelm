@@ -31,9 +31,12 @@ if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
 from _multica_common import (  # noqa: E402
+    AUTO_MERGE_BLOCKED_RE,
     DEFAULT_PROJECT,
     DEFAULT_REPO,
+    HUMAN_UAT_REJECT_RE,
     TASK_LABELS,
+    VERIFIER_DECISION_LINE_RE,
     extract_gh_issue_number,
     gh_bin,
     gh_json,
@@ -42,6 +45,7 @@ from _multica_common import (  # noqa: E402
     resolve_project_id,
     run_cmd,
     select_primary_mc_issue,
+    strip_fenced_code_blocks,
     unwrap_list,
 )
 
@@ -55,24 +59,13 @@ DEFAULT_STATE_FILE = os.environ.get(
 )
 DEFAULT_BASE_BRANCH = "main"
 
-VERIFIER_RESULT_RE = re.compile(
-    r"^\s*(?:\*\*)?VERIFIER_RESULT\s*:\s*(PASS|REJECT|BLOCKED)\b",
-    re.IGNORECASE | re.MULTILINE,
-)
+VERIFIER_RESULT_RE = VERIFIER_DECISION_LINE_RE
 VERIFIER_PR_RE = re.compile(
-    r"^\s*(?:\*\*)?VERIFIER_PR\s*:\s*#?(\d+)\b",
+    r"^\s*(?:\*\*)?VERIFIER_PR\s*:\s*#?(\d+)(?![0-9A-Za-z_-])",
     re.IGNORECASE | re.MULTILINE,
 )
 VERIFIER_SHA_RE = re.compile(
-    r"^\s*(?:\*\*)?VERIFIER_SHA\s*:\s*([0-9A-Fa-f]+)\b",
-    re.IGNORECASE | re.MULTILINE,
-)
-HUMAN_UAT_REJECT_RE = re.compile(
-    r"^\s*(?:\*\*)?HUMAN_UAT_REJECT\s*:",
-    re.IGNORECASE | re.MULTILINE,
-)
-AUTO_MERGE_BLOCKED_RE = re.compile(
-    r"^\s*(?:\*\*)?AUTO_MERGE_BLOCKED\b",
+    r"^\s*(?:\*\*)?VERIFIER_SHA\s*:\s*([0-9A-Fa-f]+)(?![0-9A-Za-z_-])",
     re.IGNORECASE | re.MULTILINE,
 )
 AUTO_CLOSE_RE = re.compile(
@@ -82,6 +75,12 @@ AUTO_CLOSE_RE = re.compile(
 )
 REFS_RE = re.compile(r"\bRefs?\s*:?\s*#(\d+)\b", re.IGNORECASE)
 SHA40_RE = re.compile(r"^[0-9a-fA-F]{40}$")
+TRANSIENT_MERGE_ERR_RE = re.compile(
+    r"(timed?\s*out|timeout|connection\s+reset|temporary\s+failure|rate\s+limit|"
+    r"secondary\s+rate\s+limit|\b50[234]\b|\b500\b|service\s+unavailable|bad\s+gateway|"
+    r"tls\s+handshake|unexpected\s+eof)",
+    re.IGNORECASE,
+)
 
 PENDING_CHECK_STATUSES = {
     "IN_PROGRESS",
@@ -155,7 +154,7 @@ def detect_verifier_pass(
     last_reset_idx = -1
 
     for idx, comment in enumerate(ordered):
-        body = _comment_body(comment)
+        body = strip_fenced_code_blocks(_comment_body(comment))
         decisions = [m.group(1).upper() for m in VERIFIER_RESULT_RE.finditer(body)]
         if decisions:
             if decisions[-1] == "PASS":
@@ -207,11 +206,11 @@ def detect_verifier_pass(
 
     pass_dt = parse_ts(str(last_pass["ts"]))
     for comment in _ordered_comments(issue_comments):
-        body2 = _comment_body(comment)
+        body2 = strip_fenced_code_blocks(_comment_body(comment))
         if not HUMAN_UAT_REJECT_RE.search(body2):
             continue
         reject_dt = parse_ts(_comment_ts(comment))
-        if pass_dt is None or reject_dt is None or reject_dt > pass_dt:
+        if pass_dt is None or reject_dt is None or reject_dt >= pass_dt:
             return {"ok": False, "reason": "human_uat_reject_after_pass"}
 
     return {
@@ -296,7 +295,7 @@ def evaluate_pr(
     if not verifier.get("ok"):
         return skip(str(verifier.get("reason") or "verifier_not_pass"))
 
-    if AUTO_CLOSE_RE.search(str(pr.get("body") or "")):
+    if AUTO_CLOSE_RE.search(strip_fenced_code_blocks(str(pr.get("body") or ""))):
         return skip("pr_body_auto_close")
 
     if not isinstance(gh_issue, dict):
@@ -347,8 +346,12 @@ def resolve_gh_issue_number(
     pr: dict[str, Any],
     mc_issues: list[dict[str, Any]],
 ) -> tuple[int | None, str | None]:
-    body = str(pr.get("body") or "")
+    body = strip_fenced_code_blocks(str(pr.get("body") or ""))
     refs = {int(match.group(1)) for match in REFS_RE.finditer(body)}
+    if refs:
+        if len(refs) > 1:
+            return None, "ambiguous_issue_ref"
+        return next(iter(refs)), None
 
     texts = "\n".join(
         [
@@ -371,18 +374,17 @@ def resolve_gh_issue_number(
             if gh_num is not None:
                 ident_nums.add(int(gh_num))
 
-    combined = refs | ident_nums
-    if not combined:
+    if not ident_nums:
         return None, "no_issue_ref"
-    if len(combined) > 1:
+    if len(ident_nums) > 1:
         return None, "ambiguous_issue_ref"
-    return next(iter(combined)), None
+    return next(iter(ident_nums)), None
 
 
 def latest_worker_handover(pr_comments: list[dict[str, Any]] | None) -> dict[str, str] | None:
     last: dict[str, str] | None = None
     for comment in _ordered_comments(pr_comments):
-        body = _comment_body(comment)
+        body = strip_fenced_code_blocks(_comment_body(comment))
         if VERIFIER_RESULT_RE.search(body):
             continue
         if _is_worker_handover(body):
@@ -516,7 +518,7 @@ def set_issue_task_label(
     for lbl in to_remove:
         cmd.extend(["--remove-label", lbl])
     if dry_run:
-        print(f"[dry-run] {' '.join(cmd)}")
+        print(f"[dry-run] {' '.join(cmd)}", file=sys.stderr)
         return
     _run_checked(cmd)
 
@@ -561,6 +563,8 @@ def process_pending_dispatch(
 ) -> list[str]:
     completed: list[str] = []
     pending = state.setdefault("pending_dispatch", {})
+    ready_by_repo: dict[str, list[str]] = {}
+
     for key in sorted(list(pending.keys())):
         entry = pending.get(key)
         if not isinstance(entry, dict):
@@ -572,7 +576,10 @@ def process_pending_dispatch(
         pr_num = int(entry.get("pr") or 0)
         sha = str(entry.get("sha") or "")
         if dry_run:
-            print(f"[dry-run] pending dispatch {key}: would ensure AUTO_MERGE: done and run dispatch.py apply")
+            print(
+                f"[dry-run] pending dispatch {key}: would ensure AUTO_MERGE: done and run dispatch.py apply",
+                file=sys.stderr,
+            )
             continue
         if not entry.get("merged"):
             try:
@@ -599,14 +606,22 @@ def process_pending_dispatch(
                 continue
             entry["comment_posted"] = True
             save_state(state_path, state)
+        ready_by_repo.setdefault(ent_repo, []).append(key)
+
+    for ent_repo, keys in sorted(ready_by_repo.items()):
         ok, detail = run_dispatch_apply(ent_repo, project)
         if not ok:
-            print(f"pending {key}: dispatch.py apply incomplete ({detail}); retain pending")
+            print(
+                f"pending {', '.join(keys)}: dispatch.py apply incomplete ({detail}); retain pending",
+                file=sys.stderr,
+            )
             save_state(state_path, state)
             continue
-        pending.pop(key, None)
+        for key in keys:
+            pending.pop(key, None)
+            completed.append(key)
         save_state(state_path, state)
-        completed.append(key)
+
     return completed
 
 
@@ -629,8 +644,7 @@ def collect_evaluations(
             "--limit",
             "200",
             "--json",
-            "number,title,state,isDraft,baseRefName,headRefOid,headRefName,body,"
-            "mergeable,mergeStateStatus,statusCheckRollup,comments,url",
+            "number,title,state,isDraft,baseRefName,headRefOid,headRefName,url",
         ],
     ) or []
 
@@ -643,19 +657,58 @@ def collect_evaluations(
     gh_issue_cache: dict[int, dict[str, Any] | None] = {}
     active_runs_cache: dict[str, list[dict[str, Any]]] = {}
     evaluations: list[dict[str, Any]] = []
+    open_pr_numbers: set[int] = set()
     scanned = 0
 
-    for pr in raw_prs:
-        if not isinstance(pr, dict):
+    for summary in raw_prs:
+        if not isinstance(summary, dict):
             continue
-        if str(pr.get("state") or "OPEN").upper() != "OPEN":
+        number = int(summary.get("number") or 0)
+        if number > 0:
+            open_pr_numbers.add(number)
+        if str(summary.get("state") or "OPEN").upper() != "OPEN":
             continue
-        if str(pr.get("baseRefName") or base_branch) != base_branch:
+        if str(summary.get("baseRefName") or base_branch) != base_branch:
             continue
-        if pr.get("isDraft"):
+        if summary.get("isDraft"):
             continue
         scanned += 1
-        number = int(pr.get("number") or 0)
+        try:
+            pr = gh_json(
+                repo,
+                [
+                    "pr",
+                    "view",
+                    str(number),
+                    "--json",
+                    "number,title,state,isDraft,baseRefName,headRefOid,headRefName,body,"
+                    "mergeable,mergeStateStatus,statusCheckRollup,comments,url",
+                ],
+            )
+        except RuntimeError:
+            evaluations.append(
+                {
+                    "pr_number": number,
+                    "head_sha": str(summary.get("headRefOid") or ""),
+                    "action": "skip",
+                    "reason": "pr_view_failed",
+                    "url": summary.get("url"),
+                    "pr": summary,
+                }
+            )
+            continue
+        if not isinstance(pr, dict):
+            evaluations.append(
+                {
+                    "pr_number": number,
+                    "head_sha": str(summary.get("headRefOid") or ""),
+                    "action": "skip",
+                    "reason": "pr_view_failed",
+                    "url": summary.get("url"),
+                    "pr": summary,
+                }
+            )
+            continue
         gh_num, err = resolve_gh_issue_number(pr, mc_issues)
         if err or gh_num is None:
             evaluations.append(
@@ -710,6 +763,7 @@ def collect_evaluations(
         "project_id": project_id,
         "mc_issues": mc_issues,
         "prs_scanned": scanned,
+        "open_pr_numbers": open_pr_numbers,
         "evaluations": evaluations,
     }
 
@@ -740,7 +794,7 @@ def handle_merge(
     repo: str,
     state: dict[str, Any],
     state_path: pathlib.Path,
-) -> bool:
+) -> str:
     pr_num = int(ev["pr_number"])
     sha = str(ev["head_sha"])
     key = f"{repo}#{pr_num}"
@@ -770,18 +824,52 @@ def handle_merge(
             ]
         )
     except Exception as exc:
+        print(f"PR #{pr_num}: merge command error: {exc}", file=sys.stderr)
+        try:
+            detail = gh_json(
+                repo,
+                ["pr", "view", str(pr_num), "--json", "state,headRefOid,mergedAt,mergeStateStatus,mergeable"],
+            )
+        except Exception as view_exc:
+            # Keep pending entry (merged=False) so next tick can verify whether merge actually landed.
+            print(
+                f"PR #{pr_num}: unable to verify PR state after merge error ({view_exc}); deferring to next tick",
+                file=sys.stderr,
+            )
+            return "deferred_verify"
+
+        pr_state = str((detail or {}).get("state") or "").upper() if isinstance(detail, dict) else ""
+        pr_head = str((detail or {}).get("headRefOid") or "") if isinstance(detail, dict) else ""
+        if pr_state == "MERGED":
+            pending[key]["merged"] = True
+            pending[key]["merged_at"] = str(detail.get("mergedAt") or to_iso(utc_now()))
+            save_state(state_path, state)
+            print(f"PR #{pr_num}: confirmed merged {sha} after transient command error", file=sys.stderr)
+            return "merged"
+
         pending.pop(key, None)
         save_state(state_path, state)
-        ev = {**ev, "action": "degrade", "reason": "merge_failed"}
-        print(f"PR #{pr_num}: merge failed: {exc}", file=sys.stderr)
-        handle_degrade(ev, repo=repo, state=state, state_path=state_path)
-        return False
+
+        if pr_state != "OPEN" or (pr_head and pr_head.lower() != sha.lower()):
+            print(
+                f"PR #{pr_num}: state={pr_state or 'unknown'} head={pr_head or 'unknown'} changed; skip degrade",
+                file=sys.stderr,
+            )
+            return "merge_skipped_changed"
+
+        if TRANSIENT_MERGE_ERR_RE.search(str(exc)):
+            print(f"PR #{pr_num}: transient merge error; will retry next tick without degrading", file=sys.stderr)
+            return "merge_transient_retry"
+
+        degraded_ev = {**ev, "action": "degrade", "reason": "merge_failed"}
+        handle_degrade(degraded_ev, repo=repo, state=state, state_path=state_path)
+        return "merge_failed_degraded"
 
     pending[key]["merged"] = True
     pending[key]["merged_at"] = to_iso(utc_now())
     save_state(state_path, state)
-    print(f"PR #{pr_num}: merged {sha}")
-    return True
+    print(f"PR #{pr_num}: merged {sha}", file=sys.stderr)
+    return "merged"
 
 
 def handle_degrade(
@@ -802,25 +890,19 @@ def handle_degrade(
 
     comment = "\n".join(_blocked_comment_lines(ev, count, escalated=escalated))
 
+    # 1) Post AUTO_MERGE_BLOCKED comments (MultiCA first so dispatch.py sees the requeue signal).
     for label, func in (
-        ("PR", lambda: post_pr_comment(repo, pr_num, comment)),
-        ("GitHub issue", lambda: post_issue_comment(repo, int(ev["gh_issue_number"]), comment) if ev.get("gh_issue_number") else None),
         ("MultiCA issue", lambda: post_multica_comment(str(ev["mc_issue_id"]), comment) if ev.get("mc_issue_id") else None),
+        ("GitHub issue", lambda: post_issue_comment(repo, int(ev["gh_issue_number"]), comment) if ev.get("gh_issue_number") else None),
+        ("PR", lambda: post_pr_comment(repo, pr_num, comment)),
     ):
         try:
             func()
-            print(f"PR #{pr_num}: posted AUTO_MERGE_BLOCKED to {label}")
+            print(f"PR #{pr_num}: posted AUTO_MERGE_BLOCKED to {label}", file=sys.stderr)
         except Exception as exc:
             print(f"PR #{pr_num}: failed to post to {label}: {exc}", file=sys.stderr)
 
-    target_mc = "blocked" if escalated else "in_progress"
-    if ev.get("mc_issue_id"):
-        try:
-            _run_checked(["multica", "issue", "status", str(ev["mc_issue_id"]), target_mc])
-            print(f"PR #{pr_num}: MultiCA {ev.get('mc_identifier') or ev['mc_issue_id']} -> {target_mc}")
-        except Exception as exc:
-            print(f"PR #{pr_num}: failed to move MultiCA to {target_mc}: {exc}", file=sys.stderr)
-
+    # 2) Switch GitHub label BEFORE moving MultiCA status (matches dispatch.py atomic order).
     if ev.get("gh_issue_number"):
         target_label = "task-blocked" if escalated else "task-agent-doing"
         try:
@@ -831,9 +913,21 @@ def handle_degrade(
                 existing_labels=set(ev.get("issue_labels") or []),
                 dry_run=False,
             )
-            print(f"PR #{pr_num}: GitHub issue #{ev['gh_issue_number']} -> {target_label}")
+            print(f"PR #{pr_num}: GitHub issue #{ev['gh_issue_number']} -> {target_label}", file=sys.stderr)
         except Exception as exc:
             print(f"PR #{pr_num}: failed to set GitHub label {target_label}: {exc}", file=sys.stderr)
+
+    # 3) Update MultiCA status (blocked uses --no-start; in_progress intentionally triggers Worker).
+    target_mc = "blocked" if escalated else "in_progress"
+    if ev.get("mc_issue_id"):
+        mc_cmd = ["multica", "issue", "status", str(ev["mc_issue_id"]), target_mc]
+        if escalated:
+            mc_cmd.append("--no-start")
+        try:
+            _run_checked(mc_cmd)
+            print(f"PR #{pr_num}: MultiCA {ev.get('mc_identifier') or ev['mc_issue_id']} -> {target_mc}", file=sys.stderr)
+        except Exception as exc:
+            print(f"PR #{pr_num}: failed to move MultiCA to {target_mc}: {exc}", file=sys.stderr)
 
     return {"escalated": escalated, "count": count}
 
@@ -843,6 +937,27 @@ def clear_failure_on_success(state: dict[str, Any], state_path: pathlib.Path, re
     key = f"{repo}#{pr_num}"
     if key in failures:
         failures.pop(key, None)
+        save_state(state_path, state)
+
+
+def prune_closed_pr_failures(
+    state: dict[str, Any],
+    state_path: pathlib.Path,
+    repo: str,
+    open_pr_numbers: set[int] | None,
+) -> None:
+    if open_pr_numbers is None:
+        return
+    failures = state.setdefault("failures", {})
+    prefix = f"{repo}#"
+    stale_keys = [
+        k
+        for k in list(failures.keys())
+        if k.startswith(prefix) and k[len(prefix) :].isdigit() and int(k[len(prefix) :]) not in open_pr_numbers
+    ]
+    if stale_keys:
+        for k in stale_keys:
+            failures.pop(k, None)
         save_state(state_path, state)
 
 
@@ -902,7 +1017,10 @@ def cmd_apply(args: argparse.Namespace) -> int:
                     )
                 actions.append(item)
             if state.get("pending_dispatch"):
-                print(f"[dry-run] pending dispatch keys: {sorted(state['pending_dispatch'])}")
+                print(
+                    f"[dry-run] pending dispatch keys: {sorted(state['pending_dispatch'])}",
+                    file=sys.stderr,
+                )
             print(
                 json.dumps(
                     {
@@ -923,21 +1041,20 @@ def cmd_apply(args: argparse.Namespace) -> int:
             processed = process_pending_dispatch(state, state_path=state_path, project=args.project)
 
         data = collect_evaluations(args.repo, args.project, args.base)
+        prune_closed_pr_failures(state, state_path, args.repo, data.get("open_pr_numbers"))
         results: list[dict[str, Any]] = []
         for ev in data["evaluations"]:
             action = ev.get("action")
             item = compact_evaluation(ev)
             if action == "merge":
-                ok = handle_merge(ev, repo=args.repo, state=state, state_path=state_path)
-                if ok:
+                merge_outcome = handle_merge(ev, repo=args.repo, state=state, state_path=state_path)
+                if merge_outcome == "merged":
                     clear_failure_on_success(state, state_path, args.repo, int(ev["pr_number"]))
-                item["result"] = "merged" if ok else "merge_failed_degraded"
+                item["result"] = merge_outcome
             elif action == "degrade":
                 outcome = handle_degrade(ev, repo=args.repo, state=state, state_path=state_path)
                 item["result"] = "escalated" if outcome["escalated"] else "degraded"
                 item["attempt"] = outcome["count"]
-            else:
-                clear_failure_on_success(state, state_path, args.repo, int(ev["pr_number"]))
             results.append(item)
 
         if state.get("pending_dispatch"):

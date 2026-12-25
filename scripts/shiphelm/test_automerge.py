@@ -110,9 +110,31 @@ class EvaluationTests(unittest.TestCase):
             pr = make_pr(comments=[base_card, {"createdAt": "2026-12-20T11:00:00Z", "body": text}])
             self.assertEqual(evaluate(pr)["reason"], "reset_after_pass")
 
+    def test_fenced_code_block_cannot_spoof_pass_and_sha_suffix_rejected(self):
+        spoof = make_pr(
+            comments=[
+                {
+                    "createdAt": "2026-12-20T10:00:00Z",
+                    "body": f"Example:\n```\nVERIFIER_RESULT: PASS\nVERIFIER_PR: 12\nVERIFIER_SHA: {SHA}\n```\n",
+                }
+            ]
+        )
+        self.assertEqual(evaluate(spoof)["reason"], "no_verifier_pass")
+        dirty_sha = make_pr(
+            comments=[
+                {
+                    "createdAt": "2026-12-20T10:00:00Z",
+                    "body": f"VERIFIER_RESULT: PASS\nVERIFIER_PR: 12\nVERIFIER_SHA: {SHA}-dirty",
+                }
+            ]
+        )
+        self.assertEqual(evaluate(dirty_sha)["reason"], "legacy_no_sha")
+
     def test_human_uat_reject_after_pass(self):
         gh = make_gh_issue(comments=[{"createdAt": "2026-12-20T11:00:00Z", "body": "HUMAN_UAT_REJECT: broken"}])
         self.assertEqual(evaluate(gh_issue=gh)["reason"], "human_uat_reject_after_pass")
+        same_sec = make_gh_issue(comments=[{"createdAt": "2026-12-20T10:00:00Z", "body": "HUMAN_UAT_REJECT: broken"}])
+        self.assertEqual(evaluate(gh_issue=same_sec)["reason"], "human_uat_reject_after_pass")
 
     def test_auto_close_keyword_skips(self):
         for body in ["Closes #7", "Fixes owner/repo#7", "Resolves https://github.com/o/r/issues/7"]:
@@ -144,10 +166,16 @@ class EvaluationTests(unittest.TestCase):
         self.assertEqual(args.project, "P")
 
     def test_resolve_issue_ref_unique_and_ambiguous(self):
-        mc = make_mc_issue(description="[GH #7] task")
-        self.assertEqual(automerge.resolve_gh_issue_number(make_pr(body="Refs #7"), [mc]), (7, None))
-        self.assertEqual(automerge.resolve_gh_issue_number(make_pr(body="Refs #7\nRefs #8"), [mc])[1], "ambiguous_issue_ref")
-        self.assertEqual(automerge.resolve_gh_issue_number(make_pr(body="SH-7"), [mc]), (7, None))
+        mc7 = make_mc_issue(description="[GH #7] task")
+        mc5 = make_mc_issue(id="mc-5", identifier="SH-5", description="[GH #5] dep")
+        self.assertEqual(automerge.resolve_gh_issue_number(make_pr(body="Refs #7"), [mc7]), (7, None))
+        # Explicit Refs #7 wins even when body mentions an upstream MultiCA identifier SH-5
+        self.assertEqual(
+            automerge.resolve_gh_issue_number(make_pr(body="Refs #7\nDepends on SH-5"), [mc7, mc5]),
+            (7, None),
+        )
+        self.assertEqual(automerge.resolve_gh_issue_number(make_pr(body="Refs #7\nRefs #8"), [mc7])[1], "ambiguous_issue_ref")
+        self.assertEqual(automerge.resolve_gh_issue_number(make_pr(body="SH-7"), [mc7]), (7, None))
 
 
 class StateAndApplyTests(unittest.TestCase):
@@ -168,13 +196,42 @@ class StateAndApplyTests(unittest.TestCase):
             return FakeProc()
 
         with mock.patch.object(automerge, "run_cmd", side_effect=fake_cmd):
-            ok = automerge.handle_merge(ev, repo="cumbersun/shiphelm", state=self.state, state_path=self.state_path)
-        self.assertTrue(ok)
+            outcome = automerge.handle_merge(ev, repo="cumbersun/shiphelm", state=self.state, state_path=self.state_path)
+        self.assertEqual(outcome, "merged")
         self.assertIn("--merge", calls[0])
         self.assertIn("--match-head-commit", calls[0])
         self.assertIn(SHA, calls[0])
         pending = json.loads(self.state_path.read_text())["pending_dispatch"]["cumbersun/shiphelm#12"]
         self.assertTrue(pending["merged"])
+
+    def test_handle_merge_error_recovers_if_actually_merged(self):
+        ev = evaluate()
+        with mock.patch.object(automerge, "run_cmd", return_value=FakeProc(returncode=1, stderr="unexpected EOF")), \
+             mock.patch.object(automerge, "gh_json", return_value={"state": "MERGED", "headRefOid": SHA, "mergedAt": "2026-12-20T12:00:00Z"}), \
+             mock.patch.object(automerge, "handle_degrade") as degrade_mock:
+            outcome = automerge.handle_merge(ev, repo="cumbersun/shiphelm", state=self.state, state_path=self.state_path)
+        self.assertEqual(outcome, "merged")
+        degrade_mock.assert_not_called()
+        pending = json.loads(self.state_path.read_text())["pending_dispatch"]["cumbersun/shiphelm#12"]
+        self.assertTrue(pending["merged"])
+
+    def test_handle_merge_error_skips_degrade_on_head_change_or_transient_error(self):
+        ev = evaluate()
+        # Head commit moved concurrently -> skip degrade
+        with mock.patch.object(automerge, "run_cmd", return_value=FakeProc(returncode=1, stderr="head mismatch")), \
+             mock.patch.object(automerge, "gh_json", return_value={"state": "OPEN", "headRefOid": SHA2}), \
+             mock.patch.object(automerge, "handle_degrade") as degrade_mock:
+            outcome = automerge.handle_merge(ev, repo="cumbersun/shiphelm", state=self.state, state_path=self.state_path)
+        self.assertEqual(outcome, "merge_skipped_changed")
+        degrade_mock.assert_not_called()
+
+        # Transient 503 -> retry next tick without degrading
+        with mock.patch.object(automerge, "run_cmd", return_value=FakeProc(returncode=1, stderr="HTTP 503 Service Unavailable")), \
+             mock.patch.object(automerge, "gh_json", return_value={"state": "OPEN", "headRefOid": SHA}), \
+             mock.patch.object(automerge, "handle_degrade") as degrade_mock:
+            outcome = automerge.handle_merge(ev, repo="cumbersun/shiphelm", state=self.state, state_path=self.state_path)
+        self.assertEqual(outcome, "merge_transient_retry")
+        degrade_mock.assert_not_called()
 
     def test_merge_failure_degrades_first_then_second_escalates(self):
         ev = evaluate(make_pr(mergeStateStatus="DIRTY"))
@@ -185,15 +242,70 @@ class StateAndApplyTests(unittest.TestCase):
             first = automerge.handle_degrade(ev, repo="cumbersun/shiphelm", state=self.state, state_path=self.state_path)
             self.assertFalse(first["escalated"])
             self.assertEqual(first["count"], 1)
-            self.assertTrue(any("in_progress" in c for c in calls))
-            self.assertTrue(any("task-agent-doing" in c for c in calls))
+            # Order check: MultiCA comment -> GitHub label -> MultiCA status
+            mc_comment_idx = next(i for i, c in enumerate(calls) if c[:4] == ["multica", "issue", "comment", "add"])
+            gh_label_idx = next(i for i, c in enumerate(calls) if "task-agent-doing" in c)
+            mc_status_idx = next(i for i, c in enumerate(calls) if c[:3] == ["multica", "issue", "status"] and "in_progress" in c)
+            self.assertLess(mc_comment_idx, gh_label_idx)
+            self.assertLess(gh_label_idx, mc_status_idx)
+
             second = automerge.handle_degrade(ev, repo="cumbersun/shiphelm", state=self.state, state_path=self.state_path)
             self.assertTrue(second["escalated"])
             self.assertEqual(second["count"], 2)
-            self.assertTrue(any("blocked" in c for c in calls))
+            self.assertTrue(any("blocked" in c and "--no-start" in c for c in calls))
             self.assertTrue(any("task-blocked" in c for c in calls))
         blocked = [c for c in calls if "comment" in c and "AUTO_MERGE_BLOCKED" in " ".join(c)]
         self.assertGreaterEqual(len(blocked), 2)
+
+    def test_cmd_apply_preserves_failure_count_across_skip_tick_and_emits_pure_json(self):
+        dirty_ev = evaluate(make_pr(mergeStateStatus="DIRTY"))
+        skip_ev = {**dirty_ev, "action": "skip", "reason": "reset_after_pass"}
+
+        def run_tick(ev_obj):
+            buf = io.StringIO()
+            with mock.patch.object(automerge, "validate_environment"), \
+                 mock.patch.object(automerge, "acquire_lock", return_value=mock.MagicMock()), \
+                 mock.patch.object(
+                     automerge,
+                     "collect_evaluations",
+                     return_value={
+                         "project_id": "p",
+                         "prs_scanned": 1,
+                         "open_pr_numbers": {12},
+                         "evaluations": [ev_obj],
+                     },
+                 ), \
+                 mock.patch.object(automerge, "run_cmd", return_value=FakeProc()):
+                with redirect_stdout(buf):
+                    rc = automerge.main(["apply", "--repo", "cumbersun/shiphelm", "--state-file", str(self.state_path)])
+            self.assertEqual(rc, 0)
+            return json.loads(buf.getvalue())
+
+        tick1 = run_tick(dirty_ev)
+        self.assertEqual(tick1["evaluations"][0]["result"], "degraded")
+        self.assertEqual(tick1["evaluations"][0]["attempt"], 1)
+
+        # Intermediate skip tick must NOT wipe failure count
+        run_tick(skip_ev)
+        saved = json.loads(self.state_path.read_text())
+        self.assertIn("cumbersun/shiphelm#12", saved["failures"])
+
+        # Second failure for same handover escalates to blocked
+        tick3 = run_tick(dirty_ev)
+        self.assertEqual(tick3["evaluations"][0]["result"], "escalated")
+        self.assertEqual(tick3["evaluations"][0]["attempt"], 2)
+
+    def test_pending_dispatch_batches_single_dispatch_apply_per_repo(self):
+        self.state["pending_dispatch"]["cumbersun/shiphelm#12"] = {
+            "repo": "cumbersun/shiphelm", "pr": 12, "sha": SHA, "merged": True, "comment_posted": True,
+        }
+        self.state["pending_dispatch"]["cumbersun/shiphelm#13"] = {
+            "repo": "cumbersun/shiphelm", "pr": 13, "sha": SHA2, "merged": True, "comment_posted": True,
+        }
+        with mock.patch.object(automerge, "run_dispatch_apply", return_value=(True, "ok")) as dispatch_mock:
+            done = automerge.process_pending_dispatch(self.state, state_path=self.state_path, project="ShipHelm")
+        self.assertEqual(done, ["cumbersun/shiphelm#12", "cumbersun/shiphelm#13"])
+        self.assertEqual(dispatch_mock.call_count, 1)
 
     def test_new_handover_resets_failure_count(self):
         ev = evaluate(make_pr(mergeStateStatus="DIRTY"))

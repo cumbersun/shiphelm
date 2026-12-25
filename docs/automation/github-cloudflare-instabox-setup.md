@@ -452,9 +452,9 @@ systemctl --user list-timers multica-quota-recover.timer --no-pager
 
 ---
 
-### 6.6 PR 自动合并（AutoMerge）定时器部署与验证（目标，未上线）
+### 6.6 PR 自动合并（AutoMerge）定时器部署与验证
 
-为消除“Verifier 已 `VERIFIER_RESULT: PASS` 但无人合并 PR，导致下游 `DEPENDS_ON` 依赖链永久停在 `waiting_deps`”的断链，目标方案由本机 0-Token 脚本 `scripts/shiphelm/automerge.py` 在严格门禁下自动执行 `gh pr merge <N> --merge --match-head-commit <sha>`，合并后触发 `dispatch.py apply` 解锁下游。完整门禁、降级与文书约定见 [MultiCA 自动化工作流 §4.1](../automation/multica-workflow.md#41-角色职责精简三角色)。以下 unit 与命令仅为部署预案，**尚未在本机启用**，待脚本、测试与 Verifier 卡片新字段（`VERIFIER_PR` / `VERIFIER_SHA`）落地后再执行：
+为消除“Verifier 已 `VERIFIER_RESULT: PASS` 但无人合并 PR，导致下游 `DEPENDS_ON` 依赖链永久停在 `waiting_deps`”的断链，本机 0-Token 脚本 `scripts/shiphelm/automerge.py` 在严格门禁下自动执行 `gh pr merge <N> --merge --match-head-commit <sha>`，合并后触发 `dispatch.py apply` 解锁下游。完整门禁、降级与文书约定见 [MultiCA 自动化工作流 §4.1](../automation/multica-workflow.md#41-角色职责精简三角色)。本机已启用 `shiphelm-automerge.timer` 且 Verifier 卡片模板已补充 `VERIFIER_PR` / `VERIFIER_SHA` 字段：
 
 ```bash
 # 0. 预检：脚本启动会先校验 gh auth status 与 multica daemon status，认证失效直接非 0 退出

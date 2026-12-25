@@ -256,6 +256,28 @@ def is_quota_failure(run: dict[str, Any]) -> bool:
     return bool(err and QUOTA_ERROR_RE.search(err))
 
 
+def strip_fenced_code_blocks(text: str) -> str:
+    """Remove Markdown fenced code blocks (``` or ~~~) so examples never spoof headers."""
+    out_lines: list[str] = []
+    fence_char: str | None = None
+    fence_len = 0
+    for line in (text or "").splitlines():
+        stripped = line.lstrip()
+        if fence_char is None:
+            match = re.match(r"^(`{3,}|~{3,})", stripped)
+            if match:
+                fence_char = match.group(1)[0]
+                fence_len = len(match.group(1))
+                continue
+            out_lines.append(line)
+        else:
+            close_match = re.match(rf"^{re.escape(fence_char)}{{{fence_len},}}\s*$", stripped)
+            if close_match:
+                fence_char = None
+                fence_len = 0
+    return "\n".join(out_lines)
+
+
 def has_verifier_pass_since_last_handover(comments: list[dict[str, Any]]) -> bool:
     """Return True if the latest line-anchored verification decision is PASS after any later handover/reject."""
     ordered = sorted(comments, key=lambda c: c.get("created_at") or "")

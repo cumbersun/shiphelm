@@ -19,7 +19,7 @@ Instabox 与 MultiCA 上已完成以下基础接入（具体 workspace / project
 - **项目与仓库绑定**：MultiCA workspace `ShipHelm`（slug：`shiphelm`）、project `ShipHelm` 已绑定本机 `/data/home/shiphelm`（`worktree` 模式）。
 - **已注册的三个 Agent（反向异构组合 + PR 交接 + 决策卡片模式）**：
   - `ShipHelm Worker`：绑定本机 `Antigravity` Runtime，单 Agent 并发上限 **`2`**（开发实现、遵循模块规则、本地自检、推送任务分支并创建指向 `main` 的 PR，正文写 `Refs #<N>` 严禁自动关单，交付 `pr_number`/`base_sha`/`head_sha` 及**小白可直接照做的人类验收步骤**）。
-  - `ShipHelm Verifier`：绑定本机 `Codex` Runtime，单 Agent 并发上限 **`1`**（全程留在自身 worktree 不切分支，基于 `gh pr view`/`pr diff`/`pr checks` 审验精确 PR commit、GitHub Actions PR CI 与本地证据，输出**人类验收决策卡片**并双边贴到 MultiCA 与 GitHub PR 评论区，最大 3 次打回与 GitHub 标签同步，绝不关单或合 PR；PR 合并目标由 0-Token AutoMerge 定时器执行，当前未上线、仍由维护者人工合并）。
+  - `ShipHelm Verifier`：绑定本机 `Codex` Runtime，单 Agent 并发上限 **`1`**（全程留在自身 worktree 不切分支，基于 `gh pr view`/`pr diff`/`pr checks` 审验精确 PR commit、GitHub Actions PR CI 与本地证据，输出**人类验收决策卡片**并双边贴到 MultiCA 与 GitHub PR 评论区，最大 3 次打回与 GitHub 标签同步，绝不关单或合 PR；PR 合并由 0-Token AutoMerge 定时器执行，缺 `VERIFIER_PR`/`VERIFIER_SHA` 的历史卡片仍由维护者人工合并）。
   - `ShipHelm Dispatcher`：绑定本机 `Codex` Runtime，单 Agent 并发上限 **`1`**（GitHub `task-todo` 幂等去重派单、通过 `multica agent tasks` 统计活跃 Run 配额、巡检并恢复崩溃/超时/断线的孤儿 Run 与状态同步）。
 - **已配置的自动化**：
   - **MultiCA Workflow 状态自动交接（`Default`）**：不新增自定义状态，仅在 `in_progress → ShipHelm Worker`、`in_review → ShipHelm Verifier` 启用 `--route-by-instructions`。
@@ -171,16 +171,16 @@ Instabox Free 机器存在 **30 分钟固定空闲暂停**与**单次最长 8 �
 
 ### 4.1 角色职责（精简三角色）
 
-在当前单机 3 并发与 8 小时窗口下，将**静态代码审查**与**动态功能验证**合并为一个独立角色 **`Verifier`**（避免双倍冷启动、重复通读 diff 烧 Token 与多跳交接摩擦），但在单次 Verifier Run 内部强制实行**两阶段串行门禁**（先审后测，不通过直接打回）。下表另列 **AutoMerge 定时器**（系统级 0-Token 组件，不是 Agent 角色；**目标，未上线**）：
+在当前单机 3 并发与 8 小时窗口下，将**静态代码审查**与**动态功能验证**合并为一个独立角色 **`Verifier`**（避免双倍冷启动、重复通读 diff 烧 Token 与多跳交接摩擦），但在单次 Verifier Run 内部强制实行**两阶段串行门禁**（先审后测，不通过直接打回）。下表另列 **AutoMerge 定时器**（系统级 0-Token 组件，不是 Agent 角色）：
 
 | 角色 | 并发配额 | 职责边界 | 禁止事项 |
 | --- | --- | --- | --- |
 | **Dispatcher** | **≤ 1** | 负责入站派单与异常 Run 恢复：<br>1) **异常中断 Run 巡检（每次运行最先执行）**：检查 `in_progress` / `in_review` 下 `multica issue runs --active` 为空、非 `PASS` 待人工验收、且最新 Run 异常终止的孤儿 Issue，通过 `multica issue rerun-task <run-id>` 最多自动恢复 **1 次**（记录 `DISPATCHER_RECOVERY_ATTEMPT: 1/1`），仍失败则置 `blocked` + GitHub `task-failed`/`task-blocked` 转人工；<br>2) **入站去重派单**：通过 `multica agent tasks` 统计真实活跃 Run 实施限流（`Worker ≤ 2`、`Verifier ≤ 1`）、拦截共享文件冲突、将 GitHub `task-todo` 切为 `task-agent-doing` 并把 MultiCA 推入 `in_progress` | 不直接改业务代码；不干预正常执行中的 `in_progress ↔ in_review` Workflow 流转；对存在活跃 Run 或已 `PASS` 的 Issue 绝不重复触发 |
 | **Worker** | **≤ 2** | 由 Workflow `in_progress` 触发：先读取关联 GitHub Issue 正文及评论，若存在 `PLAN_SPEC_VERSION` 评论则以最新一条 `PLAN_SPEC` 的 `TASK_TYPE`、生效授权范围（含需更新 `docs/`）与 WBS 清单为基准（不再重做任务类型分类），先对照最新 `main` review 并细化方案（局部细节微调在交接评论说明；若方案不合理或需扩权则先发 `PLAN_REVIEW_FEEDBACK` 评论并切 `blocked`/`task-blocked`）；在隔离 worktree 中开发实现、**先读取受影响模块对应规则**、落实方案中的技术文档更新（如有）与局部自检（前端 UI 变更跑本地 Playwright 真实浏览器并贴证据）、**在任务分支 commit 并推送到 `origin`**（确保不混入无关 `chore(agent): baseline` 脏提交）、创建/更新指向 `main` 的 PR（正文写 `Refs #<N>` 严禁写 `Closes/Fixes`），并在 PR 正文与交接评论中提供**“人类验收步骤（小白可直接照做）”**（含前置准备、可复制命令/操作路径与预期结果）；核对 PR `headRefOid == 本地 HEAD SHA` 后发表交接评论并移至 `in_review`；遇阻塞移至 `blocked` 并同步 GitHub `task-blocked` | 不得未读模块规则盲改；不得擅自推翻 `PLAN_SPEC` 或跨泳道越界修改共享文件；不得省略小白版人类验收步骤；不得在 PR 正文写自动关单关键字；不得直接合入或推送 `main` |
 | **Verifier（基于 PR 的独立审验官）** | **≤ 1** | 由 Workflow `in_review` 触发（与 Worker 独立会话、异构模型），**全程留在自身 worktree 不切分支、不 checkout Worker 代码**，通过 `/usr/bin/gh` 审验精确 PR：<br>**阶段 0（幂等短路 + PR 与 PLAN_SPEC 核验）**：读取 GitHub Issue 正文与最新 `PLAN_SPEC_VERSION` 评论（如有）；若最新 `head_sha` 已有 `VERIFIER_RESULT: PASS` 则立即退出；否则用 `gh pr view` 核验 PR 为 `OPEN`、目标为 `main`、`headRefOid == 交付 head_sha` 且正文无自动关单词。<br>**阶段 A（静态审查 + 方案与验收步骤核查）**：按 `gh pr diff --name-only` 精准读取命中模块的 `AGENTS.md`，审查 `gh pr diff` 的公开卫生、安全边界、改动范围（以最新 `PLAN_SPEC` 生效授权为准，核对技术文档编写/更新、编码与验证是否齐全）、跨端契约与模块禁令，并检查 Worker 是否给出了清晰可照做的小白版人类验收步骤。<br>**阶段 B（PR Checks、逐条场景核验与决策卡片输出）**：用 `gh pr checks` 核验 GitHub Actions PR CI 全部通过、复核 Worker 本地证据并逐条核验每条验收场景；将结构化**“人类验收决策卡片”**（醒目结论横幅能否合并 PR + 概况表 + 逐条用例通过/失败表 + 小白版 dev 验收步骤）**同时**发到 MultiCA 与 GitHub PR 评论区。**PASS** 保持 `in_review` 并同步 GitHub `task-reviewing`；**打回 ≤ 3 次** 退回 `in_progress`；**打回 > 3 次** 或安全阻断移至 `blocked` + `task-blocked` | 不直接修改业务代码；不得 `git checkout`/`git switch` 切 Worker 分支；不得声称在本地重跑了 Worker 测试；不得由 Agent 自行 `gh pr merge`、不得关闭 GitHub Issue、不得部署 dev（PR 合并交由本节目标 AutoMerge 门禁执行；上线前由维护者人工合并） |
-| **AutoMerge（0-Token 定时合并器，目标，未上线）** | **N/A（系统定时器）** | 本机 `systemd --user` 每 5 分钟运行 `scripts/shiphelm/automerge.py`（`flock` 互斥，全程 0 Token），仅在全部合并门禁通过后执行 `gh pr merge <N> --merge --match-head-commit <sha>`，消除“Verifier PASS 但无人合并”导致的依赖链中断：<br>1) 门禁全过 → 合并进 `main`、PR 评论 `AUTO_MERGE: done (sha=…, mode=merge)` → 记录待办并触发 `dispatch.py apply` 解锁下游 `DEPENDS_ON`（锁被占用时下轮重试，绝不静默丢弃）；<br>2) `mergeStateStatus == DIRTY`（冲突不可合）或 `gh pr merge` 失败 → PR + GitHub Issue + MultiCA 三处贴 `AUTO_MERGE_BLOCKED`，工单 `in_review → in_progress`、GitHub 标签 `task-reviewing → task-agent-doing`（Worker 在同一 PR rebase 后重走 Verifier）；<br>3) 同一 PR 自上次 Worker 交接起**连续** auto-merge 失败 2 次 → `blocked` + `task-blocked` 转人工 | 不修改业务代码；不改写 Worker 分支；不合并未通过全部门禁的 PR；不关闭 GitHub Issue；不部署 dev；不干预 5h 额度恢复 |
+| **AutoMerge（0-Token 定时合并器）** | **N/A（系统定时器）** | 本机 `systemd --user` 每 5 分钟运行 `scripts/shiphelm/automerge.py`（`flock` 互斥，全程 0 Token），仅在全部合并门禁通过后执行 `gh pr merge <N> --merge --match-head-commit <sha>`，消除“Verifier PASS 但无人合并”导致的依赖链中断：<br>1) 门禁全过 → 合并进 `main`、PR 评论 `AUTO_MERGE: done (sha=…, mode=merge)` → 记录待办并触发 `dispatch.py apply` 解锁下游 `DEPENDS_ON`（锁被占用时下轮重试，绝不静默丢弃）；<br>2) `mergeStateStatus == DIRTY`（冲突不可合）或 `gh pr merge` 失败 → PR + GitHub Issue + MultiCA 三处贴 `AUTO_MERGE_BLOCKED`，工单 `in_review → in_progress`、GitHub 标签 `task-reviewing → task-agent-doing`（Worker 在同一 PR rebase 后重走 Verifier）；<br>3) 同一 PR 自上次 Worker 交接起**连续** auto-merge 失败 2 次 → `blocked` + `task-blocked` 转人工 | 不修改业务代码；不改写 Worker 分支；不合并未通过全部门禁的 PR；不关闭 GitHub Issue；不部署 dev；不干预 5h 额度恢复 |
 
-#### PR 自动合并（AutoMerge）方案（目标，未上线）
+#### PR 自动合并（AutoMerge）方案
 
 由 `scripts/shiphelm/automerge.py` 确定性执行，避免在 Verifier 的 LLM 会话里主观裁定“范围外 CI 失败是否可豁免”，也避免“人类必须先手动合并 PR 才能让下游 `DEPENDENCY_GATE: merged` 解锁”的自动化断链。**只有新格式 PASS 决策卡片才会被自动合并**；任意一项门禁不满足即跳过并记录原因（Fail-Closed，不猜测）：
 
@@ -192,14 +192,14 @@ Instabox Free 机器存在 **30 分钟固定空闲暂停**与**单次最长 8 �
 6. `statusCheckRollup` 有至少一条检查、全部已终态且无进行中项（`IN_PROGRESS`/`QUEUED`/`WAITING`），同时 `mergeStateStatus != UNKNOWN`。**不要求全绿**，以适配 `main` 基线已有且属授权范围外的预存 CI 失败；`BEHIND` 不阻断合并（本仓为私有 Free 仓库，无分支保护，`--merge` 可直接生成合并提交），仅 `DIRTY` 触发降级；
 7. 合并命令显式带 `--match-head-commit <sha>` 防止竞态（无分支保护时这是唯一的服务端防误合校验，其余门禁均为客户端脚本约束）。
 
-**Verifier 决策卡片机器可读元数据（目标，未上线；当前 Verifier 输出不含此字段）**：上线 AutoMerge 前，先在 Verifier 的卡片模板中于首行 `VERIFIER_RESULT: PASS` 之后追加两行固定字段，再启用 timer：
+**Verifier 决策卡片机器可读元数据**：Verifier 卡片模板在首行 `VERIFIER_RESULT: PASS` 之后固定输出两行字段，供 AutoMerge 精确绑定 PR 与 40 位提交哈希：
 
 ```
 VERIFIER_PR: <PR 编号>
 VERIFIER_SHA: <40 位 headRefOid>
 ```
 
-**合并后动作与降级**：合并成功后 PR 评论 `AUTO_MERGE: done (sha=…, mode=merge)`，GitHub 标签保持 `task-reviewing` 不变，MultiCA 默认在 PR 合并时自动置 `done`（代码侧收口，**不代表人类 dev 验收通过**）。随后每轮用持久化待办（`~/.local/state/shiphelm-automerge.json` 记录"已合并但尚未完成派单刷新"的 PR）调用一次 `python3 scripts/shiphelm/dispatch.py apply`：`dispatch.py apply` 使用**它自己的锁** `shiphelm-dispatch.lock`，若与 Webhook 触发的 Dispatcher 冲突会输出 `{"skipped": true, ...}` 并返回 0，因此必须把 `skipped` 或异常视为**未完成**并在下一轮重试，直到 `dispatch.py` 不再返回 skipped 才清除待办（即使脚本在合并后崩溃也不会丢）。`AUTO_MERGE_BLOCKED` 同时写入 PR、GitHub Issue 与 MultiCA 工单评论（Worker 读的是 GitHub Issue 正文/评论与 MultiCA），并在 `_multica_common.has_verifier_pass_since_last_handover` 中纳入 reset 信号，避免退回后残留 PASS 态导致 `dispatch.py`/`quota-recover.py` 误判。失败计数按"自上次 Worker 交接起连续失败次数"统计，Worker 新交接或 PR head 变更即归零，与"3 次打回"独立。退回 `in_progress` 后由 Workflow 触发新 Worker Run；在 Worker 新 Run 注册为活跃之前，Dispatcher 不得按 `orphan_no_runs` 重跑旧 Worker Run（实现时需为刚退回的 Issue 加宽限或检查最新交接评论，避免同一 Issue 出现双 Worker）。触发方式采用本机 `systemd --user` 5 分钟 timer（0-Token、复用本机 `gh` 身份），脚本启动先校验 `gh auth status` 与 `multica daemon status`（认证失效按错误处理并退出非 0，不伪装成"无待办"）；部署与验证见 [接入指南 6.6 节](github-cloudflare-instabox-setup.md#66-pr-自动合并automerge定时器部署与验证目标未上线)。
+**合并后动作与降级**：合并成功后 PR 评论 `AUTO_MERGE: done (sha=…, mode=merge)`，GitHub 标签保持 `task-reviewing` 不变，MultiCA 默认在 PR 合并时自动置 `done`（代码侧收口，**不代表人类 dev 验收通过**）。随后每轮用持久化待办（`~/.local/state/shiphelm-automerge.json` 记录"已合并但尚未完成派单刷新"的 PR）调用一次 `python3 scripts/shiphelm/dispatch.py apply`：`dispatch.py apply` 使用**它自己的锁** `shiphelm-dispatch.lock`，若与 Webhook 触发的 Dispatcher 冲突会输出 `{"skipped": true, ...}` 并返回 0，因此必须把 `skipped` 或异常视为**未完成**并在下一轮重试，直到 `dispatch.py` 不再返回 skipped 才清除待办（即使脚本在合并后崩溃也不会丢）。`AUTO_MERGE_BLOCKED` 同时写入 PR、GitHub Issue 与 MultiCA 工单评论（Worker 读的是 GitHub Issue 正文/评论与 MultiCA），并在 `_multica_common.has_verifier_pass_since_last_handover` 中纳入 reset 信号，避免退回后残留 PASS 态导致 `dispatch.py`/`quota-recover.py` 误判。失败计数按"自上次 Worker 交接起连续失败次数"统计，Worker 新交接或 PR head 变更即归零，与"3 次打回"独立。退回 `in_progress` 后由 Workflow 触发新 Worker Run；在 Worker 新 Run 注册为活跃之前，Dispatcher 不得按 `orphan_no_runs` 重跑旧 Worker Run（实现时需为刚退回的 Issue 加宽限或检查最新交接评论，避免同一 Issue 出现双 Worker）。触发方式采用本机 `systemd --user` 5 分钟 timer（0-Token、复用本机 `gh` 身份），脚本启动先校验 `gh auth status` 与 `multica daemon status`（认证失效按错误处理并退出非 0，不伪装成"无待办"）；部署与验证见 [接入指南 6.6 节](github-cloudflare-instabox-setup.md#66-pr-自动合并automerge定时器部署与验证)。
 
 **Dispatcher 派单判定硬规则（由 [scripts/shiphelm/dispatch.py](../../scripts/shiphelm/dispatch.py) 确定性执行）**：
 
@@ -292,7 +292,7 @@ flowchart TD
   J -->|"环境恢复移回 in_review (触发幂等短路)"| F
 ```
 
-> AutoMerge 为**目标状态（未上线）**；当前阶段 F 后仍由维护者人工合并 PR 进 `main`（见下方时序图 `else 现状` 分支）。
+> 缺 `VERIFIER_PR` / `VERIFIER_SHA` 字段的存量 PASS 卡片（`legacy_no_sha`）不会触发自动合并，仍由维护者人工合并进 `main`。
 
 ### 6.2 角色与 Workflow 交接时序图
 
@@ -328,7 +328,7 @@ sequenceDiagram
   else 阶段 A + 阶段 B 全部通过 (PASS)
     VF->>GH: 在 PR 评论区贴绿色决策卡片 (VERIFIER_PR + VERIFIER_SHA, 可合并 + 逐条核验表 + 小白版 dev 步骤)
     VF->>WF: 发 VERIFIER_RESULT: PASS -> 停留 in_review
-    opt 目标方案: AutoMerge 定时器执行 (尚未上线)
+    opt AutoMerge 定时器执行（已上线）
       AM->>GH: 每 5min 巡检 OPEN PR: 核对 PASS + VERIFIER_SHA==headRefOid + 有 check 且无进行中项 + 正文无 Closes
       AM->>GH: gh pr merge <N> --merge --match-head-commit <sha> + PR 评论 AUTO_MERGE: done
       AM->>DP: 调用 dispatch.py apply -> 下游 DEPENDS_ON 依赖解锁 (被锁跳过则持久待办下轮重试)
@@ -338,7 +338,7 @@ sequenceDiagram
         AM->>WF: in_review -> in_progress (Worker 同一 PR rebase 并重走 Verifier); 自上次交接连续 2 次失败 -> blocked + task-blocked
       end
     end
-    Note over GH,USR: 现状 (AutoMerge 未上线): 维护者手动合并 PR 进 main
+    Note over GH,USR: 历史卡片 (legacy_no_sha): 维护者手动合并 PR 进 main
     USR->>DEV: 发布最新 main 到 dev -> 跑 shiphelm-uat guide 批量实测
     USR->>GH: 跑 shiphelm-uat close-merged (一键 wbs-done 关 GitHub + 同步 MultiCA done)
   end
@@ -347,11 +347,11 @@ sequenceDiagram
 ### 6.3 关键执行契约
 
 1. **PR 交接与小白版验收步骤**：日常保持 `/data/home/shiphelm` 源仓洁净；Worker 推送前须核对 `git log origin/main..HEAD` 不混入无关 `chore(agent): baseline` 提交，创建/更新指向 `main` 的 PR（正文写 `Refs #<N>`，严禁写 `Closes/Fixes` 自动关单），并必须在 PR 正文与交接评论中写出**把人类当作初学者、可直接照做的验收步骤**（含前置准备、可复制执行的命令或精确界面点击步骤、以及预期看到的结果），核对 PR `headRefOid == 本地 HEAD SHA` 后再交接。
-2. **Verifier 零切分支审验与“人类验收决策卡片”**：MultiCA 平台要求 Agent 停留在各自任务分支上（禁止在当前 worktree 切分支或 detached HEAD）。Verifier 仅通过 `/usr/bin/gh -R cumbersun/shiphelm pr view / pr diff / pr checks` 审验精确 PR 提交，**不在本地 checkout Worker 代码，也不由 Agent 直接合并 PR 或关 Issue**；动态自动化测试由 [.github/workflows/pr-checks.yml](../../.github/workflows/pr-checks.yml) 在 PR head 上运行，前端真实浏览器验收由 Worker 本地用 `playwright-core` 跑完贴证据、Verifier 复核。Verifier 必须输出**人类验收决策卡片**（首行保留 `VERIFIER_RESULT: PASS/REJECT/BLOCKED`；**目标，未上线**：PASS 卡片紧随 `VERIFIER_PR: <N>` 与 `VERIFIER_SHA: <40位headRefOid>` 两行机器可读字段，当前存量卡片尚无该字段，AutoMerge 上线前须先更新 Verifier 模板；顶部结论横幅一眼标明能否合并 PR，紧跟概况表、逐条验收场景/用例通过与否及原因表、以及小白版 dev 验收步骤）并**同步发到 MultiCA 与 GitHub PR 评论区**。
+2. **Verifier 零切分支审验与“人类验收决策卡片”**：MultiCA 平台要求 Agent 停留在各自任务分支上（禁止在当前 worktree 切分支或 detached HEAD）。Verifier 仅通过 `/usr/bin/gh -R cumbersun/shiphelm pr view / pr diff / pr checks` 审验精确 PR 提交，**不在本地 checkout Worker 代码，也不由 Agent 直接合并 PR 或关 Issue**；动态自动化测试由 [.github/workflows/pr-checks.yml](../../.github/workflows/pr-checks.yml) 在 PR head 上运行，前端真实浏览器验收由 Worker 本地用 `playwright-core` 跑完贴证据、Verifier 复核。Verifier 必须输出**人类验收决策卡片**（首行保留 `VERIFIER_RESULT: PASS/REJECT/BLOCKED`，紧随 `VERIFIER_PR: <N>` 与 `VERIFIER_SHA: <40位headRefOid>` 两行机器可读字段供 AutoMerge 精确绑定；顶部结论横幅一眼标明能否合并 PR，紧跟概况表、逐条验收场景/用例通过与否及原因表、以及小白版 dev 验收步骤）并**同步发到 MultiCA 与 GitHub PR 评论区**。
 3. **打回计数与人工介入上限（硬规则）**：Verifier 阶段 A 与阶段 B 共享同一 Issue 的累计打回计数 `N = prior_rejections + 1`，**最大允许 3 次打回**。`N <= 3` 时输出 `VERIFIER_RESULT: REJECT`（`rejection_count: N/3`）并退回 `in_progress` 由 Worker 在**同一 PR** 追加提交修复；`N > 3`（超过最大 3 次）时输出 `VERIFIER_RESULT: BLOCKED` 并移至 `blocked` + 同步 GitHub `task-blocked`，汇总前 3 轮根因与 PR 链接**转人工介入**。
 4. **合并 PR、dev 批量验收与一键双边收单（方案 A）**：
    - 只有 Verifier 输出 `VERIFIER_RESULT: PASS`（GitHub 切为 `task-reviewing`、PR 评论区贴绿色决策卡片）的 PR 才允许进入合并与 dev 验收阶段；**Verifier 绝不代为关闭 Issue**。
-   - **合并方式（目标，未上线）**：由 §4.1 的 0-Token AutoMerge 定时器在 PASS + `VERIFIER_SHA == headRefOid` + 门禁全过的前提下自动执行 `gh pr merge` 并调用 `dispatch.py apply` 解锁下游（锁被占用时按持久待办重试）；`DIRTY` 冲突时自动退回 Worker rebase。上线前仍由维护者在 GitHub 手动合并进 `main`（`shiphelm-uat list` 的“🟡 待合并 PR”分组即为此阶段清单）。
+   - **合并方式**：由 §4.1 的 0-Token AutoMerge 定时器在 PASS + `VERIFIER_SHA == headRefOid` + 门禁全过的前提下自动执行 `gh pr merge` 并调用 `dispatch.py apply` 解锁下游（锁被占用时按持久待办重试）；`DIRTY` 冲突时自动退回 Worker rebase。缺新字段的历史卡片（`legacy_no_sha`）仍由维护者在 GitHub 手动合并进 `main`（`shiphelm-uat list` 的“🟡 待合并 PR”分组即为此阶段清单）。
    - **dev 批量验证节奏**：合并进 `main` 后 → 将 `main` 发布到 dev → 本机运行 `shiphelm-uat list` / `shiphelm-uat guide` 获取自动汇总的小白版验收手册并一次性实测 → 测完执行 `shiphelm-uat close-merged`（或 `--exclude <N>` + `shiphelm-uat reject <N> "<现象>"`）一键完成 GitHub `wbs-done` 关单与 MultiCA `done` 同步（脚本见 [scripts/shiphelm/uat.py](../../scripts/shiphelm/uat.py)）。
    - **零漂移兜底**：本机每 5 分钟运行的 [scripts/shiphelm/multica-quota-recover.py](../../scripts/shiphelm/multica-quota-recover.py) 同时巡检已关闭或已贴 `wbs-done` 的 GitHub Issue，自动将对应 MultiCA Issue 同步为 `done`（并在网页直接关单时自动把残留 `task-reviewing` 归一化为 `wbs-done`）。
 

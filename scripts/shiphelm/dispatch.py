@@ -45,6 +45,7 @@ if str(SCRIPT_DIR) not in sys.path:
 from _multica_common import (  # noqa: E402
     ABNORMAL_RUN_STATUSES,
     ACTIVE_RUN_STATUSES,
+    AUTO_MERGE_BLOCKED_RE,
     DEFAULT_PROJECT,
     DEFAULT_REPO,
     TASK_LABELS,
@@ -61,6 +62,7 @@ from _multica_common import (  # noqa: E402
     resolve_project_id,
     run_cmd,
     select_primary_mc_issue,
+    strip_fenced_code_blocks,
     unwrap_list,
 )
 
@@ -140,7 +142,7 @@ def recent_automerge_requeue(
         return False
     for comment in comments or []:
         content = str(comment.get("content") or comment.get("body") or "")
-        if not re.search(r"^\s*(?:\*\*)?AUTO_MERGE_BLOCKED\b", content, re.IGNORECASE | re.MULTILINE):
+        if not AUTO_MERGE_BLOCKED_RE.search(content):
             continue
         created = parse_iso(str(comment.get("created_at") or comment.get("createdAt") or ""))
         if created is None:
@@ -150,28 +152,6 @@ def recent_automerge_requeue(
         if (now - created).total_seconds() <= grace_seconds and created <= now + dt.timedelta(seconds=5):
             return True
     return False
-
-
-def strip_fenced_code_blocks(text: str) -> str:
-    """Remove Markdown fenced code blocks (``` or ~~~) so examples never spoof headers."""
-    out_lines: list[str] = []
-    fence_char: str | None = None
-    fence_len = 0
-    for line in (text or "").splitlines():
-        stripped = line.lstrip()
-        if fence_char is None:
-            match = re.match(r"^(`{3,}|~{3,})", stripped)
-            if match:
-                fence_char = match.group(1)[0]
-                fence_len = len(match.group(1))
-                continue
-            out_lines.append(line)
-        else:
-            close_match = re.match(rf"^{re.escape(fence_char)}{{{fence_len},}}\s*$", stripped)
-            if close_match:
-                fence_char = None
-                fence_len = 0
-    return "\n".join(out_lines)
 
 
 def _top_header_block(text: str) -> str:
