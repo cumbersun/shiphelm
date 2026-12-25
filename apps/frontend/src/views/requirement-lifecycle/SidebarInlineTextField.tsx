@@ -1,7 +1,7 @@
 import { PropertyEmptyValue } from '@/ui/PropertyEmptyValue';
 import { usePropertyEditFocus } from '@/ui/usePropertyEditFocus';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Input as GateInput } from '@gate/gate-ui';
+import { Input as GateInput } from '@/ui/compat';
 import { notifyRequirementDetailEditStart, useRequirementDetailEditReset } from './requirementDetailEditSession';
 import {
     SIDEBAR_FIELD_LEADING_CLASS,

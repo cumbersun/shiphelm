@@ -27,8 +27,8 @@ vi.mock('@/api/requirementApi', () => ({
     fetchRequirementArtifactContent: vi.fn(),
     invalidateRequirementCollectionQueries: vi.fn(),
 }));
-vi.mock('@gate/gate-ui', async (importOriginal) => ({
-    ...await importOriginal<typeof import('@gate/gate-ui')>(),
+vi.mock('@/ui/compat', async (importOriginal) => ({
+    ...await importOriginal<typeof import('@/ui/compat')>(),
     Alert: ({ title, children }: { title: string; children: React.ReactNode }) => <div>{title}{children}</div>,
     Button: ({ children, onClick, disabled }: { children: React.ReactNode; onClick?: () => void; disabled?: boolean }) => <button disabled={disabled} onClick={onClick}>{children}</button>,
     Textarea: () => <textarea />,

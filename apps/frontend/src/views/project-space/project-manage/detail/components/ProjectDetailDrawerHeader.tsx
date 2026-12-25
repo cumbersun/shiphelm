@@ -6,7 +6,7 @@ import { DetailHeaderActions } from '@/ui/DetailHeaderActions';
  * @description 项目详情抽屉顶栏：标题编辑与操作区（图标对齐需求详情 BoardPageV5）
  * @owner miquel-fe
  */
-import { showNotification } from '@gate/gate-ui';
+import { showNotification } from '@/ui/compat';
 import { InlineLoading } from '@/ui/InlineLoading';
 import { DetailNumberCopy, copyDetailNumber } from '@/views/requirement-lifecycle/DetailNumberCopy';
 import { ProjectPropertiesToggle } from './ProjectDetailLayout';

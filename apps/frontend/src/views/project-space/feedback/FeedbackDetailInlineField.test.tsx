@@ -6,8 +6,8 @@ import { FeedbackDetailInlineField } from './FeedbackDetailInlineField';
 
 vi.mock('@/ui', () => ({}));
 vi.mock('./FeedbackDateTimePicker', () => ({ FeedbackDateTimePicker: () => null }));
-vi.mock('@gate/gate-ui', async () => ({
-    ...await vi.importActual<typeof import('@gate/gate-ui')>('@gate/gate-ui'),
+vi.mock('@/ui/compat', async () => ({
+    ...await vi.importActual<typeof import('@/ui/compat')>('@/ui/compat'),
     Select: ({ onChange, onDropdownClose }: any) => <div><button onClick={() => onChange('b')}>选择 B</button><button onClick={onDropdownClose}>关闭选项</button></div>,
     SearchMultiSelect: ({ onChange, onDropdownClose }: any) => <div><button onClick={() => onChange(['b'])}>勾选 B</button><button onClick={() => onChange([])}>清空</button><button onClick={onDropdownClose}>关闭选项</button></div>,
 }));

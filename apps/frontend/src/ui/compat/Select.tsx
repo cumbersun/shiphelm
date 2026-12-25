@@ -122,6 +122,7 @@ export interface SelectBaseProps extends CompatStyleShorthandProps {
     triggerSearchBoxFocus?: boolean;
     filter?: SelectFilterFn;
     nothingFound?: ReactNode;
+    emptyLabel?: ReactNode;
     leftSection?: ReactNode;
     rightSection?: ReactNode;
     noDefaultIcon?: boolean;
@@ -274,6 +275,7 @@ function CompatSelectCore({
     triggerSearchBoxFocus = true,
     filter,
     nothingFound = '暂无选项',
+    emptyLabel,
     leftSection,
     rightSection,
     noDefaultIcon = false,
@@ -732,7 +734,7 @@ function CompatSelectCore({
                         )}
                         style={styles?.empty}
                     >
-                        {nothingFound}
+                        {emptyLabel ?? nothingFound}
                     </div>
                 ) : (
                     groupedOptions.map((grp, groupIdx) => (

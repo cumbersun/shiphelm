@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
 import { Popover } from 'antd';
-import { Avatar } from '@gate/gate-ui';
+import { Avatar } from '@/ui/compat';
 import { CalendarDays, FileText } from 'lucide-react';
 import type { ScheduleMission, SchedulePerson } from '@/api/scheduleCalendarApi';
 import { ScheduleDemandStatusIcon } from './ScheduleDemandHover';

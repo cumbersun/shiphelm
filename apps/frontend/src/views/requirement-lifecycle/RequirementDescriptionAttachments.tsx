@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
-import { showNotification } from '@gate/gate-ui';
+import { showNotification } from '@/ui/compat';
 import { InlineDeleteConfirmTooltip, InlineLoading } from '@/ui';
 import {
     createAttachment,

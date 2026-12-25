@@ -1,6 +1,6 @@
 import { FeedbackSiteFields } from './FeedbackSiteFields';
 import type { ReactNode } from 'react';
-import { Alert, Button, MultiSelect, Select } from '@gate/gate-ui';
+import { Alert, Button, MultiSelect, Select } from '@/ui/compat';
 import { EmptyState } from '@/ui/EmptyState';
 import { BusinessLineCascader } from '@/components/BusinessLineCascader';
 import { BusinessLineMultiCascader } from '@/components/BusinessLineMultiCascader';

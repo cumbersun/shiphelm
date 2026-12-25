@@ -1,5 +1,5 @@
 import { appMessage } from '@/utils/appMessage';
-import { Select as WorkflowSelect, Tooltip } from '@gate/gate-ui';
+import { Select as WorkflowSelect, Tooltip } from '@/ui/compat';
 import { useWorkflowsQuery } from '../workflow/workflowApi';
 import { useState, useRef, useLayoutEffect, useMemo, useEffect } from 'react';
 import { Button, Checkbox, Input, Select, Tag, Switch, Modal } from 'antd';

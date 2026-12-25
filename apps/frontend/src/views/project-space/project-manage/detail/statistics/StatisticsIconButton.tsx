@@ -1,5 +1,5 @@
 import { forwardRef, type ButtonHTMLAttributes } from 'react';
-import { Tooltip } from '@gate/gate-ui';
+import { Tooltip } from '@/ui/compat';
 
 type Props = ButtonHTMLAttributes<HTMLButtonElement> & { tooltip: string };
 

@@ -1,4 +1,4 @@
-import { Alert, Button, Input } from '@gate/gate-ui';
+import { Alert, Button, Input } from '@/ui/compat';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Dialog } from '@/ui/Dialog';
 import { FeedbackDateTimePicker } from './FeedbackDateTimePicker';

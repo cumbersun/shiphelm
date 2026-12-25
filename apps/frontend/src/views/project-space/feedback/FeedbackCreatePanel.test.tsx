@@ -1,4 +1,4 @@
-import { showNotification } from '@gate/gate-ui';
+import { showNotification } from '@/ui/compat';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { webcrypto } from 'node:crypto';

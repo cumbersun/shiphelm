@@ -1,6 +1,6 @@
 import { useImperativeHandle, useLayoutEffect, useRef, useState, type Ref } from 'react';
 import { Dialog } from '@/ui/Dialog';
-import { Button as GateButton, Skeleton as GateSkeleton, Tooltip as GateTooltip } from '@gate/gate-ui';
+import { Button as GateButton, Skeleton as GateSkeleton, Tooltip as GateTooltip } from '@/ui/compat';
 import { DetailHeaderActions } from '@/ui/DetailHeaderActions';
 import type { Requirement, WorkItem } from '@/types/requirementWorkflow';
 import { useDocumentTitle } from '@/views/navigation';

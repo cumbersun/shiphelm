@@ -1,4 +1,4 @@
-import { showNotification } from '@gate/gate-ui';
+import { showNotification } from '@/ui/compat';
 
 /** Keep field-level messages actionable without exposing API field paths. */
 export function feedbackValidationMessage(failure: unknown, fallback: string): string {

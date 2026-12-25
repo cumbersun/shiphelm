@@ -1,5 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
-import { Alert as GateAlert, Button as GateButton } from '@gate/gate-ui';
+import { Alert as GateAlert, Button as GateButton } from '@/ui/compat';
 import { RequirementDetailV5Section } from './RequirementDetailV5Layout';
 
 interface RequirementTranslationErrorBoundaryProps {

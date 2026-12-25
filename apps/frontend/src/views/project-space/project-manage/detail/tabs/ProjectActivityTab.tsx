@@ -5,7 +5,7 @@
  * @owner miquel-fe
  */
 import { useCallback, useEffect, useState } from 'react';
-import { Button, showNotification } from '@gate/gate-ui';
+import { Button, showNotification } from '@/ui/compat';
 import {
     useActivityTimelineQuery,
     useCreateActivityCommentMutation,

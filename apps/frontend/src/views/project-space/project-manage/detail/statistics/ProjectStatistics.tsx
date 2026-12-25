@@ -1,7 +1,7 @@
 import { StatisticsIconButton } from './StatisticsIconButton';
 import { useEffect, useLayoutEffect, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Button, Input } from '@gate/gate-ui';
+import { Button, Input } from '@/ui/compat';
 import { ProjectStatisticsSkeleton } from '@/ui/ContentSkeletons';
 import { StatisticsPageTabs } from './StatisticsPageTabs';
 import { ChartLibrary } from './ChartLibrary';

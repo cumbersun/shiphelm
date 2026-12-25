@@ -6,7 +6,7 @@ import { ProjectTagEditor } from '../../create/ProjectTagEditor';
 
 vi.mock('@/ui', () => ({ Tag: ({ children }: any) => <span>{children}</span> }));
 vi.mock('@/api/tagApi', () => ({ useReplaceWorkItemTagsMutation: () => ({ mutateAsync: vi.fn(), isPending: false }), useVisibleTagsQuery: () => ({ data: [{id:'one',name:'标签一',kind:'CUSTOM'}, {id:'two',name:'标签二',kind:'CUSTOM'}] }) }));
-vi.mock('@gate/gate-ui', () => {
+vi.mock('@/ui/compat', () => {
     const Multi = ({ value, onChange, onDropdownClose, targetComponent, onDropdownOpen, dropdownOpened, data }: any) => <div>
         {targetComponent?.({onClick: dropdownOpened ? onDropdownClose : onDropdownOpen, dropdownOpened})}
         {dropdownOpened && <><button onClick={() => onChange([...(value || []), [...data].reverse().find((item:any)=>!(value || []).includes(item.value)).value])}>选择第二项</button><button onClick={onDropdownClose}>关闭选择器</button></>}

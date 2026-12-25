@@ -1,9 +1,9 @@
 import { ExecutionSurface } from '@/lib/analytics/executionUsage';
 import { trackUsage } from '@/lib/analytics/usage';
 import { useContext, useId } from 'react';
-import { Button } from '@gate/gate-ui';
+import { Button } from '@/ui/compat';
 import { SectionHeaderTitle } from '@/ui/SectionHeaderTitle';
-import { Tooltip } from '@gate/gate-ui';
+import { Tooltip } from '@/ui/compat';
 import { useMulticaBindingQuery, type MulticaTarget } from '@/api/multicaApi';
 import multicaLogoUrl from '@/assets/multica-logo.png';
 import type { WorkItem } from '@/types/requirementWorkflow';

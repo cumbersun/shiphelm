@@ -1,13 +1,13 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
-import { ThemeProvider } from '@gate/gate-ui';
+import { ThemeProvider } from '@/ui/compat';
 import { afterEach, beforeAll, expect, it, vi } from 'vitest';
 import { request } from '@/utils/request';
 import { RelatedRequirementsSidebarField } from '@/views/requirement-lifecycle/RelatedRequirementsSidebarField';
 import { notifyRequirementDetailEditStart } from '@/views/requirement-lifecycle/requirementDetailEditSession';
 
-vi.unmock('@gate/gate-ui');
+vi.unmock('@/ui/compat');
 vi.mock('@/ui', () => ({ InlineLoading: () => <span>加载中</span> }));
 
 const clients: QueryClient[] = [];

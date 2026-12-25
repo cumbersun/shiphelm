@@ -1,5 +1,5 @@
 import type { ButtonHTMLAttributes } from 'react';
-import { Tooltip } from '@gate/gate-ui';
+import { Tooltip } from '@/ui/compat';
 import { chartTooltipStyle } from './chartTooltipStyle';
 
 type Props = ButtonHTMLAttributes<HTMLButtonElement> & {

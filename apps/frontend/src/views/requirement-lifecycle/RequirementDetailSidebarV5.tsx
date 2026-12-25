@@ -20,7 +20,7 @@ import { requirementBusinessLabel, requirementBusinessDisplayItems, resolveRequi
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useDebounce } from 'ahooks';
 import dayjs from 'dayjs';
-import { Avatar as GateAvatar, Checkbox as GateCheckbox, showNotification } from '@gate/gate-ui';
+import { Avatar as GateAvatar, Checkbox as GateCheckbox, showNotification } from '@/ui/compat';
 import { InlineLoading, SidebarUserOptionRow, SidebarUserSelect } from '@/ui';
 import { useUserPickerOrder } from '@/ui/useUserPickerOrder';
 import { EmptyState } from '@/ui/EmptyState';

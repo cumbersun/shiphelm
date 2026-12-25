@@ -1,6 +1,6 @@
 import '@/ui/detailSectionActionButton.css';
 import type { ReactNode } from 'react';
-import { Tooltip } from '@gate/gate-ui';
+import { Tooltip } from '@/ui/compat';
 
 export function requirementSectionActionButtonClass(active?: boolean) {
     return `detail-section-action-button${active ? ' detail-section-action-button-selected' : ''}`;

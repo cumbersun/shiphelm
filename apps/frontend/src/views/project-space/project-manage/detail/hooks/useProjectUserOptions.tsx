@@ -5,7 +5,7 @@
  * @owner miquel-fe
  */
 import { useMemo, useRef, useState, type ComponentProps } from 'react';
-import { Avatar as GateAvatar, Select as GateSelect } from '@gate/gate-ui';
+import { Avatar as GateAvatar, Select as GateSelect } from '@/ui/compat';
 import { useDebounce } from 'ahooks';
 import { useUsersQuery } from '@/api/requirementApi';
 import { USERS_PAGE_SIZE } from '../detailFormModel';

@@ -2,7 +2,7 @@ import { feedbackValidationMessage, notifyFeedbackValidation } from './feedbackV
 import { FEEDBACK_SOURCES, feedbackCreationAttributeError, feedbackSiteValues } from './feedbackAttributeChoices';
 import { useEffect, useRef, useState } from 'react';
 import { IconPaperclip } from '@/ui/icons';
-import { Alert, Button, Select } from '@gate/gate-ui';
+import { Alert, Button, Select } from '@/ui/compat';
 import { createFeedback, type FeedbackCreateInput, type FeedbackDetail, type FeedbackUserInfo, type FeedbackSource } from '@/api/feedbackApi';
 import { useSpacesQuery } from '@/api/spaceApi';
 import { uploadActivityAttachment } from '@/api/projectMaterialsApi';

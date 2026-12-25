@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Avatar } from '@gate/gate-ui';
+import { Avatar } from '@/ui/compat';
 import type { FeedbackDetail } from '@/api/feedbackApi';
 import { useAllUsersQuery } from '@/api/requirementApi';
 import { FeedbackDetailInlineField } from './FeedbackDetailInlineField';

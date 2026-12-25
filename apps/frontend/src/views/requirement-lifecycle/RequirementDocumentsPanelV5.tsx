@@ -2,7 +2,7 @@ import { CollapsibleSectionBody } from '@/ui/CollapsibleSectionBody';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { DetailDocumentCardContent } from './DetailDocumentCardContent';
 import { DocumentViewList, DocumentViewSkeleton, useDetailDocumentView } from '@/views/requirement-lifecycle/DetailDocumentView';
-import { showNotification } from '@gate/gate-ui';
+import { showNotification } from '@/ui/compat';
 import {
     useDeleteRequirementArtifactMutation,
     useDeleteRequirementDocumentMutation,

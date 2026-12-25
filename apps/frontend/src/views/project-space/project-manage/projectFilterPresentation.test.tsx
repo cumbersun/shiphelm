@@ -2,14 +2,14 @@ import { useState } from 'react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { ThemeProvider } from '@gate/gate-ui';
+import { ThemeProvider } from '@/ui/compat';
 import { AdvancedFilterBuilder } from '@/components/advanced-entity/AdvancedFilterBuilder';
 import type { EntityFieldDef, FilterGroup } from '@/components/advanced-entity/advancedEntityTypes';
 import type { QueryEntityMetadata } from '../requirementManagementQueryAdapter';
 import { withProjectFilterPresentation } from './projectFilterPresentation';
 import { QueryViewTypeTag } from '@/components/QueryViewTypeTag';
 
-vi.unmock('@gate/gate-ui');
+vi.unmock('@/ui/compat');
 beforeEach(() => vi.stubGlobal('matchMedia', vi.fn((media: string) => ({ matches: false, media,
     addListener: vi.fn(), removeListener: vi.fn(), addEventListener: vi.fn(), removeEventListener: vi.fn() }))));
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });

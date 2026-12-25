@@ -7,7 +7,7 @@ import { TASK_PRIORITY_OPTIONS } from './TaskPropertyValues';
 import { withTaskScheduleEstimate } from './taskManagementModel';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { resolveBusinessLineOptionSelection } from '@/api/parentBusinessApi';
-import { Avatar, Button } from '@gate/gate-ui';
+import { Avatar, Button } from '@/ui/compat';
 import { IconCalendar, IconCircleMinus, IconClock } from '@/ui/icons';
 import { SidebarFieldRow, sidebarRowInnerClass } from '@/views/requirement-lifecycle/requirementDetailSidebarRowLayout';
 import './TaskAttributeFields.css';
@@ -17,7 +17,7 @@ import { ManagementDateRangePicker } from '@/components/advanced-entity/Manageme
 import { SidebarBusinessLineSelect } from '@/components/SidebarBusinessLineSelect';
 import { CreateRequirementPriorityIcon } from '@/views/requirement-create/createRequirementSidebarIcons';
 import { RequirementUserPlaceholderIcon } from '@/views/requirement-lifecycle/RequirementUserPlaceholderIcon';
-import { Input } from '@gate/gate-ui';
+import { Input } from '@/ui/compat';
 import { PropertySelect as Select } from '@/ui/PropertySelect';
 import { PropertySelectOption } from '@/ui/PropertySelectOption';
 import { PropertyMembersPreview } from '@/ui/PropertyMembersPreview';

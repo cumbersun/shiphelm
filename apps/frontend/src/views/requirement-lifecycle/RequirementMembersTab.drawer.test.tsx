@@ -6,12 +6,12 @@ import { RequirementMembersTab } from './BoardPageV5';
 const api = vi.hoisted(() => ({ users: [{ id: 'one', username: '甲', userKey: 'one' }, { id: 'two', username: '乙', userKey: 'two' }], roles: [{ roleKey: 'PD', roleName: 'PD' }], schedule: vi.fn() }));
 vi.mock('@/api/requirementApi', async original => ({ ...await original<typeof import('@/api/requirementApi')>(), useUsersQuery: () => ({ data: { list: api.users } }), usePatchCardScheduleMutation: () => ({ mutateAsync: api.schedule }) }));
 vi.unmock('@/ui/Popover');
-vi.unmock('@gate/gate-ui');
+vi.unmock('@/ui/compat');
 vi.mock('@/api/rolesApi', () => ({ useRolesQuery: () => ({ data: api.roles }) }));
 vi.mock('./RequirementDetailSidebarV5', () => ({ RequirementDetailSidebarV5: () => null, RequirementSecurityAcceptanceSidebarSection: () => null, RequirementWatcherSidebarSection: () => null, SidebarGroup: ({ children }: any) => <section>{children}</section> }));
 
 import { useState } from 'react';
-import { ThemeProvider, NotificationsProvider } from '@gate/gate-ui';
+import { ThemeProvider, NotificationsProvider } from '@/ui/compat';
 import { RightDrawer } from '@/ui/RightDrawer';
 beforeAll(() => {
     window.matchMedia = vi.fn().mockReturnValue({ matches: false, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {} });

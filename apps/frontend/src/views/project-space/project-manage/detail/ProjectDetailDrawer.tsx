@@ -13,7 +13,7 @@ import { RightDrawer } from '@/ui';
  */
 import { lazy, Suspense, useRef, useCallback, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Tabs, showNotification } from '@gate/gate-ui';
+import { Tabs, showNotification } from '@/ui/compat';
 import { Form } from 'antd';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import {

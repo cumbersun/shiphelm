@@ -1,5 +1,5 @@
 import { ManagementPrimaryActionContext } from '@/components/advanced-entity/ManagementPrimaryAction';
-import { Tabs } from '@gate/gate-ui';
+import { Tabs } from '@/ui/compat';
 import styles from './RequirementManagementPage.module.css';
 import { PageHeader } from '@/ui';
 import { ManagementListCardSkeleton } from '@/ui/ManagementSkeleton';

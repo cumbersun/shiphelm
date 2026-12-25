@@ -9,7 +9,7 @@ import { useId, useState } from 'react';
 import { buildFixedViewCandidateFilter } from './queryViewManagementModel';
 import { useQuery } from '@tanstack/react-query';
 import { useDebounce } from 'ahooks';
-import { Button, Checkbox, Modal } from '@gate/gate-ui';
+import { Button, Checkbox, Modal } from '@/ui/compat';
 import { EmptyState } from '@/ui/EmptyState';
 import { SearchInput, SectionLoading } from '@/ui';
 import { Tag } from '@/ui/Tag';

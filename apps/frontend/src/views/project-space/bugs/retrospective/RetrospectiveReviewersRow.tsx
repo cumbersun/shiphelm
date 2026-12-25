@@ -6,7 +6,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useDebounce } from 'ahooks';
-import { Avatar as GateAvatar, Checkbox as GateCheckbox } from '@gate/gate-ui';
+import { Avatar as GateAvatar, Checkbox as GateCheckbox } from '@/ui/compat';
 import { useUsersQuery } from '@/api/requirementApi';
 import type { BugDetail } from '@/types/bug';
 import { SidebarUserMultiSelect, SidebarUserOptionRow } from '@/ui';

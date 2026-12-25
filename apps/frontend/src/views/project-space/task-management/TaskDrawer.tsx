@@ -34,7 +34,7 @@ import { useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { copyText } from '@/utils/clipboard';
 import { getErrorMessage, wasErrorToastShown } from '@/utils/errorToast';
-import { Avatar, Button, showNotification } from '@gate/gate-ui';
+import { Avatar, Button, showNotification } from '@/ui/compat';
 import { RightDrawer, DangerConfirmDialog } from '@/ui';
 import { DetailLoadState } from '@/ui/DetailLoadState';
 import { DetailPreviewNavigation } from '@/ui/DetailPreviewNavigation';

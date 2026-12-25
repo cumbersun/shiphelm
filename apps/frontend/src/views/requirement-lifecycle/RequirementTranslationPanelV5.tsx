@@ -2,7 +2,7 @@ import { CollapsibleSectionBody } from '@/ui/CollapsibleSectionBody';
 import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { PlusOutlined } from '@ant-design/icons';
-import { Alert as GateAlert, Button as GateButton, Input as GateInput, showNotification } from '@gate/gate-ui';
+import { Alert as GateAlert, Button as GateButton, Input as GateInput, showNotification } from '@/ui/compat';
 import { Table } from 'antd';
 import { Eye, Link2, Unlink } from 'lucide-react';
 import type { ColumnsType } from 'antd/es/table';

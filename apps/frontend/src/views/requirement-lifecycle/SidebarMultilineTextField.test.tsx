@@ -5,7 +5,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { SidebarMultilineTextField } from './SidebarMultilineTextField';
 import { notifyRequirementDetailEditStart } from './requirementDetailEditSession';
 
-vi.mock('@gate/gate-ui', () => ({
+vi.mock('@/ui/compat', () => ({
     Tooltip: ({ children }: any) => children,
     Textarea: forwardRef<HTMLTextAreaElement, any>(function Textarea({ autosize, minRows, maxRows, resize, classNames, ...props }, ref) {
         return <textarea {...props} ref={ref} />;

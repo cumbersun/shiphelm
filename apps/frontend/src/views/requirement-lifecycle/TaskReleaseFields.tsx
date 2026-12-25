@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import dayjs from 'dayjs';
-import { Select } from '@gate/gate-ui';
+import { Select } from '@/ui/compat';
 import { DatePicker } from 'antd';
 import { TaskCalendarIcon } from './TaskCalendarIcon';
 import './requirementDetailSchedule.css';

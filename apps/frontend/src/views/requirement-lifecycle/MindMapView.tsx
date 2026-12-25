@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Tooltip } from '@gate/gate-ui';
+import { Tooltip } from '@/ui/compat';
 import { IconAlertTriangle } from '@/ui/icons';
 import type { CardLifecycleStatus, WorkflowCardRole, WorkflowCardState } from '@/types/requirementWorkflow';
 import { CARD_STATUS_MAP } from './constants';

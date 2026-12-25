@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useInfiniteQuery, useQueries } from '@tanstack/react-query';
-import { Alert, Avatar, Button, Checkbox, Input, Tabs, Tooltip } from '@gate/gate-ui';
+import { Alert, Avatar, Button, Checkbox, Input, Tabs, Tooltip } from '@/ui/compat';
 import { Search } from 'lucide-react';
 import type { FeedbackDetail } from '@/api/feedbackApi';
 import { searchQueryPlatform } from '@/api/queryPlatformApi';

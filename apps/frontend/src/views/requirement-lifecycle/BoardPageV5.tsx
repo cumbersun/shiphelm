@@ -15,7 +15,7 @@ import { DetailLoadState } from '@/ui/DetailLoadState';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useDebounce } from 'ahooks';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Avatar as GateAvatar, Alert as GateAlert, Button as GateButton, Checkbox as GateCheckbox, Modal as GateModal, Textarea as GateTextarea, showNotification, Tooltip } from '@gate/gate-ui';
+import { Avatar as GateAvatar, Alert as GateAlert, Button as GateButton, Checkbox as GateCheckbox, Modal as GateModal, Textarea as GateTextarea, showNotification, Tooltip } from '@/ui/compat';
 import { useAppStore } from '@/store/useAppStore';
 import { useCurrentUserStore } from '@/store/useCurrentUserStore';
 import { useOnboardingStore } from '@/store/useOnboardingStore';

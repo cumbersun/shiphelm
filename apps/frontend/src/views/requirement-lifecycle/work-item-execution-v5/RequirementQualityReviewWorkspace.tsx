@@ -2,7 +2,7 @@ import { ConcentricRing as Loading } from '@/ui/ConcentricRing';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { IconArrowLeft, IconArrowRight, IconCircleCheckFilled, IconCircleXFilled } from '@/ui/icons';
-import { Alert as GateAlert, Button as GateButton, Textarea as GateTextarea, showNotification } from '@gate/gate-ui';
+import { Alert as GateAlert, Button as GateButton, Textarea as GateTextarea, showNotification } from '@/ui/compat';
 import {
     useApplyQualityFindingMutation,
     useConfirmAllQualityFindingsMutation,

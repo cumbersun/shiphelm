@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Button, Input, Modal } from '@gate/gate-ui';
+import { Button, Input, Modal } from '@/ui/compat';
 import { validateArtifactLinkURL } from '@/views/requirement-lifecycle/work-item-execution-v5/artifactLinkValidation';
 
 /** 与 Work Item 使用同款弹窗，任务接口由调用方提供。关闭时卸载以清理草稿。 */

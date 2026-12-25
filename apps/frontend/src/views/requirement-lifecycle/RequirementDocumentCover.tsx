@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Skeleton } from '@gate/gate-ui';
+import { Skeleton } from '@/ui/compat';
 import { useQuery } from '@tanstack/react-query';
 import { fetchRequirementArtifactContent } from '@/api/requirementApi';
 import { getArtifactPreviewKind } from '@/utils/artifactMarkdown';

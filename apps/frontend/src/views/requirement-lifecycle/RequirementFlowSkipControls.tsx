@@ -1,4 +1,4 @@
-import { Radio } from '@gate/gate-ui';
+import { Radio } from '@/ui/compat';
 import type { RequirementDevelopmentFlow } from '@/types/requirementWorkflow';
 import type { FlowSkipControlCard } from './flowSkipControls';
 

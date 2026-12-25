@@ -5,7 +5,7 @@
  * @owner miquel-fe
  */
 import type { CSSProperties } from 'react';
-import { Tooltip } from '@gate/gate-ui';
+import { Tooltip } from '@/ui/compat';
 import type { IApi } from '@svar-ui/react-gantt';
 import { formatDate } from '../../detailFormModel';
 import { PROJECT_GANTT_PALETTE, PROJECT_GANTT_REQUIREMENT_ROW_HEIGHT, formatGanttRange } from '../projectGanttModel';

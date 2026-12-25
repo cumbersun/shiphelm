@@ -10,7 +10,7 @@ vi.mock('@/ui/DatePicker', () => ({ DatePickerDesktop: ({onDropdownClose,onChang
     <button onClick={() => { onDropdownClose(); onChange(new Date(2026, 10, 3)); }}>选择日期</button>
 </> }));
 
-vi.mock('@gate/gate-ui', () => ({
+vi.mock('@/ui/compat', () => ({
     Select: ({ onChange, onDropdownClose, onKeyDownCapture }: any) => <div onKeyDownCapture={onKeyDownCapture}>
         <button onClick={() => onChange('new')}>新值</button><button onClick={onDropdownClose}>关闭选项</button>
     </div>,

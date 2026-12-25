@@ -8,7 +8,7 @@ import type { SsoUser } from '@/store/useCurrentUserStore';
 import { RequirementTypeSwitchDialog, canSwitchRequirementType } from './RequirementTypeSwitchDialog';
 
 const mocks = vi.hoisted(() => ({ notify: vi.fn() }));
-vi.mock('@gate/gate-ui', async () => {
+vi.mock('@/ui/compat', async () => {
     const { MockModal } = await import('@/ui/test/gateUiMocks');
     return {
         Modal: MockModal,

@@ -1,12 +1,12 @@
-import { ThemeProvider } from '@gate/gate-ui';
+import { ThemeProvider } from '@/ui/compat';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { ProjectCreateDrawer } from './ProjectCreateDrawer';
 
 // Exercise real Form, personnel selectors, Portal and drawer event propagation.
-vi.mock('@gate/gate-ui', async (original) => ({
-    ...await original<typeof import('@gate/gate-ui')>(),
+vi.mock('@/ui/compat', async (original) => ({
+    ...await original<typeof import('@/ui/compat')>(),
     showNotification: vi.fn(),
 }));
 vi.unmock('@/ui/Popover');

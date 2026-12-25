@@ -22,7 +22,7 @@ import {
     Button,
     Input,
     showNotification,
-} from '@gate/gate-ui';
+} from '@/ui/compat';
 
 import {
     createQueryViewQuickFilter,

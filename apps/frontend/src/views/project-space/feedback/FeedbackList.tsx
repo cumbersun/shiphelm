@@ -10,7 +10,7 @@ import { readSafeJsonPath } from '@/components/advanced-entity/queryViewPageMode
 import { ManagementColumnTitle } from '@/components/advanced-entity/ManagementColumnTitle';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Alert, Button, Select } from '@gate/gate-ui';
+import { Alert, Button, Select } from '@/ui/compat';
 import { SearchInput } from '@/ui/SearchInput';
 import { useEntitySearch } from '@/components/advanced-entity/useEntitySearch';
 import { LegacyEntityViewToolbar, type LegacyEntityViewState } from '@/components/advanced-entity/LegacyEntityViewToolbar';

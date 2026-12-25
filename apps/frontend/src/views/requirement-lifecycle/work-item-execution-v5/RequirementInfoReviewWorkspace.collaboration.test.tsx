@@ -1,4 +1,4 @@
-import { ThemeProvider } from '@gate/gate-ui';
+import { ThemeProvider } from '@/ui/compat';
 import type { ReactNode } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
@@ -17,8 +17,8 @@ const mocks = vi.hoisted(() => ({
         { id: 'b', name: '业务线 B', status: 'ACTIVE', children: [] },
     ] }] }, isSuccess: true },
 }));
-vi.mock('@gate/gate-ui', async (importOriginal) => ({
-    ...await importOriginal<typeof import('@gate/gate-ui')>(),
+vi.mock('@/ui/compat', async (importOriginal) => ({
+    ...await importOriginal<typeof import('@/ui/compat')>(),
     Tooltip: ({ children }: { children: ReactNode }) => children,
     showNotification: vi.fn(),
 }));

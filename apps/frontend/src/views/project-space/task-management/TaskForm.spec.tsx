@@ -5,7 +5,7 @@ vi.mock('@/views/requirement-lifecycle/work-item-execution-v5/WorkItemRequiremen
     MulticaBindingPanel: ({ target, issueTitle }: { target: { type: string; id: string }; issueTitle: string }) => <div data-testid="mission-multica-binding" data-target={`${target.type}:${target.id}`}>{issueTitle}</div>,
 }));
 vi.mock('@/api/requirementApi', async importOriginal => ({...await importOriginal<typeof import('@/api/requirementApi')>(), useRequirementQuery: () => ({data: undefined})}));
-import { showNotification } from '@gate/gate-ui';
+import { showNotification } from '@/ui/compat';
 import { copyText } from '@/utils/clipboard';
 import { describe, test, expect, vi, beforeEach } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';

@@ -26,7 +26,7 @@ import {
     Select as GateSelect,
     Tabs,
     showNotification,
-} from '@gate/gate-ui';
+} from '@/ui/compat';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
     fetchScheduleView,

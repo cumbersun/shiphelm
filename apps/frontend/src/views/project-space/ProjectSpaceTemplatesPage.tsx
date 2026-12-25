@@ -13,7 +13,7 @@ import { useRolesQuery } from '@/api/rolesApi';
 import { buildTemplatePreset, cloneTemplatePhases, TEMPLATE_PRESET_OPTIONS, templatePresetForSource } from './templatePresets';
 import { useDeferredValue, useEffect, useMemo, useState, useRef, useLayoutEffect } from 'react';
 import { useMediaQuery } from '@mantine/hooks';
-import { Alert as GateAlert, Button, Input, Skeleton, Textarea, Tooltip, showNotification } from '@gate/gate-ui';
+import { Alert as GateAlert, Button, Input, Skeleton, Textarea, Tooltip, showNotification } from '@/ui/compat';
 import { CreateButton, DangerConfirmDialog, DataTable, DeleteButton, EditButton, SearchInput, SectionLoading, Tag as CodriveTag, type DataTableColumnDef } from '@/ui';
 import { EmptyState } from '@/ui/EmptyState';
 import { IconArchive, IconChevronDown, IconChevronRight, IconCircleCheck, IconCircleDashed, IconTemplate } from '@/ui/icons';

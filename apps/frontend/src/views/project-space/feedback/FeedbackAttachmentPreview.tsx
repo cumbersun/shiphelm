@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Alert, Button } from '@gate/gate-ui';
+import { Alert, Button } from '@/ui/compat';
 import { ArtifactPreviewModal } from '@/components/ArtifactPreviewModal';
 import { fetchFeedbackAttachmentPreview } from '@/api/feedbackApi';
 

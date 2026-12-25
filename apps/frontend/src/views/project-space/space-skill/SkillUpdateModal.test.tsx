@@ -20,7 +20,7 @@ vi.mock('@/ui', () => {
     return { Dialog, EmptyState: Container };
 });
 
-vi.mock('@gate/gate-ui', () => ({
+vi.mock('@/ui/compat', () => ({
     Tooltip: ({ children }: { children?: ReactNode }) => <>{children}</>,
     Button: ({ children, onClick, disabled }: { children: ReactNode; onClick?: () => void; disabled?: boolean }) => <button type="button" disabled={disabled} onClick={onClick}>{children}</button>,
     Input: (props: InputHTMLAttributes<HTMLInputElement>) => <input {...props} />,

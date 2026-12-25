@@ -14,7 +14,7 @@ import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from
 import {
     MultiSelect as GateMultiSelect,
     Select as GateSelect,
-} from '@gate/gate-ui';
+} from '@/ui/compat';
 import { PropertySelect, PropertyMultiSelect } from '@/ui/PropertySelect';
 import { PropertySelectionFeedback } from '@/ui/PropertySelectionFooter';
 import { usePropertySelectionDraft } from '@/ui/usePropertySelectionDraft';

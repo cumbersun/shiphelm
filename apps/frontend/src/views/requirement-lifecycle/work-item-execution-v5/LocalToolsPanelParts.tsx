@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Button as GateButton, Checkbox as GateCheckbox } from '@gate/gate-ui';
+import { Button as GateButton, Checkbox as GateCheckbox } from '@/ui/compat';
 import { LocalToolsChevronRightIcon } from './LocalToolsMenuIcons';
 
 /**

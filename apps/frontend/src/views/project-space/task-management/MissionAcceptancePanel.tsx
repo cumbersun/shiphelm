@@ -1,6 +1,6 @@
 import { createRuntimeUuid } from '@/utils/runtimeUuid';
 import { useEffect, useRef, useState } from 'react';
-import { Button, Radio, Textarea } from '@gate/gate-ui';
+import { Button, Radio, Textarea } from '@/ui/compat';
 import { useQueryClient } from '@tanstack/react-query';
 import { saveMissionAcceptanceResult, type AcceptanceResult } from '@/api/taskMissionApi';
 import { InlineLoading } from '@/ui/InlineLoading';

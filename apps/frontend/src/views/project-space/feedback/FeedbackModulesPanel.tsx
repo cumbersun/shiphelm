@@ -1,5 +1,5 @@
 import { Fragment, type ReactNode } from 'react';
-import { Input, Radio, Select } from '@gate/gate-ui';
+import { Input, Radio, Select } from '@/ui/compat';
 import { RichTextEditor } from '@/components/RichTextEditor';
 import { RichTextHtmlPreview } from '@/components/RichTextHtmlPreview';
 import { RICH_TEXT_HTML_PREVIEW_CLASS } from '@/components/richTextHtml';

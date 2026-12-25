@@ -2,7 +2,7 @@ import { DocumentPreviewSkeleton } from '@/ui/ContentSkeletons';
 import { documentFormat } from '@/views/requirement-lifecycle/RequirementDocumentCover';
 import { useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Button } from '@gate/gate-ui';
+import { Button } from '@/ui/compat';
 import { getMissionArtifactContent, listMissionArtifacts, createMissionArtifactLink, deleteMissionArtifact, patchMissionArtifact, type MissionArtifact } from '@/api/taskMissionArtifactApi';
 import { ArtifactPreviewModal, ARTIFACT_PREVIEW_MODAL_ABOVE_DRAWER_Z_INDEX } from '@/components/ArtifactPreviewModal';
 import { useCurrentUserStore } from '@/store/useCurrentUserStore';

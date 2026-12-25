@@ -1,4 +1,4 @@
-import { Button, Modal } from '@gate/gate-ui';
+import { Button, Modal } from '@/ui/compat';
 import { useEffect, useState, type CSSProperties } from 'react';
 import { APP_OVERLAY_Z_INDEX } from '@/ui/overlayZIndex';
 import {

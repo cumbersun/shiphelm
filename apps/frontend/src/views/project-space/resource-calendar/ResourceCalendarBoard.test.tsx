@@ -21,7 +21,7 @@ const fixture = vi.hoisted(() => ({
 }));
 
 // Keep the board and its real PeopleGroupSelect; isolate API and unrelated panels.
-vi.mock('@gate/gate-ui', () => ({
+vi.mock('@/ui/compat', () => ({
     Avatar: () => null,
     Button: ({ children, onClick }: PropsWithChildren<{ onClick?: () => void }>) => <button onClick={onClick}>{children}</button>,
     Checkbox: ({ checked, onChange }: InputHTMLAttributes<HTMLInputElement>) => <input type="checkbox" checked={checked} onChange={onChange} />,

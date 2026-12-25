@@ -1,5 +1,5 @@
 import { createContext, useContext, type CSSProperties, type ReactNode, type RefObject } from 'react';
-import { Tooltip } from '@gate/gate-ui';
+import { Tooltip } from '@/ui/compat';
 import { DetailPropertiesToggle, useDetailPropertiesPanel } from '@/ui/DetailPropertiesToggle';
 import { DetailDrawerSkeleton } from '@/ui/DetailDrawerSkeleton';
 import { EmptyState } from '@/ui/EmptyState';

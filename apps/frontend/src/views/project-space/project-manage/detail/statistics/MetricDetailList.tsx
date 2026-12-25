@@ -1,5 +1,5 @@
 import { Fragment, useMemo, useState, type ReactNode } from 'react';
-import { Avatar, Tooltip } from '@gate/gate-ui';
+import { Avatar, Tooltip } from '@/ui/compat';
 import { useBugEnumsQuery } from '@/api/bugApi';
 import { DataTable, type DataTableColumnDef } from '@/ui/data-table';
 import { EmptyState } from '@/ui/EmptyState';

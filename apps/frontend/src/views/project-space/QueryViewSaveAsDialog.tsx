@@ -8,7 +8,7 @@ import { COMPACT_DIALOG_CLASS_NAMES, COMPACT_DIALOG_FOOTER_CLASS_NAME } from '@/
 import { useState, type ReactElement } from 'react';
 import * as Popover from '@radix-ui/react-popover';
 import '@/components/advanced-entity/SaveEntityViewPopover.css';
-import { Button, Input, Modal } from '@gate/gate-ui';
+import { Button, Input, Modal } from '@/ui/compat';
 
 export function QueryViewSaveAsDialog({ open, initialName, submitting, onCancel, onSubmit, trigger, onOpenChange }: {
     open: boolean;

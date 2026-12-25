@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useDebounce } from 'ahooks';
 import { useQueryClient } from '@tanstack/react-query';
 import { Form } from 'antd';
-import { Button as GateButton, Checkbox as GateCheckbox, Input as GateInput, showNotification } from '@gate/gate-ui';
+import { Button as GateButton, Checkbox as GateCheckbox, Input as GateInput, showNotification } from '@/ui/compat';
 import { useBugEnumsQuery, useCreateBugMutation } from '@/api/bugApi';
 import {
     getSelectableBusinessTreeCascaderOptions,

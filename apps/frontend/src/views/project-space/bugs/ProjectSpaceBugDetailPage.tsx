@@ -19,7 +19,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { PropertySelect as GateSelect, PropertyMultiSelect } from '@/ui/PropertySelect';
 import { PropertySelectionFeedback } from '@/ui/PropertySelectionFooter';
 import { usePropertySelectionDraft } from '@/ui/usePropertySelectionDraft';
-import { Avatar as GateAvatar, SelectItemCheckIcon as GateSelectItemCheckIcon, showNotification, Tooltip as GateTooltip } from '@gate/gate-ui';
+import { Avatar as GateAvatar, SelectItemCheckIcon as GateSelectItemCheckIcon, showNotification, Tooltip as GateTooltip } from '@/ui/compat';
 import {
     useBugDetailQuery,
     useBugEnumsQuery,

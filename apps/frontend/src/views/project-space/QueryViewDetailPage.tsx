@@ -70,7 +70,7 @@ import {
     showNotification,
     Textarea as GateTextarea,
     Tooltip as GateTooltip,
-} from '@gate/gate-ui';
+} from '@/ui/compat';
 
 import { DataTable, DataTablePagination, ManagementListCardSkeleton, PageHeader, SearchInput, Tag as CodriveTag, type DataTableColumnDef } from '@/ui';
 import { EmptyState } from '@/ui/EmptyState';

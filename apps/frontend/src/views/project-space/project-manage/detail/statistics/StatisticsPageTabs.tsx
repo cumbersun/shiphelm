@@ -1,4 +1,4 @@
-import { Tabs } from '@gate/gate-ui';
+import { Tabs } from '@/ui/compat';
 import { useTabStripDrag } from './useTabStripDrag';
 import type { Board } from './demoCharts';
 

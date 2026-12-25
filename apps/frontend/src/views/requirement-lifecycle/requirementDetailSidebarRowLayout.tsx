@@ -1,5 +1,5 @@
 import { useFormFieldFeedback } from '@/ui/FormFieldFeedback';
-import { Tooltip } from '@gate/gate-ui';
+import { Tooltip } from '@/ui/compat';
 import { PROPERTY_NEUTRAL_ICON_CLASS, PROPERTY_VALUE_TEXT_CLASS, PROPERTY_MUTED_TEXT_CLASS, PROPERTY_OPTION_CLASS, PROPERTY_SEARCH_CLASS } from '@/ui/propertyPresentation';
 import '@/ui/propertyDisplay.css';
 import { forwardRef, useEffect, useRef, useImperativeHandle, type Ref, type ReactNode } from 'react';

@@ -6,7 +6,7 @@ import { Form } from 'antd';
 import {
     Avatar as GateAvatar,
     Tooltip as GateTooltip,
-} from '@gate/gate-ui';
+} from '@/ui/compat';
 import { SelectClearButton, SelectChevronIcon, SidebarUserOptionRow, SidebarUserMultiSelect, SidebarUserOptionCheck } from '@/ui';
 import { PropertySelect as GateSelect, PropertyMultiSelect as GateMultiSelect } from '@/ui/PropertySelect';
 import { PropertySelectOption } from '@/ui/PropertySelectOption';

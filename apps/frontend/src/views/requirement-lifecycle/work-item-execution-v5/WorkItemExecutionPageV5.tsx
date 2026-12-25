@@ -8,7 +8,7 @@ import { DetailDrawerSkeleton } from '@/ui/DetailDrawerSkeleton';
 import { ArrowLeft } from 'lucide-react';
 import { useCallback, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Alert as GateAlert, Button as GateButton, Skeleton, showNotification } from '@gate/gate-ui';
+import { Alert as GateAlert, Button as GateButton, Skeleton, showNotification } from '@/ui/compat';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { usePatchRequirementMutation, useRequirementQuery } from '@/api/requirementApi';
 import { fetchWorkItem } from '@/api/workItemsApi';

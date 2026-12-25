@@ -8,7 +8,7 @@ import {
     Input,
     Modal,
     showNotification,
-} from '@gate/gate-ui';
+} from '@/ui/compat';
 import {
     useCreateRequirementArtifactLinkMutation,
     useDeleteRequirementArtifactMutation,

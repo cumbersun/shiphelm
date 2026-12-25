@@ -4,7 +4,7 @@ import type { MulticaTarget } from '@/api/multicaApi';
 import { EmptyState } from '@/ui/EmptyState';
 import { ConcentricRing as Loading } from '@/ui/ConcentricRing';
 import { useRef, useState, type ReactNode } from 'react';
-import { Button as GateButton, showNotification, Tooltip } from '@gate/gate-ui';
+import { Button as GateButton, showNotification, Tooltip } from '@/ui/compat';
 import { Popover } from '@/ui/Popover';
 import { useCurrentUserStore } from '@/store/useCurrentUserStore';
 import type { Requirement, WorkItem } from '@/types/requirementWorkflow';

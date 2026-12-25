@@ -22,7 +22,7 @@ import dayjs, { type Dayjs } from 'dayjs';
 import { DatePicker, Popover } from 'antd';
 import * as CompletionPopover from '@radix-ui/react-popover';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Avatar as GateAvatar, Button, Input as GateInput, SearchSelect as GateSearchSelect, Tabs, Textarea as GateTextarea, showNotification, Tooltip } from '@gate/gate-ui';
+import { Avatar as GateAvatar, Button, Input as GateInput, SearchSelect as GateSearchSelect, Tabs, Textarea as GateTextarea, showNotification, Tooltip } from '@/ui/compat';
 import { CheckCircleOutlined, CheckOutlined, CloseOutlined, FileTextOutlined, RollbackOutlined } from '@ant-design/icons';
 import taskCompletedIconUrl from '@/assets/icon_circlefilled_success.svg';
 import taskInactiveIconUrl from '@/assets/icon_radio_inactive.svg';

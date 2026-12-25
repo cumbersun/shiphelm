@@ -1,5 +1,5 @@
 import { IconCloudShare } from '@/ui/icons';
-import { showNotification, Tooltip } from '@gate/gate-ui';
+import { showNotification, Tooltip } from '@/ui/compat';
 import { openNimbusApplicationsList } from './nimbusApplicationsLink';
 
 /** 与顶部其他操作保持相同尺寸，使用 Tabler 云分享图标。 */

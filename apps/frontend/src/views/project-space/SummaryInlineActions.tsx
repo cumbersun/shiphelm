@@ -1,4 +1,4 @@
-import { Button as GateButton } from '@gate/gate-ui';
+import { Button as GateButton } from '@/ui/compat';
 
 export interface SummaryInlineActionsProps {
     saving: boolean;

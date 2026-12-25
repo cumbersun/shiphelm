@@ -4,7 +4,7 @@ import '@/ui/detailSectionActionButton.css';
 import '@/views/requirement-lifecycle/requirementDocumentCard.css';
 import { useMemo, useRef, useState } from 'react';
 import { IconPlus } from '@/ui/icons';
-import { Button, Input, Modal, showNotification } from '@gate/gate-ui';
+import { Button, Input, Modal, showNotification } from '@/ui/compat';
 import dayjs from 'dayjs';
 import {
     getBugDocumentContent,

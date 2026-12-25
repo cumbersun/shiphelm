@@ -1,6 +1,6 @@
 import { StatisticsIconButton } from './StatisticsIconButton';
 import { createContext, useContext, useRef, useState, type ReactElement } from 'react';
-import { Modal } from '@gate/gate-ui';
+import { Modal } from '@/ui/compat';
 import { IconMaximize, IconMinimize } from '@/ui/icons';
 import { useDrawerDismissLayer } from '@/ui/RightDrawer';
 

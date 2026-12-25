@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ThemeProvider, NotificationsProvider, useNotifications, showNotification } from '@gate/gate-ui';
+import { ThemeProvider, NotificationsProvider, useNotifications, showNotification } from '@/ui/compat';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';

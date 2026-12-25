@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { Alert, Button } from '@gate/gate-ui';
+import { Alert, Button } from '@/ui/compat';
 import { fetchFeedbackHistory, type FeedbackDetail } from '@/api/feedbackApi';
 import { FeedbackModulesPanel, type FeedbackFieldOptions } from './FeedbackModulesPanel';
 import { EmptyState } from '@/ui/EmptyState';

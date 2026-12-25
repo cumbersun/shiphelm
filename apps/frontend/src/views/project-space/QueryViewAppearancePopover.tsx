@@ -7,7 +7,7 @@ import { IconPalette } from '@/ui/icons';
  */
 import { Popover } from '@/ui/Popover';
 import { useState } from 'react';
-import { Button, Radio } from '@gate/gate-ui';
+import { Button, Radio } from '@/ui/compat';
 
 import { MANAGEMENT_TOOLBAR_BUTTON_CLASS_NAME } from '@/components/advanced-entity/managementListStyles';
 import type { QueryViewSettings } from '@/api/queryViewManagementApi';

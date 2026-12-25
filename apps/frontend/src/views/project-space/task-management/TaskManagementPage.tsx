@@ -6,7 +6,7 @@ import { EmptyState } from '@/ui/EmptyState';
 import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useSearchParams } from 'react-router-dom';
-import { Alert as GateAlert, Button as GateButton } from '@gate/gate-ui';
+import { Alert as GateAlert, Button as GateButton } from '@/ui/compat';
 import { AdvancedEntityListPage } from '@/components/advanced-entity/AdvancedEntityListPage';
 import { CreateButton, PageHeader } from '@/ui';
 import { useAgentOverlayStore } from '@/views/codrive-agent/store/agentOverlayStore';

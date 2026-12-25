@@ -1,7 +1,7 @@
 import { PropertyValueTags } from '@/components/properties/PropertyValueTags';
 import { PropertyEmptyValue } from '@/ui/PropertyEmptyValue';
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { Input } from '@gate/gate-ui';
+import { Input } from '@/ui/compat';
 import { PropertySelect as Select, PropertyMultiSelect as MultiSelect } from '@/ui/PropertySelect';
 import { EmptyState } from '@/ui/EmptyState';
 import { propertyMenuProps } from '@/ui/propertyPresentation';

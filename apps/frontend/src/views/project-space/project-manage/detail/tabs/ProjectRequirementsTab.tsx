@@ -9,7 +9,7 @@ import { QueryViewDataTableHeader } from '../../../QueryViewDataTableHeader';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useCurrentUserStore } from '@/store/useCurrentUserStore';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Button as GateButton, Checkbox as GateCheckbox, Skeleton, showNotification } from '@gate/gate-ui';
+import { Button as GateButton, Checkbox as GateCheckbox, Skeleton, showNotification } from '@/ui/compat';
 import { Link2, Plus } from 'lucide-react';
 import { useDebounce } from 'ahooks';
 import { fetchDashboardRequirements } from '@/api/dashboardApi';

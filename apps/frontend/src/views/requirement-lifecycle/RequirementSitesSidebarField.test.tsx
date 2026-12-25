@@ -6,7 +6,7 @@ import { RequirementSitesSidebarField } from './RequirementSitesSidebarField';
 import { notifyRequirementDetailEditStart } from './requirementDetailEditSession';
 
 // Mock only the vendor menu boundary; draft, validation, saving and edit-session behavior stay real.
-vi.mock('@gate/gate-ui', () => {
+vi.mock('@/ui/compat', () => {
     type MenuProps = {
         value?: string | string[];
         data: Array<{ value: string; label: string }>;

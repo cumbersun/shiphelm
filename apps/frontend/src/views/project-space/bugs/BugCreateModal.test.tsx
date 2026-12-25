@@ -101,8 +101,8 @@ function OptionButtons({ data, onChange, prefix }: { data: StubOption[]; onChang
         </div>
     );
 }
-vi.mock('@gate/gate-ui', async () => ({
-    ...await vi.importActual<typeof import('@gate/gate-ui')>('@gate/gate-ui'),
+vi.mock('@/ui/compat', async () => ({
+    ...await vi.importActual<typeof import('@/ui/compat')>('@/ui/compat'),
     showNotification: m.notify,
     Tooltip: ({ children }: { children: ReactNode }) => children,
     Avatar: ({ name }: { name: string }) => <span role="img" aria-label={name}>{name}</span>,

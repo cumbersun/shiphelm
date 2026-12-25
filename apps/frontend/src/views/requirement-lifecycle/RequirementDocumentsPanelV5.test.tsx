@@ -27,7 +27,7 @@ vi.mock('@/api/requirementApi', () => ({
     usePatchRequirementArtifactMutation: () => ({ mutateAsync: mocks.patch, isPending: false }),
 }));
 vi.mock('@/api/acceptanceReportApi', () => ({ useRequirementAcceptanceReportsQuery: () => mocks.acceptanceReports }));
-vi.mock('@gate/gate-ui', async () => ({
+vi.mock('@/ui/compat', async () => ({
     Tooltip: ({ children }: ComponentProps<'span'>) => <>{children}</>,
     Avatar: ({ children }: ComponentProps<'span'>) => <span>{children}</span>,
     showNotification: mocks.notify,

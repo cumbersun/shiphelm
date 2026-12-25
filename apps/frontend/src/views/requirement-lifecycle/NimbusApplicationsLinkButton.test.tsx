@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { NimbusApplicationsLinkButton } from './NimbusApplicationsLinkButton';
 
-vi.mock('@gate/gate-ui', () => ({ showNotification: vi.fn() }));
+vi.mock('@/ui/compat', () => ({ showNotification: vi.fn() }));
 
 afterEach(() => {
     vi.unstubAllEnvs();

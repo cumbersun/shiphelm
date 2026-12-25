@@ -26,7 +26,7 @@ vi.mock('@/ui', async () => ({
     PopupMenu: (await import('@/ui/PopupMenu')).PopupMenu,
     DangerConfirmDialog: ({ open, onConfirm }: { open: boolean; onConfirm: () => void }) => open ? <button type="button" onClick={onConfirm}>确认删除</button> : null,
 }));
-vi.mock('@gate/gate-ui', async () => ({
+vi.mock('@/ui/compat', async () => ({
     Tooltip: ({ children }: { children: React.ReactNode }) => children,
     PopupMenu: (await import('@/ui/test/gateUiMocks')).MockPopupMenu,
     Modal: (await import('@/ui/test/gateUiMocks')).MockModal,

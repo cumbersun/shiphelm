@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useInfiniteQuery, useMutation } from '@tanstack/react-query';
-import { Button } from '@gate/gate-ui';
+import { Button } from '@/ui/compat';
 import { getRecoverableAcceptanceRuns, resumeAcceptanceRun, type RecoverableAcceptanceRun } from '@/api/productAcceptanceReviewApi';
 import { Dialog } from '@/ui/Dialog';
 import { EmptyState } from '@/ui/EmptyState';

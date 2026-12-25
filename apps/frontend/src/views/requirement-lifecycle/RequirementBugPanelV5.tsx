@@ -5,7 +5,7 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { PlusOutlined, SearchOutlined } from '@ant-design/icons';
 import { Popover } from 'antd';
-import { Avatar as GateAvatar, Input as GateInput, MultiSelect as GateMultiSelect, Select as GateSelect, showNotification } from '@gate/gate-ui';
+import { Avatar as GateAvatar, Input as GateInput, MultiSelect as GateMultiSelect, Select as GateSelect, showNotification } from '@/ui/compat';
 import { deleteBug } from '@/api/bugApi';
 import { fetchRequirementBugStatusOptions, searchQueryPlatform } from '@/api/queryPlatformApi';
 import { BUG_SEVERITY_CODE, BUG_SEVERITY_TONE, BUG_STATUS_LABELS } from '@/components/advanced-entity/entityListTagModel';

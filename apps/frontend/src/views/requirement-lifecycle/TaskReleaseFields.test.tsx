@@ -5,7 +5,7 @@ import { TaskReleaseFields, isReleaseTaskNode } from './TaskReleaseFields';
 const mocks = vi.hoisted(() => ({ patch: vi.fn(), error: vi.fn() }));
 vi.mock('@/api/workItemsApi', () => ({ usePatchWorkItemMutation: () => ({ mutateAsync: mocks.patch, isPending: false }) }));
 vi.mock('@/utils/errorToast', () => ({ showErrorToast: mocks.error }));
-vi.mock('@gate/gate-ui', () => ({ Select: (p: any) => <select aria-label={p['aria-label']} value={p.value ?? ''} disabled={p.disabled} onChange={e => p.onChange(e.target.value || null)}><option value="">发布端</option>{p.data.map((d: any) => <option key={d.value} value={d.value}>{d.label}</option>)}</select> }));
+vi.mock('@/ui/compat', () => ({ Select: (p: any) => <select aria-label={p['aria-label']} value={p.value ?? ''} disabled={p.disabled} onChange={e => p.onChange(e.target.value || null)}><option value="">发布端</option>{p.data.map((d: any) => <option key={d.value} value={d.value}>{d.label}</option>)}</select> }));
 vi.mock('antd', () => ({ DatePicker: (p: any) => <input aria-label="截止时间" value={p.value ? dayjs(p.value).format('YYYY-MM-DD') : ''} disabled={p.disabled} onChange={e => p.onChange(e.target.value ? dayjs(e.target.value) : null)} /> }));
 afterEach(cleanup);
 beforeEach(() => { mocks.patch.mockReset().mockResolvedValue({}); mocks.error.mockReset(); });

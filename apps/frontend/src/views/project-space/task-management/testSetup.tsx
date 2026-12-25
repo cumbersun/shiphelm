@@ -3,7 +3,7 @@ import { forwardRef, useImperativeHandle, useRef } from 'react';
 import { afterEach, vi } from 'vitest';
 import { cleanup } from '@testing-library/react';
 afterEach(cleanup);
-vi.mock('@gate/gate-ui', () => ({
+vi.mock('@/ui/compat', () => ({
     showNotification: vi.fn(),
     Modal: Object.assign(({ opened, title, children, onClose }: any) => opened ? <div role="dialog" aria-label={title}><button aria-label="关闭" onClick={onClose}>×</button>{children}</div> : null, { Footer: ({ children }: any) => <footer>{children}</footer> }),
     Skeleton: () => <span aria-hidden="true" />,
@@ -43,6 +43,6 @@ vi.mock('@/components/BusinessLineCascader', () => ({ BusinessLineCascader: ({ v
 vi.mock('@/views/requirement-lifecycle/work-item-execution-v5/LocalToolsHeaderButton', () => ({ LocalToolsHeaderButton: ({ disabledReason }: any) => <button disabled={Boolean(disabledReason)} title={disabledReason}>本地工具</button> }));
 
 vi.mock('@/ui/SidebarUserSelect', async (importOriginal) => {
-    const gate = await import('@gate/gate-ui');
+    const gate = await import('@/ui/compat');
     return { ...await importOriginal<typeof import('@/ui/SidebarUserSelect')>(), SidebarUserSelect: gate.Select, SidebarUserMultiSelect: gate.MultiSelect, SidebarUserOptionRow: ({ label }: any) => <span>{label}</span>, SidebarUserOptionCheck: () => null };
 });

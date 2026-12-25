@@ -7,7 +7,7 @@ import { CascaderOptionLabel } from '@/ui/CascaderOptionViews';
 import { PropertyTag } from '@/ui/PropertyTag';
 import { propertyPersonName } from '@/ui/propertyPresentation';
 import type { ReactNode } from 'react';
-import { Alert, Avatar, Button } from '@gate/gate-ui';
+import { Alert, Avatar, Button } from '@/ui/compat';
 import { type FeedbackAttributes, type FeedbackDetail, type FeedbackDraftInput, type FeedbackParticipant, type FeedbackSource } from '@/api/feedbackApi';
 import { useAllUsersQuery } from '@/api/requirementApi';
 import { getSelectableBusinessTreeCascaderOptions, useBusinessTreeQuery, type BusinessLineCascaderOption } from '@/api/parentBusinessApi';

@@ -1,5 +1,5 @@
 import { useDetailCopyFeedback } from './useDetailCopyFeedback';
-import { showNotification, Tooltip } from '@gate/gate-ui';
+import { showNotification, Tooltip } from '@/ui/compat';
 import { Tag } from '@/ui/Tag';
 import { copyText } from '@/utils/clipboard';
 import { LocalToolsCopyIcon } from './work-item-execution-v5/LocalToolsMenuIcons';

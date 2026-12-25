@@ -4,7 +4,7 @@ import { TaskCreateAttributes } from './TaskCreateAttributes';
 import { newTaskDraft } from './taskManagementModel';
 
 // Gate Avatar prioritizes children over src. Keep that component contract at the boundary.
-vi.mock('@gate/gate-ui', () => ({
+vi.mock('@/ui/compat', () => ({
     Avatar: ({ children, src, name }: any) => children || <img src={src} alt={name} />,
     Input: () => null,
     Tooltip: ({ children }: any) => children,

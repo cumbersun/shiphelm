@@ -11,7 +11,7 @@ vi.mock('@/ui', () => ({
     InlineLoading: () => <span>loading</span>,
     InlineDeleteConfirmTooltip: ({ children, opened, onConfirm }: { children: ReactNode; opened: boolean; onConfirm: () => void }) => <>{children}{opened ? <button type="button" onClick={onConfirm}>确认删除</button> : null}</>,
 }));
-vi.mock('@gate/gate-ui', () => ({
+vi.mock('@/ui/compat', () => ({
     showNotification: vi.fn(),
     Tooltip: ({ children, label }: { children: ReactNode; label: ReactNode }) => <>{children}<div role="tooltip">{label}</div></>,
 }));

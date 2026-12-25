@@ -20,7 +20,7 @@ import {
     Tag as GateTag,
     Selector,
     showNotification,
-} from '@gate/gate-ui';
+} from '@/ui/compat';
 import {
     DatePickerDesktop,
     DateRangePickerDesktop,

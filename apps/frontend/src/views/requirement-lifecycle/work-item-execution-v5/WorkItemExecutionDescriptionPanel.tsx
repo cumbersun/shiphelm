@@ -4,7 +4,7 @@ import { DetailDescriptionSection } from '@/views/requirement-lifecycle/DetailDe
 import '../requirementDescriptionAttachments.css';
 import attachmentCloseIconUrl from '@/assets/svg/bug-attachment-close.svg';
 import { RequirementDocumentIcon } from '../RequirementDocumentIcon';
-import { showNotification, Tooltip } from '@gate/gate-ui';
+import { showNotification, Tooltip } from '@/ui/compat';
 import { ArtifactPreviewModal, ARTIFACT_PREVIEW_MODAL_ABOVE_DRAWER_Z_INDEX } from '@/components/ArtifactPreviewModal';
 import {
     useDeleteRequirementArtifactMutation,

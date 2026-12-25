@@ -1,5 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Tooltip } from '@gate/gate-ui';
+import { Tooltip } from '@/ui/compat';
 import type { CardLifecycleStatus, WorkflowCardRole, WorkflowCardState } from '@/types/requirementWorkflow';
 import { IconCircleXFilled } from '@/ui/icons';
 import { RequirementReviewAiIcon } from './RequirementReviewAiIcon';

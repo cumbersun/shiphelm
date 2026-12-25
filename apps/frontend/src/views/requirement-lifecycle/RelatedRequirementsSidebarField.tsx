@@ -17,7 +17,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent 
 import {
     Checkbox as GateCheckbox,
     SearchSelect as GateSearchSelect,
-} from '@gate/gate-ui';
+} from '@/ui/compat';
 import { PropertyMenuFeedback } from '@/ui/PropertyMenuFeedback';
 import { useSearchRequirementsForRelatedQuery } from '@/api/requirementApi';
 import {
