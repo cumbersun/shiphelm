@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"gateai_aicp/apps/local-gateway/internal/config"
 	"gateai_aicp/packages/local-conversation-contract/protocol"
 
 	"github.com/spf13/cobra"
@@ -34,8 +35,6 @@ var (
 var defaultAllowedOrigins = []string{
 	"http://127.0.0.1:5173",
 	"http://localhost:5173",
-	"https://gate-codriver-test.gatexsecurity.com",
-	"https://gate-codriver.gatexsecurity.com",
 }
 
 var serviceCmd = &cobra.Command{
@@ -52,10 +51,10 @@ var serviceInstallCmd = &cobra.Command{
 	Short: "安装系统服务并写入配置",
 	Long: `安装系统服务并写入配置。
 职责：
-  1. 拷贝当前二进制到 ~/.local/bin/codriver-gateway
-  2. 写入 config.json
+  1. 拷贝当前二进制到 ~/.local/bin/shiphelm-gateway
+  2. 写入 ~/.shiphelm-gateway/config.json
   3. 注册 launchd / systemd 服务
-  4. 安装 gate-codriver-cli Skill（优先从本地磁盘拷贝，降级从服务端下载）
+  4. 安装本地 Skill（如随包携带）
   5. 确保 ~/.local/bin 在 PATH 中`,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		serviceBackendExplicit = cmd.Flags().Changed("backend-url")
@@ -82,13 +81,13 @@ func runServiceInstall() error {
 	if err != nil {
 		return fmt.Errorf("获取用户目录失败: %w", err)
 	}
-	previousPort, err := preserveInstallDefaults(filepath.Join(home, ".gate-codriver", "config.json"))
+	previousPort, err := preserveInstallDefaults(filepath.Join(home, config.DefaultDataDirName, "config.json"))
 	if err != nil {
 		return err
 	}
 	applyServiceInstallEnvFallback()
 	// Validate before binding, copying files or registering a service.
-	if _, err := resolvedInstallConfig(filepath.Join(home, ".gate-codriver", "config.json")); err != nil {
+	if _, err := resolvedInstallConfig(filepath.Join(home, config.DefaultDataDirName, "config.json")); err != nil {
 		return err
 	}
 	if strings.TrimSpace(serviceBindToken) != "" {
@@ -103,17 +102,17 @@ func runServiceInstall() error {
 	}
 
 	installDir := filepath.Join(home, ".local", "bin")
-	binaryPath := filepath.Join(installDir, "codriver-gateway")
-	gateCodriverDir := filepath.Join(home, ".gate-codriver")
-	configFile := filepath.Join(gateCodriverDir, "config.json")
+	binaryPath := filepath.Join(installDir, "shiphelm-gateway")
+	dataDir := filepath.Join(home, config.DefaultDataDirName)
+	configFile := filepath.Join(dataDir, "config.json")
 
-	// 1. 将当前运行的二进制文件拷贝到 ~/.local/bin/codriver-gateway
+	// 1. 将当前运行的二进制文件拷贝到 ~/.local/bin/shiphelm-gateway
 	if err := copySelfBinary(binaryPath); err != nil {
 		return fmt.Errorf("拷贝二进制文件失败: %w", err)
 	}
 
 	// 2. 写入配置文件
-	if err := writeConfigFile(configFile, gateCodriverDir); err != nil {
+	if err := writeConfigFile(configFile, dataDir); err != nil {
 		return fmt.Errorf("写入配置文件失败: %w", err)
 	}
 
@@ -151,10 +150,10 @@ func preserveInstallDefaults(file string) (int, error) {
 	if err := json.Unmarshal(b, &previous); err != nil {
 		return 0, err
 	}
-	if !serviceBackendExplicit && os.Getenv("CODRIVER_BACKEND_URL") == "" && previous.BackendURL != "" {
+	if !serviceBackendExplicit && firstEnv("SHIPHELM_BACKEND_URL", "CODRIVER_BACKEND_URL") == "" && previous.BackendURL != "" {
 		serviceBackendURL = previous.BackendURL
 	}
-	if !servicePortExplicit && os.Getenv("CODRIVER_GATEWAY_PORT") == "" && previous.Port > 0 {
+	if !servicePortExplicit && firstEnv("SHIPHELM_GATEWAY_PORT", "CODRIVER_GATEWAY_PORT") == "" && previous.Port > 0 {
 		servicePort = previous.Port
 	}
 	if previous.Port < 1 || previous.Port > 65535 {
@@ -165,22 +164,22 @@ func preserveInstallDefaults(file string) (int, error) {
 
 func applyServiceInstallEnvFallback() {
 	if serviceConversationOrigins == "" {
-		serviceConversationOrigins = strings.TrimSpace(os.Getenv("CODRIVER_CONVERSATION_ORIGINS"))
+		serviceConversationOrigins = firstEnv("SHIPHELM_CONVERSATION_ORIGINS", "CODRIVER_CONVERSATION_ORIGINS")
 	}
 	if !serviceBackendExplicit && (strings.TrimSpace(serviceBackendURL) == "" || serviceBackendURL == "http://127.0.0.1:9090") {
-		if url := strings.TrimSpace(os.Getenv("CODRIVER_BACKEND_URL")); url != "" {
+		if url := firstEnv("SHIPHELM_BACKEND_URL", "CODRIVER_BACKEND_URL"); url != "" {
 			serviceBackendURL = url
 		}
 	}
 	if !servicePortExplicit && (servicePort <= 0 || servicePort == 18082) {
-		if portStr := strings.TrimSpace(os.Getenv("CODRIVER_GATEWAY_PORT")); portStr != "" {
+		if portStr := firstEnv("SHIPHELM_GATEWAY_PORT", "CODRIVER_GATEWAY_PORT"); portStr != "" {
 			if port, err := strconv.Atoi(portStr); err == nil && port > 0 {
 				servicePort = port
 			}
 		}
 	}
 	if strings.TrimSpace(serviceAllowedOrigins) == "" {
-		if origins := strings.TrimSpace(os.Getenv("CODRIVER_ALLOWED_ORIGINS")); origins != "" {
+		if origins := firstEnv("SHIPHELM_ALLOWED_ORIGINS", "CODRIVER_ALLOWED_ORIGINS"); origins != "" {
 			serviceAllowedOrigins = origins
 		}
 	}
@@ -354,7 +353,7 @@ type plistEnvVars struct {
 // 手动构建 plist XML，避免复杂的结构体映射
 func registerLaunchd(binaryPath, home string) error {
 	plistDir := filepath.Join(home, "Library", "LaunchAgents")
-	plistPath := filepath.Join(plistDir, "com.gateai.codriver-gateway.plist")
+	plistPath := filepath.Join(plistDir, "io.shiphelm.gateway.plist")
 
 	if err := os.MkdirAll(plistDir, 0755); err != nil {
 		return err
@@ -372,7 +371,7 @@ func registerLaunchd(binaryPath, home string) error {
 <plist version="1.0">
 <dict>
     <key>Label</key>
-    <string>com.gateai.codriver-gateway</string>
+    <string>io.shiphelm.gateway</string>
     <key>ProgramArguments</key>
     <array>
         <string>%s</string>
@@ -385,9 +384,9 @@ func registerLaunchd(binaryPath, home string) error {
     <key>ThrottleInterval</key>
     <integer>5</integer>
     <key>StandardOutPath</key>
-    <string>/tmp/codriver-gateway.log</string>
+    <string>/tmp/shiphelm-gateway.log</string>
     <key>StandardErrorPath</key>
-    <string>/tmp/codriver-gateway.err</string>
+    <string>/tmp/shiphelm-gateway.err</string>
     <key>EnvironmentVariables</key>
     <dict>
 %s    </dict>
@@ -424,7 +423,7 @@ func serviceEnvironment() map[string]string {
 
 func registerSystemd(binaryPath string) error {
 	serviceContent := fmt.Sprintf(`[Unit]
-Description=GateAI Codriver Local Gateway
+Description=ShipHelm Local Gateway
 After=network.target
 
 [Service]
@@ -435,12 +434,12 @@ RestartSec=5
 StandardOutput=journal
 StandardError=journal
 Environment=PATH=%s
-Environment=CODRIVER_BACKEND_URL=%s
-Environment=CODRIVER_GATEWAY_PORT=%d
+Environment=SHIPHELM_BACKEND_URL=%s
+Environment=SHIPHELM_GATEWAY_PORT=%d
 `, binaryPath, os.Getenv("PATH"), serviceBackendURL, servicePort)
 
 	if serviceAllowedOrigins != "" {
-		serviceContent += fmt.Sprintf("Environment=CODRIVER_ALLOWED_ORIGINS=%s\n", serviceAllowedOrigins)
+		serviceContent += fmt.Sprintf("Environment=SHIPHELM_ALLOWED_ORIGINS=%s\n", serviceAllowedOrigins)
 	}
 
 	serviceContent += `
@@ -448,7 +447,7 @@ Environment=CODRIVER_GATEWAY_PORT=%d
 WantedBy=multi-user.target
 `
 
-	serviceFile := "/etc/systemd/system/codriver-gateway.service"
+	serviceFile := "/etc/systemd/system/shiphelm-gateway.service"
 
 	// systemd 需要 sudo
 	cmd := exec.Command("sudo", "tee", serviceFile)
@@ -463,29 +462,27 @@ WantedBy=multi-user.target
 		return fmt.Errorf("systemctl daemon-reload 失败: %w", err)
 	}
 
-	return exec.Command("sudo", "systemctl", "enable", "codriver-gateway").Run()
+	return exec.Command("sudo", "systemctl", "enable", "shiphelm-gateway").Run()
 }
 
 // ── Skill 安装（通过 HTTP 从服务器下载）───
 
 func installSkillFromServer() error {
-	skillName := "gate-codriver-cli"
-	legacySkillName := "gateai-local-proxy"
+	skillName := "shiphelm-gateway-cli"
 
-	// 从 config.json 中读取 S3 地址（或从后端获取）
-	// 这里简化为从后端 API 获取安装命令中的 S3 根地址
+	// 从后端 API 获取安装命令中的发布根地址
 	skillURL, err := getSkillDownloadURL()
 	if err != nil {
 		return fmt.Errorf("获取 Skill 下载地址失败: %w", err)
 	}
 
 	home, _ := os.UserHomeDir()
-	gateCodriverDir := filepath.Join(home, ".gate-codriver")
-	if err := os.MkdirAll(gateCodriverDir, 0755); err != nil {
+	dataDir := filepath.Join(home, config.DefaultDataDirName)
+	if err := os.MkdirAll(dataDir, 0755); err != nil {
 		return err
 	}
 
-	tmpSkill := filepath.Join(gateCodriverDir, skillName+".SKILL.md.tmp")
+	tmpSkill := filepath.Join(dataDir, skillName+".SKILL.md.tmp")
 
 	// 下载 Skill 文件
 	resp, err := http.Get(skillURL)
@@ -517,7 +514,6 @@ func installSkillFromServer() error {
 	for _, root := range skillRoots {
 		skillDir := filepath.Join(root, skillName)
 		skillFile := filepath.Join(skillDir, "SKILL.md")
-		legacyDir := filepath.Join(root, legacySkillName)
 
 		if err := os.MkdirAll(skillDir, 0755); err != nil {
 			continue
@@ -525,15 +521,13 @@ func installSkillFromServer() error {
 		if err := os.WriteFile(skillFile, content, 0644); err != nil {
 			continue
 		}
-		// 清理旧版 Skill
-		_ = os.RemoveAll(legacyDir)
 	}
 
 	return os.Remove(tmpSkill)
 }
 
 func getSkillDownloadURL() (string, error) {
-	// 优先从后端 API 获取安装命令中解析 S3 根地址
+	// 优先从后端 API 获取安装命令中解析发布根地址
 	cfg := loadConfigForCLI()
 	if cfg.BackendURL != "" {
 		addr := fmt.Sprintf("%s/api/gateway/config", strings.TrimRight(cfg.BackendURL, "/"))
@@ -549,21 +543,20 @@ func getSkillDownloadURL() (string, error) {
 			}
 			if err := json.NewDecoder(resp.Body).Decode(&data); err == nil {
 				cmd := data.Data.InstallCommand
-				// 从安装命令中提取 S3 根地址
-				// 格式: curl --fail --show-error --location https://<s3>/install/install.sh | bash
+				// 从安装命令中提取发布根地址
+				// 格式: curl --fail --show-error --location https://<host>/install/install.sh | bash
 				if idx := strings.Index(cmd, "https://"); idx >= 0 {
 					end := strings.Index(cmd[idx:], "/install/install.sh")
 					if end >= 0 {
 						root := cmd[idx : idx+end]
-						return root + "/install/skills/gate-codriver-cli/SKILL.md", nil
+						return root + "/install/skills/shiphelm-gateway-cli/SKILL.md", nil
 					}
 				}
 			}
 		}
 	}
 
-	// 降级：使用默认测试地址
-	return "https://test-gateio-admin.s3.ap-northeast-1.amazonaws.com/codriver-gateway/install/skills/gate-codriver-cli/SKILL.md", nil
+	return "", fmt.Errorf("未配置 Skill 下载地址（已禁用内置企业默认源）")
 }
 
 // ── PATH 写入（Go 程序负责）───
@@ -614,7 +607,7 @@ func addToPath() error {
 	}
 	defer f.Close()
 
-	fmt.Fprintf(f, "\n# GateAI Codriver Local Gateway PATH\n%s\n", pathLine)
+	fmt.Fprintf(f, "\n# ShipHelm Local Gateway PATH\n%s\n", pathLine)
 	return nil
 }
 

@@ -26,13 +26,13 @@ var overrideBackendURL string
 var overrideAllowedOrigins string
 
 var rootCmd = &cobra.Command{
-	Use:           "codriver-gateway",
+	Use:           "shiphelm-gateway",
 	SilenceErrors: true,
 	SilenceUsage:  true,
-	Short:         "GateAI Codriver 本地多平台 Agent 网关",
-	Long: `GateAI Codriver Local Gateway 是一个本地代理服务，
-将前端请求路由到不同的 AI 客户端（Cursor、Claude、Codex），
-并自动管理 MCP server 配置，实现用户无感知的多平台任务执行。`,
+	Short:         "ShipHelm 本地多平台 Agent 网关",
+	Long: `ShipHelm Local Gateway 是一个本机 loopback 代理服务，
+将受信任的前端请求路由到不同的 AI 客户端（Cursor、Claude、Codex），
+并管理本机任务与会话执行。`,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		return runServer(cmd)
 	},
@@ -41,7 +41,7 @@ var rootCmd = &cobra.Command{
 func Execute() {
 	if err := rootCmd.Execute(); err != nil {
 		notice(os.Stderr, "失败", "%v", err)
-		detail(os.Stderr, "帮助", "codriver-gateway --help")
+		detail(os.Stderr, "帮助", "shiphelm-gateway --help")
 		os.Exit(1)
 	}
 }
@@ -49,8 +49,8 @@ func Execute() {
 func init() {
 	rootCmd.PersistentFlags().StringVarP(&cfgPath, "file", "f", "", "配置文件路径（支持绝对路径、~/ 用户路径，留空则按优先级自动查找）")
 	rootCmd.PersistentFlags().IntVarP(&overridePort, "port", "p", 0, "HTTP 服务监听端口（覆盖 YAML 配置）")
-	rootCmd.PersistentFlags().StringVar(&overrideBackendURL, "backend-url", "", "GateAI Codriver 后端地址（覆盖 YAML 配置）")
-	rootCmd.PersistentFlags().StringVar(&overrideAllowedOrigins, "allowed-origins", "", "CORS 允许的域名列表，逗号分隔（默认 *）")
+	rootCmd.PersistentFlags().StringVar(&overrideBackendURL, "backend-url", "", "ShipHelm 后端地址（覆盖 YAML 配置）")
+	rootCmd.PersistentFlags().StringVar(&overrideAllowedOrigins, "allowed-origins", "", "CORS 允许的精确 Origin 列表，逗号分隔（禁止 *）")
 
 	rootCmd.AddCommand(serverCmd)
 	rootCmd.AddCommand(installCmd)
@@ -61,21 +61,19 @@ func init() {
 
 // 配置文件搜索优先级：
 // 1. 用户通过 -f 显式指定的路径
-// 2. ~/.gate-codriver/config.json（CLI 默认写入路径）
-// 3. ~/.gate-codriver/config.yaml（安装后系统服务用）
-// 4. ~/.gate-codriver/gateway.yaml（兼容旧路径）
-// 5. 项目目录 etc/gateway-local.yaml（开发调试用，仅文件存在时使用）
+// 2. ~/.shiphelm-gateway/config.json（CLI 默认写入路径）
+// 3. ~/.shiphelm-gateway/config.yaml（安装后系统服务用）
+// 4. ~/.shiphelm-gateway/gateway.yaml（兼容配置名）
 func resolveConfigPath(explicit string) string {
 	if explicit != "" {
 		return expandHome(explicit)
 	}
 
-	userConfig := filepath.Join(homeDir(), ".gate-codriver", "config.json")
+	userConfig := filepath.Join(homeDir(), config.DefaultDataDirName, "config.json")
 	candidates := []string{
 		userConfig,
-		filepath.Join(homeDir(), ".gate-codriver", "config.yaml"),
-		filepath.Join(homeDir(), ".gate-codriver", "gateway.yaml"),
-		"etc/gateway-local.yaml",
+		filepath.Join(homeDir(), config.DefaultDataDirName, "config.yaml"),
+		filepath.Join(homeDir(), config.DefaultDataDirName, "gateway.yaml"),
 	}
 	for _, p := range candidates {
 		if fileExists(p) {
@@ -103,7 +101,7 @@ func loadEnv() {
 	_ = godotenv.Load(filepath.Join("..", "..", ".env"))
 	_ = godotenv.Load(".env")
 	if hd := homeDir(); hd != "" {
-		_ = godotenv.Load(filepath.Join(hd, ".gate-codriver", ".env"))
+		_ = godotenv.Load(filepath.Join(hd, config.DefaultDataDirName, ".env"))
 	}
 }
 
@@ -112,7 +110,7 @@ func runServer(cmd *cobra.Command) error {
 
 	// 初始化日志系统（失败也不影响启动）
 	homeDir, _ := os.UserHomeDir()
-	logDir := filepath.Join(homeDir, ".gate-codriver", "logs")
+	logDir := filepath.Join(homeDir, config.DefaultDataDirName, "logs")
 	logLevel := logger.INFO
 	if os.Getenv("GATEWAY_LOG_LEVEL") == "DEBUG" {
 		logLevel = logger.DEBUG
@@ -136,11 +134,11 @@ func runServer(cmd *cobra.Command) error {
 
 	// 环境变量覆盖（install.sh 注册的系统服务会设置这些变量）
 	applyEnvFallback(&cfg, configLoaded)
-	// Vibe Live：桌面客户端托管 gateway 时注入这些变量（applyEnvFallback 未覆盖）。
-	if secret := os.Getenv("BRIDGE_SHARED_SECRET"); secret != "" {
+	// 本机鉴权密钥与 Claude CLI 路径覆盖：优先 SHIPHELM_*，兼容 BRIDGE_SHARED_SECRET / CODRIVER_*。
+	if secret := strings.TrimSpace(firstEnv("SHIPHELM_SHARED_SECRET", "BRIDGE_SHARED_SECRET")); secret != "" {
 		cfg.SharedSecret = secret
 	}
-	if bin := os.Getenv("CODRIVER_CLAUDE_BIN"); bin != "" {
+	if bin := strings.TrimSpace(firstEnv("SHIPHELM_CLAUDE_BIN", "CODRIVER_CLAUDE_BIN")); bin != "" {
 		cfg.ClaudeBin = bin
 	}
 
@@ -153,6 +151,10 @@ func runServer(cmd *cobra.Command) error {
 	}
 	if cmd.Flags().Changed("allowed-origins") && overrideAllowedOrigins != "" {
 		cfg.AllowedOrigins = strings.Split(overrideAllowedOrigins, ",")
+	}
+
+	if err := cfg.Validate(); err != nil {
+		return fmt.Errorf("配置校验失败: %w", err)
 	}
 
 	logger.Info(context.Background(), "启动本地网关 | name=%s backend=%s host=%s port=%d config=%s",
@@ -173,34 +175,37 @@ func runServer(cmd *cobra.Command) error {
 	return server.Start(&cfg)
 }
 
+func firstEnv(keys ...string) string {
+	for _, k := range keys {
+		if v := strings.TrimSpace(os.Getenv(k)); v != "" {
+			return v
+		}
+	}
+	return ""
+}
+
 func applyEnvFallback(cfg *config.Config, configLoaded bool) {
 	if cfg == nil {
 		return
 	}
 	if !configLoaded || strings.TrimSpace(cfg.BackendURL) == "" {
-		if url := os.Getenv("CODRIVER_BACKEND_URL"); url != "" {
-			cfg.BackendURL = url
-		} else if url := os.Getenv("BACKENDURL"); url != "" {
+		if url := firstEnv("SHIPHELM_BACKEND_URL", "CODRIVER_BACKEND_URL", "BACKENDURL"); url != "" {
 			cfg.BackendURL = url
 		}
 	}
 	if !configLoaded || cfg.Port <= 0 {
-		if portStr := os.Getenv("CODRIVER_GATEWAY_PORT"); portStr != "" {
-			if port, err := parseInt(portStr); err == nil && port > 0 {
-				cfg.Port = port
-			}
-		} else if portStr := os.Getenv("PORT"); portStr != "" {
+		if portStr := firstEnv("SHIPHELM_GATEWAY_PORT", "CODRIVER_GATEWAY_PORT", "PORT"); portStr != "" {
 			if port, err := parseInt(portStr); err == nil && port > 0 {
 				cfg.Port = port
 			}
 		}
 	}
 	if !configLoaded || len(cfg.AllowedOrigins) == 0 {
-		if origins := os.Getenv("CODRIVER_ALLOWED_ORIGINS"); origins != "" {
+		if origins := firstEnv("SHIPHELM_ALLOWED_ORIGINS", "CODRIVER_ALLOWED_ORIGINS"); origins != "" {
 			cfg.AllowedOrigins = strings.Split(origins, ",")
 		}
 	}
-	if origins := strings.TrimSpace(os.Getenv("CODRIVER_CONVERSATION_ORIGINS")); origins != "" && (!configLoaded || len(cfg.ConversationAllowedOrigins) == 0) {
+	if origins := firstEnv("SHIPHELM_CONVERSATION_ORIGINS", "CODRIVER_CONVERSATION_ORIGINS"); origins != "" && (!configLoaded || len(cfg.ConversationAllowedOrigins) == 0) {
 		cfg.ConversationAllowedOrigins = nil
 		for _, origin := range strings.Split(origins, ",") {
 			cfg.ConversationAllowedOrigins = append(cfg.ConversationAllowedOrigins, strings.TrimSpace(origin))

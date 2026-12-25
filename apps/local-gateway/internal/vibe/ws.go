@@ -15,16 +15,19 @@ const (
 
 // handleWS upgrades to WebSocket, sends the full snapshot, then streams incremental events.
 // Auth: ?token=<secret> (browsers can't set headers on WS) or Authorization: Bearer.
+// Fail-closed: empty secret always rejects with 401 Unauthorized.
 func (h *Handler) handleWS(w http.ResponseWriter, r *http.Request) {
-	if h.secret != "" {
-		token := r.URL.Query().Get("token")
-		if token == "" {
-			token = h.tokenFromHeader(r)
-		}
-		if token != h.secret {
-			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "unauthorized"})
-			return
-		}
+	if h.secret == "" {
+		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "unauthorized"})
+		return
+	}
+	token := r.URL.Query().Get("token")
+	if token == "" {
+		token = h.tokenFromHeader(r)
+	}
+	if !h.tokenMatches(token) {
+		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "unauthorized"})
+		return
 	}
 
 	conn, err := h.upgrader.Upgrade(w, r, nil)

@@ -40,7 +40,7 @@ func TestInstallCheckDoesNotWriteOrBind(t *testing.T) {
 		serviceCheck, serviceBackendURL, servicePort, serviceBindToken, serviceConversationOrigins = oldCheck, oldBackend, oldPort, oldToken, oldOrigins
 	})
 	serviceCheck, serviceBindToken, serviceConversationOrigins = true, "", ""
-	dir := filepath.Join(home, ".gate-codriver")
+	dir := filepath.Join(home, ".shiphelm-gateway")
 	if err := os.MkdirAll(dir, 0700); err != nil {
 		t.Fatal(err)
 	}

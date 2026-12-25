@@ -40,7 +40,7 @@ func legacyTestServer(t *testing.T) (*httptest.Server, *atomic.Int32) {
 	})
 	mux.Handle("/api/gateway/maintenance", management)
 	mux.Handle("/api/gateway/upgrade", management)
-	server := httptest.NewServer(gatewayHTTPHandler(mux, []string{"*"}, management, "test-local-bridge"))
+	server := httptest.NewServer(gatewayHTTPHandler(mux, []string{legacyTestOrigin}, management, "test-local-bridge"))
 	t.Cleanup(server.Close)
 	return server, calls
 }
@@ -302,7 +302,7 @@ func TestLegacyHTTPLeavesOtherProtocolsAndProbesUnchanged(t *testing.T) {
 			w.WriteHeader(202)
 		})
 	}
-	server := httptest.NewServer(gatewayHTTPHandler(mux, nil, management, "native"))
+	server := httptest.NewServer(gatewayHTTPHandler(mux, []string{"https://existing-protocol.test"}, management, "native"))
 	defer server.Close()
 	for _, route := range []string{"/api/health", "/api/gateway/status", "/api/gateway/version", "/api/execution/v1/ws", "/api/gateway/environment", "/api/vibe/events"} {
 		req, _ := http.NewRequest("GET", server.URL+route, nil)
@@ -351,7 +351,7 @@ func TestLegacyHTTPRealRoutesUseBoundaryWithoutLaunchingTools(t *testing.T) {
 	if enabled {
 		t.Fatal("unauthorized request changed enable state")
 	}
-	if _, err := os.Stat(filepath.Join(home, ".gate-codriver", "workspace.json")); !os.IsNotExist(err) {
+	if _, err := os.Stat(filepath.Join(home, ".shiphelm-gateway", "workspace.json")); !os.IsNotExist(err) {
 		t.Fatal("unauthorized workspace request wrote state")
 	}
 	nonce := legacyNonce(t, server.Client(), server.URL)

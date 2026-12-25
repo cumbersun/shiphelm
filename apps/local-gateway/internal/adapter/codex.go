@@ -197,7 +197,7 @@ func codexPromptFile(taskID string) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("获取用户目录失败: %w", err)
 	}
-	promptDir := filepath.Join(homeDir, ".gate-codriver", "runtime", "codex-prompts")
+	promptDir := filepath.Join(homeDir, ".shiphelm-gateway", "runtime", "codex-prompts")
 	if err := os.MkdirAll(promptDir, 0700); err != nil {
 		return "", fmt.Errorf("创建 Codex prompt 目录失败: %w", err)
 	}

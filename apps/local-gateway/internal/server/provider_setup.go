@@ -95,7 +95,7 @@ func newProviderSetup(cfg *config.Config, home string, credentials device.Creden
 	if err != nil {
 		return nil, err
 	}
-	durable, err := providersetup.OpenStore(filepath.Join(home, ".gate-codriver", "provider-setup-v1.db"))
+	durable, err := providersetup.OpenStore(filepath.Join(home, config.DefaultDataDirName, "provider-setup-v1.db"))
 	if err != nil {
 		return nil, err
 	}
@@ -108,7 +108,7 @@ func newProviderSetup(cfg *config.Config, home string, credentials device.Creden
 		if err != nil {
 			return nil, err
 		}
-		unlock, err := lifecycle.Lock(filepath.Join(home, ".gate-codriver"), "provider-setup-"+name+".lock")
+		unlock, err := lifecycle.Lock(filepath.Join(home, config.DefaultDataDirName), "provider-setup-"+name+".lock")
 		if err != nil {
 			release()
 			return nil, err

@@ -1,36 +1,62 @@
 package vibe
 
 import (
+	"crypto/subtle"
 	"encoding/json"
 	"net/http"
 	"strings"
 
+	"gateai_aicp/apps/local-gateway/internal/config"
 	"github.com/gorilla/websocket"
 )
 
 // Handler wires the Vibe Live HTTP + WebSocket endpoints onto the gateway mux.
 type Handler struct {
-	store    *Store
-	poller   *QuotaPoller
-	secret   string
-	upgrader websocket.Upgrader
+	store          *Store
+	poller         *QuotaPoller
+	secret         string
+	allowedOrigins map[string]struct{}
+	upgrader       websocket.Upgrader
 }
 
-// NewHandler builds the Vibe Live handler. secret is the Bearer shared secret
-// (empty = auth disabled, dev only).
+// NewHandler builds the Vibe Live handler with strict fail-closed Bearer auth.
+// An empty secret rejects every request (401 Unauthorized); no dev bypass exists.
 func NewHandler(store *Store, secret string) *Handler {
-	return &Handler{
-		store:  store,
-		poller: NewQuotaPoller(store),
-		secret: secret,
-		// Token (not Origin) is the real auth for the loopback WS, so accept any origin.
-		upgrader: websocket.Upgrader{CheckOrigin: func(*http.Request) bool { return true }},
+	return NewHandlerWithOrigins(store, secret, nil)
+}
+
+// NewHandlerWithOrigins builds the Vibe Live handler with strict fail-closed Bearer auth
+// and exact Origin enforcement for browser WebSocket upgrades.
+func NewHandlerWithOrigins(store *Store, secret string, allowedOrigins []string) *Handler {
+	originSet := make(map[string]struct{}, len(allowedOrigins))
+	for _, raw := range allowedOrigins {
+		if norm, err := config.NormalizeOrigin(raw); err == nil {
+			originSet[norm] = struct{}{}
+		}
 	}
+	h := &Handler{
+		store:          store,
+		poller:         NewQuotaPoller(store),
+		secret:         strings.TrimSpace(secret),
+		allowedOrigins: originSet,
+	}
+	h.upgrader = websocket.Upgrader{
+		CheckOrigin: func(r *http.Request) bool {
+			origin := strings.TrimSpace(r.Header.Get("Origin"))
+			if origin == "" {
+				// Native non-browser loopback client; Bearer/token auth is still strictly enforced.
+				return true
+			}
+			_, ok := h.allowedOrigins[origin]
+			return ok
+		},
+	}
+	return h
 }
 
 // Register attaches all /api/vibe/* routes (Go 1.22 method+path patterns).
 func (h *Handler) Register(mux *http.ServeMux) {
-	mux.HandleFunc("POST /api/vibe/hook", h.handleHook) // loopback CLI hook, no bearer
+	mux.HandleFunc("POST /api/vibe/hook", h.bearer(h.handleHook))
 	mux.HandleFunc("GET /api/vibe/snapshot", h.bearer(h.handleSnapshot))
 	mux.HandleFunc("POST /api/vibe/approvals/{id}/decide", h.bearer(h.handleDecide))
 	mux.HandleFunc("POST /api/vibe/auto-approve", h.bearer(h.handleAutoApprove))
@@ -39,14 +65,22 @@ func (h *Handler) Register(mux *http.ServeMux) {
 }
 
 // bearer wraps a handler requiring "Authorization: Bearer <secret>".
+// Fail-closed: empty secret always rejects with 401 Unauthorized.
 func (h *Handler) bearer(next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		if h.secret == "" || h.tokenFromHeader(r) == h.secret {
-			next(w, r)
+		if h.secret == "" || !h.tokenMatches(h.tokenFromHeader(r)) {
+			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "unauthorized"})
 			return
 		}
-		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "unauthorized"})
+		next(w, r)
 	}
+}
+
+func (h *Handler) tokenMatches(candidate string) bool {
+	if h.secret == "" || candidate == "" {
+		return false
+	}
+	return subtle.ConstantTimeCompare([]byte(candidate), []byte(h.secret)) == 1
 }
 
 func (h *Handler) tokenFromHeader(r *http.Request) string {

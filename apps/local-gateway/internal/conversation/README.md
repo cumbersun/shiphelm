@@ -37,7 +37,7 @@
 ```bash
 go test ./internal/conversation/provider ./internal/conversation/supervisor ./internal/server -run 'TestScopedCodex|TestCodex|TestSupervisor' -count=1
 go test -race ./internal/conversation/provider ./internal/conversation/supervisor
-go build -o /tmp/codriver-gateway-isolation-check .
+go build -o /tmp/shiphelm-gateway-isolation-check .
 ```
 
 测试使用临时目录、虚构凭证和 Fake app-server 子进程，覆盖作用域隔离、登录链接、可信子进程环境、旧会话拒绝、归属持久化、并发锁、禁止静默重建，以及已有停止/进程回收测试。未运行全量测试、未替换运行中的服务，尚未进行真实桌面端与新 Gateway 同时执行的联调。

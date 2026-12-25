@@ -27,7 +27,7 @@ Local Gateway 作为用户机器上的常驻进程，只应监听 loopback。它
 
 - `apps/backend/`：Go 业务服务、认证和权限、数据库访问、Web API、设备连接及内部 API。路由真源为 [`internal/handler/routes.go`](../../apps/backend/internal/handler/routes.go)，装配入口为 [`internal/svc/service_context.go`](../../apps/backend/internal/svc/service_context.go)，公开自托管默认配置（开源 Profile）为 [`etc/shiphelm-oss.yaml`](../../apps/backend/etc/shiphelm-oss.yaml)（默认关闭 Nacos 与全部 B 组企业集成，启动期强制校验拒绝危险认证调试旁路，确保零非预期外部出站；保留能力与 GitHub OAuth 仅在显式配置后启用，认证设计见[认证与会话架构](auth.md)）。
 - `apps/frontend/`：React + TypeScript Web 工作台。页面、API、UI 原语和状态管理入口见 [`entry.md`](../../apps/frontend/entry.md)。当前仍依赖内部 `@gate/*` 包，尚未达到公共依赖构建条件。
-- `apps/local-gateway/`：本机 CLI、loopback 服务、会话执行、设备 WebSocket 和平台凭据存储。配置默认值和跨平台实现仍有公开化工作，见[技术债务](../technical-debt.md)。
+- `apps/local-gateway/`：本机 CLI（`shiphelm-gateway`，默认状态目录 `~/.shiphelm-gateway`）、loopback 服务（仅绑定 `127.0.0.1`、精确 Origin 校验与空 `BackendURL`/`SharedSecret` fail-closed）、会话执行、设备 WebSocket 和平台凭据存储；公开自托管示例配置见 [`etc/gateway.example.yaml`](../../apps/local-gateway/etc/gateway.example.yaml)。Linux/Windows 原生设备凭据与跨平台收口见[技术债务](../technical-debt.md)。
 - `apps/mcp-server/`：轻量 stdio MCP 适配器。当前注册四项 `platform_*` 工具，名称和后端请求以 [`src/tools/`](../../apps/mcp-server/src/tools/) 和 [`backend-client.ts`](../../apps/mcp-server/src/client/backend-client.ts) 为准。
 - `packages/*`：跨应用共享契约和通用库，不依赖 `apps/*`。Backend、Gateway、MCP 对共享契约的改动须同步检查所有消费端。
 - `apps/desktop`、`apps/console`、`apps/agent-mcp`、`apps/data-platform`、`apps/event-consumer`：已迁入源码但不在 v0.1 默认启用范围，除非任务明确指派，不扩大首发改动到这些应用。

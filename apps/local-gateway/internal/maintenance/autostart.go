@@ -16,15 +16,15 @@ import (
 // RunAtLoad calls the same idempotent start command used by the desktop.
 // No KeepAlive: an explicit stop must stay stopped until start or next login.
 func LaunchAgent(binary string) string {
-	return `<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd"><plist version="1.0"><dict><key>Label</key><string>com.gateai.codriver-start</string><key>ProgramArguments</key><array><string>` + html.EscapeString(binary) + `</string><string>start</string></array><key>RunAtLoad</key><true/><key>KeepAlive</key><false/></dict></plist>`
+	return `<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd"><plist version="1.0"><dict><key>Label</key><string>io.shiphelm.gateway-start</string><key>ProgramArguments</key><array><string>` + html.EscapeString(binary) + `</string><string>start</string></array><key>RunAtLoad</key><true/><key>KeepAlive</key><false/></dict></plist>`
 }
 func AutostartSupported() bool { return runtime.GOOS == "darwin" || runtime.GOOS == "linux" }
 func autostartPath() string {
 	home, _ := os.UserHomeDir()
 	if runtime.GOOS == "darwin" {
-		return filepath.Join(home, "Library/LaunchAgents/com.gateai.codriver-start.plist")
+		return filepath.Join(home, "Library/LaunchAgents/io.shiphelm.gateway-start.plist")
 	}
-	return filepath.Join(home, ".config/systemd/user/codriver-start.service")
+	return filepath.Join(home, ".config/systemd/user/shiphelm-gateway-start.service")
 }
 func AutostartEnabled() bool {
 	if runtime.GOOS == "linux" {
@@ -43,7 +43,7 @@ func runSystemctl(args ...string) ([]byte, error) {
 }
 
 func systemdEnabled(run systemctlRunner) (bool, error) {
-	out, err := run("is-enabled", "codriver-start.service")
+	out, err := run("is-enabled", "shiphelm-gateway-start.service")
 	switch strings.TrimSpace(string(out)) {
 	case "enabled":
 		return err == nil, err
@@ -66,7 +66,7 @@ func systemdAutostartEnabled(run systemctlRunner) bool {
 // Keep the login launcher active after start exits so systemd does not clean up
 // its detached Gateway child. No restart policy: an explicit CLI stop stays stopped.
 func systemdUnit(binary string) string {
-	return fmt.Sprintf("[Unit]\nDescription=Codrive local connection\n[Service]\nType=oneshot\nRemainAfterExit=yes\nExecStart=\"%s\" start\n[Install]\nWantedBy=default.target\n", systemdPath(binary))
+	return fmt.Sprintf("[Unit]\nDescription=ShipHelm local connection\n[Service]\nType=oneshot\nRemainAfterExit=yes\nExecStart=\"%s\" start\n[Install]\nWantedBy=default.target\n", systemdPath(binary))
 }
 func SetAutostart(enabled bool) error {
 	if !AutostartSupported() {
@@ -74,7 +74,7 @@ func SetAutostart(enabled bool) error {
 	}
 	path := autostartPath()
 	home, _ := os.UserHomeDir()
-	binary := filepath.Join(home, ".local/bin/codriver-gateway")
+	binary := filepath.Join(home, ".local/bin/shiphelm-gateway")
 	if runtime.GOOS == "darwin" {
 		// Registration applies at next login. Avoid bootstrapping a second start during maintenance.
 		if !enabled {
@@ -114,7 +114,7 @@ func setSystemdAutostart(path, binary string, enabled bool, run systemctlRunner)
 		if !wasEnabled {
 			return nil
 		}
-		if out, err := run("disable", "codriver-start.service"); err != nil {
+		if out, err := run("disable", "shiphelm-gateway-start.service"); err != nil {
 			return fmt.Errorf("关闭登录启动失败：%s: %w", out, err)
 		}
 		return nil
@@ -136,7 +136,7 @@ func setSystemdAutostart(path, binary string, enabled bool, run systemctlRunner)
 	rollback := func(cause error, enableAttempted bool) error {
 		var restoreErr error
 		if enableAttempted && !wasEnabled {
-			if out, err := run("disable", "codriver-start.service"); err != nil {
+			if out, err := run("disable", "shiphelm-gateway-start.service"); err != nil {
 				restoreErr = fmt.Errorf("恢复登录启动状态失败：%s: %w", out, err)
 			}
 		}
@@ -153,14 +153,14 @@ func setSystemdAutostart(path, binary string, enabled bool, run systemctlRunner)
 	if out, err := run("daemon-reload"); err != nil {
 		return rollback(fmt.Errorf("加载登录启动失败：%s: %w", out, err), false)
 	}
-	if out, err := run("enable", "codriver-start.service"); err != nil {
+	if out, err := run("enable", "shiphelm-gateway-start.service"); err != nil {
 		return rollback(fmt.Errorf("开启登录启动失败：%s: %w", out, err), true)
 	}
 	return nil
 }
 
 func writeAutostartFile(path string, data []byte, mode os.FileMode) error {
-	f, err := os.CreateTemp(filepath.Dir(path), ".codriver-start-*")
+	f, err := os.CreateTemp(filepath.Dir(path), ".shiphelm-gateway-start-*")
 	if err != nil {
 		return err
 	}
@@ -192,7 +192,7 @@ func RepairAutostart() error {
 	if err != nil {
 		return err
 	}
-	return repairSystemdAutostart(autostartPath(), filepath.Join(home, ".local/bin/codriver-gateway"), runSystemctl)
+	return repairSystemdAutostart(autostartPath(), filepath.Join(home, ".local/bin/shiphelm-gateway"), runSystemctl)
 }
 
 func repairSystemdAutostart(path, binary string, run systemctlRunner) error {

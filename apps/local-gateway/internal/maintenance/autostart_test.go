@@ -10,7 +10,7 @@ import (
 )
 
 func TestAutostartDoesNotRespawnExplicitStop(t *testing.T) {
-	b := LaunchAgent("/Users/a&b/.local/bin/codriver-gateway")
+	b := LaunchAgent("/Users/a&b/.local/bin/shiphelm-gateway")
 	if strings.Contains(b, "<key>KeepAlive</key><true/>") || !strings.Contains(b, "a&amp;b") || !strings.Contains(b, "<string>start</string>") {
 		t.Fatal(b)
 	}
@@ -63,7 +63,7 @@ func TestSystemdLoginUnitKeepsDetachedServer(t *testing.T) {
 }
 
 func TestSystemdEnabledUsesManagerState(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "codriver-start.service")
+	path := filepath.Join(t.TempDir(), "shiphelm-gateway-start.service")
 	if err := os.WriteFile(path, []byte("old unit"), 0640); err != nil {
 		t.Fatal(err)
 	}
@@ -89,7 +89,7 @@ func TestSystemdEnableFailurePreservesExistingInstallation(t *testing.T) {
 		for _, existing := range []bool{false, true} {
 			t.Run(fmt.Sprintf("%s/existing=%v", failure, existing), func(t *testing.T) {
 				dir := t.TempDir()
-				path := filepath.Join(dir, "codriver-start.service")
+				path := filepath.Join(dir, "shiphelm-gateway-start.service")
 				old := []byte("# historical unit with custom settings\n")
 				if existing {
 					if err := os.WriteFile(path, old, 0640); err != nil {
@@ -101,7 +101,7 @@ func TestSystemdEnableFailurePreservesExistingInstallation(t *testing.T) {
 					t.Fatal(err)
 				}
 				f := &fakeSystemctl{enabled: existing, fail: failure}
-				if err := setSystemdAutostart(path, "/home/test/.local/bin/codriver-gateway", true, f.run); err == nil {
+				if err := setSystemdAutostart(path, "/home/test/.local/bin/shiphelm-gateway", true, f.run); err == nil {
 					t.Fatal("expected enable failure")
 				}
 				data, err := os.ReadFile(path)
@@ -129,10 +129,10 @@ func TestSystemdEnableFailurePreservesExistingInstallation(t *testing.T) {
 }
 
 func TestSystemdEnableDisableAndEnableAgain(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "codriver-start.service")
+	path := filepath.Join(t.TempDir(), "shiphelm-gateway-start.service")
 	f := &fakeSystemctl{}
 	for _, enabled := range []bool{false, true, true, false, false, true} {
-		if err := setSystemdAutostart(path, "/home/test/.local/bin/codriver-gateway", enabled, f.run); err != nil {
+		if err := setSystemdAutostart(path, "/home/test/.local/bin/shiphelm-gateway", enabled, f.run); err != nil {
 			t.Fatalf("set %v: %v", enabled, err)
 		}
 		if got := systemdAutostartEnabled(f.run); got != enabled {
@@ -147,7 +147,7 @@ func TestSystemdEnableDisableAndEnableAgain(t *testing.T) {
 }
 
 func TestSystemdMissingManagerDoesNotChangeHistoricalUnit(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "codriver-start.service")
+	path := filepath.Join(t.TempDir(), "shiphelm-gateway-start.service")
 	before := []byte("# existing unit\n")
 	if err := os.WriteFile(path, before, 0600); err != nil {
 		t.Fatal(err)
@@ -163,7 +163,7 @@ func TestSystemdMissingManagerDoesNotChangeHistoricalUnit(t *testing.T) {
 }
 
 func TestSystemdDisableFailurePreservesPreference(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "codriver-start.service")
+	path := filepath.Join(t.TempDir(), "shiphelm-gateway-start.service")
 	before := []byte("# historical unit\n")
 	if err := os.WriteFile(path, before, 0640); err != nil {
 		t.Fatal(err)
@@ -179,7 +179,7 @@ func TestSystemdDisableFailurePreservesPreference(t *testing.T) {
 }
 
 func TestSystemdPartialEnableFailureRollsBackDisabledHistoricalUnit(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "codriver-start.service")
+	path := filepath.Join(t.TempDir(), "shiphelm-gateway-start.service")
 	before := []byte("# disabled historical unit\n")
 	if err := os.WriteFile(path, before, 0640); err != nil {
 		t.Fatal(err)
@@ -205,7 +205,7 @@ func TestSystemdPartialEnableFailureRollsBackDisabledHistoricalUnit(t *testing.T
 func TestSystemdRepairPreservesHistoricalPreference(t *testing.T) {
 	for _, enabled := range []bool{false, true} {
 		t.Run(fmt.Sprint(enabled), func(t *testing.T) {
-			path := filepath.Join(t.TempDir(), "codriver-start.service")
+			path := filepath.Join(t.TempDir(), "shiphelm-gateway-start.service")
 			binary := "/home/test/gateway"
 			old := strings.ReplaceAll(systemdUnit(binary), "RemainAfterExit=yes\n", "")
 			if err := os.WriteFile(path, []byte(old), 0640); err != nil {
@@ -237,7 +237,7 @@ func TestSystemdRepairPreservesHistoricalPreference(t *testing.T) {
 }
 
 func TestSystemdRepairFailureAndCustomUnit(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "codriver-start.service")
+	path := filepath.Join(t.TempDir(), "shiphelm-gateway-start.service")
 	binary := "/home/test/gateway"
 	old := strings.ReplaceAll(systemdUnit(binary), "RemainAfterExit=yes\n", "")
 	if err := os.WriteFile(path, []byte(old), 0600); err != nil {

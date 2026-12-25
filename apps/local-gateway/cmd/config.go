@@ -16,8 +16,8 @@ var configCmd = &cobra.Command{
 	Short: "查看或设置网关配置",
 	Long: `查看或设置本地网关配置。
 子命令:
-  codriver-gateway config show          显示当前配置
-  codriver-gateway config set <url>     设置代理地址`,
+  shiphelm-gateway config show          显示当前配置
+  shiphelm-gateway config set <url>     设置代理地址`,
 	Run: func(cmd *cobra.Command, args []string) {
 		_ = cmd.Help()
 	},
@@ -73,7 +73,7 @@ func runConfigShow(out io.Writer) {
 				detail(out, "代理地址", url)
 			}
 			if installCmd, ok := data["install_command"].(string); ok && installCmd != "" {
-				detail(out, "安装命令", "在 Codrive「本机连接」中查看或复制")
+				detail(out, "安装命令", "在 ShipHelm「本机连接」中查看或复制")
 			}
 		}
 	}
@@ -94,7 +94,7 @@ func runConfigSet(out io.Writer, gatewayURL string) error {
 	client := &http.Client{Timeout: 5 * time.Second}
 	resp, err := client.Do(req)
 	if err != nil {
-		return fmt.Errorf("无法连接本机服务，请执行 codriver-gateway status 检查状态：%w", err)
+		return fmt.Errorf("无法连接本机服务，请执行 shiphelm-gateway status 检查状态：%w", err)
 	}
 	defer resp.Body.Close()
 

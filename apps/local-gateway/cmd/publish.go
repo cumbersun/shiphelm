@@ -38,14 +38,14 @@ const (
 	envSourceBin             = "GATE_CODRIVER_SOURCE_BIN"
 	envSourceLocalProxySkill = "GATE_CODRIVER_SOURCE_LOCAL_PROXY_SKILL"
 
-	defaultS3InstallSh           = "/codriver-gateway/install/install.sh"
-	defaultS3UninstallSh         = "/codriver-gateway/install/uninstall.sh"
-	defaultS3Bin                 = "/codriver-gateway/install/codriver-gateway"
-	defaultS3LocalProxySkill     = "/codriver-gateway/install/skills/gate-codriver-cli/SKILL.md"
+	defaultS3InstallSh           = "/shiphelm-gateway/install/install.sh"
+	defaultS3UninstallSh         = "/shiphelm-gateway/install/uninstall.sh"
+	defaultS3Bin                 = "/shiphelm-gateway/install/shiphelm-gateway"
+	defaultS3LocalProxySkill     = "/shiphelm-gateway/install/skills/shiphelm-gateway-cli/SKILL.md"
 	defaultSourceInstall         = "scripts/install.sh"
 	defaultSourceUninstall       = "scripts/uninstall.sh"
-	defaultSourceBin             = "bin/codriver-gateway"
-	defaultSourceLocalProxySkill = "skills/gate-codriver-cli/SKILL.md"
+	defaultSourceBin             = "bin/shiphelm-gateway"
+	defaultSourceLocalProxySkill = "skills/shiphelm-gateway-cli/SKILL.md"
 )
 
 var publishCmd = &cobra.Command{
@@ -144,7 +144,7 @@ func runPublish(_ []string) {
 			ct:     "text/markdown; charset=utf-8",
 		})
 	} else {
-		notice(os.Stderr, "失败", "读取 gate-codriver-cli Skill 失败：%v", err)
+		notice(os.Stderr, "失败", "读取 shiphelm-gateway-cli Skill 失败：%v", err)
 		os.Exit(1)
 	}
 
@@ -279,7 +279,7 @@ func loadPublishConfig() (cfg publishConfig, missing []string) {
 		if installRoot == "" || installRoot == "." {
 			s3LocalProxySkill = defaultS3LocalProxySkill
 		} else {
-			s3LocalProxySkill = installRoot + "/install/skills/gate-codriver-cli/SKILL.md"
+			s3LocalProxySkill = installRoot + "/install/skills/shiphelm-gateway-cli/SKILL.md"
 		}
 	}
 	cfg.s3LocalProxySkillKey = withPublishFolder(cfg.publishFolder, s3LocalProxySkill)

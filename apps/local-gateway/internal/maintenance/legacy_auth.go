@@ -132,7 +132,7 @@ func (h *Handler) prepareBrowserRequest(w http.ResponseWriter, r *http.Request, 
 	w.Header().Set("Content-Type", "application/json")
 	origins := r.Header.Values("Origin")
 	if !localRequest(r) || len(origins) != 1 || !h.origins[origins[0]] {
-		writeError(w, "请从已配置的 Codrive 页面连接本机", http.StatusForbidden)
+		writeError(w, "请从已配置的 ShipHelm 页面连接本机", http.StatusForbidden)
 		return false
 	}
 	w.Header().Set("Access-Control-Allow-Origin", origins[0])

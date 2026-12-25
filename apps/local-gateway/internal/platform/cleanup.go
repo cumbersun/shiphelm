@@ -24,7 +24,7 @@ func NewDeprecatedPathMover() *DeprecatedPathMover {
 		home = ""
 	}
 	return &DeprecatedPathMover{
-		TrashBase: filepath.Join(home, ".gate-codriver", "trash"),
+		TrashBase: filepath.Join(home, ".shiphelm-gateway", "trash"),
 	}
 }
 

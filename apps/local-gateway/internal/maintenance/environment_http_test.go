@@ -3,6 +3,7 @@ package maintenance
 import (
 	"encoding/json"
 	"gateai_aicp/apps/local-gateway/pkg/version"
+	"gateai_aicp/packages/local-conversation-contract/protocol"
 	"net/http/httptest"
 	"strings"
 	"testing"
@@ -11,7 +12,7 @@ import (
 func TestEnvironmentEndpointAuthorizesOnlyMappedTarget(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	calls := 0
-	h := NewEnvironmentHandler("http://gate-aicp.test.halftrust.xyz", func(r Request) (*Job, error) {
+	h := NewEnvironmentHandler("https://backend.current.example", func(r Request) (*Job, error) {
 		calls++
 		if r.Origin != "http://localhost:5173" {
 			t.Fatal(r.Origin)
@@ -33,7 +34,7 @@ func TestEnvironmentEndpointAuthorizesOnlyMappedTarget(t *testing.T) {
 	if result.Data.Version != version.LocalVersion() {
 		t.Fatalf("running version missing: %s", w.Body.String())
 	}
-	if w.Code != 200 || result.Data.Nonce == "" || result.Data.Backend != "http://gate-aicp.test.halftrust.xyz" {
+	if w.Code != 200 || result.Data.Nonce == "" || result.Data.Backend != "https://backend.current.example" {
 		t.Fatal(w.Body.String())
 	}
 	for _, tc := range []struct {
@@ -42,7 +43,7 @@ func TestEnvironmentEndpointAuthorizesOnlyMappedTarget(t *testing.T) {
 	}{
 		{"http://localhost:5173", "http://127.0.0.1:9580", "switch_environment", result.Data.Nonce, 200},
 		{"https://evil.test", "http://127.0.0.1:9580", "switch_environment", result.Data.Nonce, 403},
-		{"http://localhost:5173", "http://gate-aicp.test.halftrust.xyz", "switch_environment", result.Data.Nonce, 403},
+		{"http://localhost:5173", "https://backend.current.example", "switch_environment", result.Data.Nonce, 403},
 		{"http://localhost:5173", "http://127.0.0.1:9580", "stop", result.Data.Nonce, 403},
 		{"http://localhost:5173", "http://127.0.0.1:9580", "switch_environment", "bad", 403},
 	} {
@@ -63,7 +64,7 @@ func TestEnvironmentEndpointAuthorizesOnlyMappedTarget(t *testing.T) {
 
 func TestEnvironmentUpgradeIsNotSupported(t *testing.T) {
 	calls := 0
-	h := NewEnvironmentHandler("http://gate-aicp.test.halftrust.xyz", func(req Request) (*Job, error) {
+	h := NewEnvironmentHandler("https://backend.current.example", func(req Request) (*Job, error) {
 		calls++
 		if req.Token != "" || req.Action != "update_environment" || req.Origin != "http://localhost:5173" {
 			t.Fatal(req.Action)
@@ -91,7 +92,7 @@ func TestEnvironmentUpgradeIsNotSupported(t *testing.T) {
 		code           int
 	}{
 		{"http://127.0.0.1:9580", "", 403},
-		{"http://gate-aicp.test.halftrust.xyz", "", 403},
+		{"https://backend.current.example", "", 403},
 		{"http://127.0.0.1:9580", "must-not-bind", 403},
 	} {
 		r := httptest.NewRequest("POST", "http://127.0.0.1/api/gateway/environment", strings.NewReader(`{"action":"update_environment","backend":"`+tc.backend+`","token":"`+tc.token+`"}`))
@@ -110,21 +111,27 @@ func TestEnvironmentUpgradeIsNotSupported(t *testing.T) {
 }
 
 func TestReleaseEnvironmentDiscoveryAndSwitch(t *testing.T) {
-	for _, tc := range []struct{ name, origin, backend, other string }{
-		{"pre", "https://gate-codriver-pre.gatexsecurity.com", "http://gate-codriver-pre.fulltrust.link", "http://gate-codriver.fulltrust.link"},
-		{"prod", "https://gate-codriver.gatexsecurity.com", "http://gate-codriver.fulltrust.link", "http://gate-codriver-pre.fulltrust.link"},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
+	envs := protocol.GatewayEnvironments()
+	if len(envs) < 2 {
+		t.Skip("protocol.GatewayEnvironments() has fewer than 2 environments")
+	}
+	for i, env := range envs {
+		if len(env.Origins) == 0 {
+			continue
+		}
+		origin := env.Origins[0]
+		otherBackend := envs[(i+1)%len(envs)].BackendURL
+		t.Run(env.ID, func(t *testing.T) {
 			calls := 0
-			h := NewEnvironmentHandler("http://gate-aicp.test.halftrust.xyz", func(r Request) (*Job, error) {
+			h := NewEnvironmentHandler("https://backend.current.example", func(r Request) (*Job, error) {
 				calls++
-				if r.Backend != tc.backend || r.Origin != tc.origin {
+				if r.Backend != env.BackendURL || r.Origin != origin {
 					t.Fatalf("unexpected switch: %+v", r)
 				}
 				return &Job{Status: "running"}, nil
 			})
 			get := httptest.NewRequest("GET", "http://127.0.0.1/api/gateway/environment", nil)
-			get.Header.Set("Origin", tc.origin)
+			get.Header.Set("Origin", origin)
 			w := httptest.NewRecorder()
 			h.ServeHTTP(w, get)
 			var info struct {
@@ -138,14 +145,14 @@ func TestReleaseEnvironmentDiscoveryAndSwitch(t *testing.T) {
 			if err := json.Unmarshal(w.Body.Bytes(), &info); err != nil {
 				t.Fatal(err)
 			}
-			if w.Code != 200 || info.Data.Nonce == "" || info.Data.Target.Backend != tc.backend || w.Header().Get("Access-Control-Allow-Origin") != tc.origin {
+			if w.Code != 200 || info.Data.Nonce == "" || info.Data.Target.Backend != env.BackendURL || w.Header().Get("Access-Control-Allow-Origin") != origin {
 				t.Fatal(w.Code, w.Body.String())
 			}
 			for _, attempt := range []struct {
 				origin, backend string
 				code            int
 			}{
-				{tc.origin, tc.backend, 200}, {tc.origin, tc.other, 403}, {tc.origin + ".evil.example", tc.backend, 403},
+				{origin, env.BackendURL, 200}, {origin, otherBackend, 403}, {origin + ".evil.example", env.BackendURL, 403},
 			} {
 				r := httptest.NewRequest("POST", "http://127.0.0.1/api/gateway/environment", strings.NewReader(`{"action":"switch_environment","backend":"`+attempt.backend+`","token":"test-token"}`))
 				r.Header.Set("Origin", attempt.origin)

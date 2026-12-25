@@ -62,7 +62,7 @@ func TestMaintenanceWorkerRestartAndRollback(t *testing.T) {
 			os.MkdirAll(managementDir(), 0700)
 			os.MkdirAll(filepath.Join(dir, ".local/bin"), 0700)
 			binary, _ := os.Executable()
-			wrapper := filepath.Join(dir, ".local/bin/codriver-gateway")
+			wrapper := filepath.Join(dir, ".local/bin/shiphelm-gateway")
 			oldBody := []byte(fmt.Sprintf("#!/bin/sh\nexec %q -test.run=TestManagedHelper -- \"$@\"\n", binary))
 			os.WriteFile(wrapper, oldBody, 0700)
 			config := fmt.Sprintf(`{"BackendURL":%q,"Port":%d,"WorkingDir":"/keep"}`, backend.URL, port)

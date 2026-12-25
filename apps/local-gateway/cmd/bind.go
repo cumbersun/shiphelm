@@ -75,12 +75,12 @@ func init() {
 				current, e := lifecycle.Request(managementDir(), http.MethodGet, "/status")
 				if e == nil && current.Connected {
 					notice(cmd.OutOrStdout(), "完成", "账号已绑定，Gateway 已连接平台")
-					detail(cmd.OutOrStdout(), "下一步", "返回 Codrive 执行页使用")
+					detail(cmd.OutOrStdout(), "下一步", "返回 ShipHelm 执行页使用")
 					return nil
 				}
 			}
 			notice(cmd.OutOrStdout(), "提示", "账号绑定已保存，本机服务已启动，平台连接尚未就绪")
-			detail(cmd.OutOrStdout(), "下一步", "检查网络并执行 codriver-gateway status；无需重新绑定")
+			detail(cmd.OutOrStdout(), "下一步", "检查网络并执行 shiphelm-gateway status；无需重新绑定")
 			return nil
 		}}
 	command.Flags().StringVar(&serviceBackendURL, "backend-url", "", "绑定目标 Backend（必须与安装配置一致）")

@@ -47,7 +47,7 @@ func TestEnvironmentSwitchWritesConfigOnlyAfterBindingAndRestoresOnFailure(t *te
 			t.Setenv("HOME", t.TempDir())
 			os.MkdirAll(managementDir(), 0700)
 			path := installedConfig()
-			original := []byte(`{"BackendURL":"http://gate-aicp.test.halftrust.xyz","Port":18082,"WorkingDir":"/keep"}`)
+			original := []byte(`{"BackendURL":"https://backend.current.example","Port":18082,"WorkingDir":"/keep"}`)
 			os.WriteFile(path, original, 0600)
 			work := t.TempDir()
 			store := &environmentMemoryStore{}
@@ -91,7 +91,7 @@ func TestEnvironmentSwitchWritesConfigOnlyAfterBindingAndRestoresOnFailure(t *te
 					if string(b) != string(original) {
 						t.Fatal("configuration changed before binding")
 					}
-					if target != req.Backend || previous != "http://gate-aicp.test.halftrust.xyz" || token != "once" {
+					if target != req.Backend || previous != "https://backend.current.example" || token != "once" {
 						t.Fatal("binding parameters")
 					}
 					if fail == "bind" {
@@ -101,7 +101,7 @@ func TestEnvironmentSwitchWritesConfigOnlyAfterBindingAndRestoresOnFailure(t *te
 				},
 			}
 			job := &maintenance.Job{}
-			err := switchGatewayEnvironmentWithRuntime(req, job, work, path, config.Config{BackendURL: "http://gate-aicp.test.halftrust.xyz", Port: 18082}, true, func(string) {}, runtime)
+			err := switchGatewayEnvironmentWithRuntime(req, job, work, path, config.Config{BackendURL: "https://backend.current.example", Port: 18082}, true, func(string) {}, runtime)
 			if (err != nil) != (fail != "" && fail != "existing" && fail != "missing-credentials" && fail != "mismatched-credentials") {
 				t.Fatal(err)
 			}

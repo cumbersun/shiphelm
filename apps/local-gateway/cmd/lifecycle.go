@@ -19,7 +19,7 @@ import (
 
 var managedExecutable = os.Executable
 
-func managementDir() string   { return filepath.Join(homeDir(), ".gate-codriver") }
+func managementDir() string   { return filepath.Join(homeDir(), config.DefaultDataDirName) }
 func installedConfig() string { return filepath.Join(managementDir(), "config.json") }
 func managementConfig() (string, config.Config, error) {
 	path := installedConfig()
@@ -158,9 +158,9 @@ func startManaged(path string, port int, out io.Writer) error {
 			detail(out, "进程 PID", state.PID)
 			detail(out, "配置文件", path)
 			detail(out, "服务日志", logPath)
-			detail(out, "平台连接", "执行 codriver-gateway status 查看账号绑定及连接状态")
+			detail(out, "平台连接", "执行 shiphelm-gateway status 查看账号绑定及连接状态")
 			return nil
 		}
 	}
-	return fmt.Errorf("尚未确认启动完成，请执行 codriver-gateway status；日志：%s（请勿重复启动）", logPath)
+	return fmt.Errorf("尚未确认启动完成，请执行 shiphelm-gateway status；日志：%s（请勿重复启动）", logPath)
 }

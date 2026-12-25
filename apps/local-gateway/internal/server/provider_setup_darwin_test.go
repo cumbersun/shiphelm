@@ -18,7 +18,7 @@ import (
 
 func TestDamagedSetupDatabaseKeepsConversationRuntimeAndOtherProvidersAvailable(t *testing.T) {
 	home := t.TempDir()
-	root := filepath.Join(home, ".gate-codriver")
+	root := filepath.Join(home, ".shiphelm-gateway")
 	if err := os.Mkdir(root, 0700); err != nil {
 		t.Fatal(err)
 	}
