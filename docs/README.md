@@ -15,6 +15,7 @@
 | [技术债务](technical-debt.md) | 当前未解决的发布阻断项和架构风险 |
 | [MultiCA 自动化工作流](automation/multica-workflow.md) | Instabox MultiCA Agent、Workflow 自动交接、资源红线与验收流转规范 |
 | [GitHub + Cloudflare + Instabox 接入指南](automation/github-cloudflare-instabox-setup.md) | Instabox 保活 Worker 改造、GitHub Webhook/Issue 模板配置与排障 FAQ |
+| [OpenCode + magpie 免费多源评审与实施方案](automation/opencode-megaseek-magpie-review.md) | MegaSeek + NVIDIA NIM + OpenCode Zen 聚合号池支撑 Dispatcher / Verifier 的对抗性评审、配置步骤与准入门禁（目标方案，未上线） |
 
 项目 Agent 规则在仓库根 [AGENTS.md](../AGENTS.md)。模块内规则和更细入口见各模块 `AGENTS.md` 与 `entry.md`。
 
