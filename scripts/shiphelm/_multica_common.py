@@ -55,6 +55,7 @@ VERIFIER_DECISION_LINE_RE = re.compile(
     re.IGNORECASE | re.MULTILINE,
 )
 HUMAN_UAT_REJECT_RE = re.compile(r"^\s*(?:\*\*)?HUMAN_UAT_REJECT\s*:", re.IGNORECASE | re.MULTILINE)
+AUTO_MERGE_BLOCKED_RE = re.compile(r"^\s*(?:\*\*)?AUTO_MERGE_BLOCKED\b", re.IGNORECASE | re.MULTILINE)
 
 
 def gh_bin() -> str:
@@ -270,6 +271,7 @@ def has_verifier_pass_since_last_handover(comments: list[dict[str, Any]]) -> boo
                 last_reset_idx = idx
         elif (
             HUMAN_UAT_REJECT_RE.search(content)
+            or AUTO_MERGE_BLOCKED_RE.search(content)
             or ("head_sha" in content and "pr_number" in content)
             or "HEAD SHA" in content
         ):

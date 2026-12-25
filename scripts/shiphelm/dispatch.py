@@ -128,6 +128,30 @@ def parse_iso(value: str | None) -> dt.datetime | None:
         return None
 
 
+def recent_automerge_requeue(
+    comments: list[dict[str, Any]],
+    latest_run: dict[str, Any],
+    now: dt.datetime,
+    grace_seconds: int = 600,
+) -> bool:
+    """Detect a just-requeued Worker whose workflow has not registered an active run yet."""
+    latest_completed = parse_iso(str(latest_run.get("completed_at") or ""))
+    if latest_completed is None:
+        return False
+    for comment in comments or []:
+        content = str(comment.get("content") or comment.get("body") or "")
+        if not re.search(r"^\s*(?:\*\*)?AUTO_MERGE_BLOCKED\b", content, re.IGNORECASE | re.MULTILINE):
+            continue
+        created = parse_iso(str(comment.get("created_at") or comment.get("createdAt") or ""))
+        if created is None:
+            continue
+        if created + dt.timedelta(seconds=2) < latest_completed:
+            continue
+        if (now - created).total_seconds() <= grace_seconds and created <= now + dt.timedelta(seconds=5):
+            return True
+    return False
+
+
 def strip_fenced_code_blocks(text: str) -> str:
     """Remove Markdown fenced code blocks (``` or ~~~) so examples never spoof headers."""
     out_lines: list[str] = []
@@ -759,6 +783,17 @@ def compute_dispatch_plan(
             elif status == "in_progress":
                 # Still within workflow handoff grace period; keep locks reserved
                 active_locks.update(extract_active_locks_for_issue(gh_issue, mc))
+
+        if (
+            is_abnormal
+            and status == "in_progress"
+            and latest_status == "completed"
+            and recent_automerge_requeue(comments, latest_run, now)
+        ):
+            # AutoMerge just returned this issue to in_progress; avoid spawning a
+            # second Worker while the workflow's new run is still being registered.
+            active_locks.update(extract_active_locks_for_issue(gh_issue, mc))
+            continue
 
         if not is_abnormal:
             continue
