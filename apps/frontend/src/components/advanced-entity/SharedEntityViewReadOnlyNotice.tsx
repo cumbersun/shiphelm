@@ -1,4 +1,4 @@
-import { Alert } from '@gate/gate-ui';
+import { Alert } from '@/ui/compat';
 import { isReadOnlySharedEntityView } from './advancedEntityModel';
 import type { EntityView } from './advancedEntityTypes';
 

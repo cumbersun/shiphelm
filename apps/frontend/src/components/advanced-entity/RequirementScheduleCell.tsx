@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Tooltip } from '@gate/gate-ui';
+import { Tooltip } from '@/ui/compat';
 import { IconCalendar } from '@/ui/icons';
 import { formatRequirementListSchedule } from './requirementListPresentation';
 import { AvatarStack } from '@/ui/AvatarStack';

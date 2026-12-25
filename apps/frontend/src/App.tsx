@@ -13,7 +13,7 @@ import type { ComponentType, CSSProperties, ReactNode } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import LocalConversationPage from './views/local-conversation/LocalConversationPage';
 import { App as AntdApp, ConfigProvider, theme as antdTheme, type ThemeConfig } from 'antd';
-import { Button, ThemeProvider, NotificationsProvider, Notifications } from '@gate/gate-ui';
+import { Button, ThemeProvider, NotificationsProvider, Notifications } from '@/ui/compat';
 import { APP_OVERLAY_Z_INDEX } from '@/ui/overlayZIndex';
 import { EmptyState } from '@/ui/EmptyState';
 import { useTranslation } from 'react-i18next';

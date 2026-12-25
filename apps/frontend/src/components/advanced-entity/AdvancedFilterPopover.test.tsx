@@ -4,12 +4,12 @@ import { useState } from 'react';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { ThemeProvider } from '@gate/gate-ui';
+import { ThemeProvider } from '@/ui/compat';
 import { AdvancedFilterPopover } from './AdvancedFilterPopover';
 import { getFilterValueError, hasInvalidFilterValues } from './filterEditing';
 import type { EntityFieldDef, FilterGroup } from './advancedEntityTypes';
 
-vi.mock('@gate/gate-ui', async (importOriginal) => ({ ...await importOriginal<object>(), showNotification: vi.fn() }));
+vi.mock('@/ui/compat', async (importOriginal) => ({ ...await importOriginal<object>(), showNotification: vi.fn() }));
 vi.unmock('@/ui/Popover');
 const fields: EntityFieldDef[] = [
     { key: 'title', label: '需求名称', type: 'text', operators: ['contains', 'empty'] },

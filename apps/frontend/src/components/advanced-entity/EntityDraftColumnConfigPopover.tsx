@@ -1,7 +1,7 @@
 import { useToolbarTooltip } from './useToolbarTooltip';
 import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState, type ReactElement, type PointerEvent as ReactPointerEvent } from 'react';
 import * as Popover from '@radix-ui/react-popover';
-import { Button, Checkbox, Tooltip } from '@gate/gate-ui';
+import { Button, Checkbox, Tooltip } from '@/ui/compat';
 import { IconPin, IconGripVertical, IconColumns3, IconArrowUp, IconArrowDown } from '@/ui/icons';
 import { SearchInput } from '@/ui/SearchInput';
 import { EmptyState } from '@/ui/EmptyState';

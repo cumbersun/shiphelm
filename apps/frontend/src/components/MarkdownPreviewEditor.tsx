@@ -14,7 +14,7 @@ import type { Node as ProseMirrorNode } from '@milkdown/prose/model';
 import { Plugin, PluginKey } from '@milkdown/prose/state';
 import { Decoration, DecorationSet, type EditorView } from '@milkdown/prose/view';
 import { Input } from 'antd';
-import { Button, Modal } from '@gate/gate-ui';
+import { Button, Modal } from '@/ui/compat';
 import '@milkdown/crepe/theme/common/style.css';
 import '@milkdown/crepe/theme/frame.css';
 import './MarkdownPreviewEditor.css';

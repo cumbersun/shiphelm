@@ -25,7 +25,7 @@ vi.mock('@/ui', () => {
 });
 // Shared flow has its own API-boundary tests; this suite verifies the menu entry and focus.
 vi.mock('../gateway-connection/GatewayConnectionDialog', () => ({ GatewayConnectionDialog: ({ open, initialView }: { open: boolean; initialView?: string }) => open ? <div role="dialog" aria-label="本机连接" data-view={initialView} /> : null }));
-vi.mock('@gate/gate-ui', () => ({
+vi.mock('@/ui/compat', () => ({
     Badge: () => <span />,
     Button: ({ children, onClick }: { children: ReactNode; onClick?: () => void }) => <button onClick={onClick}>{children}</button>,
     Divider: () => <hr />,

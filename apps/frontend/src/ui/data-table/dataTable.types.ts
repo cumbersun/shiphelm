@@ -1,5 +1,5 @@
 import type { MouseEvent, ReactNode } from 'react';
-import type { PaginationProps } from '@gate/gate-ui';
+import type { PaginationProps } from '@/ui/compat';
 import type {
     Cell,
     CellContext,

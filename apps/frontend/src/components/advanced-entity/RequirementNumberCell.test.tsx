@@ -1,13 +1,13 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
-import { showNotification } from '@gate/gate-ui';
+import { showNotification } from '@/ui/compat';
 import { copyText } from '@/utils/clipboard';
 import { ListNumberCell, getListEntityNumber } from './ListNumberCell';
 import { RequirementNumberCell } from './RequirementNumberCell';
 
 vi.mock('@/utils/clipboard', () => ({ copyText: vi.fn() }));
-vi.mock('@gate/gate-ui', () => ({ showNotification: vi.fn() }));
+vi.mock('@/ui/compat', () => ({ showNotification: vi.fn() }));
 afterEach(() => { vi.clearAllMocks(); vi.useRealTimers(); });
 
 it('copies the public number without opening details and preserves its text during feedback', async () => {

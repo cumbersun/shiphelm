@@ -3,7 +3,7 @@ import { useUsageExposure, usageId } from '@/lib/analytics/usage';
 import { markNoticeEntry } from '@/lib/analytics/noticeUsage';
 import { useNotificationWindow } from '@/views/notifications/NotificationWindow';
 import { Link } from 'react-router-dom';
-import { Tooltip } from '@gate/gate-ui';
+import { Tooltip } from '@/ui/compat';
 import { IconBell } from '@/ui/icons';
 import { useNotificationUnreadIndicator } from '@/api/notificationsApi';
 export function SidebarNotifications({ collapsed, selected }: { collapsed: boolean; selected: boolean }) {

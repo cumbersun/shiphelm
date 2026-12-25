@@ -10,7 +10,7 @@ vi.mock('@/api/bugApi', () => ({
     usePatchBugMutation: () => ({ mutateAsync, isPending: false }),
 }));
 vi.mock('@/ui', async () => ({ PopupMenu: (await import('@/ui/PopupMenu')).PopupMenu }));
-vi.mock('@gate/gate-ui', () => ({
+vi.mock('@/ui/compat', () => ({
     Button: ({ children, onClick, disabled }: any) => <button onClick={onClick} disabled={disabled}>{children}</button>,
     Input: ({ value, onChange, placeholder }: any) => <input value={value} onChange={onChange} placeholder={placeholder} />,
     Textarea: ({ value, onChange, placeholder }: any) => <textarea value={value} onChange={onChange} placeholder={placeholder} />,

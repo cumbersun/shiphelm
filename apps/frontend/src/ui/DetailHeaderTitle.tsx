@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { Tooltip } from '@gate/gate-ui';
+import { Tooltip } from '@/ui/compat';
 import { IconCircleCheck, IconLoader2, IconPencil } from '@/ui/icons';
 import './DetailHeaderTitle.css';
 

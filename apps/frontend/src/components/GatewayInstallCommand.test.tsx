@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { ThemeProvider } from '@gate/gate-ui';
+import { ThemeProvider } from '@/ui/compat';
 import { GatewayInstallCommand } from './GatewayInstallCommand';
 
 const mocks = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), copy: vi.fn(), userID: 'user-1' }));
-vi.mock('@gate/gate-ui', async (importOriginal) => ({ ...await importOriginal<typeof import('@gate/gate-ui')>(), showNotification: vi.fn() }));
+vi.mock('@/ui/compat', async (importOriginal) => ({ ...await importOriginal<typeof import('@/ui/compat')>(), showNotification: vi.fn() }));
 vi.mock('@/utils/request', () => ({ request: { get: mocks.get, post: mocks.post } }));
 vi.mock('@/utils/clipboard', () => ({ copyText: mocks.copy }));
 vi.mock('@/store/useCurrentUserStore', () => ({ useCurrentUserStore: Object.assign((selector: (state: unknown) => unknown) => selector({ user: { userId: mocks.userID } }), { getState: () => ({ user: { userId: mocks.userID } }) }) }));

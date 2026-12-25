@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Button } from '@gate/gate-ui';
+import { Button } from '@/ui/compat';
 import { DEFAULT_GATEWAY_URL, fetchGatewayConfig, fetchLocalGateway, type GatewayConfigData, type GatewayStatusData } from '@/api/gatewayApi';
 import { GatewayCommand, GatewayInstallationControls } from './gateway-connection/GatewayCommand';
 

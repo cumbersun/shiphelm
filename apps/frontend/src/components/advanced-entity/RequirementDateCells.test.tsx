@@ -1,11 +1,11 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { ThemeProvider } from '@gate/gate-ui';
+import { ThemeProvider } from '@/ui/compat';
 import { RequirementListTimeCell } from './RequirementListCells';
 import { RequirementScheduleCell } from './RequirementScheduleCell';
 
-vi.mock('@gate/gate-ui', async (importOriginal) => ({ ...await importOriginal<object>(), showNotification: vi.fn() }));
+vi.mock('@/ui/compat', async (importOriginal) => ({ ...await importOriginal<object>(), showNotification: vi.fn() }));
 beforeEach(() => vi.stubGlobal('matchMedia', vi.fn((media: string) => ({ matches: false, media, addListener: vi.fn(), removeListener: vi.fn(), addEventListener: vi.fn(), removeEventListener: vi.fn() }))));
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 

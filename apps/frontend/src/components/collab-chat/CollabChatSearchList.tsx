@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Avatar } from '@gate/gate-ui';
+import { Avatar } from '@/ui/compat';
 import { Popover } from '@/ui/Popover';
 import type { LarkChatSearchItem } from '@/api/larkChatApi';
 import { EmptyState } from '@/ui/EmptyState';

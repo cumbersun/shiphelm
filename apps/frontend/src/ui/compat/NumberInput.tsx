@@ -36,6 +36,8 @@ export interface NumberInputProps
     invalid?: boolean;
     leftSection?: ReactNode;
     rightSection?: ReactNode;
+    prefix?: string;
+    suffix?: string;
     classNames?: InputSlotClassNames;
     styles?: InputSlotStyles;
 }
@@ -70,6 +72,8 @@ export const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(functi
         invalid,
         leftSection,
         rightSection,
+        prefix,
+        suffix,
         disabled = false,
         readOnly = false,
         className,
@@ -193,6 +197,11 @@ export const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(functi
                     {leftSection}
                 </span>
             ) : null}
+            {prefix ? (
+                <span className="shrink-0 select-none text-[var(--color-text-text-secondary,var(--app-text-muted,#84888c))]">
+                    {prefix}
+                </span>
+            ) : null}
             <input
                 ref={ref}
                 type="text"
@@ -236,6 +245,11 @@ export const NumberInput = forwardRef<HTMLInputElement, NumberInputProps>(functi
                 style={styles?.input}
                 {...rest}
             />
+            {suffix ? (
+                <span className="shrink-0 select-none text-[var(--color-text-text-secondary,var(--app-text-muted,#84888c))]">
+                    {suffix}
+                </span>
+            ) : null}
             {rightSection ? (
                 <span className={cx('inline-flex shrink-0 items-center', classNames?.section)} style={styles?.section}>
                     {rightSection}

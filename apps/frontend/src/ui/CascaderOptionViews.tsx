@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useContentOverflow } from './useContentOverflow';
-import { Tooltip } from '@gate/gate-ui';
+import { Tooltip } from '@/ui/compat';
 import type { CascaderOption } from './CascaderSelect';
 import { EmptyState } from './EmptyState';
 import { IconCheck } from './icons';

@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
-import { Skeleton } from '@gate/gate-ui';
+import { Skeleton } from '@/ui/compat';
 import './ContentSkeletons.css';
 
 const ROWS = [0, 1, 2];

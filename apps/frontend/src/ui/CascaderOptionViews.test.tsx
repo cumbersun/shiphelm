@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { CascaderOptionLabel } from './CascaderOptionViews';
 import { PropertyTag } from './PropertyTag';
 
-vi.mock('@gate/gate-ui', () => ({ Tooltip: ({ opened, label, children }: { opened: boolean; label: string; children: ReactNode }) => <>{children}{opened && <span role="tooltip">{label}</span>}</> }));
+vi.mock('@/ui/compat', () => ({ Tooltip: ({ opened, label, children }: { opened: boolean; label: string; children: ReactNode }) => <>{children}{opened && <span role="tooltip">{label}</span>}</> }));
 let resize: Array<() => void>;
 let available: number;
 beforeEach(() => {

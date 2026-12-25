@@ -11,7 +11,7 @@ import { EmptyState } from '@/ui/EmptyState';
  * @owner hankin
  */
 import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
-import { Button } from '@gate/gate-ui';
+import { Button } from '@/ui/compat';
 
 import type { CellContext } from '@tanstack/react-table';
 import { FOLDER_TRANSITION_MS } from './useViewFolderDisclosure';

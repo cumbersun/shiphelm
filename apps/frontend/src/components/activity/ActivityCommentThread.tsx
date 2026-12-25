@@ -3,7 +3,7 @@ import { reportWorkbenchContextEvent } from '@/lib/analytics/workbench';
 import { ActivityTimelineMarker } from './ActivityTimelineMarker';
 import { ActivityTimelineIcon } from './activityTimelineIcons';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { Avatar, Button, showNotification, Tooltip } from '@gate/gate-ui';
+import { Avatar, Button, showNotification, Tooltip } from '@/ui/compat';
 import taskProgressFeedbackImage from '@/assets/task-progress-feedback.png';
 import taskProgressAgreeSolid from '@/assets/task-progress-agree-solid.svg';
 import taskProgressDisagreeSolid from '@/assets/task-progress-disagree-solid.svg';

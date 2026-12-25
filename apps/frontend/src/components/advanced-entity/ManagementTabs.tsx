@@ -1,4 +1,4 @@
-import { Tabs } from '@gate/gate-ui';
+import { Tabs } from '@/ui/compat';
 import { MANAGEMENT_COMPACT_PRIMARY_TAB_CLASS_NAMES, MANAGEMENT_PRIMARY_TAB_SIZE } from './managementListStyles';
 
 export interface ManagementTabItem {

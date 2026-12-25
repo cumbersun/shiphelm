@@ -1,6 +1,6 @@
 import { ProviderSetupGuide } from './GatewaySetupGuide';
 import { useEffect, useRef, useState } from 'react';
-import { Button } from '@gate/gate-ui';
+import { Button } from '@/ui/compat';
 import { InlineLoading } from '@/ui';
 import { request } from '@/utils/request';
 import { useCurrentUserStore } from '@/store/useCurrentUserStore';

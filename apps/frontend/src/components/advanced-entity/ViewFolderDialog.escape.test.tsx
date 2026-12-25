@@ -1,10 +1,10 @@
-import { ThemeProvider } from '@gate/gate-ui';
+import { ThemeProvider } from '@/ui/compat';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeAll, expect, it, vi } from 'vitest';
 import { ViewFolderDialog } from './ViewFolderDialog';
 import type { ViewManagementCatalog } from '@/api/queryViewManagementApi';
-vi.unmock('@gate/gate-ui');
+vi.unmock('@/ui/compat');
 vi.unmock('@/ui/Popover');
 beforeAll(() => {
     Object.defineProperty(window, 'matchMedia', { configurable: true, value: () => ({ matches: false, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {} }) });

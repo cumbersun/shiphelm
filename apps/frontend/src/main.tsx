@@ -4,11 +4,6 @@ import { createRoot } from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import dayjs from 'dayjs';
 import 'dayjs/locale/zh-cn';
-// Gate UI：文档要求在应用入口引入全局样式与组件样式
-// http://34.150.101.231:39010/docusaurus/getting-started/installation/
-import '@gate/gate-ui/styles/global.css';
-import '@gate/gate-ui/styles/h5-global.css';
-import '@gate/gate-ui/styles.css';
 // 公开设计 token 与基础浮层/日期样式（供 Tailwind token class 与组件解析 CSS 变量）
 import './ui/theme/tokens.css';
 import './ui/Popover.css';

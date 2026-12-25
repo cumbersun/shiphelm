@@ -47,7 +47,7 @@ import {
 | `RightDrawer` | 右侧抽屉 | - |
 | `SaveViewDialog` | 保存视图弹窗 | - |
 | `InlineLoading` / `SectionLoading` / `ManagementSkeleton` | 加载/骨架屏 | - |
-| `compat/*` (`@/ui/compat`) | `@gate/gate-ui` 公开等价原语层（零 `@gate/*` 依赖，100% 覆盖全仓 48 个符号） | 上篇（#19，27 个）覆盖表单与反馈；下篇（#20，21 个）覆盖主题与浮层（`ThemeProvider`、`Modal`、`Popup`、`Tooltip`/`TooltipProps`、`HoverCard`）及选择器与导航（`Select`/`SelectProps`、`MultiSelect`/`MultiSelectProps`、`SearchSelect`、`SearchMultiSelect`/`SearchMultiSelectProps`、`AsyncSearchSelect`、`AsyncSearchMultiSelect`、`SelectItemCheckIcon`、`Selector`、`Tabs`、`Avatar`、`Pagination`/`PaginationProps`）。浮层默认遵循 `overlayZIndex.ts` 分层约定，支持 ESC 关闭与浅/深主题 CSS 变量。 |
+| `compat/*` (`@/ui/compat`) | 原私有 UI 库公开等价原语层（零 `@gate/*` 依赖，100% 覆盖全仓 48 个符号） | 上篇（#19，27 个）覆盖表单与反馈；下篇（#20，21 个）覆盖主题与浮层（`ThemeProvider`、`Modal`、`Popup`、`Tooltip`/`TooltipProps`、`HoverCard`）及选择器与导航（`Select`/`SelectProps`、`MultiSelect`/`MultiSelectProps`、`SearchSelect`、`SearchMultiSelect`/`SearchMultiSelectProps`、`AsyncSearchSelect`、`AsyncSearchMultiSelect`、`SelectItemCheckIcon`、`Selector`、`Tabs`、`Avatar`、`Pagination`/`PaginationProps`）。浮层默认遵循 `overlayZIndex.ts` 分层约定，支持 ESC 关闭与浅/深主题 CSS 变量。 |
 
 ## 约定
 

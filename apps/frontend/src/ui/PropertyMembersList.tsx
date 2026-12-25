@@ -1,4 +1,4 @@
-import { Avatar } from '@gate/gate-ui';
+import { Avatar } from '@/ui/compat';
 import './propertyDisplay.css';
 
 export interface PropertyMember {

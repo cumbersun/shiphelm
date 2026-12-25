@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeAll, expect, it, vi } from 'vitest';
-import { ThemeProvider } from '@gate/gate-ui';
+import { ThemeProvider } from '@/ui/compat';
 import { defaultViewSettings } from '@/api/queryViewManagementDefaults';
 import { ViewManagementFields } from './ViewManagementFields';
 
-vi.unmock('@gate/gate-ui');
+vi.unmock('@/ui/compat');
 vi.unmock('@/ui/Popover');
 
 beforeAll(() => {

@@ -1,4 +1,4 @@
-import { Skeleton } from '@gate/gate-ui';
+import { Skeleton } from '@/ui/compat';
 import type { ColumnsType } from 'antd/es/table';
 
 /** 表格首屏骨架的默认占位行数；与 DataTable 的 skeletonRowCount 保持一致 */

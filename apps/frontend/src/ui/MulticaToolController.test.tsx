@@ -20,7 +20,7 @@ const mocks = vi.hoisted(() => ({
     showNotification: vi.fn(),
 }));
 
-vi.mock('@gate/gate-ui', () => ({
+vi.mock('@/ui/compat', () => ({
     Button: ({ children, loading: _loading, fullWidth: _fullWidth, ...props }: Record<string, unknown>) => (
         <button {...props}>{children as ReactNode}</button>
     ),

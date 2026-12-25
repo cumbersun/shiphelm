@@ -4,7 +4,7 @@ import { CollabChatField } from './CollabChatField';
 import { usePendingSave } from './usePendingSave';
 
 const mocks = vi.hoisted(() => ({ create: vi.fn() }));
-vi.mock('@gate/gate-ui', () => ({
+vi.mock('@/ui/compat', () => ({
     Avatar: () => null,
     Button: ({ children, onClick }: any) => <button type="button" onClick={onClick}>{children}</button>,
     Tooltip: ({ children }: any) => children,

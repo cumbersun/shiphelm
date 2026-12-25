@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import styles from './FieldTypeSelect.module.css';
 import { SearchInput } from '@/ui/SearchInput';
-import { Select, Tabs, type SelectProps } from '@gate/gate-ui';
+import { Select, Tabs, type SelectProps } from '@/ui/compat';
 import type { EntityFieldDef } from './advancedEntityTypes';
 import { availableFieldTypeCategories, groupFieldsByType, isFieldVisibleInPicker, matchesFieldType, type FieldTypeCategory } from './fieldTypeCategory';
 

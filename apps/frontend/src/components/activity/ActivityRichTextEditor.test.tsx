@@ -2,14 +2,14 @@ import { readFileSync } from 'node:fs';
 import { cleanup, fireEvent, render, waitFor } from '@testing-library/react';
 import type { ComponentProps } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { showNotification } from '@gate/gate-ui';
+import { showNotification } from '@/ui/compat';
 import { ActivityRichTextEditor } from './ActivityRichTextEditor';
 import { localizeActivityEditorControls, localizeActivityTableControls } from './activityTableView';
 
 const activityEditorCss = readFileSync('src/components/activity/activityEditor.css', 'utf8');
 
 
-vi.mock('@gate/gate-ui', () => ({
+vi.mock('@/ui/compat', () => ({
     Avatar: () => null,
     Button: ({ children, ...props }: ComponentProps<'button'>) => <button {...props}>{children}</button>,
     showNotification: vi.fn(),

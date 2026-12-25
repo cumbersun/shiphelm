@@ -7,7 +7,7 @@ import { IconChevronDown, IconChevronRight } from '@/ui/icons';
  */
 import { ConcentricRing as GateLoading } from '@/ui/ConcentricRing';
 import type { ReactNode } from 'react';
-import { Button as GateButton, Skeleton } from '@gate/gate-ui';
+import { Button as GateButton, Skeleton } from '@/ui/compat';
 
 import { Tag as CodriveTag } from '@/ui';
 import type { EntityGroupPathSegment } from './advancedEntityTypes';

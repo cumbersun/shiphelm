@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { IconSearch, IconX } from '@/ui/icons';
 import { InlineLoading } from './InlineLoading';
 import './SearchInput.css';
-import { Input } from '@gate/gate-ui';
-import type { InputProps } from '@gate/gate-ui';
+import { Input } from '@/ui/compat';
+import type { InputProps } from '@/ui/compat';
 
 export interface SearchInputProps extends Omit<InputProps, 'leftSection'> {
     iconClassName?: string;

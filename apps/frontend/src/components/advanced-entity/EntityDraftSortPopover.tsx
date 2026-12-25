@@ -2,7 +2,7 @@ import { useViewFieldOptions } from './ViewFieldPicker';
 import { useToolbarTooltip } from './useToolbarTooltip';
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import * as Popover from '@radix-ui/react-popover';
-import { Button, SearchSelect, SelectItemCheckIcon, Tooltip } from '@gate/gate-ui';
+import { Button, SearchSelect, SelectItemCheckIcon, Tooltip } from '@/ui/compat';
 import { InlineLoading } from '@/ui/InlineLoading';
 import { IconArrowDown, IconArrowUp, IconChevronDown, IconGripVertical, IconPlus, IconX } from '@/ui/icons';
 import type { EntityFieldDef, EntitySortRule } from './advancedEntityTypes';

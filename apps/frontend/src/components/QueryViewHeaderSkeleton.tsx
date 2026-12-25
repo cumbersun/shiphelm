@@ -1,4 +1,4 @@
-import { Skeleton } from '@gate/gate-ui';
+import { Skeleton } from '@/ui/compat';
 import { PageHeader } from '@/ui/PageHeader';
 
 export const QUERY_VIEW_HEADER_ICON_CLASS_NAME = '!size-6 !rounded !p-1 !bg-[var(--color-bg-secondary)] !text-[var(--color-text-text-primary)]';

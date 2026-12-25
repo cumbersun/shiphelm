@@ -1,5 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
-import { Textarea as GateTextarea } from '@gate/gate-ui';
+import { Textarea as GateTextarea } from '@/ui/compat';
 import { IconPencil } from '@/ui/icons';
 import { request } from '@/utils/request';
 import { SummaryInlineActions } from '@/views/project-space/SummaryInlineActions';

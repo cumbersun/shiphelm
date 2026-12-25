@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { ThemeProvider } from '@gate/gate-ui';
+import { ThemeProvider } from '@/ui/compat';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { SaveEntityViewModal } from './SaveEntityViewModal';
 import { ViewCreationConfigEditor } from './ViewCreationConfigEditor';
@@ -10,7 +10,7 @@ import { QueryViewToolbarActions } from '@/views/project-space/QueryViewToolbarA
 import type { EntityKind, EntityViewConfig } from './advancedEntityTypes';
 
 vi.unmock('@/ui/Popover');
-vi.mock('@gate/gate-ui', async (original) => ({ ...await original<object>(), showNotification: vi.fn() }));
+vi.mock('@/ui/compat', async (original) => ({ ...await original<object>(), showNotification: vi.fn() }));
 vi.mock('./AdvancedFilterPopover', () => ({ AdvancedFilterPopover: () => null }));
 vi.mock('@/views/project-space/QueryViewAppearancePopover', () => ({ QueryViewAppearancePopover: () => null }));
 vi.mock('@/views/project-space/QueryViewSharePopover', () => ({ QueryViewSharePopover: () => <button>分享</button> }));

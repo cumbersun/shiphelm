@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { Tooltip, showNotification } from '@gate/gate-ui';
+import { Tooltip, showNotification } from '@/ui/compat';
 import { IconCheck, IconCopy } from '@/ui/icons';
 import { copyText } from '@/utils/clipboard';
 import { isPlainLeftClick } from '@/utils/linkClick';

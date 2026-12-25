@@ -1,12 +1,12 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { ThemeProvider, showNotification } from '@gate/gate-ui';
+import { ThemeProvider, showNotification } from '@/ui/compat';
 import { copyText } from '@/utils/clipboard';
 import { ListTitleCell } from './ListTitleCell';
 import { RequirementTitleCell } from './RequirementTitleCell';
 
-vi.mock('@gate/gate-ui', async (importOriginal) => ({ ...await importOriginal<object>(), showNotification: vi.fn() }));
+vi.mock('@/ui/compat', async (importOriginal) => ({ ...await importOriginal<object>(), showNotification: vi.fn() }));
 vi.mock('@/utils/clipboard', () => ({ copyText: vi.fn() }));
 let textWidth = 300;
 let availableWidth = 100;

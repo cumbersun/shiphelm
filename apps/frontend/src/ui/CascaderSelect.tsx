@@ -1,6 +1,6 @@
 import { InlineLoading } from './InlineLoading';
 import { IconChevronRight } from '@/ui/icons';
-import { Input, Select, type SelectProps } from '@gate/gate-ui';
+import { Input, Select, type SelectProps } from '@/ui/compat';
 import { Popover, type FloatingPosition } from '@/ui/Popover';
 import { Search } from 'lucide-react';
 import {

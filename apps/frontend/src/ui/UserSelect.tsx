@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useRef, useState, type ComponentProps, type ReactNode } from 'react';
-import { Avatar, SearchMultiSelect } from '@gate/gate-ui';
+import { Avatar, SearchMultiSelect } from '@/ui/compat';
 import { SelectedUserPill } from './SelectedUserPill';
 import { SearchInput } from './SearchInput';
 import { EmptyState } from './EmptyState';

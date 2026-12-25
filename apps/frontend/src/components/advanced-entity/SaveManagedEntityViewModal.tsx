@@ -2,7 +2,7 @@
 import { cloneElement, useMemo, useState, useRef, useEffect, type ReactElement, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
-import { Alert, Button, showNotification } from '@gate/gate-ui';
+import { Alert, Button, showNotification } from '@/ui/compat';
 import { fetchSpaces } from '@/api/spaceApi';
 import { defaultViewSettings } from '@/api/queryViewManagementDefaults';
 import type { QueryViewSettings } from '@/api/queryViewManagementApi';

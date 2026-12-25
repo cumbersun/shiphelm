@@ -1,4 +1,4 @@
-import { Skeleton } from '@gate/gate-ui';
+import { Skeleton } from '@/ui/compat';
 import { useLocation } from 'react-router-dom';
 import { WindowTopBar } from '@/components/WindowTopBar';
 import { readSidebarCollapsePref } from '@/store/sidebarCollapsePref';

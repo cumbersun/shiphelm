@@ -1,4 +1,4 @@
-import { Avatar } from '@gate/gate-ui';
+import { Avatar } from '@/ui/compat';
 import { Popover } from '@/ui/Popover';
 import { useRef, useState, type KeyboardEvent } from 'react';
 

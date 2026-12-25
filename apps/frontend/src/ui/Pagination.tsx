@@ -2,7 +2,7 @@ import {
     Pagination as GatePagination,
     Select as GateSelect,
     type PaginationProps as GatePaginationProps,
-} from '@gate/gate-ui';
+} from '@/ui/compat';
 import {
     useState,
     useEffect,

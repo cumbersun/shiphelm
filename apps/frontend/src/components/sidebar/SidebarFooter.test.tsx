@@ -6,7 +6,7 @@ import userEvent from '@testing-library/user-event';
 import { SidebarFooter } from './SidebarFooter';
 
 vi.mock('@/components/GatewayProxyPanel', () => ({ GatewayProxyCollapsedButton: () => <button>代理配置</button> }));
-vi.mock('@gate/gate-ui', () => ({
+vi.mock('@/ui/compat', () => ({
     Avatar: ({ name }: { name?: string }) => <span>{name?.slice(0, 1)}</span>,
     Switch: (props: React.InputHTMLAttributes<HTMLInputElement>) => <input {...props} type="checkbox" role="switch" />,
 }));

@@ -25,7 +25,7 @@ import {
     Loading,
     Select as GateSelect,
     showNotification,
-} from '@gate/gate-ui';
+} from '@/ui/compat';
 import type { ColumnsType } from 'antd/es/table';
 import { AdvancedFilterPopover } from './AdvancedFilterPopover';
 import { ColumnConfigPopover } from './ColumnConfigPopover';

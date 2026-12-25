@@ -5,7 +5,7 @@ import {
     type ReactElement,
     type ReactNode,
 } from 'react';
-import { Modal as GateModal } from '@gate/gate-ui';
+import { Modal as GateModal } from '@/ui/compat';
 import {
     createOverlayContext,
     renderOverlayClose,
@@ -17,7 +17,7 @@ import {
 } from './overlayShared';
 
 /**
- * Radix-style Dialog over @gate/gate-ui Modal.
+ * Radix-style Dialog over @/ui/compat Modal.
  *
  * @example
  * ```tsx

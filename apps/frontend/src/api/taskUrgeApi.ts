@@ -1,6 +1,6 @@
 import { trackUsage, usageId } from '@/lib/analytics/usage';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { showNotification } from '@gate/gate-ui';
+import { showNotification } from '@/ui/compat';
 import { request } from '@/utils/request';
 
 export async function fetchUrgedWorkItemIds(requirementId: string): Promise<string[]> {

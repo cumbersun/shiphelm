@@ -1,12 +1,12 @@
 import { useState } from 'react';
-import { ThemeProvider } from '@gate/gate-ui';
+import { ThemeProvider } from '@/ui/compat';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeAll, expect, it, vi } from 'vitest';
 import { RightDrawer } from './RightDrawer';
 import { MultiCascaderSelect } from './MultiCascaderSelect';
 
-vi.unmock('@gate/gate-ui');
+vi.unmock('@/ui/compat');
 vi.unmock('@/ui/Popover');
 beforeAll(() => {
     Object.defineProperty(window, 'matchMedia', { configurable: true, value: () => ({ matches: false,

@@ -5,7 +5,7 @@ import { ActivityContent, formatAbsoluteTime, formatRelativeTime } from './activ
 
 vi.mock('@/components/GlobalPreviewModal/store', () => ({ openPreviewModal: vi.fn() }));
 
-vi.mock('@gate/gate-ui', () => ({
+vi.mock('@/ui/compat', () => ({
     Avatar: () => null,
     Checkbox: () => null,
 }));

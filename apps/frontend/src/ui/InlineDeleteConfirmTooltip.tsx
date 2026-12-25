@@ -1,4 +1,4 @@
-import { Button, Tooltip } from '@gate/gate-ui';
+import { Button, Tooltip } from '@/ui/compat';
 import type { ReactNode } from 'react';
 
 // 附件删除确认可能位于抽屉、弹窗等浮层内部，必须始终位于所有业务浮层之上。

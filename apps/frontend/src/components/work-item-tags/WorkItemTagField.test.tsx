@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 const api = vi.hoisted(() => ({ save: vi.fn(), lastData: [] as Array<{ value: string }>, tags: [{ id: 'a', name: '现有标签', kind: 'CUSTOM' }, { id: 'b', name: '新标签', kind: 'CUSTOM' }] }));
 vi.mock('@/ui', () => ({ Tag: ({ children }: any) => <span>{children}</span> }));
 vi.mock('@/api/tagApi', () => ({ useVisibleTagsQuery: () => ({ data: api.tags }), useReplaceWorkItemTagsMutation: () => ({ mutateAsync: api.save, isPending: false }) }));
-vi.mock('@gate/gate-ui', () => ({
+vi.mock('@/ui/compat', () => ({
     Tooltip: ({ children }: any) => children,
     SearchMultiSelect: (p: any) => { api.lastData = p.data; return <>{p.targetComponent({ onClick: p.onDropdownOpen })}{p.dropdownOpened && <div role="listbox" ref={p.optionsRef}>
         <input placeholder={p.searchPlaceholder} onChange={e => p.onSearchChange(e.target.value)} />

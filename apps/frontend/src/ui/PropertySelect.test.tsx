@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { PropertySelect, PropertyMultiSelect } from './PropertySelect';
 
-vi.mock('@gate/gate-ui', () => ({
+vi.mock('@/ui/compat', () => ({
     Select: (p: any) => <div data-open={String(p.dropdownOpened)} onKeyDownCapture={p.onKeyDownCapture}>{p.topSection}<input aria-label="选择器" />{p.data.map((item: any) => <button key={item.value} onClick={() => p.onChange(item.value)}>{p.renderOption({ option: item, checked: p.value === item.value })}</button>)}{p.data.length === 0 && p.nothingFound}</div>,
     SearchMultiSelect: (p: any) => <div data-testid="multi" data-min-height={p.minDropdownHeight} data-width={p.popoverWidth}>{p.nothingFound}</div>,
     SearchSelect: () => null,

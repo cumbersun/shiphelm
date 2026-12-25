@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import * as Popover from '@radix-ui/react-popover';
 import { useQuery } from '@tanstack/react-query';
-import { Avatar, Skeleton, Tooltip } from '@gate/gate-ui';
+import { Avatar, Skeleton, Tooltip } from '@/ui/compat';
 import { useRequirementQuery } from '@/api/requirementApi';
 import { request } from '@/utils/request';
 import type { CardDetail, WorkItem, WorkItemsListResponse } from '@/types/requirementWorkflow';

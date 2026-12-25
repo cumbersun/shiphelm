@@ -1,5 +1,5 @@
-import { Button, Tooltip } from '@gate/gate-ui';
-import type { ButtonProps, TooltipProps } from '@gate/gate-ui';
+import { Button, Tooltip } from '@/ui/compat';
+import type { ButtonProps, TooltipProps } from '@/ui/compat';
 import type { ReactNode } from 'react';
 import { IconTrash } from '@/ui/icons';
 

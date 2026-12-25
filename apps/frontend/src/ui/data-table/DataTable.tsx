@@ -1,7 +1,7 @@
 import './dataTable.css';
 import { ConcentricRing } from '../ConcentricRing';
 import { Fragment, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
-import { Skeleton, type PaginationProps } from '@gate/gate-ui';
+import { Skeleton, type PaginationProps } from '@/ui/compat';
 import {
     flexRender,
     getCoreRowModel,

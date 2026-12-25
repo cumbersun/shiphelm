@@ -37,7 +37,7 @@ import {
     Select as GateSelect,
     SelectItemCheckIcon as GateSelectItemCheckIcon,
     type SelectProps as GateSelectProps,
-} from '@gate/gate-ui';
+} from '@/ui/compat';
 import { CascaderSelect } from '@/ui';
 import { OverflowTooltipText as SharedOverflowTooltipText } from '@/ui/OverflowTooltipText';
 import { renderFieldIcon, renderValueLabel } from './FilterValuePresentation';

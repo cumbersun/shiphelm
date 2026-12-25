@@ -1,6 +1,6 @@
 import { ConcentricRing } from '@/ui/ConcentricRing';
 import type { ReactNode } from 'react';
-import { Skeleton } from '@gate/gate-ui';
+import { Skeleton } from '@/ui/compat';
 import {
     Bug,
     CalendarDays,

@@ -1,5 +1,5 @@
 import { useState, type ComponentProps } from 'react';
-import { Input, Select, SearchSelect, SearchMultiSelect } from '@gate/gate-ui';
+import { Input, Select, SearchSelect, SearchMultiSelect } from '@/ui/compat';
 import { IconSearch } from './icons';
 import { CascaderOptionLabel } from './CascaderOptionViews';
 import { PropertyMenuFeedback } from './PropertyMenuFeedback';

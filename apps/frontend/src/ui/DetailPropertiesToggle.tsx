@@ -1,5 +1,5 @@
 import { useCallback, useId, useLayoutEffect, useRef, useState } from 'react';
-import { Tooltip } from '@gate/gate-ui';
+import { Tooltip } from '@/ui/compat';
 import { IconLayoutSidebarRight } from './icons';
 
 /** Wide panels and narrow overlays remember their visibility independently. */

@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ActivityTimelineItem } from '@/api/activityApi';
 import { ActivitySystemEventLine } from './ActivitySystemEventLine';
 
-vi.mock('@gate/gate-ui', () => ({
+vi.mock('@/ui/compat', () => ({
     Avatar: ({ name, src }: { name?: string; src?: string }) => <span data-avatar-src={src}>{name}</span>,
     Tooltip: ({ children, label }: { children: ReactNode; label?: ReactNode }) => (
         <span data-tooltip={String(label ?? '')}>{children}</span>

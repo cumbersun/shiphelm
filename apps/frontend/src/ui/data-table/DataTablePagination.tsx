@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Pagination, type PaginationProps } from '@gate/gate-ui';
+import { Pagination, type PaginationProps } from '@/ui/compat';
 import { paginationShellVariants } from './dataTable.styles';
 import { cn } from './dataTable.utils';
 

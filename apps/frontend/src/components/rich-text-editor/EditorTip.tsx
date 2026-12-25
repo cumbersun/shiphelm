@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Tooltip } from '@gate/gate-ui';
+import { Tooltip } from '@/ui/compat';
 
 /** 编辑器内图标按钮的悬停提示；外包一层 span，禁用按钮也能显示原因。 */
 export function EditorTip({ label, disabled = false, children }: { label: ReactNode; disabled?: boolean; children: ReactNode }) {

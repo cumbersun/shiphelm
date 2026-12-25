@@ -7,7 +7,7 @@ import { ActivitySkeleton } from '@/ui/ContentSkeletons';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation, useParams, useSearchParams } from 'react-router-dom';
-import { Avatar, showNotification } from '@gate/gate-ui';
+import { Avatar, showNotification } from '@/ui/compat';
 import {
     useActivityTimelineInfiniteQuery,
     useCreateActivityCommentMutation,

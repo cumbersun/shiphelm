@@ -1,4 +1,4 @@
-import { Tabs } from '@gate/gate-ui';
+import { Tabs } from '@/ui/compat';
 import type { EntityView } from './advancedEntityTypes';
 import { ManagementTabs } from './ManagementTabs';
 

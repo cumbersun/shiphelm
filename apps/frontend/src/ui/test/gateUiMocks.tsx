@@ -1,5 +1,5 @@
 /**
- * Lightweight stand-ins for @gate/gate-ui used only in unit tests.
+ * Lightweight stand-ins for @/ui/compat used only in unit tests.
  * Avoids ThemeProvider / Mantine runtime requirements.
  */
 import type { ReactNode } from 'react';

@@ -3,7 +3,7 @@ import type { ComponentProps, ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ActivityComposer } from './ActivityComposer';
 
-vi.mock('@gate/gate-ui', () => ({
+vi.mock('@/ui/compat', () => ({
     Tooltip: ({ children }: { children: ReactNode }) => <>{children}</>,
     Avatar: ({ className, name }: { className?: string; name?: string }) => <span className={className} data-testid="composer-avatar">{name}</span>,
     Button: ({ children, leftSection, loading, ...props }: ComponentProps<'button'> & { leftSection?: ReactNode; loading?: boolean }) => <button {...props}>{leftSection}{loading ? '加载中' : null}{children}</button>,

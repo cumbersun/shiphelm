@@ -1,6 +1,6 @@
 import { useEffect, type Dispatch, type MutableRefObject, type SetStateAction } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { showNotification } from '@gate/gate-ui';
+import { showNotification } from '@/ui/compat';
 import {
     fetchAllActivityReplies,
     type ActivityObjectType,

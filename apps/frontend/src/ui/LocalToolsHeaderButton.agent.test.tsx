@@ -19,7 +19,7 @@ const mocks = vi.hoisted(() => ({
     updateTaskStatusMutateAsync: vi.fn(),
 }));
 
-vi.mock('@gate/gate-ui', () => ({
+vi.mock('@/ui/compat', () => ({
     Button: ({ children, ...props }: { children?: ReactNode }) => <button {...props}>{children}</button>,
     Checkbox: () => null,
     Input: () => null,

@@ -1,7 +1,7 @@
 import { useRecentBusinessLines } from './useRecentBusinessLines';
 import { SIDEBAR_BUSINESS_OPTION_HEIGHT, SIDEBAR_BUSINESS_SEARCH_HEIGHT, SIDEBAR_BUSINESS_PANEL_CLASS } from './sidebarBusinessLinePresentation';
 import { useEffect, useId, useRef, useState } from 'react';
-import type { SelectProps } from '@gate/gate-ui';
+import type { SelectProps } from '@/ui/compat';
 import { BusinessLineCascader, type BusinessLineCascaderProps } from './BusinessLineCascader';
 
 /**

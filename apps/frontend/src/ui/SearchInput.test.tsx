@@ -2,10 +2,10 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ThemeProvider } from '@gate/gate-ui';
+import { ThemeProvider } from '@/ui/compat';
 import { SearchInput } from './SearchInput';
 
-vi.unmock('@gate/gate-ui');
+vi.unmock('@/ui/compat');
 
 function Field({ loading = false, disabled = false, readOnly = false }) {
     const [value, setValue] = useState('Workflow');

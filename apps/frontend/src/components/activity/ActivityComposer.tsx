@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react';
-import { Avatar, Button, Checkbox, Tooltip, showNotification } from '@gate/gate-ui';
+import { Avatar, Button, Checkbox, Tooltip, showNotification } from '@/ui/compat';
 import { createRuntimeUuid } from '@/utils/runtimeUuid';
 import { InlineLoading, PopupMenu } from '@/ui';
 import { IconCheck as Check, IconChevronDown as ChevronDown, IconPaperclip as Paperclip, IconArrowUp, IconSend, IconX, IconCircleXFilled, IconLoader2 } from '@/ui/icons';

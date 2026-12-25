@@ -1,4 +1,4 @@
-import { Tooltip } from '@gate/gate-ui';
+import { Tooltip } from '@/ui/compat';
 import { Tag } from '@/ui/Tag';
 
 export function QueryViewTypeTag({ type }: { type: string }) {
