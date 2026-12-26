@@ -1,5 +1,6 @@
 packages:
-  - 'apps/*'
+  - 'apps/frontend'
+  - 'apps/mcp-server'
 allowBuilds:
   '@swc/core': false
   electron: false
@@ -7,7 +8,7 @@ allowBuilds:
   esbuild: false
   msw: false
   node-pty: false
-  sharp: set this to true or false
+  sharp: false
 
 # 多种编辑器共享 ProseMirror 类型身份，避免插件跨版本不兼容。
 overrides:

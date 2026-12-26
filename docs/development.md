@@ -48,7 +48,7 @@ Compose 现含一次性 `migrate` 服务，在 postgres healthy 后自动执行 
 
 ## 常用入口
 
-- 仓库根 `package.json` 提供开发脚本；根 `pnpm-workspace.yaml` 管理 `apps/*` workspace。
+- 仓库根 `package.json` 提供开发脚本；根 `pnpm-workspace.yaml` 收敛管理 v0.1 首发 JS/TS 包（`apps/frontend`、`apps/mcp-server`）并由根 `pnpm-lock.yaml` 冻结公开依赖。
 - Go 应用各自维护 `go.mod`，共享包在 `packages/*`。
 - 根 `docker-compose.yml` 已使用公开基础镜像（Backend：`golang:1.24-alpine` + `alpine:3.21`）；Frontend 镜像待 S2-6 公开化，默认置于 `web` profile。
 - Backend 本地文件配置为 `apps/backend/etc/aicp-local.yaml`；需要禁用 Nacos 时显式设置 `NACOS_ENABLED=false`。
@@ -87,7 +87,7 @@ pnpm exec vitest run --config vitest.<domain>.config.ts
 
 - **静态检查与 `lint` 状态**：`apps/frontend` 尚未引入 ESLint 依赖与配置文件，`package.json` 已清理失效的 `eslint` 脚本；当前统一使用 `pnpm typecheck`（`tsc --noEmit`）进行类型与静态检查。
 - **专项 Vitest 配置路由**：除 `package.json` 已暴露的 `test:ui`（`vitest.config.ts`）、`test:activity`、`test:task-management` 外，其余领域专项配置统一存放在 `apps/frontend/vitest.<domain>.config.ts`（可用 `ls vitest.*.config.ts` 查看），按需通过 `pnpm exec vitest run --config vitest.<domain>.config.ts` 运行。
-- **`pnpm build` 阻塞边界**：`pnpm build` 当前受 [TD-02](technical-debt.md) 阻塞（会运行 `scripts/sync-product-knowledge.mjs` 且依赖 `@gate/*` 私有包），公开构建门禁尚未建立，将在 Stage 2（`S2-4d`，见 [开源改造路线](roadmap.md)）解锁；在此之前不要把内部环境构建当作公开冷启动证据。完整按改动类型路由见 [apps/frontend/AGENTS.md](../apps/frontend/AGENTS.md)。
+- **公开构建门禁**：`TD-02` 已在 Stage 2（`S2-4d`）关闭，在干净公开环境可执行 `pnpm install --frozen-lockfile && NODE_OPTIONS="--max-old-space-size=4096" pnpm --filter frontend build`（`tsc && vite build`）。完整按改动类型路由见 [apps/frontend/AGENTS.md](../apps/frontend/AGENTS.md)。
 
 MCP Server（在 `apps/mcp-server`）：
 

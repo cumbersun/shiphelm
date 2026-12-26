@@ -20,6 +20,7 @@ jobs:
       packages: ${{ steps.filter.outputs.packages }}
       gateway: ${{ steps.filter.outputs.gateway }}
       mcp: ${{ steps.filter.outputs.mcp }}
+      frontend: ${{ steps.filter.outputs.frontend }}
       backend: ${{ steps.filter.outputs.backend }}
       root_cfg: ${{ steps.filter.outputs.root_cfg }}
     steps:
@@ -45,7 +46,8 @@ jobs:
 
           echo "packages=$(has_match '^packages/')" >> "$GITHUB_OUTPUT"
           echo "gateway=$(has_match '^apps/local-gateway/')" >> "$GITHUB_OUTPUT"
-          echo "mcp=$(has_match '^apps/mcp-server/')" >> "$GITHUB_OUTPUT"
+          echo "mcp=$(has_match '^(apps/mcp-server/|pnpm-workspace\.yaml$|pnpm-lock\.yaml$)')" >> "$GITHUB_OUTPUT"
+          echo "frontend=$(has_match '^(apps/frontend/|pnpm-workspace\.yaml$|pnpm-lock\.yaml$|patches/)')" >> "$GITHUB_OUTPUT"
           echo "backend=$(has_match '^apps/backend/')" >> "$GITHUB_OUTPUT"
           echo "root_cfg=$(has_match '^(Makefile|package\.json)$')" >> "$GITHUB_OUTPUT"
 
@@ -154,6 +156,30 @@ jobs:
           pnpm --config.verifyDepsBeforeRun=false typecheck
           pnpm --config.verifyDepsBeforeRun=false build
           pnpm --config.verifyDepsBeforeRun=false test
+
+  frontend:
+    name: Frontend (Node/TS)
+    needs: detect-changes
+    if: needs.detect-changes.outputs.frontend == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node & pnpm
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Frozen install, typecheck & build
+        shell: bash
+        run: |
+          set -euo pipefail
+          corepack enable
+          corepack prepare pnpm@10.12.4 --activate
+          pnpm install --frozen-lockfile --config.registry=https://registry.npmjs.org/
+          NODE_OPTIONS="--max-old-space-size=4096" pnpm --filter frontend typecheck
+          NODE_OPTIONS="--max-old-space-size=4096" pnpm --filter frontend build
 
   backend-affected:
     name: Backend Affected Packages (Go)
