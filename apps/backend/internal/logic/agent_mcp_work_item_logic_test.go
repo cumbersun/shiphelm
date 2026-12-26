@@ -1156,11 +1156,10 @@ func TestWorkItemCreateAllowsCompletedRequirementNode(t *testing.T) {
 	expectAgentWorkItemNodeLookupStatus(mock, "DONE")
 	expectRequirementReleasedDateSync(mock, "req-1")
 
-	svcCtx := *logic.svcCtx
-	svcCtx.DefaultDB = nil
-	svcCtx.WebhookRepo = nil
+	logic.svcCtx.DefaultDB = nil
+	logic.svcCtx.WebhookRepo = nil
 	callbacks := []func(*LifecycleAPILogic){}
-	service := NewWorkItemService(logic.ctx, &svcCtx)
+	service := NewWorkItemService(logic.ctx, logic.svcCtx)
 	service.afterCommit = &callbacks
 	row, _, err := service.createRow(&types.CreateWorkItemRequest{
 		RequirementId: "req-1", RequirementNodeId: "node-1", WorkItemType: "requirement",

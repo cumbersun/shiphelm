@@ -133,9 +133,8 @@ func TestFeedbackOutboxMongoRecoveryDoesNotDuplicate(t *testing.T) {
 				service.MongoDB = mongoDB
 				dispatchActivityOutboxWithWriters(ctx, service, 10, CreateActivityEvent,
 					func(ctx context.Context, s *svc.ServiceContext, command CreateActivityAuditLogCommand) error {
-						failed := *s
-						failed.MongoDB = failedDB
-						return CreateActivityAuditLog(ctx, &failed, command)
+					s.MongoDB = failedDB
+						return CreateActivityAuditLog(ctx, s, command)
 					})
 			} else {
 				dispatchActivityOutbox(ctx, service, 10)

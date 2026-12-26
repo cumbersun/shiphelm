@@ -1032,9 +1032,12 @@ func (l *RequirementQualityReviewLogic) syncReviewWorkItemStatus(ctx context.Con
 			if err := tx.Raw("SELECT id FROM requirements WHERE id = ? AND deleted_at IS NULL FOR UPDATE", requirementID).Scan(&lockedID).Error; err != nil {
 				return err
 			}
-			txSvc := *l.svcCtx
-			txSvc.DefaultDB = tx
-			before, err := loadEffectiveRequirementStatuses(ctx, &txSvc, []string{requirementID})
+			origDefaultDB := l.svcCtx.DefaultDB
+			l.svcCtx.DefaultDB = tx
+			defer func() {
+				l.svcCtx.DefaultDB = origDefaultDB
+			}()
+			before, err := loadEffectiveRequirementStatuses(ctx, l.svcCtx, []string{requirementID})
 			if err != nil {
 				return err
 			}
@@ -1043,7 +1046,7 @@ func (l *RequirementQualityReviewLogic) syncReviewWorkItemStatus(ctx context.Con
 			if err := update(tx); err != nil {
 				return err
 			}
-			after, err := loadEffectiveRequirementStatuses(ctx, &txSvc, []string{requirementID})
+			after, err := loadEffectiveRequirementStatuses(ctx, l.svcCtx, []string{requirementID})
 			if err != nil {
 				return err
 			}
@@ -1051,7 +1054,7 @@ func (l *RequirementQualityReviewLogic) syncReviewWorkItemStatus(ctx context.Con
 			// "已完成" 由 autoCompleteRequirementWhenAllCardsDone 独占收口，
 			// 这里通过 gate 边沿判定自动跳过。
 			// transitionKey 用锚点节点本轮的完成版本，回滚后再次完成不会被按需求去重吞掉。
-			return enqueueRequirementReviewGateStatusEvent(ctx, &txSvc, requirementID, transitionKey, before[requirementID], after[requirementID], now, actorUserID...)
+			return enqueueRequirementReviewGateStatusEvent(ctx, l.svcCtx, requirementID, transitionKey, before[requirementID], after[requirementID], now, actorUserID...)
 		})
 	}
 	if err != nil {

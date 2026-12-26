@@ -92,9 +92,10 @@ CREATE TEMP TABLE audit_logs(resource_type text,resource_id text,action_type tex
 		mt.AddMockResponses(cursor(review.InstancesCollection, instance), cursor(review.RoundsCollection, round), updated, updated)
 		// Run the same recovery step used inside the restart transaction.
 		err = db.Transaction(func(tx *gorm.DB) error {
-			copy := *s
-			copy.DefaultDB = tx
-			return NewLifecycleAPILogic(ctx, &copy).recoverInformationReviewsInTx(req)
+			origDefaultDB := s.DefaultDB
+			s.DefaultDB = tx
+			defer func() { s.DefaultDB = origDefaultDB }()
+			return NewLifecycleAPILogic(ctx, s).recoverInformationReviewsInTx(req)
 		})
 		if err != nil {
 			mt.Fatal(err)

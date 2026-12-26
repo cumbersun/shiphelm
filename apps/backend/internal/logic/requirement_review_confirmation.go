@@ -135,9 +135,12 @@ func (l *RequirementReviewLogic) writeRequirementInfoInTx(
 	`, requirementID).Scan(&current).Error; err != nil {
 		return values, err
 	}
-	assignmentSvc := *l.svcCtx
-	assignmentSvc.DefaultDB = tx
-	if err := NewLifecycleAPILogic(ctx, &assignmentSvc).validateRequirementProjectAssignment(current.ProjectID, values.ProjectID); err != nil {
+	origDefaultDB := l.svcCtx.DefaultDB
+	l.svcCtx.DefaultDB = tx
+	defer func() {
+		l.svcCtx.DefaultDB = origDefaultDB
+	}()
+	if err := NewLifecycleAPILogic(ctx, l.svcCtx).validateRequirementProjectAssignment(current.ProjectID, values.ProjectID); err != nil {
 		return values, review.NewError(400, "VALIDATION_FAILED", err.Error(), false)
 	}
 	if current.ProjectID != values.ProjectID && strings.TrimSpace(project.ProjectID) == "" {

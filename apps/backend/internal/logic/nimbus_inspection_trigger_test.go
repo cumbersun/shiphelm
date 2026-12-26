@@ -227,9 +227,8 @@ func TestMaybeTriggerInspectionAfterPublish(t *testing.T) {
 	}
 
 	hits.Store(0)
-	disabled := *svcCtx
-	disabled.Config.NimbusIntegration.InspectionTrigger.Enabled = false
-	NewNimbusIntegrationService(t.Context(), &disabled).maybeTriggerInspectionAfterPublish(command, &types.NimbusCallbackResult{
+	svcCtx.Config.NimbusIntegration.InspectionTrigger.Enabled = false
+	NewNimbusIntegrationService(t.Context(), svcCtx).maybeTriggerInspectionAfterPublish(command, &types.NimbusCallbackResult{
 		Result: "processed", Status: types.NimbusStatusPublished,
 	})
 	if hits.Load() != 0 {
