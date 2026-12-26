@@ -50,10 +50,12 @@ permission to broaden scope from this prompt.
    using `GOMAXPROCS=2 go test -p 1` for Go. Record command, duration, result,
    and pre-existing failing test identities. Explain any check that does not
    apply or cannot run. Do not run overlapping full-repository checks.
-2. **Analyze:** List candidates across code hygiene, architecture, functional
-   consistency, and performance. Score severity, architecture risk, expected
-   performance benefit, functional consistency, and estimated effort using the
-   Issue #89 formula. Mark estimates as estimates and cite source evidence.
+2. **Analyze:** Inspect at most three small candidates. List them across code
+   hygiene, architecture, functional consistency, and performance. Score
+   severity, architecture risk, expected performance benefit, functional
+   consistency, and estimated effort using the Issue #89 formula. Mark estimates
+   as estimates and cite source evidence. If none has evidence for a useful,
+   low-risk change, finish with a report and make no code change.
 3. **Choose:** Select at most one small, reversible candidate that stays within
    the current branch and authorization. Defer shared-file, contract, security,
    migration, and behavior changes to a scoped task for coordinator review.

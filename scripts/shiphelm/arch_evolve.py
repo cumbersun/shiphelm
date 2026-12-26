@@ -157,6 +157,8 @@ def command_run() -> int:
         with log_path.open("w", encoding="utf-8") as log:
             proc = subprocess.run(cmd, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT, check=False)
         runner_exit_code = proc.returncode
+    except KeyboardInterrupt:
+        runner_exit_code = 130
     except OSError as exc:
         runner_exit_code = 127
         state["error"] = str(exc)
@@ -167,7 +169,9 @@ def command_run() -> int:
     except (OSError, json.JSONDecodeError):
         pass
     state["exit_code"] = runner_exit_code
-    state["status"] = "completed" if runner_exit_code == 0 else "failed"
+    state["status"] = (
+        "completed" if runner_exit_code == 0 else "interrupted" if runner_exit_code == 130 else "failed"
+    )
     state["duration_seconds"] = round(time.monotonic() - started_clock, 3)
     state["finished_at"] = iso(now())
     write_json(STATE_DIR / "last-run.json", state)
