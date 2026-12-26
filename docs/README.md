@@ -6,10 +6,11 @@
 
 | 文档 | 用途 |
 | --- | --- |
+| [自托管部署指南](self-hosting.md) | 零基础 Docker Compose 启动、GitHub OAuth/本地登录、首位管理员引导、MCP 与 Linux/Windows Gateway 安装绑定 |
 | [架构概览](architecture/overview.md) | 应用职责、运行拓扑、核心数据流和代码入口 |
 | [认证与会话架构](architecture/auth.md) | 开源自托管 GitHub OAuth 登录、身份映射、CSRF 防护与 Redis 会话撤销 |
-| [安全与信任边界](security.md) | 当前风险、凭据边界、开源默认行为和安全目标 |
-| [开发指南](development.md) | 环境、启动方式、常用检查及其当前限制 |
+| [安全与信任边界](security.md) | 当前风险、凭据边界、开源默认行为和安全目标（漏洞披露见根 [SECURITY.md](../SECURITY.md)） |
+| [开发指南](development.md) | 环境、启动方式、常用检查与卫生门禁（贡献流程见根 [CONTRIBUTING.md](../CONTRIBUTING.md)） |
 | [Instabox 开发环境搭建手册](instabox-dev-setup.md) | Instabox Free 机器规格限制、Docker 中间件搭建与运维规程 |
 | [路线图](roadmap.md) | v0.1 范围、阶段目标、Issue 拆分计划与完成门禁 |
 | [技术债务](technical-debt.md) | 当前未解决的发布阻断项和架构风险 |

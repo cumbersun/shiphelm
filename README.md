@@ -2,28 +2,59 @@
 
 让 AI 掌舵，把项目从需求推到交付。
 
-> **当前仓库状态**：已完成仓库初始化与 v0.1 目标模块迁入（尚未开始代码层开源改造）。当前架构、路线与发布阻断见 [文档地图](docs/README.md)。
+ShipHelm 是一个可自托管的开源 AI 研发协作与任务编排平台，将 Web 工作台、Go 核心后端、独立 stdio MCP 服务端与跨平台（Linux / Windows）本机执行网关整合为一套端到端工作流。
 
-## 目录结构
+## 核心能力（v0.1）
+
+- **全栈自托管**：通过 Docker Compose 一键编排 PostgreSQL 16、Redis 7、自动 SQL 迁移、Go 后端与 Nginx Web 工作台；默认开源 Profile 关闭全部企业内部集成，零非预期外部出站。
+- **独立公开认证**：内置基于 Redis 的会话管理，支持按需启用 **GitHub OAuth** 与 **显式本地账号密码登录**（关闭公开自助注册，支持首位平台管理员显式引导）。
+- **独立 MCP 服务端（`@shiphelm/mcp-server`）**：无需安装本机网关，即可通过个人 `shmcp_` 凭据在 Cursor、Claude Desktop、Claude Code、Codex 中调用 `platform_*` 任务与技能工具。
+- **跨平台 Local Gateway（`shiphelm-gateway`）**：本机常驻 loopback 守护进程（支持 Linux 与 Windows），使用平台受保护凭据存储（Linux Secret Service / Windows DPAPI）安全调度本地 AI 编码 CLI。
+
+## 快速开始（Docker Compose）
+
+```bash
+# 1. 复制并编辑环境变量（至少设置 POSTGRES_PASSWORD 与 SHIPHELM_JWT_SECRET）
+cp .env.example .env
+
+# 2. 一键构建并启动 PostgreSQL、Redis、自动迁移、Backend 与 Web
+docker compose up --build -d
+
+# 3. 验证服务就绪
+curl -fsS http://127.0.0.1:3460/ping
+curl -fsS http://127.0.0.1:3460/api/auth/providers
+```
+
+完整的登录配置（GitHub OAuth / 本地登录）、首位管理员初始化、MCP 独立配置与 Linux / Windows Local Gateway 安装绑定步骤，请查阅 **[自托管部署指南](docs/self-hosting.md)**。
+
+## 仓库目录结构
 
 ### v0.1 核心应用
-- `apps/backend/` — Go 后端核心服务（Outer/Inner 双端口）
-- `apps/frontend/` — React + TypeScript 主站 Web 工作台
-- `apps/local-gateway/` — 本机常驻执行网关（连接 Web 与本地 AI CLI）
-- `apps/mcp-server/` — 标准 stdio MCP 服务端（面向本地 IDE / AI 客户端）
 
-### 可选 / 后续分批开放应用（已迁入源码，默认不随 v0.1 启用）
-- `apps/desktop/` — Electron 桌面客户端外壳
-- `apps/console/` — 独立管理后台（`/console/`）
-- `apps/agent-mcp/` — 远程 Streamable HTTP MCP 网关
-- `apps/data-platform/` — 异步数据消费与分析平台（`context` / `taskengine` / `bugprogress`）
-- `apps/event-consumer/` — Outbox 事件消费与 Webhook 同步投递服务
+| 目录 | 说明 |
+| --- | --- |
+| `apps/backend/` | Go 后端核心服务（Outer `:3460` + Inner `:9580`），开源默认配置见 [`etc/shiphelm-oss.yaml`](apps/backend/etc/shiphelm-oss.yaml) |
+| `apps/frontend/` | React + TypeScript 主站 Web 工作台（`node:22-alpine` + `nginx:1.28-alpine` 公开镜像） |
+| `apps/local-gateway/` | 本机常驻执行网关（`shiphelm-gateway`），支持 Linux / Windows 源码构建与发布包，见 [使用说明](apps/local-gateway/README.md) |
+| `apps/mcp-server/` | 标准 stdio MCP 服务端（`@shiphelm/mcp-server`），见 [使用说明](apps/mcp-server/README.md) |
 
 ### 共享包、脚本与文档
+
 - `packages/local-conversation-contract/` — 本地对话与 Gateway 共享协议
 - `packages/safego/`、`packages/context-search/`、`packages/data-platform-contract/` — 共享 Go 契约与工具包
-- `scripts/sql/`、`scripts/shiphelm/` — 数据库脚本与候选导出脚本
-- `docs/` — 架构、开发、安全、路线与技术债务文档
+- `scripts/sql/`、`scripts/shiphelm/` — 公开有序 SQL 迁移、卫生扫描与工程脚本
+- `docs/` — [文档地图](docs/README.md)（架构、认证、自托管部署、开发指南、安全边界、路线图与技术债务）
+
+### 可选 / 后续分批开放应用（默认不随 v0.1 启用）
+
+`apps/desktop/`、`apps/console/`、`apps/agent-mcp/`、`apps/data-platform/`、`apps/event-consumer/` 源码已在仓库内保留，规划在 v0.2+ 分批脱敏开放，详见 [路线图](docs/roadmap.md)。
+
+## 文档与社区治理
+
+- **自托管部署**：[自托管部署指南](docs/self-hosting.md)
+- **文档总览**：[文档地图](docs/README.md)
+- **参与贡献**：[CONTRIBUTING.md](CONTRIBUTING.md) 与 [开发指南](docs/development.md)
+- **安全与漏洞披露**：[SECURITY.md](SECURITY.md) 与 [安全与信任边界](docs/security.md)
 
 ## 开源协议
 
