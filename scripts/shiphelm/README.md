@@ -1,5 +1,25 @@
 # ShipHelm 候选源码导出
 
+## 架构优化循环
+
+先更新 `origin/main`，再从它创建干净的 `arch/*` 工作分支，运行一个受控优化周期：
+
+```bash
+python3 scripts/shiphelm/arch_evolve.py run
+python3 scripts/shiphelm/arch_evolve.py status
+```
+
+入口使用 `.opencode/agents/shiphelm-arch-evolve.md`，通过文件锁拒绝
+并发运行，并在 `.shiphelm-arch/state/` 保存基线和运行状态、在
+`.shiphelm-arch/logs/` 保存执行日志。`state/` 与 `logs/` 为本机状态，不应提交；
+复核报告写入 `.shiphelm-arch/reports/`。Agent 可读写仓库文件，Shell 命令须
+逐次批准；入口不会自动批准权限、回滚改动、推送分支、发布 Issue 评论或合并
+PR。定时执行暂不启用，因为无人值守环境无法完成逐次 Shell 审批。
+
+---
+
+## 候选源码导出
+
 `export-candidate.py` 使用 Git 和 Python 3，把固定提交中已审核的普通文件导出到本地新建目录。清单采用 UTF-8，首行为 `commit <完整提交 ID>`，此后逐行填写仓库根目录相对文件名。文件内容和可执行位取自提交。导出目录可用于后续内容检查及可重建性比对。
 
 ```bash

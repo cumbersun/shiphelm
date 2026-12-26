@@ -50,3 +50,7 @@ artifacts/
 ui-audit/
 .codex-artifacts/
 .antigravitycli/
+__pycache__/
+*.py[cod]
+.shiphelm-arch/state/
+.shiphelm-arch/logs/
