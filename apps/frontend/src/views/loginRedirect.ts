@@ -6,6 +6,7 @@ export function normalizeLoginRedirect(value: string, origin: string): string {
         if (decoded.startsWith('//') || /[\\\u0000-\u0020]/.test(decoded)) return '/';
         const url = new URL(value, origin);
         if (url.origin !== origin) return '/';
+        if (url.pathname === '/login') return '/';
         return `${url.pathname}${url.search}${url.hash}`;
     } catch { return '/'; }
 }
