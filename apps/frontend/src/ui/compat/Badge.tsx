@@ -11,7 +11,7 @@ export interface BadgeProps extends Omit<HTMLAttributes<HTMLSpanElement>, 'child
     dot?: boolean;
     color?: string;
     className?: string;
-    style?: CSSProperties;
+    style?: CSSProperties & Record<`--${string}`, string | number | undefined>;
 }
 
 export function Badge({

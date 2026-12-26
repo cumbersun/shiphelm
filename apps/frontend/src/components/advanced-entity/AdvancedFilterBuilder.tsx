@@ -862,9 +862,16 @@ function RemoteFilterOptionSelect({
         return Array.isArray(result) ? { options: result, hasMore: false } : result;
     }, [field.key, loadFieldOptions]);
     const rememberOptions = useCallback((data: GateSelectProps['data']) => {
-        const nextOptions = data.map((option) => typeof option === 'string'
-            ? { value: option, label: option }
-            : { ...option, label: option.label ?? option.value });
+        if (!data) return;
+        const nextOptions: SelectOption[] = data.flatMap((option) => {
+            if (typeof option === 'string') return [{ value: option, label: option }];
+            if ('items' in option) {
+                return option.items.map((item) => typeof item === 'string'
+                    ? { value: item, label: item }
+                    : { ...item, label: item.label ?? item.value });
+            }
+            return [{ ...option, label: option.label ?? option.value }];
+        });
         setOptions((current) => normalizeSelectOptions([...current, ...nextOptions]));
     }, []);
     const commonProps = {

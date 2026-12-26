@@ -163,6 +163,7 @@ function NotificationIcon({ type }: { type: NotificationType }) {
         case 'loading':
             return <InlineLoading size={14} />;
         case 'info':
+        case 'information':
         default:
             return <Info size={16} className="text-[var(--app-accent,#2563eb)]" aria-hidden="true" />;
     }

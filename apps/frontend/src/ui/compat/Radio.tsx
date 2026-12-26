@@ -21,6 +21,7 @@ export interface RadioSlotClassNames {
     root?: string;
     inner?: string;
     radio?: string;
+    icon?: string;
     label?: string;
 }
 
@@ -28,6 +29,7 @@ export interface RadioSlotStyles {
     root?: CSSProperties;
     inner?: CSSProperties;
     radio?: CSSProperties;
+    icon?: CSSProperties;
     label?: CSSProperties;
 }
 

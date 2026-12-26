@@ -9,6 +9,7 @@ import {
     normalizeMultiSelectValue,
     normalizeSelectData,
     toggleMultiSelectValue,
+    type NormalizedSelectOption,
 } from './selectLogic.ts';
 
 test('normalizeSelectData normalizes strings, objects, groups and deduplicates values', () => {
@@ -63,10 +64,20 @@ test('filterSelectOptions matches label or value case-insensitively and supports
     );
     assert.equal(filterSelectOptions(options, '').length, 3);
 
-    const custom = filterSelectOptions(options, 'x', ({ options: list }) =>
-        list.filter((o) => o.value === 'u2'),
+    const custom = filterSelectOptions(
+        options,
+        'x',
+        ({ options: list }: { options: NormalizedSelectOption[]; search: string }) =>
+            list.filter((o) => o.value === 'u2'),
     );
     assert.deepEqual(custom.map((o) => o.value), ['u2']);
+
+    const itemFilter = filterSelectOptions(
+        options,
+        'bob',
+        (search, option) => option.label.toLowerCase().includes(search.toLowerCase()),
+    );
+    assert.deepEqual(itemFilter.map((o) => o.value), ['u2']);
 });
 
 test('normalizeMultiSelectValue and toggleMultiSelectValue enforce deduplication and maxValues', () => {

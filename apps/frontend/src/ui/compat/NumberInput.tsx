@@ -23,7 +23,10 @@ import {
 import type { InputSize, InputSlotClassNames, InputSlotStyles } from './Input';
 
 export interface NumberInputProps
-    extends Omit<InputHTMLAttributes<HTMLInputElement>, 'size' | 'type' | 'value' | 'defaultValue' | 'onChange'>,
+    extends Omit<
+            InputHTMLAttributes<HTMLInputElement>,
+            'size' | 'type' | 'value' | 'defaultValue' | 'onChange' | 'min' | 'max' | 'step'
+        >,
         CompatStyleShorthandProps,
         NumberConstraintOptions {
     value?: number | string;

@@ -86,22 +86,22 @@ export interface SelectRenderOptionContext {
 }
 
 export interface SelectTargetComponentProps {
-    onClick: (event: MouseEvent | KeyboardEvent) => void;
+    onClick: (event?: any) => void;
     dropdownOpened: boolean;
     disabled?: boolean;
-    value?: string | string[] | null;
+    invalid?: boolean;
+    value?: any;
     placeholder?: string;
 }
 
-export type SelectTargetComponent =
-    | ComponentType<SelectTargetComponentProps>
-    | ((props: SelectTargetComponentProps) => ReactNode);
+export type SelectTargetComponent = (props: SelectTargetComponentProps) => ReactNode;
 
 export interface SelectBaseProps extends CompatStyleShorthandProps {
     id?: string;
     data?: SelectData;
     placeholder?: string;
     disabled?: boolean;
+    readOnly?: boolean;
     loading?: boolean;
     size?: SelectSize;
     dropdownSize?: SelectSize;
@@ -111,6 +111,8 @@ export interface SelectBaseProps extends CompatStyleShorthandProps {
     error?: ReactNode;
     invalid?: boolean;
     clearable?: boolean;
+    persistentClear?: boolean;
+    onClear?: () => void;
     isShowClearButton?: boolean;
     searchable?: boolean;
     inlineSearchable?: boolean;
@@ -136,6 +138,7 @@ export interface SelectBaseProps extends CompatStyleShorthandProps {
     dropdownTitle?: ReactNode;
     topSection?: ReactNode;
     bottomSection?: ReactNode;
+    footerSection?: ReactNode;
     optionsInnerContent?: ReactNode;
     optionsRef?: Ref<HTMLDivElement>;
     optionDisabled?: (option: NormalizedSelectOption) => boolean;
@@ -146,8 +149,26 @@ export interface SelectBaseProps extends CompatStyleShorthandProps {
     dropdownPosition?: FloatingPosition;
     dropdownStyle?: CSSProperties;
     popoverWidth?: 'target' | CssLength;
+    popoverMaxWidth?: CssLength;
     popoverOffset?: number;
-    middlewares?: { flip?: boolean; shift?: boolean; size?: boolean } | Record<string, unknown>;
+    middlewares?: {
+        flip?: boolean | Record<string, unknown>;
+        shift?: boolean | Record<string, unknown>;
+        size?:
+            | boolean
+            | {
+                  apply?: (args: {
+                      availableWidth: number;
+                      availableHeight: number;
+                      elements: { floating: HTMLElement; reference: Element };
+                      rects: { reference: { width: number; height: number } };
+                      [key: string]: unknown;
+                  }) => void;
+                  [key: string]: unknown;
+              };
+        [key: string]: unknown;
+    };
+    minDropdownHeight?: CssLength;
     maxDropdownHeight?: CssLength;
     h5DropdownHeight?: CssLength;
     withinPortal?: boolean;
@@ -176,6 +197,7 @@ export interface MultiSelectProps extends SelectBaseProps {
     value?: string[];
     defaultValue?: string[];
     onChange?: (value: string[]) => void;
+    allowDeselect?: boolean;
     enablePill?: boolean;
     maxValues?: number;
 }
@@ -263,9 +285,11 @@ function CompatSelectCore({
     loading = false,
     size = 'sm',
     dropdownSize,
+    label,
     error,
     invalid,
     clearable = false,
+    onClear,
     isShowClearButton,
     searchable = false,
     inlineSearchable = false,
@@ -290,6 +314,7 @@ function CompatSelectCore({
     dropdownTitle,
     topSection,
     bottomSection,
+    footerSection,
     optionsInnerContent,
     optionsRef,
     optionDisabled,
@@ -300,11 +325,13 @@ function CompatSelectCore({
     dropdownPosition = 'bottom-start',
     dropdownStyle,
     popoverWidth,
+    popoverMaxWidth,
     popoverOffset,
     middlewares,
     maxDropdownHeight = 260,
     withinPortal = true,
     zIndex = APP_OVERLAY_Z_INDEX.notification,
+    keepMounted = false,
     className,
     classNames,
     style,
@@ -506,6 +533,7 @@ function CompatSelectCore({
                 onClick: handleTriggerClick,
                 dropdownOpened: isOpen,
                 disabled,
+                invalid: isInvalid,
                 value: multiple ? selectedValues : (selectedValues[0] ?? null),
                 placeholder,
             };
@@ -613,6 +641,7 @@ function CompatSelectCore({
                         onClick={(event) => {
                             event.stopPropagation();
                             onClearAll();
+                            onClear?.();
                         }}
                         className="inline-flex h-4 w-4 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent text-[var(--color-icon-icon-secondary,#667085)] hover:text-[var(--color-text-text-primary,#101828)]"
                     >
@@ -642,12 +671,14 @@ function CompatSelectCore({
 
     let flatOptionIndex = -1;
 
-    const popoverWidthStyle: CSSProperties | undefined =
+    const popoverWidthStyle: CSSProperties | undefined = mergeStyles(
         popoverWidth === 'target'
             ? { width: 'var(--radix-popover-trigger-width)' }
             : popoverWidth !== undefined
               ? { width: toCssSize(popoverWidth) }
-              : undefined;
+              : undefined,
+        popoverMaxWidth !== undefined ? { maxWidth: toCssSize(popoverMaxWidth) } : undefined,
+    );
     const avoidCollisions =
         middlewares && typeof middlewares === 'object' && 'flip' in middlewares && middlewares.flip === false
             ? false
@@ -818,6 +849,7 @@ function CompatSelectCore({
             </div>
 
             {bottomSection}
+            {footerSection}
         </RadixPopover.Content>
     );
 

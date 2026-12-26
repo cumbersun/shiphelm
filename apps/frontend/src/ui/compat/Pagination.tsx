@@ -16,6 +16,13 @@ import { cx, FOCUS_RING_CLASS } from './styleProps';
 
 export type PaginationSize = number | 'xs' | 'sm' | 'md' | 'lg' | 'xl';
 
+export interface PaginationSlotClassNames {
+    root?: string;
+    control?: string;
+    dots?: string;
+    [key: string]: string | undefined;
+}
+
 export interface PaginationProps extends Omit<HTMLAttributes<HTMLElement>, 'onChange'> {
     /** Total number of pages (1-indexed). */
     total: number;
@@ -32,6 +39,7 @@ export interface PaginationProps extends Omit<HTMLAttributes<HTMLElement>, 'onCh
     withEdges?: boolean;
     hideWithOnePage?: boolean;
     className?: string;
+    classNames?: PaginationSlotClassNames;
     style?: CSSProperties;
 }
 
@@ -60,6 +68,7 @@ export function Pagination({
     withEdges = false,
     hideWithOnePage = false,
     className,
+    classNames,
     style,
     ...rest
 }: PaginationProps) {
@@ -104,13 +113,14 @@ export function Pagination({
         'hover:border-[var(--color-line-border-strong,#d0d5dd)] hover:bg-[var(--color-bg-secondary,var(--app-surface-subtle,#f7f8fa))]',
         'disabled:cursor-not-allowed disabled:opacity-45',
         FOCUS_RING_CLASS,
+        classNames?.control,
     );
 
     return (
         <nav
             aria-label={rest['aria-label'] ?? '分页导航'}
             {...rest}
-            className={cx('inline-flex items-center gap-1', className)}
+            className={cx('inline-flex items-center gap-1', classNames?.root, className)}
             style={style}
         >
             {withEdges ? (

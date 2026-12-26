@@ -13,7 +13,7 @@ import {
 } from 'react';
 import { cx, FOCUS_RING_CLASS, mergeStyles } from './styleProps';
 
-export type TabsVariantType = 'primary' | 'secondary' | 'pills' | 'outline' | 'default';
+export type TabsVariantType = 'primary' | 'secondary' | 'pills' | 'outline' | 'default' | 'capsules' | 'tabsCard';
 export type TabsSize = 'xs' | 'sm' | 'md' | 'lg';
 
 export interface TabsSlotClassNames {
@@ -21,6 +21,7 @@ export interface TabsSlotClassNames {
     list?: string;
     tab?: string;
     panel?: string;
+    slider?: string;
 }
 
 export interface TabsSlotStyles {
@@ -28,6 +29,7 @@ export interface TabsSlotStyles {
     list?: CSSProperties;
     tab?: CSSProperties;
     panel?: CSSProperties;
+    slider?: CSSProperties;
 }
 
 export interface TabsProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onChange' | 'defaultValue'> {
@@ -122,7 +124,7 @@ function TabsList({ children, grow, className, style, onKeyDown, ...rest }: Tabs
         }
     };
 
-    const isPills = ctx?.variant === 'pills' || ctx?.variant === 'secondary';
+    const isPills = ctx?.variant === 'pills' || ctx?.variant === 'secondary' || ctx?.variant === 'capsules';
 
     return (
         <div
@@ -161,7 +163,7 @@ function TabsTab({
 }: TabsTabProps) {
     const ctx = useContext(TabsContext);
     const isActive = ctx?.activeValue === value;
-    const isPills = ctx?.variant === 'pills' || ctx?.variant === 'secondary';
+    const isPills = ctx?.variant === 'pills' || ctx?.variant === 'secondary' || ctx?.variant === 'capsules';
     const tabId = ctx ? `${ctx.baseId}-tab-${value}` : undefined;
     const panelId = ctx ? `${ctx.baseId}-panel-${value}` : undefined;
 

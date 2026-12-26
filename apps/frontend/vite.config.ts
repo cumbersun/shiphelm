@@ -111,7 +111,6 @@ export default defineConfig(({ mode }) => {
                 'react-router-dom',
                 'antd',
                 '@ant-design/icons',
-                '@gate/gate-ui',
                 '@dnd-kit/react',
                 '@tanstack/react-query',
                 '@monaco-editor/react',

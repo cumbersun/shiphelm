@@ -335,7 +335,7 @@ export function WorkItemTagField({
                                 && customLimitReached
                             ),
                         })), ...(canCreateFromSearch ? [{ value: CREATE_TAG_OPTION, label: `创建「${normalizedSearchValue}」` }] : [])]}
-                        filter={(query, option) => typeof option === 'string' ? option.toLowerCase().includes(query.trim().toLowerCase()) : option.value === CREATE_TAG_OPTION || Boolean(option.label?.toLowerCase().includes(query.trim().toLowerCase()))}
+                        filter={(query, option) => option.value === CREATE_TAG_OPTION || Boolean(option.label?.toLowerCase().includes(query.trim().toLowerCase()))}
                         targetComponent={(props: TagPickerTargetProps) => compact ? (
                             <div ref={triggerRef} role="button" tabIndex={readOnly || busy ? -1 : 0} aria-label="编辑标签" aria-expanded={dropdownOpened} aria-disabled={readOnly || busy}
                                 onKeyDown={event => { if (event.target !== event.currentTarget || event.nativeEvent.isComposing) return; if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); event.currentTarget.click(); } }}

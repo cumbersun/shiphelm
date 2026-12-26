@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import styles from './FieldTypeSelect.module.css';
 import { SearchInput } from '@/ui/SearchInput';
-import { Select, Tabs, type SelectProps } from '@/ui/compat';
+import { Select, Tabs, type NormalizedSelectOption, type SelectDataItem, type SelectOptionItem, type SelectProps } from '@/ui/compat';
 import type { EntityFieldDef } from './advancedEntityTypes';
 import { availableFieldTypeCategories, groupFieldsByType, isFieldVisibleInPicker, matchesFieldType, type FieldTypeCategory } from './fieldTypeCategory';
 
@@ -32,18 +32,28 @@ export function FieldTypeSelect({ fields, filter, onDropdownClose, searchAriaLab
         const frame = requestAnimationFrame(() => searchContainerRef.current?.querySelector('input')?.focus({ preventScroll: true }));
         return () => cancelAnimationFrame(frame);
     }, [dropdownOpened]);
-    const keys = new Set(props.data?.map((item) => typeof item === 'string' ? item : item.value));
+    const rawItems: Array<string | SelectOptionItem> = (props.data ?? []).flatMap((item) =>
+        typeof item === 'object' && item !== null && 'items' in item ? item.items : [item],
+    );
+    const keys = new Set(rawItems.map((item) => typeof item === 'string' ? item : item.value));
     const available = fields.filter((field) => keys.has(field.key) && isFieldVisibleInPicker(field));
     const activeCategory = availableFieldTypeCategories(available).some((item) => item.value === category) ? category : 'all';
-    const options = new Map(props.data.map((item) => [typeof item === 'string' ? item : item.value, item]));
-    const groupedData = groupFieldsByType(available).flatMap((group) => group.fields.map((field) => {
-        const item = options.get(field.key)!;
-        const { group: _group, ...option } = typeof item === 'string' ? { value: item, label: item, group: undefined } : { group: undefined, ...item };
-        return activeCategory === 'all' ? { ...option, group: group.label } : option;
-    }));
+    const options = new Map(rawItems.map((item) => [typeof item === 'string' ? item : item.value, item]));
+    const groupedData: SelectDataItem[] = activeCategory === 'all'
+        ? groupFieldsByType(available).map((group) => ({
+              group: group.label,
+              items: group.fields.map((field) => {
+                  const item = options.get(field.key)!;
+                  return typeof item === 'string' ? { value: item, label: item } : item;
+              }),
+          }))
+        : groupFieldsByType(available).flatMap((group) => group.fields.map((field) => {
+              const item = options.get(field.key)!;
+              return typeof item === 'string' ? { value: item, label: item } : item;
+          }));
     // Keep unknown saved options in the lookup; the field filter below hides them.
     const knownKeys = new Set(available.map((field) => field.key));
-    const data = [...groupedData, ...props.data.filter((item) => !knownKeys.has(typeof item === 'string' ? item : item.value))];
+    const data: SelectDataItem[] = [...groupedData, ...rawItems.filter((item) => !knownKeys.has(typeof item === 'string' ? item : item.value))];
     return <Select {...props} inlineSearchable={false}
         data={data}
         renderGroup={(group) => <span className={styles.groupLabel}>{group?.group}</span>}
@@ -54,9 +64,12 @@ export function FieldTypeSelect({ fields, filter, onDropdownClose, searchAriaLab
             <FieldTypeTabs fields={available} value={activeCategory} onChange={setCategory} />
         </div>}
         filter={(keyword, option) => {
-            const key = typeof option === 'string' ? option : option.value;
+            const key = option.value;
             const field = available.find((item) => item.key === key);
-            return Boolean(field && matchesFieldType(field, activeCategory, search || keyword)) && (!filter || filter(keyword, option));
+            const passesCustom = !filter || (filter.length >= 2
+                ? Boolean((filter as (s: string, o: NormalizedSelectOption) => boolean)(keyword, option))
+                : (filter as (input: { options: NormalizedSelectOption[]; search: string }) => NormalizedSelectOption[])({ options: [option], search: keyword }).length > 0);
+            return Boolean(field && matchesFieldType(field, activeCategory, search || keyword)) && passesCustom;
         }}
         onDropdownOpen={() => { setOpened(true); props.onDropdownOpen?.(); }}
         onDropdownClose={() => { setOpened(false); setSearch(''); setCategory('all'); onDropdownClose?.(); }} />;
