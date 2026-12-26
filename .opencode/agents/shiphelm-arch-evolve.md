@@ -49,7 +49,9 @@ permission to broaden scope from this prompt.
    build, and test checks before changes (and TypeScript checks when applicable),
    using `GOMAXPROCS=2 go test -p 1` for Go. Record command, duration, result,
    and pre-existing failing test identities. Explain any check that does not
-   apply or cannot run. Do not run overlapping full-repository checks.
+   apply or cannot run. Write those measurements into `baseline.json`'s `checks`
+   field as well as `last-run.json`; do not leave measured checks marked
+   `not_run`. Do not run overlapping full-repository checks.
 2. **Analyze:** Inspect at most three small candidates. List them across code
    hygiene, architecture, functional consistency, and performance. Score
    severity, architecture risk, expected performance benefit, functional
