@@ -3,10 +3,12 @@ import type { AgentMcpConnection } from '@/api/agentMcpCatalogApi';
 import {
     buildClientConfig,
     buildClientFields,
+    DEFAULT_MCP_BACKEND_URL,
     findClientPreset,
     MCP_CLIENT_PRESETS,
+    MCP_SERVER_COMMAND,
     MCP_SERVER_NAME,
-    resolveClientEndpoint,
+    resolveClientBackendUrl,
     SECRET_PLACEHOLDER,
 } from './clientPresets';
 
@@ -14,29 +16,32 @@ const connection: AgentMcpConnection = {
     endpoint: 'https://shiphelm.example.com/agent-mcp/mcp',
     cursor_endpoint: 'https://shiphelm.example.com/agent-mcp/cursor/mcp',
     transport: 'streamable-http',
-    server_name: 'codrive',
+    server_name: 'shiphelm',
 };
 
-describe('mcp client presets', () => {
+describe('ShipHelm MCP client presets', () => {
     it('covers the supported clients with unique ids', () => {
         const ids = MCP_CLIENT_PRESETS.map((preset) => preset.id);
-        expect(ids).toEqual(['codex', 'claude-code', 'cursor', 'vscode', 'gemini-cli', 'other']);
+        expect(ids).toEqual(['cursor', 'claude-code', 'codex', 'vscode', 'gemini-cli', 'other']);
         expect(new Set(ids).size).toBe(ids.length);
     });
 
-    it('builds a config that carries the endpoint and the bearer header', () => {
+    it('builds shiphelm-mcp-server stdio configs with SHIPHELM_MCP_TOKEN and BACKEND_URL', () => {
         for (const preset of MCP_CLIENT_PRESETS) {
-            const endpoint = resolveClientEndpoint(preset, connection);
             const text = preset.fields
                 ? buildClientFields(preset, connection).map((field) => `${field.label}:${field.value}`).join('\n')
                 : buildClientConfig(preset, connection);
-            expect(text, preset.id).toContain(endpoint);
-            expect(text, preset.id).toContain(`Bearer ${SECRET_PLACEHOLDER}`);
+            expect(text, preset.id).toContain(MCP_SERVER_COMMAND);
+            expect(text, preset.id).toContain('SHIPHELM_MCP_TOKEN');
+            expect(text, preset.id).toContain(SECRET_PLACEHOLDER);
+            expect(text, preset.id).toContain('BACKEND_URL');
+            expect(text, preset.id).toContain('https://shiphelm.example.com');
+            expect(text.toLowerCase(), preset.id).not.toContain('codrive');
             expect(preset.steps.length, preset.id).toBeLessThanOrEqual(3);
         }
     });
 
-    it('names every server codrive and emits valid JSON where the client expects JSON', () => {
+    it('names every server shiphelm and emits valid JSON where expected', () => {
         for (const preset of MCP_CLIENT_PRESETS) {
             const config = buildClientConfig(preset, connection);
             if (!config || preset.id === 'codex') continue;
@@ -47,34 +52,30 @@ describe('mcp client presets', () => {
         }
     });
 
-    it('sends Cursor to the underscore-alias endpoint and everyone else to the main one', () => {
-        const cursor = findClientPreset('cursor');
-        expect(resolveClientEndpoint(cursor, connection)).toBe(connection.cursor_endpoint);
-        expect(buildClientConfig(cursor, connection)).toContain('/agent-mcp/cursor/mcp');
-        for (const preset of MCP_CLIENT_PRESETS.filter((item) => item.id !== 'cursor')) {
-            expect(resolveClientEndpoint(preset, connection), preset.id).toBe(connection.endpoint);
-        }
+    it('emits valid Codex TOML config for shiphelm-mcp-server', () => {
+        const config = buildClientConfig(findClientPreset('codex'), connection, 'shmcp_test_token');
+        expect(config).toContain('[mcp_servers.shiphelm]');
+        expect(config).toContain('command = "shiphelm-mcp-server"');
+        expect(config).toContain('[mcp_servers.shiphelm.env]');
+        expect(config).toContain('SHIPHELM_MCP_TOKEN = "shmcp_test_token"');
+        expect(config).toContain('BACKEND_URL = "https://shiphelm.example.com"');
     });
 
-    it('keeps the codex toml shape', () => {
-        const config = buildClientConfig(findClientPreset('codex'), connection);
-        expect(config).toContain('[mcp_servers.codrive]');
-        expect(config).toContain('[mcp_servers.codrive.http_headers]');
-        expect(config).toContain(`url = "${connection.endpoint}"`);
-    });
-
-    it('never emits a shell command that would leak the secret into history', () => {
+    it('never emits a shell command that would leak the token into shell history', () => {
         for (const preset of MCP_CLIENT_PRESETS) {
-            const config = buildClientConfig(preset, connection, 'amcp_real_secret');
-            expect(config, preset.id).not.toMatch(/^\s*(claude|codex|cursor|npx|curl)\s/m);
+            const config = buildClientConfig(preset, connection, 'shmcp_real_secret');
+            expect(config, preset.id).not.toMatch(/^\s*(claude|codex|cursor|npx|curl|export)\s/m);
         }
     });
 
-    it('renders nothing instead of half a config when the endpoint is missing', () => {
+    it('falls back to DEFAULT_MCP_BACKEND_URL when connection is missing', () => {
+        expect(resolveClientBackendUrl(null)).toBe(DEFAULT_MCP_BACKEND_URL);
         for (const preset of MCP_CLIENT_PRESETS) {
-            expect(buildClientConfig(preset, null), preset.id).toBe('');
-            expect(buildClientFields(preset, null), preset.id).toEqual([]);
+            const text = preset.fields
+                ? buildClientFields(preset, null).map((f) => f.value).join('\n')
+                : buildClientConfig(preset, null);
+            expect(text, preset.id).toContain(DEFAULT_MCP_BACKEND_URL);
         }
-        expect(findClientPreset('unknown-client').id).toBe('codex');
+        expect(findClientPreset('unknown-client').id).toBe('cursor');
     });
 });

@@ -1,11 +1,6 @@
 import type { CredentialSummary } from './credentialStatus';
 import { AGENT_MCP_CREDENTIAL_LIMIT } from '@/api/agentMcpCredentialApi';
 
-
-/**
- * 五项全局统计：只表达凭证存量、风险和工具规模，不代表连接状态或调用活跃度，
- * 因此不可点击、不做筛选联动。工具数与完整目录同源，不随搜索和权限筛选变化。
- */
 export interface McpOverviewSummaryProps {
     summary: CredentialSummary;
     /** 工具目录加载失败时传 null，显示 `--`，不影响其余统计。 */
@@ -27,16 +22,13 @@ function SummaryCell({ label, value, hint }: { label: string; value: string; hin
 
 export function McpOverviewSummary({ summary, toolTotal, loading }: McpOverviewSummaryProps) {
     const cells = [
-        // 总数含老的永久凭证；额度只管有到期时间的那部分，所以这里不写 n/5，避免出现 7/5 这种读起来矛盾的数字
-        // 总数含永久凭证，额度只管有到期时间的那部分——两个数字必须分开写：
-        // 合成 n/5 会出现 7/5 这种矛盾读数，完全不写用户又不知道还有上限这回事。
         {
-            label: '全部凭证',
-            value: loading ? '--' : String(summary.total),
-            hint: loading ? undefined : `新建额度 ${summary.dated} / ${AGENT_MCP_CREDENTIAL_LIMIT}`,
+            label: '活跃 Token',
+            value: loading ? '--' : String(summary.active),
+            hint: loading ? undefined : `上限 ${summary.active} / ${AGENT_MCP_CREDENTIAL_LIMIT}`,
         },
-        { label: '启用中', value: loading ? '--' : String(summary.enabled) },
-        { label: '读写权限', value: loading ? '--' : String(summary.readWrite) },
+        { label: '全部记录', value: loading ? '--' : String(summary.total) },
+        { label: '已撤销', value: loading ? '--' : String(summary.revoked) },
         { label: '14 天内到期', value: loading ? '--' : String(summary.expiringSoon) },
         { label: 'MCP 工具', value: toolTotal === null ? '--' : String(toolTotal) },
     ];
