@@ -16,7 +16,7 @@
 
 > **当前公开构建与静态检查边界**：
 > - 本目录尚未引入 ESLint 依赖与配置文件，`package.json` 已移除原失效的 `eslint` 版 `lint` 脚本；当前静态检查统一由 `pnpm typecheck`（`tsc --noEmit`）承担。
-> - `pnpm build` 当前受 [TD-02](../../docs/technical-debt.md) 阻塞（仍依赖 `@gate/*` 私有 UI 包），在干净公开环境中尚不可执行，将在 Stage 2（`S2-4d`，见 [roadmap.md](../../docs/roadmap.md)）移除私有依赖并冻结公开锁文件后解锁。
+> - `TD-02` 已在 Stage 2（`S2-4d`）关闭：所有 `@gate/*` 私有依赖与私源配置已移除，根 `pnpm-workspace.yaml` 已收敛为 `apps/frontend` + `apps/mcp-server` 并提交公开 `pnpm-lock.yaml`。在干净公开环境中可通过 `pnpm install --frozen-lockfile` 与 `NODE_OPTIONS="--max-old-space-size=4096" pnpm --filter frontend build` 完成构建（`tsc` 堆内存建议 ≥ 4 GB）。
 
 | 改动类型 | 验证命令 | 说明 / 当前状态 |
 | --- | --- | --- |
@@ -26,4 +26,4 @@
 | 任务管理专项测试 | `pnpm test:task-management` | 对应 `vitest.task-management.config.ts` |
 | 其他领域专项 Vitest 套件 | `pnpm exec vitest run --config vitest.<domain>.config.ts` | 其余领域专项配置均按 `vitest.<domain>.config.ts` 命名，按需 `ls vitest.*.config.ts` 定位后传入 |
 | `node:test` 业务逻辑（API/SSE/reducer/workbench） | `pnpm test:node <路径>` | 经 `scripts/run-node-tests.mjs` 运行 |
-| 打包兜底（含资源/依赖变更） | `pnpm build` | **当前公开环境阻塞（TD-02）**，待 Stage 2（`S2-4d`）解锁后恢复为提交前必跑门禁 |
+| 打包兜底（含资源/依赖变更） | `NODE_OPTIONS="--max-old-space-size=4096" pnpm build` | 提交前公开构建必跑门禁（执行 `tsc && vite build`，产出 `dist/`；已接入 `.github/workflows/pr-checks.yml`） |
