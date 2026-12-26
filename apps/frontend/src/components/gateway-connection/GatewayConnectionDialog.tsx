@@ -14,6 +14,7 @@ import { resolveLocalGatewayUrl, getInstalledGatewayTools, compareGatewayVersion
 import { useCurrentUserStore } from '@/store/useCurrentUserStore';
 import { canCheckGatewayEnvironment, needsBrowserPermission, connectionStage, gatewayToolReadinessMessage, type ConnectionSnapshot } from './connectionState';
 import { GatewayCommand, GatewayCommandReference, GeneratedGatewayCommand } from './GatewayCommand';
+import { GatewayDeviceList } from './GatewayDeviceList';
 import browserDevicePermission from '@/assets/browser-device-permission.jpg';
 import './gatewayConnection.css';
 import { useGatewayMaintenance } from './useGatewayMaintenance';
@@ -52,12 +53,12 @@ export interface GatewayConnectionDialogProps extends ConnectionSnapshot {
     onRecheck: () => void | Promise<unknown>;
     onCheckTools?: () => void | Promise<unknown>;
     onEnable?: () => void;
-    initialView?: 'setup' | 'update' | 'service' | 'commands';
+    initialView?: 'setup' | 'update' | 'service' | 'commands' | 'devices';
 }
 
 function toolDetectionDescription(props: GatewayConnectionDialogProps) {
-    if (props.entry === 'menu') return '以下是 Codrive CLI 检测到的 AI 工具，请查看常用工具是否已安装并登录。';
-    if (!props.workflowTools) return '选择你要使用的 AI 工具，完成安装并登录后，Codrive 就能用它执行任务。点击「如何安装」查看操作方法，完成后点击「重新检测」。';
+    if (props.entry === 'menu') return '以下是 ShipHelm Gateway 检测到的 AI 工具，请查看常用工具是否已安装并登录。';
+    if (!props.workflowTools) return '选择你要使用的 AI 工具，完成安装并登录后，ShipHelm 就能用它执行任务。点击「如何安装」查看操作方法，完成后点击「重新检测」。';
 
     const provider = props.provider ?? 'codex';
     const name = provider === 'claude' ? 'Claude Code' : provider === 'cursor' ? 'Cursor' : 'Codex';
@@ -94,7 +95,7 @@ export function WorkflowConnectionDialog(props: GatewayConnectionDialogProps) {
         ...cliStatusQuery(id, url, userID), enabled: false,
     })) });
     const errors = Object.fromEntries(queries.flatMap((query, index) => query.isError
-        ? [[cliProviders[index], query.error instanceof LocalGatewayError && query.error.status === 404 ? '请更新 Codrive CLI 后检测' : '检测失败，请重试']]
+        ? [[cliProviders[index], query.error instanceof LocalGatewayError && query.error.status === 404 ? '请更新 ShipHelm Gateway 后检测' : '检测失败，请重试']]
         : []));
     return <GatewayConnectionDialog {...props} workflowTools
         cliCapabilities={queries.flatMap(query => query.data ? [query.data] : [])}
@@ -130,7 +131,7 @@ function ConnectionContent(props: GatewayConnectionDialogProps) {
     const installFromDesktop = async () => { setDesktopBusy(true); setDesktopError(''); try { const result = await desktopInstall?.(); if (!result?.ok) throw new Error(result?.message || '连接未完成，请重试'); onRecheck(); } catch (e) { setDesktopError(e instanceof Error ? e.message : '连接未完成'); } finally { setDesktopBusy(false); } };
     const account = useCurrentUserStore(state => state.user?.username);
     const [requestedView, setView] = useState(props.initialView ?? 'setup');
-    const view = blocked && requestedView !== 'commands' ? 'setup' : requestedView;
+    const view = blocked && requestedView !== 'commands' && requestedView !== 'devices' ? 'setup' : requestedView;
     const [installHelpOpen, setInstallHelpOpen] = useState(false);
     const [environmentUpdate, setEnvironmentUpdate] = useState(false);
     const [resumeEnvironment, setResumeEnvironment] = useState(false);
@@ -305,7 +306,7 @@ function ConnectionContent(props: GatewayConnectionDialogProps) {
         const capability = props.cliCapabilities?.find(item => `${item.provider}-cli` === key);
         if (capability && !capability.installed) return '已安装，登录未验证';
         const auth = capability?.authentication;
-        if (!auth) return capability ? '已安装，登录未验证（请更新 Codrive CLI）' : '已安装，登录未验证';
+        if (!auth) return capability ? '已安装，登录未验证（请更新 ShipHelm Gateway）' : '已安装，登录未验证';
         if (auth.error_code) return '已安装，登录检测失败';
         const labels: Record<string, string> = { authenticated: '已安装并登录', login_required: '已安装但未登录', expired: '已安装，但登录已过期', not_required: '已安装并使用现有配置', unknown: '已安装，登录状态待确认' };
         return labels[auth.state] ?? labels.unknown;
@@ -319,7 +320,7 @@ function ConnectionContent(props: GatewayConnectionDialogProps) {
         else if (view === 'update' || stage === 'upgrade') {
             const version = observedVersion?.replace(/^v/, '');
             checkResult = targetVersion && !!version && compareGatewayVersions(version, targetVersion) >= 0 && stage !== 'upgrade' && (!preserveEnvironment || !environmentConnection.upgradeRequired)
-                ? `Codrive CLI ${version}，版本检查通过。`
+                ? `ShipHelm Gateway ${version}，版本检查通过。`
                 : targetVersion ? `当前版本 ${version || '未检测到'}，尚未达到目标版本 ${targetVersion}，请检查 AI 助手或终端的更新结果。`
                 : '暂时无法确认目标版本，请重新获取更新提示词。';
         } else if (stage === 'network') checkResult = '本机服务尚未连接平台，请检查网络和平台地址。';
@@ -338,8 +339,9 @@ function ConnectionContent(props: GatewayConnectionDialogProps) {
     const check = () => autoActive ? null : <><div className="gateway-connection-actions"><Button className="gateway-recheck" type="secondary" size="xxs" disabled={checkBusy} onClick={() => runCheck()}>{checkBusy ? <><InlineLoading size={14} />检测中</> : '重新检测'}</Button></div>{checkFeedback}</>;
     const title = (name: string, description?: string) => <><h2>{name}</h2>{description && <p className="gateway-lead">{description}</p>}</>;
     const management = <details className="gateway-details"><summary>更多操作</summary><div className="gateway-secondary-actions">
+        <Button type="secondary" size="xxs" onClick={() => setView('devices')}>已绑定设备</Button>
         <Button type="secondary" size="xxs" onClick={() => setView('service')}>服务管理</Button>
-        <Button type="secondary" size="xxs" onClick={() => setView('update')}>更新 Codrive CLI</Button>
+        <Button type="secondary" size="xxs" onClick={() => setView('update')}>更新 ShipHelm Gateway</Button>
         <Button type="secondary" size="xxs" onClick={() => setView('commands')}>常用命令</Button>
         {entry === 'execution' && gateway?.gateway_id && <Button type="secondary" size="xxs" onClick={() => setReplaceBinding(true)}>改用此电脑</Button>}
     </div></details>;
@@ -354,7 +356,8 @@ function ConnectionContent(props: GatewayConnectionDialogProps) {
             {legacyBinding && <>
                 <div className="gateway-secondary-actions">
                     <GeneratedGatewayCommand kind="bind" copyButton onCopied={polling.restart} />
-                    <Button type="secondary" size="xxs" onClick={() => setView('update')}>更新 Codrive CLI</Button>
+                    <Button type="secondary" size="xxs" onClick={() => setView('devices')}>已绑定设备</Button>
+                    <Button type="secondary" size="xxs" onClick={() => setView('update')}>更新 ShipHelm Gateway</Button>
                     <Button type="secondary" size="xxs" onClick={() => setView('commands')}>查看状态命令</Button>
                 </div>
                 {check()}
@@ -364,7 +367,7 @@ function ConnectionContent(props: GatewayConnectionDialogProps) {
     </div>;
     const bindingGuide = <div className="gateway-binding-stage">
         <div className="gateway-binding-command" style={recoveringBinding ? { visibility: 'hidden' } : undefined} aria-hidden={recoveringBinding || undefined}>
-            <p className="gateway-lead">连接当前 Codrive 账号{account ? `（${account}）` : ''}。</p>{modern ? <><p className="gateway-caption">点击后自动绑定并重启，已有工作目录保持不变。</p><Button type="primary" size="xxs" disabled={maintenance.busy} onClick={() => { polling.restart(); void maintenance.act('bind'); }}>绑定并连接</Button></> : <p className="gateway-caption">当前服务暂不支持一键绑定，请展开「其他操作」复制绑定命令或更新 Codrive CLI。</p>}{bindingFallback}
+            <p className="gateway-lead">连接当前 ShipHelm 账号{account ? `（${account}）` : ''}。</p>{modern ? <><p className="gateway-caption">点击后自动绑定并重启，已有工作目录保持不变。</p><Button type="primary" size="xxs" disabled={maintenance.busy} onClick={() => { polling.restart(); void maintenance.act('bind'); }}>绑定并连接</Button></> : <p className="gateway-caption">当前服务暂不支持一键绑定，请展开「其他操作」获取 Linux / Windows 绑定命令或更新 ShipHelm Gateway。</p>}{bindingFallback}
         </div>
         {recoveringBinding && <div className="gateway-binding-recovery" role="status" aria-live="polite">
             <div className="gateway-recovery-heading">{!recoveryTimedOut && <InlineLoading size={16} />}<strong>{recoveryTimedOut ? '连接尚未恢复' : '正在等待连接恢复…'}</strong></div>
@@ -373,17 +376,25 @@ function ConnectionContent(props: GatewayConnectionDialogProps) {
                 {!autoActive && <Button type="secondary" size="xxs" disabled={checkBusy} onClick={() => runCheck()}>{checkBusy ? <><InlineLoading size={14} />检测中</> : '重新检测'}</Button>}
                 <Button type="secondary" size="xxs" onClick={() => setShowRecoveryStart(true)}>查看启动命令</Button>
                 {stage === 'bind' && <Button type="secondary" size="xxs" onClick={() => { setRecoveryStarted(null); setRecoveryTimedOut(false); setShowRecoveryStart(false); }}>查看连接命令</Button>}
-            </div>{checkFeedback}{showRecoveryStart && <><GatewayCommand command="~/.local/bin/codriver-gateway start" /><p className="gateway-caption">仅在服务未启动时运行，保留已有配置和绑定。</p></>}</>}
+            </div>{checkFeedback}{showRecoveryStart && <><GatewayCommand command="shiphelm-gateway start" /><p className="gateway-caption">仅在服务未启动时运行，保留已有配置和绑定（Windows 请使用 shiphelm-gateway.exe start）。</p></>}</>}
         </div>}
     </div>;
     let content;
     let retryInServiceGuide = false;
-    if (view === 'commands') {
+    if (view === 'devices') {
+        content = <><div className="gateway-commands-heading">
+                <button type="button" className="gateway-connection-back" aria-label="返回连接配置" onClick={() => setView('setup')}><IconArrowLeft size={18} aria-hidden="true" /></button>
+                <h2>已绑定设备</h2>
+            </div>
+            <p className="gateway-caption">撤销设备后，该设备会立即断开连接且旧凭据失效，需使用新的一次性票据重新绑定。</p>
+            <GatewayDeviceList onRevoked={() => void onRecheck()} />
+        </>;
+    } else if (view === 'commands') {
         content = <><div className="gateway-commands-heading">
                 <button type="button" className="gateway-connection-back" aria-label="返回连接配置" onClick={() => setView('setup')}><IconArrowLeft size={18} aria-hidden="true" /></button>
                 <h2>常用命令</h2>
             </div>
-            {!modern && <p className="gateway-caption">启动、停止和重启需要新版 Codrive CLI。请先在「连接管理」中选择「更新 Codrive CLI」。</p>}
+            {!modern && <p className="gateway-caption">启动、停止和重启需要新版 ShipHelm Gateway。请先在「连接管理」中选择「更新 ShipHelm Gateway」。</p>}
             <GatewayCommandReference />
             <p className="gateway-caption">停止或重启前，请先结束正在执行的任务。</p>
         </>;
@@ -404,19 +415,20 @@ function ConnectionContent(props: GatewayConnectionDialogProps) {
                     </div>
                 </div>
                 <div className="gateway-service-hint"><Info size={14} aria-hidden="true" /><p>重启或停止前会等待任务结束。停止后，可通过客户端或启动命令恢复。</p></div>
-            </> : <><p className="gateway-notice">当前版本尚不支持页面管理。更新后可直接重启、停止服务和设置登录启动。</p><div className="gateway-connection-actions"><Button type="primary" size="xxs" onClick={() => setView('update')}>更新 Codrive CLI</Button></div></>}
+            </> : <><p className="gateway-notice">当前版本尚不支持页面管理。更新后可直接重启、停止服务和设置登录启动。</p><div className="gateway-connection-actions"><Button type="primary" size="xxs" onClick={() => setView('update')}>更新 ShipHelm Gateway</Button></div></>}
+            <div className="gateway-connection-actions"><Button type="secondary" size="xxs" onClick={() => setView('devices')}>管理已绑定设备</Button></div>
             <div className="gateway-service-feedback"><MaintenanceProgress control={maintenance} actions={['restart', 'stop', 'autostart', 'cancel']} /></div>
         </div>;
     } else if (view === 'update' || stage === 'upgrade') {
         const version = observedVersion?.replace(/^v/, '');
         const updated = !configError && !configPending && !!targetVersion && !!version && compareGatewayVersions(version, targetVersion) >= 0 && stage !== 'upgrade' && (!preserveEnvironment || !environmentConnection.upgradeRequired);
-        content = <><div className="gateway-environment-title"><h2>更新 Codrive CLI</h2><Tooltip label="复制更新提示词，发送给本机 AI 助手；更新会保留配置和账号连接。完成后返回页面检查连接。" position="top" multiline withinPortal withArrow withClose={false}
+        content = <><div className="gateway-environment-title"><h2>更新 ShipHelm Gateway</h2><Tooltip label="复制更新提示词或终端命令；更新会保留配置和账号连接。完成后返回页面检查连接。" position="top" multiline withinPortal withArrow withClose={false}
                 zIndex={APP_OVERLAY_Z_INDEX.gatewayModal + 1} events={{ hover: true, focus: true, touch: true }}
                 styles={{ tooltip: { maxWidth: 'min(320px, calc(100vw - 32px))', lineHeight: 1.6 } }}>
                 <button type="button" className="gateway-environment-help" aria-label="更新说明"><IconHelp size={18} stroke={1.5} aria-hidden="true" /></button>
             </Tooltip></div>{preserveEnvironment && <p className="gateway-caption">先更新程序，保留当前环境和账号连接；检测通过后再继续切换到{environmentConnection.target?.name}。</p>}{environmentConnection.updateUnavailable ? <p role="alert" className="gateway-notice">目标环境发布的版本不满足连接要求，请联系管理员检查版本配置和安装包。</p> : <div className="gateway-update-command">{installGuide()}{check()}</div>}
             <div className="gateway-update-status">
-            <p className="gateway-caption" role="status">{updated ? `已检测到 Codrive CLI ${version}，版本检查通过。` : targetVersion ? `当前版本：${version || '未检测到'}，等待目标版本 ${targetVersion}。` : '等待获取目标版本，暂不能确认更新完成。'}</p>
+            <p className="gateway-caption" role="status">{updated ? `已检测到 ShipHelm Gateway ${version}，版本检查通过。` : targetVersion ? `当前版本：${version || '未检测到'}，等待目标版本 ${targetVersion}。` : '等待获取目标版本，暂不能确认更新完成。'}</p>
                 {autoActive && polling.timedOut && retryButton}
             </div>
             {view === 'update' && updated && <div className="gateway-connection-actions"><Button type="primary" size="xxs" disabled={checkBusy} onClick={() => { environmentConnection.clearFailure(); setResumeEnvironment(preserveEnvironment); setView('setup'); }}>{preserveEnvironment ? '继续检查环境连接' : '继续检查连接'}</Button></div>}</>;
@@ -435,17 +447,20 @@ function ConnectionContent(props: GatewayConnectionDialogProps) {
         content = <ol className="gateway-setup-steps">
             <li>
                 <section className="gateway-setup-option" aria-label="安装本机服务">
-                    <h3>1. 安装 Codrive CLI</h3>
-                    <p className="gateway-lead gateway-caption">安装 Codrive CLI，让 Codrive 能使用本机的 AI 工具完成任务。您可以使用以下两种方式安装。</p>
+                    <h3>1. 安装 ShipHelm Gateway</h3>
+                    <p className="gateway-lead gateway-caption">安装 ShipHelm Gateway（支持 Linux Bash 与 Windows PowerShell），让 ShipHelm 能使用本机的 AI 工具完成任务。</p>
                     {installGuide()}
-                    {desktopInstall && <div className="gateway-connection-actions"><Button type="secondary" size="xxs" disabled={desktopBusy} onClick={() => { polling.restart(); void installFromDesktop(); }}>{desktopBusy ? '正在连接…' : '安装本机服务'}</Button></div>}
+                    <div className="gateway-connection-actions">
+                        {desktopInstall && <Button type="secondary" size="xxs" disabled={desktopBusy} onClick={() => { polling.restart(); void installFromDesktop(); }}>{desktopBusy ? '正在连接…' : '安装本机服务'}</Button>}
+                        <Button type="secondary" size="xxs" onClick={() => setView('devices')}>管理已绑定设备</Button>
+                    </div>
                     {desktopError && <p role="alert">{desktopError}</p>}
                 </section>
             </li>
             <li>
                 <section>
                     <h3>2. 确认浏览器权限</h3>
-                    <p className="gateway-caption">请参照下图确认「设备上的应用」权限已开启。开启后，您才能在 Codrive 中使用 Codrive CLI。</p>
+                    <p className="gateway-caption">请参照下图确认「设备上的应用」权限已开启。开启后，您才能在 ShipHelm 中使用 ShipHelm Gateway。</p>
                     <div className="gateway-permission-example">
                         <img src={browserDevicePermission} width={504} height={284}
                             alt="点击浏览器地址栏左侧的网站设置图标，确认「设备上的应用」开关已打开。" />
@@ -454,7 +469,7 @@ function ConnectionContent(props: GatewayConnectionDialogProps) {
             </li>
         </ol>;
     } else if (stage === 'network') {
-        content = <>{title(stage === 'network' ? '本机服务尚未连接平台' : '浏览器暂时无法访问本机',stage === 'network' ? '请检查网络、VPN 和 Codrive CLI 配置的平台地址；本地绑定凭据已清除时，可重新绑定并连接。' : '请允许当前网站访问本地网络，并确认正在使用已连接的电脑。')}{stage === 'network' && entry === 'execution' && <>{modern && <Button type="primary" size="xxs" disabled={maintenance.busy} onClick={() => { polling.restart(); void maintenance.act('bind'); }}>绑定并连接</Button>}{bindingFallback}</>}{check()}<details className="gateway-details"><summary>查看连接详情</summary><p>本机服务：{localStatus || props.localOnline ? '可访问' : '不可访问'}；平台连接：{gateway?.online ? '已连接' : '未连接'}。</p><p>服务已运行但无法连接平台时，可运行状态命令查看原因。</p><GatewayCommand command="~/.local/bin/codriver-gateway status" /></details>{management}</>;
+        content = <>{title(stage === 'network' ? '本机服务尚未连接平台' : '浏览器暂时无法访问本机',stage === 'network' ? '请检查网络、VPN 和 ShipHelm Gateway 配置的平台地址；本地绑定凭据已清除时，可重新绑定并连接。' : '请允许当前网站访问本地网络，并确认正在使用已连接的电脑。')}{stage === 'network' && entry === 'execution' && <>{modern && <Button type="primary" size="xxs" disabled={maintenance.busy} onClick={() => { polling.restart(); void maintenance.act('bind'); }}>绑定并连接</Button>}{bindingFallback}</>}{check()}<details className="gateway-details"><summary>查看连接详情</summary><p>本机服务：{localStatus || props.localOnline ? '可访问' : '不可访问'}；平台连接：{gateway?.online ? '已连接' : '未连接'}。</p><p>服务已运行但无法连接平台时，可运行状态命令查看原因（Windows 请使用 shiphelm-gateway.exe status）。</p><GatewayCommand command="shiphelm-gateway status" /></details>{management}</>;
     } else if (stage === 'disabled') {
         content = <>{title('本机服务已启动','开启连接后，可从菜单调用本机工具。')}<div className="gateway-connection-actions"><Button type="primary" size="xxs" disabled={checking} onClick={props.onEnable}>开启连接</Button></div>{management}</>;
     } else {

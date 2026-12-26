@@ -1,22 +1,22 @@
-import type { AgentMcpCredentialItem, AgentMcpCredentialScope } from '@/api/agentMcpCredentialApi';
+import type { AgentMcpCredentialItem } from '@/api/agentMcpCredentialApi';
 
-/** 「即将到期」的窗口：14×24 小时，与后端到期判定用的都是精确时刻，不按自然日取整。 */
+/** 「即将到期」窗口：14×24 小时。 */
 export const EXPIRING_SOON_WINDOW_MS = 14 * 24 * 60 * 60 * 1000;
 
-export type CredentialStatusKind = 'active' | 'expiring' | 'disabled' | 'expired';
+export type CredentialStatusKind = 'active' | 'expiring' | 'revoked' | 'expired';
 
 export const CREDENTIAL_STATUS_LABELS: Record<CredentialStatusKind, string> = {
-    active: '正常',
+    active: '生效中',
     expiring: '即将到期',
-    disabled: '已禁用',
+    revoked: '已撤销',
     expired: '已过期',
 };
 
 const STATUS_ORDER: Record<CredentialStatusKind, number> = {
     active: 0,
     expiring: 1,
-    disabled: 2,
-    expired: 3,
+    expired: 2,
+    revoked: 3,
 };
 
 function parseTime(value?: string | null): number | null {
@@ -26,32 +26,25 @@ function parseTime(value?: string | null): number | null {
 }
 
 /**
- * 状态判定，过期优先级最高：已过期的凭证即使处于禁用态也只显示「已过期」，
- * 因为它已经不能再启用了，显示成「已禁用」会让用户以为还能恢复。
- * expires_at 为空表示历史长期有效凭证。
+ * 状态判定：
+ * 1. 已撤销优先级最高（撤销后不可恢复）；
+ * 2. 已过期次之；
+ * 3. 14 天内到期为「即将到期」；
+ * 4. 其余为「生效中」。
  */
 export function resolveCredentialStatus(item: AgentMcpCredentialItem, now: number): CredentialStatusKind {
+    if (item.status === 'revoked' || Boolean(item.revoked_at)) return 'revoked';
     const expiresAt = parseTime(item.expires_at);
-    if (expiresAt !== null && expiresAt <= now) return 'expired';
-    if (item.status !== 'active') return 'disabled';
+    if (item.status === 'expired' || (expiresAt !== null && expiresAt <= now)) return 'expired';
     if (expiresAt !== null && expiresAt - now <= EXPIRING_SOON_WINDOW_MS) return 'expiring';
     return 'active';
 }
 
-export function isCredentialEnabled(status: CredentialStatusKind): boolean {
+export function isCredentialActive(status: CredentialStatusKind): boolean {
     return status === 'active' || status === 'expiring';
 }
 
-/** 永久凭证＝升级前就存在的老凭证：不占额度、删除时要给更重的提示。 */
-export function isPermanentCredential(item: AgentMcpCredentialItem): boolean {
-    return !item.expires_at;
-}
-
-export function hasWriteScope(scopes: AgentMcpCredentialScope[] | undefined): boolean {
-    return (scopes ?? []).includes('codrive:write');
-}
-
-/** 排序：正常 → 即将到期 → 已禁用 → 已过期；同状态内按创建时间倒序。 */
+/** 排序：生效中 → 即将到期 → 已过期 → 已撤销；同状态内按创建时间倒序。 */
 export function sortCredentials(items: AgentMcpCredentialItem[], now: number): AgentMcpCredentialItem[] {
     return [...items].sort((left, right) => {
         const delta = STATUS_ORDER[resolveCredentialStatus(left, now)] - STATUS_ORDER[resolveCredentialStatus(right, now)];
@@ -61,76 +54,72 @@ export function sortCredentials(items: AgentMcpCredentialItem[], now: number): A
 }
 
 export interface CredentialSummary {
-    /** 未删除的凭证总数（含老的永久凭证） */
+    /** 全部个人 Token 数量（含已撤销/已过期记录） */
     total: number;
-    /** 有到期时间的凭证数量——只有这部分计入 5 个上限，老的永久凭证不占额度 */
-    dated: number;
-    /** 仍可用于鉴权的数量：正常 + 即将到期 */
-    enabled: number;
-    /** 具有读写权限的数量（含已禁用、已过期） */
-    readWrite: number;
-    /** 已启用且将在 14×24 小时内到期的数量 */
+    /** 生效中（含即将到期），计入每用户活跃 Token 上限 */
+    active: number;
+    /** 已撤销数量 */
+    revoked: number;
+    /** 限制了指定空间作用域的数量 */
+    scoped: number;
+    /** 14 天内即将到期的生效 Token 数量 */
     expiringSoon: number;
 }
 
-/** 统计与列表同源：不新增独立统计接口，避免两处口径漂移。 */
 export function summarizeCredentials(items: AgentMcpCredentialItem[], now: number): CredentialSummary {
     return items.reduce<CredentialSummary>((summary, item) => {
         const status = resolveCredentialStatus(item, now);
         summary.total += 1;
-        if (item.expires_at) summary.dated += 1;
-        if (isCredentialEnabled(status)) summary.enabled += 1;
-        if (hasWriteScope(item.scopes)) summary.readWrite += 1;
+        if (isCredentialActive(status)) summary.active += 1;
+        if (status === 'revoked') summary.revoked += 1;
+        if ((item.space_ids?.length ?? 0) > 0) summary.scoped += 1;
         if (status === 'expiring') summary.expiringSoon += 1;
         return summary;
-    }, { total: 0, dated: 0, enabled: 0, readWrite: 0, expiringSoon: 0 });
+    }, { total: 0, active: 0, revoked: 0, scoped: 0, expiringSoon: 0 });
 }
 
 export interface CredentialActions {
-    rename: boolean;
-    disable: boolean;
-    enable: boolean;
-    remove: boolean;
+    rotate: boolean;
+    revoke: boolean;
 }
 
-/** 操作矩阵：重命名与删除任何状态可用；禁用只对生效中的；重新启用只对未过期的禁用凭证。 */
+/** 只有生效中/即将到期的 Token 允许轮换或撤销；已撤销和已过期 Token 不可再轮换。 */
 export function credentialActions(status: CredentialStatusKind): CredentialActions {
+    const active = isCredentialActive(status);
     return {
-        rename: true,
-        disable: isCredentialEnabled(status),
-        enable: status === 'disabled',
-        remove: true,
+        rotate: active,
+        revoke: active,
     };
 }
 
-/** 有效期展示：老凭证没有到期时间，写「永久」而不是留空。 */
-export function formatExpiry(item: AgentMcpCredentialItem): string {
-    const expiresAt = parseTime(item.expires_at);
-    if (expiresAt === null) return '永久';
-    const date = new Date(expiresAt);
-    const pad = (value: number) => String(value).padStart(2, '0');
+export function formatTimestamp(value?: string | null, fallback = '—'): string {
+    const parsed = parseTime(value);
+    if (parsed === null) return fallback;
+    const date = new Date(parsed);
+    const pad = (v: number) => String(v).padStart(2, '0');
     return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
+export function formatExpiry(item: AgentMcpCredentialItem): string {
+    return formatTimestamp(item.expires_at, '无到期时间');
+}
+
+export function formatScopeSummary(spaceIds: string[] | undefined): string {
+    if (!spaceIds || spaceIds.length === 0) return '全部授权空间';
+    if (spaceIds.length === 1) return `空间 ${spaceIds[0]}`;
+    return `${spaceIds.length} 个指定空间`;
+}
+
 export interface CredentialDangerAction {
-    type: 'disable' | 'delete';
+    type: 'rotate' | 'revoke';
     item: AgentMcpCredentialItem;
 }
 
-/**
- * 危险操作的确认文案。放在纯函数模块而不是页面组件里：
- * 页面组件会把 gate-ui 等运行时依赖一并拖进来，文案就没法单独测。
- *
- * 永久凭证里混着服务端在用的长期凭证（删了不会自动重建），说法必须更重。
- */
 export function dangerActionDescription(action: CredentialDangerAction | null): string {
     if (!action) return '';
     const name = action.item.name;
-    if (action.type === 'disable') {
-        return `禁用后，所有使用「${name}」的客户端会立即失败。未过期前可以重新启用。`;
+    if (action.type === 'rotate') {
+        return `轮换「${name}」后，旧 Token 将立即失效，系统会签发一个新 Token 且仅在此弹窗中展示一次明文。请及时更新已配置的 IDE / MCP 客户端。`;
     }
-    if (isPermanentCredential(action.item)) {
-        return `「${name}」是升级前创建的长期凭证，可能有服务正在使用它。删除后不可恢复，也不会自动重建，正在使用它的客户端和服务会立即失效。确认要删除吗？`;
-    }
-    return `「${name}」将被永久删除且不可恢复，正在使用它的客户端会立即失效。`;
+    return `撤销「${name}」后不可恢复，所有使用该 Token 的 IDE / MCP 客户端将立即失去访问权限。`;
 }

@@ -13,22 +13,29 @@ import {
 import { copyText } from './copyText';
 
 /**
- * 客户端 Tag + 当前客户端的配置。主页面与一次性 Secret 弹窗共用同一套渲染：
- * 区别只在传入的 secret 是占位符还是刚创建出来的真实值。
+ * 客户端 Tag + 当前客户端的 ShipHelm MCP 配置。
+ * 主页面与一次性 Token 弹窗共用同一套渲染：
+ * 区别只在传入的 secret 是占位符还是刚签发出来的明文 Token（仅驻留内存）。
  */
 export interface ClientConfigPanelProps {
     connection?: AgentMcpConnection | null;
     selected: McpClientId;
     onSelect: (id: McpClientId) => void;
-    /** 只在一次性弹窗里传真实 Secret；主页面用占位符。 */
+    /** 只在一次性弹窗里传明文 Token；主页面使用占位符。 */
     secret?: string;
+    backendUrl?: string;
 }
 
-export function ClientConfigPanel({ connection, selected, onSelect, secret = SECRET_PLACEHOLDER }: ClientConfigPanelProps) {
+export function ClientConfigPanel({
+    connection,
+    selected,
+    onSelect,
+    secret = SECRET_PLACEHOLDER,
+    backendUrl,
+}: ClientConfigPanelProps) {
     const preset = findClientPreset(selected);
-    const config = buildClientConfig(preset, connection, secret);
-    const fields = buildClientFields(preset, connection, secret);
-    const hasEndpoint = Boolean(connection?.endpoint);
+    const config = buildClientConfig(preset, connection, secret, backendUrl);
+    const fields = buildClientFields(preset, connection, secret, backendUrl);
 
     return (
         <section className="flex flex-col gap-3">
@@ -64,13 +71,7 @@ export function ClientConfigPanel({ connection, selected, onSelect, secret = SEC
                 ) : null}
             </div>
 
-            {!hasEndpoint ? (
-                <div className="rounded-[8px] border border-solid border-[var(--color-line-divider-strong,var(--app-border))] bg-[var(--color-bg-primary,var(--app-surface))] px-4 py-3 text-[13px] text-[var(--color-text-text-secondary,var(--app-text-secondary))]">
-                    Endpoint 不可用，暂时无法生成配置。
-                </div>
-            ) : null}
-
-            {hasEndpoint && config ? (
+            {config ? (
                 <div className="flex flex-col gap-2">
                     <pre className="overflow-x-auto rounded-[8px] border border-solid border-[var(--color-line-divider-strong,var(--app-border))] bg-[var(--color-cmpt-input,var(--app-surface-alt))] p-4 font-mono text-[12px] leading-5 text-[var(--color-text-text-primary,var(--app-text))]">
                         {config}
@@ -90,7 +91,7 @@ export function ClientConfigPanel({ connection, selected, onSelect, secret = SEC
                 </div>
             ) : null}
 
-            {hasEndpoint && fields.length > 0 ? (
+            {fields.length > 0 ? (
                 <div className="flex flex-col gap-2">
                     {fields.map((field) => (
                         <div

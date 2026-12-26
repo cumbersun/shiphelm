@@ -11,10 +11,63 @@ export async function fetchGatewayConfig(): Promise<GatewayConfigData> {
   const { data } = await request.get<GatewayConfigData>("/api/gateway/config");
   return data;
 }
-export interface GatewayBindingCommandData { bind_command: string; expires_in: number; }
+export interface GatewayBindingCommandData {
+  bind_command: string;
+  install_token?: string;
+  backend_url?: string;
+  expires_in: number;
+}
 export async function createGatewayBindingCommand(): Promise<GatewayBindingCommandData> {
-  const { data } = await request.post<{ install_command: string }>("/api/execution/local-gateway/install-token", {});
-  return { bind_command: data.install_command, expires_in: 600 };
+  const { data } = await request.post<{
+    install_command: string;
+    install_token?: string;
+    backend_url?: string;
+  }>("/api/execution/local-gateway/install-token", {});
+  return {
+    bind_command: data.install_command,
+    install_token: data.install_token,
+    backend_url: data.backend_url,
+    expires_in: 600,
+  };
+}
+
+export interface LocalGatewayDeviceSummary {
+  gateway_id: string;
+  device_name: string;
+  platform: string;
+  arch: string;
+  version?: string;
+  online: boolean;
+  revoked: boolean;
+  bound_at: string;
+  last_seen_at?: string | null;
+  revoked_at?: string | null;
+}
+
+export interface LocalGatewayDeviceListResponse {
+  items: LocalGatewayDeviceSummary[];
+  total: number;
+}
+
+export async function fetchLocalGatewayDevices(): Promise<LocalGatewayDeviceListResponse> {
+  const { data } = await request.get<LocalGatewayDeviceListResponse>(
+    "/api/execution/local-gateway/devices",
+  );
+  return {
+    items: data?.items ?? [],
+    total: data?.total ?? data?.items?.length ?? 0,
+  };
+}
+
+export async function revokeLocalGatewayDevice(
+  deviceId: string,
+): Promise<LocalGatewayDeviceSummary> {
+  const { data } = await request.post<LocalGatewayDeviceSummary>(
+    `/api/execution/local-gateway/devices/${encodeURIComponent(deviceId)}/revoke`,
+    {},
+    { skipErrorToast: true },
+  );
+  return data;
 }
 const GATEWAY_STATUS_REFETCH_INTERVAL_MS = 30_000;
 const GATEWAY_USAGE_REFETCH_INTERVAL_MS = 5 * 60_000;

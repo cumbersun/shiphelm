@@ -6,13 +6,12 @@ import {
     AGENT_MCP_CREDENTIAL_DEFAULT_EXPIRY_DAYS,
     AGENT_MCP_CREDENTIAL_EXPIRY_OPTIONS,
     AGENT_MCP_CREDENTIAL_LIMIT,
+    MCP_PERSONAL_TOKEN_MAX_NAME_LENGTH,
+    redactMcpTokenText,
     useCreateAgentMcpCredentialMutation,
     type AgentMcpCredentialExpiryDays,
-    type AgentMcpCredentialScope,
     type AgentMcpCredentialSecretResponse,
 } from '@/api/agentMcpCredentialApi';
-
-type CredentialAccess = 'read' | 'write';
 
 export interface CreateCredentialDialogProps {
     open: boolean;
@@ -20,10 +19,9 @@ export interface CreateCredentialDialogProps {
     onCreated: (result: AgentMcpCredentialSecretResponse) => void;
 }
 
-/** 创建后权限与有效期都不可修改，也没有续期，所以这里的默认值要保守：只读 + 90 天。 */
 export function CreateCredentialDialog({ open, onClose, onCreated }: CreateCredentialDialogProps) {
     const [name, setName] = useState('');
-    const [access, setAccess] = useState<CredentialAccess>('read');
+    const [spaceScopeText, setSpaceScopeText] = useState('');
     const [expiresInDays, setExpiresInDays] = useState<AgentMcpCredentialExpiryDays>(AGENT_MCP_CREDENTIAL_DEFAULT_EXPIRY_DAYS);
     const [nameError, setNameError] = useState('');
     const [formError, setFormError] = useState('');
@@ -32,7 +30,7 @@ export function CreateCredentialDialog({ open, onClose, onCreated }: CreateCrede
     useEffect(() => {
         if (open) {
             setName('');
-            setAccess('read');
+            setSpaceScopeText('');
             setExpiresInDays(AGENT_MCP_CREDENTIAL_DEFAULT_EXPIRY_DAYS);
             setNameError('');
             setFormError('');
@@ -42,49 +40,47 @@ export function CreateCredentialDialog({ open, onClose, onCreated }: CreateCrede
     const submit = async () => {
         const trimmed = name.trim();
         if (!trimmed) {
-            setNameError('请输入名称');
+            setNameError('请输入 Token 名称');
             return;
         }
-        if (trimmed.length > 50) {
-            setNameError('名称不超过 50 个字符');
-            return;
-        }
-        if (!/^[\p{L}\p{N} _-]+$/u.test(trimmed)) {
-            setNameError('只能使用中英文、数字、空格、- 和 _');
+        if (trimmed.length > MCP_PERSONAL_TOKEN_MAX_NAME_LENGTH) {
+            setNameError(`名称不超过 ${MCP_PERSONAL_TOKEN_MAX_NAME_LENGTH} 个字符`);
             return;
         }
 
-        const scopes: AgentMcpCredentialScope[] = access === 'write'
-            ? ['codrive:read', 'codrive:write']
-            : ['codrive:read'];
+        const spaceIDs = spaceScopeText
+            .split(/[,，\s]+/)
+            .map((part) => part.trim())
+            .filter(Boolean);
+
         try {
             setNameError('');
             setFormError('');
             const result = await createMutation.mutateAsync({
                 name: trimmed,
-                scopes,
+                space_ids: spaceIDs.length > 0 ? spaceIDs : undefined,
                 expires_in_days: expiresInDays,
             });
             onCreated(result);
         } catch (error) {
-            // 字段级错误必须留在弹窗里：关掉弹窗再弹 toast，用户就得从头填一遍。
             const code = getApiErrorCode(error);
-            if (code === 'CREDENTIAL_NAME_DUPLICATED') {
-                setNameError('该名称已被使用，换一个名字');
+            if (code === 'TOKEN_LIMIT_REACHED') {
+                setFormError(`活跃个人 Token 已达 ${AGENT_MCP_CREDENTIAL_LIMIT} 个上限，请先撤销不再使用的 Token。`);
                 return;
             }
-            if (code === 'CREDENTIAL_LIMIT_REACHED') {
-                setFormError(`最多只能保留 ${AGENT_MCP_CREDENTIAL_LIMIT} 个访问凭证，请先删除不再使用的凭证。`);
+            if (code === 'SPACE_ACCESS_DENIED') {
+                setFormError('指定的空间 ID 超出当前账号授权范围，请核对后重试。');
                 return;
             }
-            setFormError(error instanceof Error ? error.message : '创建失败，请稍后重试');
+            const rawMessage = error instanceof Error ? error.message : '创建失败，请稍后重试';
+            setFormError(redactMcpTokenText(rawMessage));
         }
     };
 
     return (
         <Dialog open={open} onOpenChange={(next) => { if (!next && !createMutation.isPending) onClose(); }}>
             <Dialog.Content
-                title="创建访问凭证"
+                title="创建 MCP 个人 Token"
                 type="md"
                 withCloseButton
                 closeOnClickOutside={!createMutation.isPending}
@@ -93,8 +89,8 @@ export function CreateCredentialDialog({ open, onClose, onCreated }: CreateCrede
             >
                 <Dialog.Body className="flex flex-col gap-5">
                     <p className="m-0 text-[12px] leading-5 text-[var(--color-text-text-secondary,var(--app-text-secondary))]">
-                        创建后权限和有效期不可修改；Secret 只在创建成功时展示一次。
-                        每人最多 {AGENT_MCP_CREDENTIAL_LIMIT} 个有到期时间的凭证，升级前创建的永久凭证不计入。
+                        个人 Token 专用于 <code className="font-mono">shiphelm-mcp-server</code> 鉴权，明文仅在创建成功时展示一次。
+                        每人最多保留 {AGENT_MCP_CREDENTIAL_LIMIT} 个活跃 Token。
                     </p>
                     {formError ? <Alert type="error" title="创建失败">{formError}</Alert> : null}
 
@@ -106,8 +102,8 @@ export function CreateCredentialDialog({ open, onClose, onCreated }: CreateCrede
                             id="agent-mcp-credential-name"
                             autoFocus
                             value={name}
-                            placeholder="例如：My Codex"
-                            maxLength={50}
+                            placeholder="例如：My Cursor / Work Laptop"
+                            maxLength={MCP_PERSONAL_TOKEN_MAX_NAME_LENGTH}
                             aria-invalid={Boolean(nameError)}
                             onChange={(event) => {
                                 setName(event.currentTarget.value);
@@ -119,27 +115,17 @@ export function CreateCredentialDialog({ open, onClose, onCreated }: CreateCrede
                         ) : null}
                     </label>
 
-                    <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
-                        <legend className="mb-2 text-[13px] font-medium text-[var(--color-text-text-primary,var(--app-text))]">权限</legend>
-                        <RadioGroup value={access} onChange={(value) => setAccess(value as CredentialAccess)}>
-                            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                                <label className={`flex cursor-pointer items-start gap-3 rounded-[8px] border border-solid p-3 transition-colors ${access === 'read' ? 'border-[var(--color-text-text-primary,var(--app-text))] bg-[var(--color-cmpt-input,var(--app-surface-alt))]' : 'border-transparent bg-[var(--color-cmpt-input,var(--app-surface-alt))]'}`}>
-                                    <Radio value="read" />
-                                    <span className="flex flex-col gap-1">
-                                        <span className="text-[13px] font-medium text-[var(--color-text-text-primary,var(--app-text))]">只读</span>
-                                        <span className="text-[12px] leading-5 text-[var(--color-text-text-secondary,var(--app-text-secondary))]">查询需求、项目和上下文</span>
-                                    </span>
-                                </label>
-                                <label className={`flex cursor-pointer items-start gap-3 rounded-[8px] border border-solid p-3 transition-colors ${access === 'write' ? 'border-[var(--color-text-text-primary,var(--app-text))] bg-[var(--color-cmpt-input,var(--app-surface-alt))]' : 'border-transparent bg-[var(--color-cmpt-input,var(--app-surface-alt))]'}`}>
-                                    <Radio value="write" />
-                                    <span className="flex flex-col gap-1">
-                                        <span className="text-[13px] font-medium text-[var(--color-text-text-primary,var(--app-text))]">读写</span>
-                                        <span className="text-[12px] leading-5 text-[var(--color-text-text-secondary,var(--app-text-secondary))]">包含需要确认的写操作</span>
-                                    </span>
-                                </label>
-                            </div>
-                        </RadioGroup>
-                    </fieldset>
+                    <label className="flex flex-col gap-2" htmlFor="agent-mcp-space-ids">
+                        <span className="text-[13px] font-medium text-[var(--color-text-text-primary,var(--app-text))]">
+                            限定空间 ID（可选）
+                        </span>
+                        <Input
+                            id="agent-mcp-space-ids"
+                            value={spaceScopeText}
+                            placeholder="留空表示继承当前账号全部授权空间；多个 ID 用逗号分隔"
+                            onChange={(event) => setSpaceScopeText(event.currentTarget.value)}
+                        />
+                    </label>
 
                     <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
                         <legend className="mb-2 text-[13px] font-medium text-[var(--color-text-text-primary,var(--app-text))]">有效期</legend>

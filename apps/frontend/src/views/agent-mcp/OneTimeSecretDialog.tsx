@@ -17,9 +17,9 @@ export interface OneTimeSecretDialogProps {
 }
 
 /**
- * 一次性 Secret 弹窗。刻意做成不可误关：遮罩点击、Esc、右上角关闭全部关闭，
+ * 一次性 Token 明文弹窗。刻意做成不可误关：遮罩点击、Esc、右上角关闭全部关闭，
  * 唯一出口是「我已保存」；用户什么都没复制过时再确认一次。
- * 关闭后父组件立刻清空内存里的 Secret，刷新页面也找不回来。
+ * 关闭后父组件立刻清空内存里的 Token，刷新页面也无法再次获取。
  */
 export function OneTimeSecretDialog({ result, connection, client, onClientChange, onClose }: OneTimeSecretDialogProps) {
     const [copiedAnything, setCopiedAnything] = useState(false);
@@ -39,10 +39,12 @@ export function OneTimeSecretDialog({ result, connection, client, onClientChange
         close();
     };
 
+    const isRotation = Boolean(result?.revoked_token_id);
+
     return (
         <Dialog open={Boolean(result)} onOpenChange={() => {}}>
             <Dialog.Content
-                title="保存你的 Secret"
+                title={isRotation ? '保存轮换后的新 MCP Token' : '保存你的 MCP 个人 Token'}
                 type="lg"
                 withCloseButton={false}
                 closeOnClickOutside={false}
@@ -54,32 +56,36 @@ export function OneTimeSecretDialog({ result, connection, client, onClientChange
                         <div className="flex flex-col gap-4">
                             <Alert
                                 type="warning"
-                                title="Secret 仅展示一次"
+                                title="Token 明文仅展示这一次"
                             >
-                                关闭后无法再次查看或恢复。需要更换时请删除该凭证并重新创建。
+                                {isRotation
+                                    ? '旧 Token 已立即撤销。关闭本弹窗后无法再次查看或恢复新 Token 明文，请立即复制到你的 IDE 配置中。'
+                                    : '关闭本弹窗后无法再次查看或恢复明文，列表中只会保留脱敏前缀。如需更换请使用轮换或撤销后重建。'}
                             </Alert>
                             <div className="flex flex-wrap items-center gap-3 rounded-[8px] border border-solid border-[var(--color-line-divider-strong,var(--app-border))] bg-[var(--color-cmpt-input,var(--app-surface-alt))] px-4 py-3">
-                                <code className="min-w-0 flex-1 overflow-x-auto whitespace-nowrap font-mono text-[13px] text-[var(--color-text-text-primary,var(--app-text))]">
-                                    {result.secret}
+                                <code
+                                    data-testid="mcp-one-time-token"
+                                    className="min-w-0 flex-1 overflow-x-auto whitespace-nowrap font-mono text-[13px] text-[var(--color-text-text-primary,var(--app-text))]"
+                                >
+                                    {result.token}
                                 </code>
                                 <Button
                                     type="secondary"
                                     size="sm"
                                     leftSection={<Copy size={14} stroke={1.5} />}
-                                    onClick={() => void copyText(result.secret, '已复制 Secret').then((ok) => {
+                                    onClick={() => void copyText(result.token, '已复制 MCP Token').then((ok) => {
                                         if (ok) {
                                             setCopiedAnything(true);
                                             setConfirming(false);
                                         }
                                     })}
                                 >
-                                    复制 Secret
+                                    复制 Token
                                 </Button>
                             </div>
                             <div
                                 onCopyCapture={() => setCopiedAnything(true)}
                                 onClickCapture={(event) => {
-                                    // 面板里的「复制配置」也算已保存：配置片段里已经带上了真实 Secret。
                                     if ((event.target as HTMLElement).closest('button')) setCopiedAnything(true);
                                 }}
                             >
@@ -87,7 +93,7 @@ export function OneTimeSecretDialog({ result, connection, client, onClientChange
                                     connection={connection}
                                     selected={client}
                                     onSelect={onClientChange}
-                                    secret={result.secret}
+                                    secret={result.token}
                                 />
                             </div>
                         </div>
@@ -96,7 +102,7 @@ export function OneTimeSecretDialog({ result, connection, client, onClientChange
                 <Dialog.Footer className="!flex !items-center !justify-end !gap-3">
                     {confirming ? (
                         <span role="alert" className="text-[12px] text-[var(--color-function-error,var(--app-danger))]">
-                            你还没有复制 Secret 或配置，关闭后将无法再次查看。确定关闭？
+                            你还没有复制 Token 或配置片段，关闭后将无法再次查看。确定关闭？
                         </span>
                     ) : null}
                     <Button type="primary" size="sm" onClick={handleSaved}>

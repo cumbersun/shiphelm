@@ -3,6 +3,14 @@ import { Button, showNotification } from '@/ui/compat';
 import { createGatewayBindingCommand, type GatewayBindingCommandData } from '@/api/gatewayApi';
 import { useCurrentUserStore } from '@/store/useCurrentUserStore';
 import { copyText } from '@/utils/clipboard';
+import { GatewayPlatformTabs } from '@/components/gateway-connection/GatewayCommand';
+import { GatewayDeviceList } from '@/components/gateway-connection/GatewayDeviceList';
+import {
+    buildGatewayBindCommand,
+    buildGatewayServiceCommand,
+    detectDefaultGatewayPlatform,
+    type GatewayTargetPlatform,
+} from '@/components/gateway-connection/gatewayPlatformCommands';
 
 /** Mount only while the modal is open; never cache personal binding tokens. */
 export function GatewayBindingCommand({ bound }: { bound: boolean }) {
@@ -11,6 +19,7 @@ export function GatewayBindingCommand({ bound }: { bound: boolean }) {
 }
 
 function BindingCommandContent({ bound }: { bound: boolean }) {
+    const [platform, setPlatform] = useState<GatewayTargetPlatform>(() => detectDefaultGatewayPlatform());
     const [result, setResult] = useState<GatewayBindingCommandData>();
     const [busy, setBusy] = useState(false);
     const [expired, setExpired] = useState(false);
@@ -41,9 +50,12 @@ function BindingCommandContent({ bound }: { bound: boolean }) {
         }
     }
 
+    const formattedCommand = result ? buildGatewayBindCommand(result, platform) : '';
+    const restartCommand = buildGatewayServiceCommand('restart', platform);
+
     return <div className="space-y-3">
         <p className="m-0 text-[var(--color-text-text-secondary,var(--app-text-secondary))]">
-            绑定已安装的 Gateway，沿用安装时保存的环境配置。安装版绑定成功后自动重启；开发命令带 -f 时只保存凭据，请手动重启。绑定前请先结束正在执行的任务。
+            绑定已安装的 ShipHelm Gateway，支持 Linux（Bash）与 Windows（PowerShell）。绑定成功后自动重启；带 -f 参数的开发者模式请手动重启。绑定前请先结束正在执行的任务。
         </p>
         {!bound && <Button type="secondary" size="sm" disabled={busy} onClick={() => void generate()}>{busy ? '生成中…' : '绑定当前账号'}</Button>}
         {bound && <Button type="secondary" size="sm" disabled={busy} onClick={() => setConfirmRebind(true)}>重新绑定并覆盖</Button>}
@@ -53,14 +65,19 @@ function BindingCommandContent({ bound }: { bound: boolean }) {
             <Button type="secondary" size="sm" onClick={() => setConfirmRebind(false)}>取消</Button>
         </div>}
         {result && <>
-            <p className="m-0">包含当前账号的一次性绑定凭证，10 分钟有效，请勿分享。服务重启后页面会自动检查连接。安装版自动重启失败无需重新绑定，可执行 codriver-gateway restart 重试；使用 -f 的开发者请用同一配置手动重启。</p>
-            <pre className="overflow-x-auto whitespace-pre-wrap break-all rounded-lg bg-[var(--color-bg-secondary,var(--app-surface-alt))] p-3 text-xs">{result.bind_command}</pre>
+            <GatewayPlatformTabs platform={platform} onChange={setPlatform} ariaLabel="绑定命令目标平台" />
+            <p className="m-0">包含当前账号的一次性绑定票据，10 分钟有效，请勿分享。服务重启后页面会自动检查连接。若自动重启失败，可执行 <code>{restartCommand}</code> 重试。</p>
+            <pre className="overflow-x-auto whitespace-pre-wrap break-all rounded-lg bg-[var(--color-bg-secondary,var(--app-surface-alt))] p-3 text-xs">{formattedCommand}</pre>
             <Button type="secondary" size="sm" onClick={async () => {
-                const ok = await copyText(result.bind_command);
+                const ok = await copyText(formattedCommand);
                 if (mounted.current) showNotification({ type: ok ? 'success' : 'error', message: ok ? '绑定命令已复制' : '复制失败，请手动复制上方命令' });
             }}>复制绑定命令</Button>
         </>}
         {expired && <p role="status">绑定凭证已过期，请重新生成。</p>}
         {feedback && <p role="status">{feedback}</p>}
+        {bound && <section aria-label="已绑定设备" className="space-y-2 pt-2">
+            <h4 className="m-0 text-[13px] font-medium">已绑定设备</h4>
+            <GatewayDeviceList />
+        </section>}
     </div>;
 }
