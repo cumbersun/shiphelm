@@ -12,9 +12,10 @@ python3 scripts/shiphelm/arch_evolve.py status
 入口使用 `.opencode/agents/shiphelm-arch-evolve.md`，通过文件锁拒绝
 并发运行，并在 `.shiphelm-arch/state/` 保存基线和运行状态、在
 `.shiphelm-arch/logs/` 保存执行日志。`state/` 与 `logs/` 为本机状态，不应提交；
-复核报告写入 `.shiphelm-arch/reports/`。Agent 可读写仓库文件，Shell 命令须
-逐次批准；入口不会自动批准权限、回滚改动、推送分支、发布 Issue 评论或合并
-PR。定时执行暂不启用，因为无人值守环境无法完成逐次 Shell 审批。
+复核报告写入 `.shiphelm-arch/reports/`。此专用 Agent 可读写仓库文件并运行
+Shell 命令，但不能使用网页、搜索或技能工具；Prompt 禁止 GitHub 写操作。入口
+不会带 `--auto` 启动、自动回滚改动、推送分支、发布 Issue 评论或合并 PR。
+定时执行暂不启用，需先在目标机器验证权限与运行环境。
 
 ---
 

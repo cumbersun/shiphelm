@@ -7,7 +7,7 @@ permission:
   "*": deny
   read: allow
   edit: allow
-  bash: ask
+  bash: allow
   external_directory: ask
   webfetch: deny
   websearch: deny
