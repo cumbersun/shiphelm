@@ -11,4 +11,5 @@ test('console deep links remain full same-origin paths', () => {
 test('external and encoded unsafe redirects are rejected', () => {
     for (const path of ['https://evil.example', '//evil.example', '/\\evil.example', '/%5cevil.example', '/%2fevil.example', '/console%0a', '/%ZZ']) assert.equal(normalizeLoginRedirect(path, origin), '/', path);
     assert.equal(normalizeLoginRedirect('/console/../project-space', origin), '/project-space');
+    assert.equal(normalizeLoginRedirect('/login?redirect=/project-space', origin), '/');
 });

@@ -349,6 +349,8 @@ export default function AicpLayout({ themeMode, onThemeModeChange }: AicpLayoutP
     const handleLogout = async () => {
         try {
             await logout();
+        } catch {
+            /* Ignore logout request failure and still clear local auth state */
         } finally {
             try {
                 await window.aicpDesktop?.clearAuthSession?.();

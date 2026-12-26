@@ -4,7 +4,12 @@ import { beforeEach, expect, it, vi } from 'vitest';
 import { LoginPage } from './LoginPage';
 
 const fetchMe = vi.hoisted(() => vi.fn());
-vi.mock('@/api/user', () => ({ fetchMe, loginSSO: vi.fn() }));
+vi.mock('@/api/user', () => ({
+    fetchMe,
+    fetchAuthProviders: vi.fn(),
+    buildGitHubLoginUrl: vi.fn(() => null),
+    loginLocal: vi.fn(),
+}));
 
 beforeEach(() => {
     fetchMe.mockReset();
