@@ -20,6 +20,10 @@ LOG_DIR = ROOT / ".shiphelm-arch" / "logs"
 REPORT_DIR = ROOT / ".shiphelm-arch" / "reports"
 LOCK_PATH = STATE_DIR / "lock.json"
 AGENT = "shiphelm-arch-evolve"
+MODEL = os.environ.get(
+    "SHIPHELM_ARCH_MODEL",
+    "magpie/nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b",
+)
 
 
 def now() -> dt.datetime:
@@ -145,7 +149,7 @@ def command_run() -> int:
         "repository AGENTS.md rules. Record the report and state. Do not start "
         "another cycle."
     )
-    cmd = ["opencode", "run", "--dir", str(ROOT), "--agent", AGENT, prompt]
+    cmd = ["opencode", "run", "--dir", str(ROOT), "--agent", AGENT, "--model", MODEL, prompt]
     print(f"Run: {run_id}\nBranch: {baseline['branch']}\nLog: {log_path}")
     started_clock = time.monotonic()
     runner_exit_code = 127

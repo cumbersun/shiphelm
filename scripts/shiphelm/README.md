@@ -16,6 +16,8 @@ python3 scripts/shiphelm/arch_evolve.py status
 Shell 命令，但不能使用网页、搜索或技能工具；Prompt 禁止 GitHub 写操作。入口
 不会带 `--auto` 启动、自动回滚改动、推送分支、发布 Issue 评论或合并 PR。
 定时执行暂不启用，需先在目标机器验证权限与运行环境。
+模型默认使用 `magpie/nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b`，可用
+`SHIPHELM_ARCH_MODEL` 覆盖。
 
 ---
 
