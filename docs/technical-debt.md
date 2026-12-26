@@ -9,7 +9,7 @@
 | TD-05 | P0 | Backend 侧独立 MCP 个人凭据（`shmcp_`、`mcp_personal_tokens`、Outer `/api/mcp/tokens*` 与 Inner 四项路由独立 Bearer 鉴权及跨空间隔离）已由 `S3-1` 完成；MCP Server 客户端独立 `SHIPHELM_MCP_TOKEN` 校验、`Authorization: Bearer` 传输与 `401`/`403`/零泄露错误映射已由 `S3-2` 完成；Frontend MCP 个人 Token 管理页（脱敏列表、创建一次性明文弹窗、轮换/撤销与 `shiphelm-mcp-server` IDE 配置片段）已由 `S3-6` 完成；剩余前后端与 MCP Server 全链路撤销验收待闭环后关闭本条目。 | 凭据可签发、限权、轮换、撤销；Backend 对四项工具执行身份和资源授权，跨空间负例通过，且 MCP Server 客户端与 Frontend 管理页端到端闭环后关闭。 |
 | TD-06 | P0 | 公开有序迁移集（`001~015`，含全部保留业务模块基线与全量表对账脚本）及合成 `demo-seed.sql` 已由 `S1-6a` + `S1-6b` 收口冻结；根 Compose `migrate` 服务接入（`S1-7`）待端到端冷启动实测确认。 | 根 Compose 端到端冷启动实测确认 `migrate` 自动迁移与 Backend 健康就绪后关闭本条目。 |
 | TD-07 | P0 | Backend/Frontend/可选应用的 Docker 配置和仓库配置仍含企业域名、内部默认值或集成路径。 | 对首发源码、依赖、配置、容器、脚本和制品完成卫生扫描；默认自托管非 GitHub 外部出站为零。 |
-| TD-09 | P1 | 尚无公开发布所需完整 CI、`SECURITY.md`、贡献文档、许可证核对和外部冷启动证据。 | 公开 CI、卫生与许可证门禁可运行；独立环境按文档完成端到端冷启动。 |
+| TD-09 | P1 | 社区治理文件（`SECURITY.md`、`CONTRIBUTING.md`）、零基础自托管部署指南（`README.md`、`docs/self-hosting.md`）与 v0.1 第三方依赖许可证核对已由 `S4-2` 完成；剩余全仓卫生清单与 CI 冻结（`S4-1`）及独立外部环境冷启动实机验收（`S4-3`）待完成后关闭本条目。 | 公开 CI、卫生与许可证门禁可运行；独立环境按文档完成端到端冷启动。 |
 | TD-10 | P1 | 局部模块开发与验证脚本入口失配：Frontend `pnpm lint` 未安装 `eslint` 且无配置，额外 Vitest 配置与 `pnpm build` 阻塞状态未在规则校验路由对齐；`apps/local-gateway/Makefile` 缺 Windows 构建目标且沿用旧二进制名（根 `Makefile` 与根 `package.json` 已由 #1 清理完成）。 | 各核心模块文档声明的验证与开发命令可在标准 Linux/Bash 环境正常运行或明确适用边界；失效脚本与旧二进制命名全部清理。 |
 | TD-11 | P1 | 自动化开发护栏尚未闭合：`.github/workflows/pr-checks.yml` 中 `mcp-server` 作业未隔离 workspace 导致受 `apps/frontend` 私有依赖牵连失败（当前阻塞 #3 / PR #4）；缺少可本地复用的卫生扫描脚本与激活的 Git Hooks（pre-commit / commit-msg）。 | PR CI 中 `mcp-server` 与未完成改造的前端私有依赖隔离；建立可本地及 CI 复用的卫生扫描、断链与依赖边界检查脚本及 Git Hooks。 |
 

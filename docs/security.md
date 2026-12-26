@@ -49,10 +49,10 @@
 
 ## 当前尚未闭合的边界
 
-- Backend 侧公开认证闭环（GitHub OAuth、显式本地登录开关、首位平台管理员显式引导及开源 Profile 默认关闭 `/api/auth/login/sso`）已闭合；Frontend 公开登录页与会话流接入仍在 Stage 2（`S2-5`）交付中。
-- Backend 侧独立 MCP 个人凭据签发/轮换/撤销与 Inner 四项路由鉴权隔离已由 `S3-1` 闭合，MCP Server 客户端独立凭据头、fail-closed 校验与错误映射已由 `S3-2` 闭合；Frontend 个人凭据管理页对接（`S3-6`）仍在 Stage 3 交付中。
-- Backend 侧 Gateway 跨平台绑定（Linux/Windows）、设备列表/撤销接口与活跃 WS 即时断连已由 `S3-3` 闭合；Gateway 默认企业地址、旧内部命名及空 `SharedSecret` / 通配 CORS 旁路已由 `S3-4` 闭合；Local Gateway Linux / Windows 原生受保护凭据存储、双平台编译与客户端撤销断连停机已由 `S3-5` 闭合；前端设备管理页对接（`S3-6`）、公开构建发行（`S3-7`）及 Linux/Windows 实机绑定撤销验收（`S4-3`）仍在推进中。
-- 根 Compose 已不再映射 Inner `:9580` 到宿主机（仅容器内网可达），密钥改由 `.env` 显式提供；仍是自托管/开发组合，不得直接作为面向公网的部署模板。
+- Backend 与 Frontend 公开认证闭环（GitHub OAuth、显式本地登录开关、首位平台管理员显式引导与开源 Profile 默认关闭 `/api/auth/login/sso`）已由 `S1-4` / `S1-5` / `S2-5` 落地；端到端冷启动验收归属 `S4-3`。
+- Backend 侧独立 MCP 个人凭据签发/轮换/撤销与 Inner 四项路由鉴权隔离（`S3-1`）、MCP Server 客户端独立凭据头与 fail-closed 校验（`S3-2`）以及 Frontend 个人凭据管理页（`S3-6`）均已落地；端到端撤销验收归属 `S4-3`。
+- Backend 侧 Gateway 跨平台绑定与即时断连（`S3-3`）、Gateway 企业默认地址清理与 loopback `SharedSecret` fail-closed（`S3-4`）、Local Gateway Linux/Windows 原生受保护凭据存储与撤销断连停机（`S3-5`）、Frontend 跨平台设备管理页（`S3-6`）及公开构建发行脚本（`S3-7`）均已落地；Linux/Windows 实机绑定、凭据保护与撤销重连验收归属 `S4-3`。
+- 根 Compose 已不再映射 Inner `:9580` 到宿主机（仅容器内网可达），密钥改由 `.env` 显式提供；面向公网部署前仍须按 [自托管部署指南](self-hosting.md) 配置 HTTPS 反向代理与网络隔离。
 - Backend Dockerfile（`golang:1.24-alpine` / `alpine:3.21`）与 Frontend Dockerfile（`node:22-alpine` / `nginx:1.28-alpine`，且 `apps/frontend/nginx.conf` 已移除 `/internal/` Inner 代理及旧 Console/企业路径、反代上游收口至 `api:3460`）均已公开化；其余未随 v0.1 启用的可选应用（如 `event-consumer` 等）Dockerfile 仍留待后续分批脱敏处理。
 
-修复认证、权限、Gateway loopback、MCP 凭据或默认出站行为时，按根及模块 `AGENTS.md` 的安全门禁补回归验证。漏洞披露入口在仓库发布前需随 `SECURITY.md` 一并建立。
+修复认证、权限、Gateway loopback、MCP 凭据或默认出站行为时，按根及模块 `AGENTS.md` 的安全门禁补回归验证。安全漏洞请通过 [SECURITY.md](../SECURITY.md) 中声明的私密披露入口报告。

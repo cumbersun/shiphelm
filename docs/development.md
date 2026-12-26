@@ -1,6 +1,6 @@
 # 开发指南
 
-ShipHelm 是多语言、多应用仓库。开始修改前阅读根和目标模块的 `AGENTS.md`，再使用该模块入口中的实际命令。下面列出的命令来自当前脚本定义；它们不代表干净公开环境已可构建。如使用 Instabox Free 云端开发机，请优先阅读 [Instabox 开发环境搭建手册](instabox-dev-setup.md)。
+ShipHelm 是多语言、多应用仓库。开始修改前阅读根和目标模块的 `AGENTS.md` 与 [贡献指南](../CONTRIBUTING.md)，再使用该模块入口中的实际命令。面向外部用户的自托管安装与配置请见 [自托管部署指南](self-hosting.md)。如使用 Instabox Free 云端开发机，请优先阅读 [Instabox 开发环境搭建手册](instabox-dev-setup.md)。
 
 ## 开发机环境
 
@@ -50,7 +50,7 @@ Compose 现含一次性 `migrate` 服务，在 postgres healthy 后自动执行 
 
 - 仓库根 `package.json` 提供开发脚本；根 `pnpm-workspace.yaml` 收敛管理 v0.1 首发 JS/TS 包（`apps/frontend`、`apps/mcp-server`）并由根 `pnpm-lock.yaml` 冻结公开依赖。
 - Go 应用各自维护 `go.mod`，共享包在 `packages/*`。
-- 根 `docker-compose.yml` 已使用公开基础镜像（Backend：`golang:1.24-alpine` + `alpine:3.21`）；Frontend 镜像待 S2-6 公开化，默认置于 `web` profile。
+- 根 `docker-compose.yml` 已全部使用公开基础镜像（Backend：`golang:1.24-alpine` + `alpine:3.21`；Frontend：`node:22-alpine` + `nginx:1.28-alpine`），`docker compose up --build -d` 默认拉起全栈服务（`postgres`、`redis`、`migrate`、`api`、`web`）。
 - Backend 本地文件配置为 `apps/backend/etc/aicp-local.yaml`；需要禁用 Nacos 时显式设置 `NACOS_ENABLED=false`。
 
 ## 检查命令
@@ -70,9 +70,7 @@ GOOS=linux GOARCH=amd64 go build ./...
 GOOS=windows GOARCH=amd64 go build ./...
 ```
 
-Windows 构建命令目前用于重现/跟踪平台支持缺口，仓库中仍有 Unix 专属实现；在相关技术债关闭前，不能视为应当通过的检查。
-
-Gateway 的真实执行还需要所选本地 AI CLI（例如 Codex CLI）。它不是日常 Backend/Web 开发的前置条件；当前设备绑定流程仍限制 Darwin，Linux 上安装 CLI 也不能跑通完整 Gateway 端到端链路。
+`GOOS=linux` 与 `GOOS=windows` 跨平台编译及平台受保护凭据存储（Linux Secret Service / Windows DPAPI）均已在 `S3-5` 闭合。Gateway 的真实执行需要本机安装所选 AI CLI（例如 Claude Code / Codex CLI），但日常 Backend/Web 开发与独立 MCP 使用不依赖 Gateway。
 
 Frontend（在 `apps/frontend`）：
 
@@ -99,16 +97,17 @@ pnpm test
 
 ## 本地 Compose
 
-自托管冷启动（Backend 闭环）：
+全栈自托管冷启动（含自动迁移、Backend 与 Web）：
 
 ```bash
 cp .env.example .env   # 并修改 POSTGRES_PASSWORD / SHIPHELM_JWT_SECRET
-docker compose up --build -d postgres redis migrate api
+docker compose up --build -d
 curl -fsS http://127.0.0.1:3460/ping
 curl -fsS http://127.0.0.1:3460/api/auth/providers
+curl -fsSI http://127.0.0.1/ | head -n 5
 ```
 
-`migrate` 成功退出后 `api` 才启动；默认库名为 `shiphelm`；Backend Inner `:9580` 默认不映射到宿主机（需要时仅可改为 `127.0.0.1:9580:9580`）。`make clean` 会删除 Compose 卷和镜像。
+`migrate` 成功退出后 `api` 才启动，随后 `web` 就绪；默认库名为 `shiphelm`；Backend Inner `:9580` 默认不映射到宿主机（需要时仅可改为 `127.0.0.1:9580:9580`）。登录配置、管理员初始化与完整部署步骤见 [自托管部署指南](self-hosting.md)。`make clean` 会删除 Compose 卷和镜像。
 
 ## 公开卫生检查与 Git Hooks
 
