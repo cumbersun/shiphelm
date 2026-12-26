@@ -30,10 +30,13 @@ func RecoverInformationReview(ctx context.Context, svcCtx *svc.ServiceContext, w
 		if id == "" {
 			return review.NewError(404, "REVIEW_WORK_ITEM_NOT_FOUND", "review work item not found", false)
 		}
-		txSvc := *svcCtx
-		txSvc.DefaultDB = tx
+		origDefaultDB := svcCtx.DefaultDB
+		svcCtx.DefaultDB = tx
+		defer func() {
+			svcCtx.DefaultDB = origDefaultDB
+		}()
 		var err error
-		result, err = newRequirementReviewService(&txSvc).RecoverInformationForMaintenance(ctx, workItemID)
+		result, err = newRequirementReviewService(svcCtx).RecoverInformationForMaintenance(ctx, workItemID)
 		if err != nil {
 			return err
 		}

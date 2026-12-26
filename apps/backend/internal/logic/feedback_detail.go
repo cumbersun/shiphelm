@@ -43,9 +43,18 @@ func GetFeedbackDetail(ctx context.Context, svcCtx *svc.ServiceContext, id strin
 	gdb := svcCtx.DefaultDB.Session(&gorm.Session{NewDB: true, Context: ctx})
 	gdb.Statement.ConnPool = tx
 	conn := sqladapter.ModelConn(gosql.NewSqlConnFromSession(gosql.NewSessionFromTx(tx)))
-	copy := *svcCtx
-	copy.DefaultDB, copy.ModelStores, copy.FeedbackRepo = gdb, svc.NewModelStores(conn, gdb), repo.NewFeedbackRepository(gdb)
-	result, err := buildFeedbackDetail(ctx, &copy, id)
+	origDefaultDB := svcCtx.DefaultDB
+	origModelStores := svcCtx.ModelStores
+	origFeedbackRepo := svcCtx.FeedbackRepo
+	svcCtx.DefaultDB = gdb
+	svcCtx.ModelStores = svc.NewModelStores(conn, gdb)
+	svcCtx.FeedbackRepo = repo.NewFeedbackRepository(gdb)
+	defer func() {
+		svcCtx.DefaultDB = origDefaultDB
+		svcCtx.ModelStores = origModelStores
+		svcCtx.FeedbackRepo = origFeedbackRepo
+	}()
+	result, err := buildFeedbackDetail(ctx, svcCtx, id)
 	if err != nil {
 		return nil, err
 	}

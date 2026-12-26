@@ -324,17 +324,22 @@ func (s *MissionService) patchOrdinaryAcceptance(id string, req *types.PatchMiss
 				return err
 			}
 		}
-		service := *s.svcCtx
-		service.DefaultDB = tx
-		service.MissionsModel = model.NewMissionModel(tx)
-		local := *s
-		local.svcCtx = &service
+		origDefaultDB := s.svcCtx.DefaultDB
+		origMissionsModel := s.svcCtx.MissionsModel
+		s.svcCtx.DefaultDB = tx
+		s.svcCtx.MissionsModel = model.NewMissionModel(tx)
+		defer func() {
+			s.svcCtx.DefaultDB = origDefaultDB
+			s.svcCtx.MissionsModel = origMissionsModel
+		}()
+		local := s
+		local.svcCtx = s.svcCtx
 		var err error
 		data, err = local.patchOrdinaryTask(&row, req, &afterCommit)
 		if err != nil {
 			return err
 		}
-		updated, err := service.MissionsModel.FindOne(s.ctx, id)
+		updated, err := s.svcCtx.MissionsModel.FindOne(s.ctx, id)
 		if err != nil {
 			return err
 		}

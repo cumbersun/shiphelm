@@ -173,12 +173,11 @@ func TestLoginLocalAntiEnumerationRateLimitInactiveAndRedaction(t *testing.T) {
 	}
 
 	// 5. Session error containing secrets must be redacted before logging.
-	scErr := *sc
-	scErr.AuthCenter = &stubAuthCenter{
+	sc.AuthCenter = &stubAuthCenter{
 		token: syntheticSessionToken,
 		err:   errors.New("redis failed pw=" + validPassword + " hash=" + hash + " tok=" + syntheticSessionToken),
 	}
-	errRes := NewLoginLocalLogic(context.Background(), &scErr).LoginLocal("admin", validPassword, "10.0.0.10")
+	errRes := NewLoginLocalLogic(context.Background(), sc).LoginLocal("admin", validPassword, "10.0.0.10")
 	if errRes.HTTPStatus != http.StatusInternalServerError || errRes.SetCookie != nil {
 		t.Fatalf("expected 500 on session error, got %+v", errRes)
 	}
