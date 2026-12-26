@@ -87,9 +87,7 @@ services:
       timeout: 3s
       retries: 10
 
-  # Frontend 镜像在 S2-6 公开化前不属于 Stage 1 冷启动闭环；仅在 `--profile web` 下构建
   web:
-    profiles: ["web"]
     build:
       context: .
       dockerfile: apps/frontend/Dockerfile
@@ -98,6 +96,11 @@ services:
     depends_on:
       api:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
 
 volumes:
   postgres_data:
