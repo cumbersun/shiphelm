@@ -199,7 +199,8 @@ export function MetricCard({
                             data={filters.map((label, i) => ({ label, value: String(i) }))}
                             withinPortal={!!allowFocus}
                             zIndex={1040}
-                            onChange={(v: string) => {
+                            onChange={(v) => {
+                                if (v === null) return;
                                 setSelectedFilter(Number(v));
                                 setBranch('');
                             }}
@@ -230,7 +231,7 @@ export function MetricCard({
                         allowDeselect={false}
                         withinPortal
                         zIndex={1040}
-                        onChange={(v: string) => setWindow(Number(v))}
+                        onChange={(v) => { if (v !== null) setWindow(Number(v)); }}
                     />
                 )}
             </div>

@@ -18,15 +18,13 @@ export const ADMIN_FORM_SELECT_CLASS_NAMES = { option: PROPERTY_OPTION_CLASS } a
 
 /** Fixed configuration forms keep their input and save rules; option presentation follows property menus. */
 export function AdminFormSelect({ classNames, renderOption, ...props }: ComponentProps<typeof Select>) {
-    const mergeClassNames = (names: Record<string, string | undefined> = {}) => ({
-        ...names,
-        dropdown: [PROPERTY_SEARCH_CLASS, names.dropdown].filter(Boolean).join(' '),
-        option: [PROPERTY_OPTION_CLASS, names.option].filter(Boolean).join(' '),
-    });
+    const mergedClassNames = {
+        ...classNames,
+        dropdown: [PROPERTY_SEARCH_CLASS, classNames?.dropdown].filter(Boolean).join(' '),
+        option: [PROPERTY_OPTION_CLASS, classNames?.option].filter(Boolean).join(' '),
+    };
     return <Select {...props}
-        classNames={typeof classNames === 'function'
-            ? (...args) => mergeClassNames(classNames(...args))
-            : mergeClassNames(classNames)}
+        classNames={mergedClassNames}
         renderOption={renderOption ?? (({ option, checked }) => {
             const label = typeof option === 'string' ? option : option.label ?? option.value;
             return <PropertySelectOption checked={checked}><CascaderOptionLabel text={label}>{label}</CascaderOptionLabel></PropertySelectOption>;

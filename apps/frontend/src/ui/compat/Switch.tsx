@@ -20,6 +20,7 @@ export interface SwitchSlotClassNames {
     track?: string;
     thumb?: string;
     label?: string;
+    labelWrapper?: string;
 }
 
 export interface SwitchSlotStyles {
@@ -28,6 +29,7 @@ export interface SwitchSlotStyles {
     track?: CSSProperties;
     thumb?: CSSProperties;
     label?: CSSProperties;
+    labelWrapper?: CSSProperties;
 }
 
 export interface SwitchProps

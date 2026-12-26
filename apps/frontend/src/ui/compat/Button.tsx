@@ -26,6 +26,7 @@ export type ButtonVariantType =
     | 'danger'
     | 'ghost'
     | 'link'
+    | 'white'
     | 'default';
 
 export type ButtonSize = 'xxs' | 'xs' | 'sm' | 'md' | 'lg';
@@ -76,6 +77,8 @@ const VARIANT_CLASSES: Record<ButtonVariantType, string> = {
     secondary:
         'border-[var(--color-line-divider-strong,var(--app-border,#d9dce0))] bg-[var(--color-cmpt-button-soft,var(--app-surface-alt,#f5f6f7))] text-[var(--color-text-text-primary,var(--app-text,#070808))] hover:opacity-90',
     default:
+        'border-[var(--color-line-divider-strong,var(--app-border,#d9dce0))] bg-[var(--color-bg-primary,var(--app-surface,#ffffff))] text-[var(--color-text-text-primary,var(--app-text,#070808))] hover:bg-[var(--color-cmpt-button-soft,var(--app-surface-alt,#f5f6f7))]',
+    white:
         'border-[var(--color-line-divider-strong,var(--app-border,#d9dce0))] bg-[var(--color-bg-primary,var(--app-surface,#ffffff))] text-[var(--color-text-text-primary,var(--app-text,#070808))] hover:bg-[var(--color-cmpt-button-soft,var(--app-surface-alt,#f5f6f7))]',
     tertiary:
         'border-transparent bg-[var(--color-cmpt-button-soft,var(--app-surface-alt,#f5f6f7))] text-[var(--color-text-text-primary,var(--app-text,#070808))] hover:opacity-85',

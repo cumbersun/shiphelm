@@ -16,12 +16,14 @@ import {
 export type InputSize = 'xs' | 'sm' | 'md' | 'lg';
 
 export interface InputSlotClassNames {
+    container?: string;
     wrapper?: string;
     input?: string;
     section?: string;
 }
 
 export interface InputSlotStyles {
+    container?: CSSProperties;
     wrapper?: CSSProperties;
     input?: CSSProperties;
     section?: CSSProperties;
@@ -33,6 +35,7 @@ export interface InputProps
     type?: string;
     htmlType?: InputHTMLAttributes<HTMLInputElement>['type'];
     size?: InputSize;
+    loading?: boolean;
     leftSection?: ReactNode;
     rightSection?: ReactNode;
     error?: ReactNode | boolean;
@@ -103,6 +106,7 @@ const InputBase = forwardRef<HTMLInputElement, InputProps>(function Input(
         type,
         htmlType,
         size = 'sm',
+        loading: _loading = false,
         leftSection,
         rightSection,
         error,
@@ -201,9 +205,10 @@ const InputBase = forwardRef<HTMLInputElement, InputProps>(function Input(
                 disabled && 'cursor-not-allowed opacity-60',
                 SIZE_CLASSES[size],
                 className,
+                classNames?.container,
                 classNames?.wrapper,
             )}
-            style={mergeStyles(shorthandStyle, styles?.wrapper, style)}
+            style={mergeStyles(shorthandStyle, styles?.container, styles?.wrapper, style)}
         >
             {leftSection ? (
                 <span

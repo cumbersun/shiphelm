@@ -2,7 +2,6 @@ export interface SelectOptionItem {
     value: string;
     label?: string;
     disabled?: boolean;
-    [key: string]: unknown;
 }
 
 export interface SelectOptionGroup {
@@ -98,10 +97,12 @@ export function groupNormalizedOptions(options: ReadonlyArray<NormalizedSelectOp
     return groups;
 }
 
-export type SelectFilterFn = (input: {
-    options: NormalizedSelectOption[];
-    search: string;
-}) => NormalizedSelectOption[];
+export type SelectFilterFn =
+    | ((search: string, option: NormalizedSelectOption) => boolean)
+    | ((input: {
+          options: NormalizedSelectOption[];
+          search: string;
+      }) => NormalizedSelectOption[]);
 
 /**
  * Filters normalized options by search query (case-insensitive substring match on label or value).
@@ -112,7 +113,18 @@ export function filterSelectOptions(
     customFilter?: SelectFilterFn,
 ): NormalizedSelectOption[] {
     if (customFilter) {
-        return customFilter({ options: [...options], search });
+        if (customFilter.length >= 2) {
+            const itemFilter = customFilter as (
+                search: string,
+                option: NormalizedSelectOption,
+            ) => boolean;
+            return options.filter((opt) => Boolean(itemFilter(search, opt)));
+        }
+        const batchFilter = customFilter as (input: {
+            options: NormalizedSelectOption[];
+            search: string;
+        }) => NormalizedSelectOption[];
+        return batchFilter({ options: [...options], search });
     }
     const query = search.trim().toLowerCase();
     if (!query) return [...options];

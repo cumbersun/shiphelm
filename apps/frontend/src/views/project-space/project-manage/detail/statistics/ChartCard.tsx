@@ -130,7 +130,7 @@ function LegacyChart({
                         withinPortal
                         keepMounted={false}
                         zIndex={1025}
-                        onChange={(value: Scope) => onChange?.({ ...card, scope: value })}
+                        onChange={(value) => { if (value) onChange?.({ ...card, scope: value as Scope }); }}
                     />
                     <Button size="xs" type="text" disabled={first} onClick={() => onMove?.(-1)}>
                         前移
@@ -154,7 +154,7 @@ function LegacyChart({
                         withinPortal
                         keepMounted={false}
                         zIndex={1025}
-                        onChange={(value: Scope) => setTemporaryScope(value)}
+                        onChange={(value) => { if (value) setTemporaryScope(value as Scope); }}
                     />
                 )}
             </div>

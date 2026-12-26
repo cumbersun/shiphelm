@@ -145,8 +145,8 @@ export function RollbackCardModal({
                   wrapper: '!w-full',
                   input: '!h-9 !w-full !rounded-[8px] !border-0 !bg-[var(--color-cmpt-input,var(--app-surface-alt))] !px-3 !text-[13px] !font-medium !text-[var(--color-text-text-primary,var(--app-text))]',
                 }}
-                onChange={(value: RollbackReason | null) => {
-                  setReason(value);
+                onChange={(value) => {
+                  setReason(value as RollbackReason | null);
                   setReasonDetail('');
                 }}
               />

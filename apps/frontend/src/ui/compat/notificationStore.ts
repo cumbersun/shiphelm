@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react';
 
-export type NotificationType = 'success' | 'error' | 'warning' | 'info' | 'pending' | 'loading';
+export type NotificationType = 'success' | 'error' | 'warning' | 'info' | 'information' | 'pending' | 'loading';
 
 export type NotificationPosition =
     | 'top-left'

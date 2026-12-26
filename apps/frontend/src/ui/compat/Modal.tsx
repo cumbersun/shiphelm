@@ -62,7 +62,9 @@ export interface ModalProps extends Omit<HTMLAttributes<HTMLDivElement>, 'title'
     confirmMode?: boolean;
     trapFocus?: boolean;
     lockScroll?: boolean;
+    removeScrollLock?: boolean;
     returnFocus?: boolean;
+    onExitTransitionEnd?: () => void;
     zIndex?: number;
     withinPortal?: boolean;
     classNames?: ModalSlotClassNames;
@@ -147,7 +149,9 @@ function ModalRoot({
     confirmMode = false,
     trapFocus = true,
     lockScroll = true,
+    removeScrollLock = false,
     returnFocus = true,
+    onExitTransitionEnd: _onExitTransitionEnd,
     zIndex = APP_OVERLAY_Z_INDEX.requirementDetailModal,
     withinPortal = true,
     className,
@@ -164,12 +168,14 @@ function ModalRoot({
     const onCloseRef = useRef(onClose);
     onCloseRef.current = onClose;
 
+    const effectiveLockScroll = lockScroll && !removeScrollLock;
+
     useEffect(() => {
         if (!opened || typeof document === 'undefined') return undefined;
         previousFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
 
         const prevOverflow = document.body.style.overflow;
-        if (lockScroll) {
+        if (effectiveLockScroll) {
             document.body.style.overflow = 'hidden';
         }
 
@@ -184,14 +190,14 @@ function ModalRoot({
 
         return () => {
             window.cancelAnimationFrame(focusFrame);
-            if (lockScroll) {
+            if (effectiveLockScroll) {
                 document.body.style.overflow = prevOverflow;
             }
             if (returnFocus && previousFocusRef.current?.isConnected) {
                 previousFocusRef.current.focus({ preventScroll: true });
             }
         };
-    }, [opened, lockScroll, returnFocus]);
+    }, [opened, effectiveLockScroll, returnFocus]);
 
     useEffect(() => {
         if (!opened || !closeOnEscape || typeof window === 'undefined') return undefined;
