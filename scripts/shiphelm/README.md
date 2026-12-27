@@ -1,5 +1,37 @@
 # ShipHelm 候选源码导出
 
+## 架构优化循环
+
+runner 从最新 `origin/main` 创建隔离的 `arch/*` worktree，并以 OpenCode `--auto`
+无人值守执行一个受控优化周期：
+
+```bash
+python3 scripts/shiphelm/arch_evolve.py run
+python3 scripts/shiphelm/arch_evolve.py status
+```
+
+入口使用 `.opencode/agents/shiphelm-arch-evolve.md`，通过文件锁拒绝
+并发运行，并在 `.shiphelm-arch/state/` 保存基线和运行状态、在
+`.shiphelm-arch/logs/` 保存执行日志。`state/` 与 `logs/` 为本机状态，不应提交；
+复核报告写入 `.shiphelm-arch/reports/`。Agent 可在本轮 worktree 中编辑文件、执行
+Shell 命令；Agent 规范禁止推送分支、创建/合并 PR、修改 Issue 标签或发布 Issue
+评论。这些限制目前由 Agent 规范约束，不是操作系统级命令沙箱。
+有代码改动时保留 worktree 和分支；无代码改动且成功结束时只清理本轮新建的
+worktree/分支，不执行自动回滚。成功的改动周期由 runner 做卫生检查并 commit/push，
+创建 #89 子 Issue 与 `Refs #<child>` PR，再创建 MultiCA issue 并转入 `in_review`。
+Verifier 审验期间 GitHub Issue 保持 `task-agent-doing`；Verifier PASS 后现有
+Dispatcher 才切到 `task-reviewing`。handoff 出错会保留 `handoff_pending`，下次运行先
+续接交接；若 Verifier/维护者已将 MultiCA Issue 转入返工或阻塞，runner 保留该决定。
+后续定时 tick 会跳过新周期，直到该 MultiCA Issue 收口。五天 systemd user timer 部署见
+[架构演进优化循环](../../docs/automation/architecture-evolution.md)。事件触发后续见
+Issue #97。
+模型默认使用 `magpie/nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b`，可用
+`SHIPHELM_ARCH_MODEL` 覆盖。
+
+---
+
+## 候选源码导出
+
 `export-candidate.py` 使用 Git 和 Python 3，把固定提交中已审核的普通文件导出到本地新建目录。清单采用 UTF-8，首行为 `commit <完整提交 ID>`，此后逐行填写仓库根目录相对文件名。文件内容和可执行位取自提交。导出目录可用于后续内容检查及可重建性比对。
 
 ```bash
