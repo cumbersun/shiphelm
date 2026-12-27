@@ -14,14 +14,18 @@ dedicated agent may edit and run shell commands in that one worktree. Its
 instructions prohibit pushing, creating or merging PRs, changing Issue labels,
 and posting GitHub/MultiCA comments; this is an agent policy, not an OS-level
 command sandbox. Hard isolation of external writes remains follow-up work.
-Changes and commits stay on the generated `arch/*` branch for review through the existing
-Worker → Verifier → AutoMerge flow. A clean controller checkout is not needed.
+Changed code and commits stay in a local generated `arch/*` branch. The runner
+does not push that branch or open a PR, so a scheduled result is not yet
+available to the remote Worker → Verifier → AutoMerge flow; a maintainer must
+publish and hand it off. Adding that handoff is tracked in Issue #97. A clean
+controller checkout is not needed.
 
 The runner uses an exclusive file lock. It records the baseline and run state
 under `.shiphelm-arch/state/`, logs under `.shiphelm-arch/logs/`, and a Markdown
 report under `.shiphelm-arch/reports/`. These runtime artifacts and worktrees
-are local and ignored by Git; the cycle report also remains in its run branch.
-A run with source changes retains its worktree and branch; a successful
+are local and ignored by Git. The runner copies the report from the cycle
+worktree into the controller checkout's local reports directory. A run with
+source changes retains its worktree and branch; a successful
 run with no source changes removes only its own fresh worktree and branch. The
 runner does not automatically roll back changes.
 

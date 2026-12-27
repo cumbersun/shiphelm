@@ -17,7 +17,9 @@ python3 scripts/shiphelm/arch_evolve.py status
 Shell 命令；Agent 规范禁止推送分支、创建/合并 PR、修改 Issue 标签或发布 Issue
 评论。这些限制目前由 Agent 规范约束，不是操作系统级命令沙箱。
 有代码改动时保留 worktree 和分支；无代码改动且成功结束时只清理本轮新建的
-worktree/分支，不执行自动回滚。五天 systemd user timer 部署见
+worktree/分支，不执行自动回滚。改动分支和报告都只保留在本机；runner 不推送或建
+PR，尚未接入远端 Worker → Verifier → AutoMerge 交接，需维护者手动发布。五天
+systemd user timer 部署见
 [架构演进优化循环](../../docs/automation/architecture-evolution.md)。事件触发后续见
 Issue #97。
 模型默认使用 `magpie/nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b`，可用
