@@ -76,3 +76,11 @@
 
 - **Go 测试资源约束**：运行 `apps/backend` 等重型 Go 测试统一使用 **`GOMAXPROCS=2 go test -p 1`**，禁止并发跑多套全量 `go test ./...`。
 - **提交与授权**：提交采用 Conventional Commits；工作分支可正常 push 以支持多机协作。合入主分支、打 tag、发布正式制品前须先获用户明确授权。
+- **分支管理与 worktree 模式（强制）**：本仓库本地路径 `/data/home/shiphelm` 的分支禁止切换，必须保持在 `main` 分支；所有特性开发、Agent 任务、Bug 修复均须使用 `git worktree` 在独立目录中开发，开发完成后通过 PR 合入 `main`，再删除 worktree。禁止在本路径直接创建、切换或长期驻留于非 `main` 分支。
+  ```bash
+  # 示例：为新任务创建独立 worktree
+  git worktree add /data/workspace/<task-id> -b <task-branch> origin/main
+  # 开发完成后合入 main 并删除 worktree
+  git worktree remove /data/workspace/<task-id>
+  git branch -d <task-branch>
+  ```
