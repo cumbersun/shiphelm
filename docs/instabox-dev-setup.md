@@ -362,13 +362,15 @@ instabox snapshot save <box> --name shiphelm-dev-base --description "docker+cont
 
 ### 5.3 磁盘与内存维护常用命令
 
+项目构建入口会在空间不足时自动尝试回收构建缓存。适用命令、磁盘阈值、清理范围和并发行为见 [开发指南 · 构建磁盘保护](development.md#构建磁盘保护)。
+
 ```bash
 # 查看磁盘与 Docker 空间占用
 df -h / /data /tmp
 docker system df
 
-# 清理无用 Docker 缓存（不动正在运行的容器与命名卷）
-docker system prune -f
+# 手动清理 Docker 构建缓存
+docker builder prune -f
 
 # 按需清理 Go 构建缓存与 pnpm 冗余存储
 go clean -cache

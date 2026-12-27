@@ -27,6 +27,12 @@ apps/backend/nacos/
 *.env.remote-backup
 **/.local/
 
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
 # Logs & temporary files
 *.log
 tmp/
