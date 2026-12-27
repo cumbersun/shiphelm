@@ -12,7 +12,10 @@ import (
 
 // This endpoint permits discovery/switching across trusted environments only.
 // It never grants cross-environment access to files, tools or generic maintenance.
-func NewEnvironmentHandler(backend string, start func(Request) (*Job, error)) http.Handler {
+func NewEnvironmentHandler(backend string, envs []protocol.GatewayEnvironment, start func(Request) (*Job, error)) http.Handler {
+	if !protocol.ValidGatewayEnvironments(envs) {
+		envs = nil
+	}
 	nonce := NewHandler(nil, nil).nonce
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
@@ -24,7 +27,7 @@ func NewEnvironmentHandler(backend string, start func(Request) (*Job, error)) ht
 		}
 		origin := r.Header.Get("Origin")
 		var target protocol.GatewayEnvironment
-		for _, env := range protocol.GatewayEnvironments() {
+		for _, env := range envs {
 			if env.AllowsOrigin(origin) {
 				target = env
 				break
@@ -59,7 +62,7 @@ func NewEnvironmentHandler(backend string, start func(Request) (*Job, error)) ht
 			writeError(w, "请求无效", 400)
 			return
 		}
-		env, ok := protocol.GatewayEnvironmentForBackend(req.Backend)
+		env, ok := protocol.GatewayEnvironmentForBackend(envs, req.Backend)
 		validAction := req.Action == "switch_environment" && req.Token != ""
 		if !validAction || !ok || env.ID != target.ID {
 			writeError(w, "目标环境与当前页面不一致", 403)

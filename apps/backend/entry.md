@@ -71,3 +71,5 @@ GOMAXPROCS=2 go test -p 1 ./...
 ```
 
 Outer Ping：`GET /api/v1/aicp/ping`（或经网关 `/api/ping`）。Inner Ping：`GET /internal/v1/ping`。
+
+Gateway 多环境信任映射配置见 [Gateway 环境切换配置](../../docs/architecture/gateway-environments.md)。

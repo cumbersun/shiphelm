@@ -48,3 +48,5 @@ Local Gateway 作为用户机器上的常驻进程，只应监听 loopback。它
 - MCP ↔ Backend：[`backend-client.ts`](../../apps/mcp-server/src/client/backend-client.ts) 与 Backend 对应 `/internal/v1/` 路由。
 
 具体任务前应阅读目标目录及父目录链上的 `AGENTS.md`；不要在此重复模块规则或完整路由表。
+
+Gateway 多环境切换的显式信任映射与双端一致性校验见 [Gateway 环境切换配置](gateway-environments.md)。

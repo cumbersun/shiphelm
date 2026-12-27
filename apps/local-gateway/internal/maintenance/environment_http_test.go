@@ -9,10 +9,12 @@ import (
 	"testing"
 )
 
+var testEnvironments = []protocol.GatewayEnvironment{{ID: "local", Name: "Local", BackendURL: "http://127.0.0.1:9580", Origins: []string{"http://localhost:5173"}}, {ID: "other", Name: "Other", BackendURL: "https://other.example", Origins: []string{"https://other.example"}}}
+
 func TestEnvironmentEndpointAuthorizesOnlyMappedTarget(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	calls := 0
-	h := NewEnvironmentHandler("https://backend.current.example", func(r Request) (*Job, error) {
+	h := NewEnvironmentHandler("https://backend.current.example", testEnvironments, func(r Request) (*Job, error) {
 		calls++
 		if r.Origin != "http://localhost:5173" {
 			t.Fatal(r.Origin)
@@ -64,7 +66,7 @@ func TestEnvironmentEndpointAuthorizesOnlyMappedTarget(t *testing.T) {
 
 func TestEnvironmentUpgradeIsNotSupported(t *testing.T) {
 	calls := 0
-	h := NewEnvironmentHandler("https://backend.current.example", func(req Request) (*Job, error) {
+	h := NewEnvironmentHandler("https://backend.current.example", testEnvironments, func(req Request) (*Job, error) {
 		calls++
 		if req.Token != "" || req.Action != "update_environment" || req.Origin != "http://localhost:5173" {
 			t.Fatal(req.Action)
@@ -111,7 +113,7 @@ func TestEnvironmentUpgradeIsNotSupported(t *testing.T) {
 }
 
 func TestReleaseEnvironmentDiscoveryAndSwitch(t *testing.T) {
-	envs := protocol.GatewayEnvironments()
+	envs := testEnvironments
 	if len(envs) < 2 {
 		t.Skip("protocol.GatewayEnvironments() has fewer than 2 environments")
 	}
@@ -123,7 +125,7 @@ func TestReleaseEnvironmentDiscoveryAndSwitch(t *testing.T) {
 		otherBackend := envs[(i+1)%len(envs)].BackendURL
 		t.Run(env.ID, func(t *testing.T) {
 			calls := 0
-			h := NewEnvironmentHandler("https://backend.current.example", func(r Request) (*Job, error) {
+			h := NewEnvironmentHandler("https://backend.current.example", testEnvironments, func(r Request) (*Job, error) {
 				calls++
 				if r.Backend != env.BackendURL || r.Origin != origin {
 					t.Fatalf("unexpected switch: %+v", r)
@@ -168,5 +170,18 @@ func TestReleaseEnvironmentDiscoveryAndSwitch(t *testing.T) {
 				t.Fatal(calls)
 			}
 		})
+	}
+}
+
+func TestEnvironmentEndpointRejectsMissingOrInvalidConfiguration(t *testing.T) {
+	for _, envs := range [][]protocol.GatewayEnvironment{nil, {{ID: "bad", Name: "Bad", BackendURL: "file://bad", Origins: []string{"http://localhost:5173"}}}} {
+		h := NewEnvironmentHandler("https://backend.example", envs, func(Request) (*Job, error) { t.Fatal("unexpected switch"); return nil, nil })
+		req := httptest.NewRequest("GET", "http://127.0.0.1/api/gateway/environment", nil)
+		req.Header.Set("Origin", "http://localhost:5173")
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, req)
+		if w.Code != 403 {
+			t.Fatal(w.Code, w.Body.String())
+		}
 	}
 }
