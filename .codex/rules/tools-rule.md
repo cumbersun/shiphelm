@@ -28,6 +28,25 @@ gh -R cumbersun/shiphelm pr checks <N> --json name,state,bucket
 - `gh pr checks` 仍有 pending 时退出码为 **8**，需结合 `--json` 的 `bucket`/`state` 判断；Verifier 不 checkout Worker 分支，不得由 Agent 自行 `gh pr merge` 或 `gh issue close`。自动合并仅经由 0-Token 门禁脚本 `scripts/shiphelm/automerge.py`（`shiphelm-automerge.timer` 已上线；缺 `VERIFIER_PR`/`VERIFIER_SHA` 的历史 PASS 卡片仍由维护者人工合并；见 [MultiCA 自动化工作流 §4.1](../../docs/automation/multica-workflow.md#41-角色职责精简三角色)）。
 - 不要打印 `gh auth token`；HTTPS 登录配置见 [开发指南](../../docs/development.md)。
 
+### 2.1 Git 凭据配置（Agent 必读，避免 `git` 命令 401/认证报错）
+
+本仓库远程为 `https://github.com/cumbersun/shiphelm.git`。Agent 在 MultiCA Run 内执行 `git push/pull/clone` 前，必须先完成 Git 凭据配置，否则会报 `could not read Username for 'https://github.com'` 或 401 错误。
+
+**推荐方式（HTTPS，复用 `gh` 登录态，无需 SSH 密钥）：**
+```bash
+gh auth setup-git
+```
+该命令会将 `gh` 的 GitHub token 配置为 Git 的凭据助手，后续 `git push/pull` 走 HTTPS 自动认证。
+
+**可选方式（SSH 密钥）：**
+```bash
+ssh-keygen -t ed25519 -C "agent@shiphelm"        # 生成密钥对（如未存在）
+gh ssh-key add ~/.ssh/id_ed25519.pub             # 将公钥上传到 GitHub 账号
+git remote set-url origin git@github.com:cumbersun/shiphelm.git  # 切换远程为 SSH
+```
+
+MultiCA Agent Run 内若 `gh` 已登录（`gh auth status` 显示 `✓ Logged in`），直接运行 `gh auth setup-git` 即可，无需额外处理 token。禁止将真实 token 明文写入脚本、日志或 Issue 评论。
+
 ## 3. MultiCA：`multica`（已安装，daemon 托管）
 
 仓库自动化任务编排以 `multica` 为准（workspace/project、Issue 状态与评论、Agent Run 与重跑、Workflow/Autopilot）。任务只操作当前 Run 绑定的 workspace，完整角色与流转见 [MultiCA 自动化工作流](../../docs/automation/multica-workflow.md)。
