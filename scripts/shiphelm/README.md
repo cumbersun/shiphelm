@@ -14,7 +14,8 @@ python3 scripts/shiphelm/arch_evolve.py status
 并发运行，并在 `.shiphelm-arch/state/` 保存基线和运行状态、在
 `.shiphelm-arch/logs/` 保存执行日志。`state/` 与 `logs/` 为本机状态，不应提交；
 复核报告写入 `.shiphelm-arch/reports/`。Agent 可在本轮 worktree 中编辑文件、执行
-Shell 命令，但不能推送分支、创建/合并 PR、修改 Issue 标签或发布 Issue 评论。
+Shell 命令；Agent 规范禁止推送分支、创建/合并 PR、修改 Issue 标签或发布 Issue
+评论。这些限制目前由 Agent 规范约束，不是操作系统级命令沙箱。
 有代码改动时保留 worktree 和分支；无代码改动且成功结束时只清理本轮新建的
 worktree/分支，不执行自动回滚。五天 systemd user timer 部署见
 [架构演进优化循环](../../docs/automation/architecture-evolution.md)。事件触发后续见

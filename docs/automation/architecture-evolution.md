@@ -10,10 +10,11 @@ python3 scripts/shiphelm/arch_evolve.py status
 ```
 
 OpenCode runs with `--auto` and the configured NVIDIA Magpie model. The
-dedicated agent may edit and run shell commands in that one worktree. It must
-follow repository and module `AGENTS.md` rules, and it cannot push, create or
-merge PRs, change Issue labels, or post GitHub/MultiCA comments. Changes and
-commits stay on the generated `arch/*` branch for review through the existing
+dedicated agent may edit and run shell commands in that one worktree. Its
+instructions prohibit pushing, creating or merging PRs, changing Issue labels,
+and posting GitHub/MultiCA comments; this is an agent policy, not an OS-level
+command sandbox. Hard isolation of external writes remains follow-up work.
+Changes and commits stay on the generated `arch/*` branch for review through the existing
 Worker → Verifier → AutoMerge flow. A clean controller checkout is not needed.
 
 The runner uses an exclusive file lock. It records the baseline and run state
