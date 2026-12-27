@@ -1,9 +1,11 @@
 package protocol
 
-import "strings"
+import (
+	"net/url"
+	"strings"
+)
 
-// GatewayEnvironment is an explicit trust mapping. Never derive a backend from
-// a browser-provided URL. Adding another environment requires reviewing this map.
+// GatewayEnvironment is deployment-controlled and never derived from a request.
 type GatewayEnvironment struct {
 	ID         string   `json:"id"`
 	Name       string   `json:"name"`
@@ -11,17 +13,32 @@ type GatewayEnvironment struct {
 	Origins    []string `json:"origins"`
 }
 
-func GatewayEnvironments() []GatewayEnvironment {
-	return []GatewayEnvironment{
-		{ID: "local", Name: "本地环境", BackendURL: "http://127.0.0.1:9580", Origins: []string{"http://localhost:5173", "http://127.0.0.1:5173", "http://127.0.0.1:5713"}},
-		{ID: "test", Name: "测试环境", BackendURL: "http://gate-aicp.test.halftrust.xyz", Origins: []string{"https://gate-codriver-test.gatexsecurity.com"}},
-		{ID: "pre", Name: "预发环境", BackendURL: "http://gate-codriver-pre.fulltrust.link", Origins: []string{"https://gate-codriver-pre.gatexsecurity.com"}},
-		{ID: "prod", Name: "生产环境", BackendURL: "http://gate-codriver.fulltrust.link", Origins: []string{"https://gate-codriver.gatexsecurity.com"}},
+// ValidGatewayEnvironments rejects ambiguous or invalid trust mappings as a whole.
+func ValidGatewayEnvironments(envs []GatewayEnvironment) bool {
+	ids, backends, origins := map[string]bool{}, map[string]bool{}, map[string]bool{}
+	for _, env := range envs {
+		u, err := url.Parse(env.BackendURL)
+		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Hostname() == "" || u.User != nil || u.Path != "" || u.RawQuery != "" || u.ForceQuery || u.Fragment != "" || strings.Contains(u.Host, "*") || strings.ContainsAny(env.BackendURL, "?#") || env.ID == "" || env.Name == "" || len(env.Origins) == 0 || ids[env.ID] || backends[env.BackendURL] {
+			return false
+		}
+		ids[env.ID], backends[env.BackendURL] = true, true
+		for _, origin := range env.Origins {
+			o, err := url.Parse(origin)
+			if err != nil || (o.Scheme != "http" && o.Scheme != "https") || o.Hostname() == "" || o.User != nil || o.Path != "" || o.RawQuery != "" || o.ForceQuery || o.Fragment != "" || strings.Contains(o.Host, "*") || strings.ContainsAny(origin, "?#") || origins[origin] {
+				return false
+			}
+			origins[origin] = true
+		}
 	}
+	return true
 }
-func GatewayEnvironmentForBackend(backend string) (GatewayEnvironment, bool) {
-	for _, env := range GatewayEnvironments() {
-		if strings.TrimRight(strings.TrimSpace(backend), "/") == env.BackendURL {
+
+func GatewayEnvironmentForBackend(envs []GatewayEnvironment, backend string) (GatewayEnvironment, bool) {
+	if !ValidGatewayEnvironments(envs) {
+		return GatewayEnvironment{}, false
+	}
+	for _, env := range envs {
+		if strings.TrimRight(backend, "/") == env.BackendURL {
 			return env, true
 		}
 	}
@@ -34,4 +51,17 @@ func (e GatewayEnvironment) AllowsOrigin(origin string) bool {
 		}
 	}
 	return false
+}
+
+// SameGatewayEnvironment compares the trusted mapping independently of origin order.
+func SameGatewayEnvironment(a, b GatewayEnvironment) bool {
+	if !ValidGatewayEnvironments([]GatewayEnvironment{a}) || !ValidGatewayEnvironments([]GatewayEnvironment{b}) || a.ID != b.ID || a.BackendURL != b.BackendURL || len(a.Origins) != len(b.Origins) {
+		return false
+	}
+	for _, origin := range a.Origins {
+		if !b.AllowsOrigin(origin) {
+			return false
+		}
+	}
+	return true
 }

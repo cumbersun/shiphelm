@@ -45,3 +45,5 @@ make clean
 - `BUILD_INFO`、`SHA256SUMS`
 
 > 交付前务必运行 `make clean` 清理 `bin/` 与 `dist/`，严禁将编译二进制或压缩包提交入仓。更多发布与公开容器构建说明见 [scripts/PUBLISH.md](scripts/PUBLISH.md)。
+
+多环境切换需要部署方显式配置双端映射；详见 [Gateway 环境切换配置](../../docs/architecture/gateway-environments.md)。

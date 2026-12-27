@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"gateai_aicp/apps/backend/internal/pkg/inspectionauth"
+	"gateai_aicp/packages/local-conversation-contract/protocol"
 
 	"github.com/google/uuid"
 	"github.com/zeromicro/go-zero/rest"
@@ -1901,6 +1902,7 @@ type CliInfoConf struct {
 
 // GatewayConf 本地网关配置（安装/卸载命令 + 版本控制）。
 type GatewayConf struct {
+	Environments []protocol.GatewayEnvironment `json:"Environments,optional"`
 	// Empty by default. Enable each Provider after its real CLI acceptance passes.
 	ProviderSetupProviders []string `json:"ProviderSetupProviders,optional"`
 	// BindExecutable 仅指定绑定命令的可执行文件，空值使用已安装的 codriver-gateway。

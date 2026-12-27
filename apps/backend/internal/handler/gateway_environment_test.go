@@ -8,6 +8,8 @@ import (
 	"gateai_aicp/apps/backend/internal/gatewaydevice"
 	"gateai_aicp/apps/backend/internal/svc"
 	"gateai_aicp/apps/backend/internal/types"
+	"gateai_aicp/packages/local-conversation-contract/protocol"
+	"github.com/zeromicro/go-zero/core/conf"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -15,8 +17,8 @@ import (
 )
 
 func TestGatewayEnvironmentConfigContract(t *testing.T) {
-	for _, backend := range []string{"http://127.0.0.1:9580", "http://gate-aicp.test.halftrust.xyz", "http://gate-codriver-pre.fulltrust.link", "http://gate-codriver.fulltrust.link"} {
-		env := gatewayEnvironmentConfig(config.GatewayConf{ConversationBackendURL: backend})
+	for _, backend := range []string{"http://127.0.0.1:9580", "https://backend.example"} {
+		env := gatewayEnvironmentConfig(config.GatewayConf{ConversationBackendURL: backend, Environments: []protocol.GatewayEnvironment{{ID: "test", Name: "Test", BackendURL: backend, Origins: []string{"https://web.example"}}}})
 		if env == nil || env.BackendURL != backend {
 			t.Fatal(env)
 		}
@@ -35,8 +37,8 @@ func TestGatewayEnvironmentConfigContract(t *testing.T) {
 
 func TestEnvironmentTokenDoesNotIssueForUnsupportedTarget(t *testing.T) {
 	service, _ := gatewaydevice.NewService("test-secret", installTokenMemoryStore{}, installDeviceRepository{})
-	for _, backend := range []string{"http://127.0.0.1:9580", "http://gate-codriver-pre.fulltrust.link", "http://gate-codriver.fulltrust.link", "https://pre.example"} {
-		ctx := &svc.ServiceContext{GatewayDevices: service, Config: config.Config{Gateway: config.GatewayConf{ConversationBackendURL: backend}}}
+	for _, backend := range []string{"http://127.0.0.1:9580", "https://pre.example"} {
+		ctx := &svc.ServiceContext{GatewayDevices: service, Config: config.Config{Gateway: config.GatewayConf{ConversationBackendURL: backend, Environments: []protocol.GatewayEnvironment{{ID: "test", Name: "Test", BackendURL: "http://127.0.0.1:9580", Origins: []string{"https://web.example"}}}}}}
 		req := httptest.NewRequest(http.MethodPost, "/api/execution/local-gateway/install-token?switch_environment=1", nil)
 		req = req.WithContext(context.WithValue(req.Context(), ctxkey.UserIDKey, "user-1"))
 		w := httptest.NewRecorder()
@@ -57,5 +59,16 @@ func TestEnvironmentTokenDoesNotIssueForUnsupportedTarget(t *testing.T) {
 		if _, ok := body.Data["gateway_id"]; !ok {
 			t.Fatal("missing binding snapshot")
 		}
+	}
+}
+
+func TestGatewayEnvironmentConfigLoadsYAML(t *testing.T) {
+	var cfg config.GatewayConf
+	raw := []byte("ConversationBackendURL: https://backend.example.com\nEnvironments:\n  - id: production\n    name: Production\n    backend_url: https://backend.example.com\n    origins:\n      - https://app.example.com\n")
+	if err := conf.LoadFromYamlBytes(raw, &cfg); err != nil {
+		t.Fatal(err)
+	}
+	if gatewayEnvironmentConfig(cfg) == nil {
+		t.Fatalf("%+v", cfg.Environments)
 	}
 }

@@ -174,7 +174,7 @@ func Start(cfg *config.Config) error {
 	// Sensitive management is gated by exact configured Origin plus an ephemeral nonce.
 	managementHandler := maintenance.NewHandler(append(append([]string{}, cfg.AllowedOrigins...), cfg.ConversationAllowedOrigins...), maintenance.Start)
 	mux.Handle("/api/gateway/maintenance", managementHandler)
-	mux.Handle("/api/gateway/environment", maintenance.NewEnvironmentHandler(cfg.BackendURL, maintenance.Start))
+	mux.Handle("/api/gateway/environment", maintenance.NewEnvironmentHandler(cfg.BackendURL, cfg.Environments, maintenance.Start))
 
 	// 网关管理接口
 	mux.HandleFunc("/api/gateway/status", gwHandler.HandleStatus)

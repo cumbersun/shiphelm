@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"gateai_aicp/apps/local-gateway/pkg/version"
+	"gateai_aicp/packages/local-conversation-contract/protocol"
 )
 
 // BackendClient calls the backend AICP API.
@@ -95,10 +96,11 @@ func (c *BackendClient) GetLatestVersion(ctx context.Context) (*VersionInfo, err
 
 // GatewayConfig returned from GET /api/gateway/config.
 type GatewayConfig struct {
-	GatewayURL       string `json:"gateway_url"`
-	InstallCommand   string `json:"install_command"`
-	UninstallCommand string `json:"uninstall_command"`
-	DownloadDir      string `json:"download_dir,omitempty"`
+	Environment      *protocol.GatewayEnvironment `json:"environment"`
+	GatewayURL       string                       `json:"gateway_url"`
+	InstallCommand   string                       `json:"install_command"`
+	UninstallCommand string                       `json:"uninstall_command"`
+	DownloadDir      string                       `json:"download_dir,omitempty"`
 }
 
 // GetGatewayConfig fetches gateway configuration from the backend.

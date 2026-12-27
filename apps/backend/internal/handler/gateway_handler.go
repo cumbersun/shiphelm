@@ -92,6 +92,7 @@ func GetInternalGatewayConfigHandler(svcCtx *svc.ServiceContext) http.HandlerFun
 			Code:    http.StatusOK,
 			Message: "success",
 			Data: types.GatewayConfigData{
+				Environment:      gatewayEnvironmentConfig(gatewayConfig),
 				LatestVersion:    gatewayConfig.CliInfoConf.LatestVersion,
 				FatalVersion:     gatewayConfig.CliInfoConf.FatalVersion,
 				UpdateCommand:    buildGatewayUpdateCommand(gatewayConfig),
@@ -280,7 +281,7 @@ func gatewayEnvironmentConfig(cfg config.GatewayConf) *protocol.GatewayEnvironme
 	if cfg.BindConfigFile != "" {
 		return nil
 	}
-	env, ok := protocol.GatewayEnvironmentForBackend(cfg.ConversationBackendURL)
+	env, ok := protocol.GatewayEnvironmentForBackend(cfg.Environments, cfg.ConversationBackendURL)
 	if !ok {
 		return nil
 	}

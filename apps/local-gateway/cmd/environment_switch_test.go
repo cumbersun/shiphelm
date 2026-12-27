@@ -14,7 +14,7 @@ import (
 )
 
 func TestSwitchConfigPreservesUnrelatedSettings(t *testing.T) {
-	target, _ := protocol.GatewayEnvironmentForBackend("http://127.0.0.1:9580")
+	target := protocol.GatewayEnvironment{ID: "local", Name: "Local", BackendURL: "http://127.0.0.1:9580", Origins: []string{"http://localhost:5173"}}
 	b, err := environmentConfig([]byte(`{"BackendURL":"old","backend_url":"old","Port":18082,"WorkingDir":"/work","custom":{"keep":true}}`), target)
 	if err != nil {
 		t.Fatal(err)
@@ -42,7 +42,7 @@ func (s *environmentMemoryStore) Save(_ context.Context, c device.Credentials) e
 	return nil
 }
 func TestEnvironmentSwitchWritesConfigOnlyAfterBindingAndRestoresOnFailure(t *testing.T) {
-	for _, fail := range []string{"", "existing", "busy", "bind", "start", "verify", "missing-credentials", "mismatched-credentials"} {
+	for _, fail := range []string{"", "existing", "busy", "bind", "start", "verify", "missing-credentials", "mismatched-credentials", "mismatched-environment"} {
 		t.Run(fail, func(t *testing.T) {
 			t.Setenv("HOME", t.TempDir())
 			os.MkdirAll(managementDir(), 0700)
@@ -64,6 +64,13 @@ func TestEnvironmentSwitchWritesConfigOnlyAfterBindingAndRestoresOnFailure(t *te
 			}
 			binds, starts := 0, 0
 			runtime := environmentRuntime{store: store,
+				environment: func(context.Context) (*client.GatewayConfig, error) {
+					origins := []string{req.Origin}
+					if fail == "mismatched-environment" {
+						origins = []string{"https://other.example"}
+					}
+					return &client.GatewayConfig{Environment: &protocol.GatewayEnvironment{ID: "local", Name: "Local", BackendURL: req.Backend, Origins: origins}}, nil
+				},
 				prepare: func() error {
 					if fail == "busy" {
 						return errors.New("busy")
@@ -101,7 +108,7 @@ func TestEnvironmentSwitchWritesConfigOnlyAfterBindingAndRestoresOnFailure(t *te
 				},
 			}
 			job := &maintenance.Job{}
-			err := switchGatewayEnvironmentWithRuntime(req, job, work, path, config.Config{BackendURL: "https://backend.current.example", Port: 18082}, true, func(string) {}, runtime)
+			err := switchGatewayEnvironmentWithRuntime(req, job, work, path, config.Config{BackendURL: "https://backend.current.example", Port: 18082, Environments: []protocol.GatewayEnvironment{{ID: "local", Name: "Local", BackendURL: req.Backend, Origins: []string{req.Origin}}}}, true, func(string) {}, runtime)
 			if (err != nil) != (fail != "" && fail != "existing" && fail != "missing-credentials" && fail != "mismatched-credentials") {
 				t.Fatal(err)
 			}
@@ -116,7 +123,7 @@ func TestEnvironmentSwitchWritesConfigOnlyAfterBindingAndRestoresOnFailure(t *te
 					t.Fatal(string(b), job)
 				}
 			}
-			if (fail == "busy") && binds != 0 {
+			if (fail == "busy" || fail == "mismatched-environment") && binds != 0 {
 				t.Fatal("consumed binding before preflight")
 			}
 			if (fail == "start" || fail == "verify") && (store.credentials.GatewayID != "target-device" || starts != 2) {

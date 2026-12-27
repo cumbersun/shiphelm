@@ -3,6 +3,7 @@ package config
 import (
 	"errors"
 	"fmt"
+	"gateai_aicp/packages/local-conversation-contract/protocol"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -22,12 +23,13 @@ const (
 
 // Config 本地网关配置结构，对应 etc/gateway.example.yaml 或 ~/.shiphelm-gateway/config.json。
 type Config struct {
-	Name                       string   `json:",optional"`
-	Host                       string   `json:",default=127.0.0.1"`
-	Port                       int      `json:",default=18082"`
-	BackendURL                 string   `json:",optional"`
-	AllowedOrigins             []string `json:",optional"`
-	ConversationAllowedOrigins []string `json:",optional"`
+	Environments               []protocol.GatewayEnvironment `json:",optional"`
+	Name                       string                        `json:",optional"`
+	Host                       string                        `json:",default=127.0.0.1"`
+	Port                       int                           `json:",default=18082"`
+	BackendURL                 string                        `json:",optional"`
+	AllowedOrigins             []string                      `json:",optional"`
+	ConversationAllowedOrigins []string                      `json:",optional"`
 	// Explicit per-provider rollout; empty preserves the existing manual flow.
 	ProviderSetupProviders []string  `json:",optional"`
 	WorkingDir             string    `json:",optional"`
@@ -84,6 +86,9 @@ func (c *Config) Validate() error {
 		return errors.New("配置为空")
 	}
 
+	if !protocol.ValidGatewayEnvironments(c.Environments) {
+		return errors.New("Environments 配置无效")
+	}
 	host := strings.TrimSpace(c.Host)
 	if host != DefaultHost {
 		return fmt.Errorf("Host 必须严格绑定 loopback 地址 %s（当前为 %q）", DefaultHost, c.Host)

@@ -14,3 +14,5 @@
 | TD-11 | P1 | 自动化开发护栏尚未闭合：`.github/workflows/pr-checks.yml` 中 `mcp-server` 作业未隔离 workspace 导致受 `apps/frontend` 私有依赖牵连失败（当前阻塞 #3 / PR #4）；缺少可本地复用的卫生扫描脚本与激活的 Git Hooks（pre-commit / commit-msg）。 | PR CI 中 `mcp-server` 与未完成改造的前端私有依赖隔离；建立可本地及 CI 复用的卫生扫描、断链与依赖边界检查脚本及 Git Hooks。 |
 
 发现新的首发阻断时补充最小条目和可验证退出条件；不把已完成历史工作留在本表。应用自身已有的代码债务若不影响 v0.1，不在此汇总。
+
+Gateway 环境切换配置与双端校验见 [Gateway 环境切换配置](architecture/gateway-environments.md)；Linux/Windows 实机验收仍归 TD-04。

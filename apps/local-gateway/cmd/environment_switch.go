@@ -51,11 +51,12 @@ func writeEnvironmentConfig(path string, body []byte) error {
 }
 func switchGatewayEnvironment(req maintenance.Request, job *maintenance.Job, work, path string, cfg config.Config, running bool, phase func(string)) error {
 	return switchGatewayEnvironmentWithRuntime(req, job, work, path, cfg, running, phase, environmentRuntime{
-		store:   device.NewCredentialStore(req.Backend),
-		prepare: func() error { _, err := lifecycle.Request(managementDir(), http.MethodPost, "/prepare"); return err },
-		stop:    func() error { return stopManaged(path, cfg.Port, io.Discard) },
-		start:   func() error { return startManaged(path, cfg.Port, io.Discard) },
-		version: client.NewBackendClient(req.Backend, 10*time.Second).GetLatestVersion,
+		store:       device.NewCredentialStore(req.Backend),
+		prepare:     func() error { _, err := lifecycle.Request(managementDir(), http.MethodPost, "/prepare"); return err },
+		stop:        func() error { return stopManaged(path, cfg.Port, io.Discard) },
+		start:       func() error { return startManaged(path, cfg.Port, io.Discard) },
+		version:     client.NewBackendClient(req.Backend, 10*time.Second).GetLatestVersion,
+		environment: client.NewBackendClient(req.Backend, 10*time.Second).GetGatewayConfig,
 		bind: func(ctx context.Context, previousBackend, backend, token string) error {
 			name, _ := os.Hostname()
 			_, err := (device.BindClient{HTTP: &http.Client{Timeout: 15 * time.Second}, Store: device.NewCredentialStore(backend), PreviousBackendURL: previousBackend, ExpectedGatewayID: &req.GatewayID}).Bind(ctx, backend, token, name, runtime.GOARCH)
@@ -77,12 +78,13 @@ type environmentRuntime struct {
 	store                        device.CredentialStore
 	prepare, stop, start, verify func() error
 	version                      func(context.Context) (*client.VersionInfo, error)
+	environment                  func(context.Context) (*client.GatewayConfig, error)
 	bind                         func(context.Context, string, string, string) error
 }
 
 func switchGatewayEnvironmentWithRuntime(req maintenance.Request, job *maintenance.Job, work, path string, cfg config.Config, running bool, phase func(string), runtime environmentRuntime) error {
 
-	target, ok := protocol.GatewayEnvironmentForBackend(req.Backend)
+	target, ok := protocol.GatewayEnvironmentForBackend(cfg.Environments, req.Backend)
 	if !ok || !target.AllowsOrigin(req.Origin) || req.Token == "" {
 		return errors.New("环境切换请求不可信，请从目标环境重新连接")
 	}
@@ -108,6 +110,10 @@ func switchGatewayEnvironmentWithRuntime(req maintenance.Request, job *maintenan
 				if e := runtime.prepare(); e != nil {
 					return fmt.Errorf("请先完成运行中的任务再连接：%w", e)
 				}
+			}
+			remote, e := runtime.environment(context.Background())
+			if e != nil || remote == nil || remote.Environment == nil || !protocol.SameGatewayEnvironment(*remote.Environment, target) {
+				return errors.New("目标环境配置不一致，未切换")
 			}
 			info, e := runtime.version(context.Background())
 			if e != nil {

@@ -56,3 +56,5 @@
 - Backend Dockerfile（`golang:1.24-alpine` / `alpine:3.21`）与 Frontend Dockerfile（`node:22-alpine` / `nginx:1.28-alpine`，且 `apps/frontend/nginx.conf` 已移除 `/internal/` Inner 代理及旧 Console/企业路径、反代上游收口至 `api:3460`）均已公开化；其余未随 v0.1 启用的可选应用（如 `event-consumer` 等）Dockerfile 仍留待后续分批脱敏处理。
 
 修复认证、权限、Gateway loopback、MCP 凭据或默认出站行为时，按根及模块 `AGENTS.md` 的安全门禁补回归验证。安全漏洞请通过 [SECURITY.md](../SECURITY.md) 中声明的私密披露入口报告。
+
+Gateway 环境切换默认关闭；部署方显式配置双端映射并保护到 Backend 的连接。请求 Origin 必须精确匹配，目标配置缺失、非法或不一致时拒绝切换。配置方法和边界见 [Gateway 环境切换配置](architecture/gateway-environments.md)。
