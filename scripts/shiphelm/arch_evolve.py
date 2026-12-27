@@ -16,7 +16,15 @@ import sys
 import time
 import uuid
 
-from _multica_common import DEFAULT_PROJECT, DEFAULT_REPO, multica_json, resolve_project_id, unwrap_list
+from _multica_common import (
+    DEFAULT_PROJECT,
+    DEFAULT_REPO,
+    TASK_LABELS,
+    has_verifier_pass_since_last_handover,
+    multica_json,
+    resolve_project_id,
+    unwrap_list,
+)
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 STATE_DIR = ROOT / ".shiphelm-arch" / "state"
@@ -327,6 +335,34 @@ def find_or_create_multica(issue_number: int, run_id: str, report: str, state: d
     return str(issue["id"])
 
 
+def ensure_gh_task_label(issue_number: int, target: str) -> None:
+    issue = json.loads(
+        external(
+            [
+                "gh", "-R", DEFAULT_REPO, "issue", "view", str(issue_number),
+                "--json", "state,labels",
+            ]
+        )
+    )
+    if issue.get("state") != "OPEN":
+        raise RuntimeError(f"优化子 Issue 已关闭，无法设置交接标签: #{issue_number}")
+    existing = {
+        str(label.get("name"))
+        for label in issue.get("labels", [])
+        if isinstance(label, dict) and label.get("name")
+    }
+    if target not in TASK_LABELS:
+        raise RuntimeError(f"非法 task label: {target}")
+    if target not in existing:
+        external(
+            ["gh", "-R", DEFAULT_REPO, "issue", "edit", str(issue_number), "--add-label", target]
+        )
+    for label in sorted((existing & set(TASK_LABELS)) - {target}):
+        external(
+            ["gh", "-R", DEFAULT_REPO, "issue", "edit", str(issue_number), "--remove-label", label]
+        )
+
+
 def handoff_cycle(state: dict[str, object]) -> None:
     run_id = str(state["loop_id"])
     worktree = pathlib.Path(str(state["worktree"]))
@@ -391,18 +427,33 @@ def handoff_cycle(state: dict[str, object]) -> None:
     pr = find_or_create_pr(run_id, branch, issue_number, state)
     multica_id = find_or_create_multica(issue_number, run_id, report, state)
 
-    external(
-        [
-            "gh", "-R", DEFAULT_REPO, "issue", "edit", str(issue_number),
-            "--add-label", "task-agent-doing",
-            "--remove-label", "task-todo,task-reviewing,task-blocked,task-failed",
-        ]
+    mc_state = multica_json(["issue", "get", multica_id, "--fields", "id,status"])
+    comments = unwrap_list(
+        multica_json(["issue", "comment", "list", multica_id]), "comments", "items"
     )
+    passed_before_resume = (
+        isinstance(mc_state, dict)
+        and mc_state.get("status") == "in_review"
+        and has_verifier_pass_since_last_handover(comments)
+    )
+    active_before_resume = (
+        unwrap_list(
+            multica_json(["issue", "runs", multica_id, "--active"]), "runs", "tasks", "items"
+        )
+        if passed_before_resume
+        else []
+    )
+    if not passed_before_resume:
+        ensure_gh_task_label(issue_number, "task-agent-doing")
+    elif not active_before_resume:
+        ensure_gh_task_label(issue_number, "task-reviewing")
+
     comment = (
         f"ARCH_OPTIMIZER_HANDOFF: cycle={run_id}\n"
         f"PR: #{pr['number']} ({pr['url']})\n"
-        f"BASE_SHA: {state['baseline_commit']}\n"
-        f"HEAD_SHA: {state['head_commit']}\n"
+        f"base_sha: {state['baseline_commit']}\n"
+        f"head_sha: {state['head_commit']}\n"
+        f"pr_number: #{pr['number']}\n"
         f"branch: {branch}\n"
         "The MultiCA issue is entering `in_review`; the GitHub label remains `task-agent-doing` while Verifier runs.\n"
         "Verifier PASS is responsible for moving it to `task-reviewing`."
@@ -412,9 +463,17 @@ def handoff_cycle(state: dict[str, object]) -> None:
         ["multica", "issue", "comment", "add", multica_id, "--content-stdin", "--idempotency-key", handoff_key],
         input_text=comment,
     )
-    mc_state = multica_json(["issue", "get", multica_id, "--fields", "id,status"])
     if not isinstance(mc_state, dict) or mc_state.get("status") != "in_review":
         external(["multica", "issue", "status", multica_id, "in_review"])
+    comments = unwrap_list(
+        multica_json(["issue", "comment", "list", multica_id]), "comments", "items"
+    )
+    if has_verifier_pass_since_last_handover(comments):
+        active = unwrap_list(
+            multica_json(["issue", "runs", multica_id, "--active"]), "runs", "tasks", "items"
+        )
+        if not active:
+            ensure_gh_task_label(issue_number, "task-reviewing")
     handoff["status"] = "in_review"
     handoff["github_issue_number"] = issue_number
     handoff["pr_number"] = pr["number"]
