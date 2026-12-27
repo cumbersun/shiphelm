@@ -4,12 +4,6 @@ import path from 'path';
 import { createWebProBootstrapScript } from './src/lib/webpro/bootstrap';
 import { createDocumentTitleScript } from './src/utils/documentTitle';
 
-const CDN_HOSTS: Record<string, string> = {
-    test: 'https://gate-codriver-test.gatexsecurity.com/',
-    prod: 'https://gate-codriver.gatexsecurity.com/',
-    pre: 'https://gate-codriver-pre.gatexsecurity.com/',
-};
-
 function getNodeModulePackageName(id: string) {
     const normalizedId = id.replace(/\\/g, '/');
     const nodeModulesIndex = normalizedId.lastIndexOf('/node_modules/');
@@ -64,20 +58,8 @@ function resolveBuildTimeCst(): string {
 export default defineConfig(({ mode }) => {
     const env = loadEnv(mode, process.cwd(), '');
     const buildEnv = process.env.env?.trim();
-    const buildLane = process.env.lane?.trim();
     const buildNumber = process.env.BUILD_NUMBER?.trim();
-    const cdnEnv = buildEnv === 'production' ? 'prod' : buildEnv;
-    const cdnHost = cdnEnv ? CDN_HOSTS[cdnEnv] : undefined;
-    const cdnPath =
-        buildEnv && buildNumber
-            ? buildEnv === 'pre' || buildEnv === 'prod' || buildEnv === 'production'
-                ? `${cdnEnv}-${buildNumber}`
-                : buildLane
-                  ? `${buildLane}-${buildEnv}-${buildNumber}`
-                  : undefined
-            : undefined;
-
-    const base = cdnHost && cdnPath ? `${cdnHost}cdn/fe/${cdnPath}/` : undefined;
+    const base = env.VITE_ASSET_BASE_URL?.trim() || '/';
     return {
         base,
         plugins: [react(), {
@@ -177,28 +159,9 @@ export default defineConfig(({ mode }) => {
             },
         },
         server: {
-            host: 'dev.gatexsecurity.com',
-            allowedHosts: ['.gatexsecurity.com'],
-            proxy: {
-                '/api': {
-                    target: env.VITE_API_PROXY_TARGET || 'https://gate-aicp-dev.gatexsecurity.com',
-                    changeOrigin: true,
-                    cookieDomainRewrite: { '*': '.gatexsecurity.com' },
-                    rewrite: (path) => path.replace(/^\/api/, '/api'),
-                    bypass(req, res, options) {
-                        const proxyUrl = new URL(options.rewrite ? options.rewrite(req.url || '') : (req.url || ''), (options.target) as string)?.href || '';
-                        console.log(proxyUrl);
-                        req.headers['x-req-proxyUrl'] = proxyUrl;
-                        res?.setHeader('x-res-proxyUrl', proxyUrl);
-                    },
-                },
-                // T2：limen 对话链路走 backend 薄代理（现为 /api/abee/limen/*，T1），
-                // 已并入上面 '/api' 代理规则（同一个后端 + cookieDomainRewrite），无需独立条目。
-                '/ai': {
-                    target: 'http://localhost:3001',
-                    changeOrigin: true,
-                },
-            },
+            proxy: env.VITE_API_PROXY_TARGET?.trim() ? {
+                '/api': { target: env.VITE_API_PROXY_TARGET.trim(), changeOrigin: true },
+            } : undefined,
         },
     };
 });

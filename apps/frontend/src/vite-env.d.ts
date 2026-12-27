@@ -11,6 +11,8 @@ interface ImportMetaEnv {
     readonly VITE_API_BASE_URL?: string;
     readonly VITE_APP_ENV?: string;
     readonly VITE_API_PROXY_TARGET?: string;
+    readonly VITE_ASSET_BASE_URL?: string;
+    readonly VITE_DESKTOP_RELEASE_ENV?: string;
     /** 本地工具面板走查 mock：假装本地代理已连通并装好工具 */
     readonly VITE_LOCAL_TOOLS_MOCK?: string;
     /** 为 false 时关闭 Agent 入口（悬浮球 / Overlay / 引导） */

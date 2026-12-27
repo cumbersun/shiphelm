@@ -4,7 +4,6 @@ import {
     buildTransflowCreateUrl,
     DEFAULT_TRANSFLOW_CREATE_PAGE_URL,
     isSafeExternalHttpUrl,
-    LOCAL_REQUIREMENT_PUBLIC_ORIGIN,
     resolveTranslationOrderId,
     resolveTransflowRequirementUrl,
     resolveTransflowIntegrationReadiness,
@@ -27,25 +26,10 @@ test('builds the Transflow create link with only requirement link and source enu
     assert.equal(result.searchParams.has('taskName'), false);
 });
 
-test('uses the current Transflow task page as the default create entry', () => {
-    assert.equal(
-        DEFAULT_TRANSFLOW_CREATE_PAGE_URL,
-        'https://trans-flow.halftrust.xyz/flow-zh/translation-tasks',
-    );
-});
-
-test('replaces only the origin of a local requirement URL with the Codrive pre-release origin', () => {
-    assert.equal(LOCAL_REQUIREMENT_PUBLIC_ORIGIN, 'https://gate-codriver-pre.gatexsecurity.com');
-    assert.equal(
-        resolveTransflowRequirementUrl(
-            'http://localhost.gatexsecurity.com:5173/project-space/requirements/req-1?spaceId=space-1#translation',
-        ),
-        'https://gate-codriver-pre.gatexsecurity.com/project-space/requirements/req-1?spaceId=space-1#translation',
-    );
-    assert.equal(
-        resolveTransflowRequirementUrl('https://gate-codriver.gatexsecurity.com/project-space/requirements/req-1'),
-        'https://gate-codriver.gatexsecurity.com/project-space/requirements/req-1',
-    );
+test('defaults to no create URL and preserves local requirement URLs', () => {
+    assert.equal(DEFAULT_TRANSFLOW_CREATE_PAGE_URL, '');
+    const url = 'http://localhost:5173/project-space/requirements/req-1?spaceId=space-1#translation';
+    assert.equal(resolveTransflowRequirementUrl(url), url);
 });
 
 test('only opens valid http or https detail links', () => {
@@ -67,6 +51,10 @@ test('keeps BFF requests enabled and gates only the external create entry by con
         apiReady: true,
         createReady: false,
     });
+    assert.equal(resolveTransflowIntegrationReadiness({
+        createPageUrl: 'javascript:alert(1)',
+        sourceCode: '10',
+    }).createReady, false);
     assert.deepEqual(resolveTransflowIntegrationReadiness({
         createPageUrl: 'https://trans-flow.example.com/flow-zh/translation-tasks',
         sourceCode: '10',
@@ -79,7 +67,7 @@ test('keeps BFF requests enabled and gates only the external create entry by con
 test('resolves a Transflow order ID from either an ID or a detail URL', () => {
     assert.equal(resolveTranslationOrderId('  6a90e9fb55ffe40c151b0c1d  '), '6a90e9fb55ffe40c151b0c1d');
     assert.equal(
-        resolveTranslationOrderId('https://trans-flow.halftrust.xyz/flow-zh/translation-tasks/terms?taskId=6a90e9fb55ffe40c151b0c1d&type=1'),
+        resolveTranslationOrderId('https://trans-flow.example.com/flow-zh/translation-tasks/terms?taskId=6a90e9fb55ffe40c151b0c1d&type=1'),
         '6a90e9fb55ffe40c151b0c1d',
     );
     assert.equal(
@@ -91,5 +79,5 @@ test('resolves a Transflow order ID from either an ID or a detail URL', () => {
         'tf_9002',
     );
     assert.equal(resolveTranslationOrderId('https://transflow.example.com/translation-tasks'), null);
-    assert.equal(resolveTranslationOrderId('https://trans-flow.halftrust.xyz/flow-zh/translation-tasks/terms'), null);
+    assert.equal(resolveTranslationOrderId('https://trans-flow.example.com/flow-zh/translation-tasks/terms'), null);
 });
