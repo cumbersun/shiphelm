@@ -79,6 +79,11 @@ jobs:
           make -n build
           make -n run-local
 
+      - name: Test architecture optimizer runner
+        working-directory: scripts/shiphelm
+        shell: bash
+        run: python3 -W error -m unittest test_arch_evolve.py
+
   go-packages:
     name: Shared Go Packages
     needs: detect-changes

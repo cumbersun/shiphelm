@@ -2,7 +2,7 @@
 
 ## 架构优化循环
 
-先更新 `origin/main`，再从它创建干净的 `arch/*` 工作分支，运行一个受控优化周期：
+先更新 `origin/main`，再从它创建干净的 `arch/*` 工作分支；在交互式终端运行一个受控优化周期：
 
 ```bash
 python3 scripts/shiphelm/arch_evolve.py run
@@ -12,10 +12,10 @@ python3 scripts/shiphelm/arch_evolve.py status
 入口使用 `.opencode/agents/shiphelm-arch-evolve.md`，通过文件锁拒绝
 并发运行，并在 `.shiphelm-arch/state/` 保存基线和运行状态、在
 `.shiphelm-arch/logs/` 保存执行日志。`state/` 与 `logs/` 为本机状态，不应提交；
-复核报告写入 `.shiphelm-arch/reports/`。此专用 Agent 可读写仓库文件并运行
-Shell 命令，但不能使用网页、搜索或技能工具；Prompt 禁止 GitHub 写操作。入口
-不会带 `--auto` 启动、自动回滚改动、推送分支、发布 Issue 评论或合并 PR。
-定时执行暂不启用，需先在目标机器验证权限与运行环境。
+复核报告写入 `.shiphelm-arch/reports/`。此专用 Agent 可读写仓库文件；每条
+Shell 命令都由 OpenCode 逐次询问，且不能使用网页、搜索或技能工具。入口拒绝
+非交互调用，不带 `--auto` 启动；Agent 不推送分支、发布 Issue 评论或合并 PR。
+自动回滚与定时/事件触发尚未实现，后续工作见 Issue #97。
 模型默认使用 `magpie/nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b`，可用
 `SHIPHELM_ARCH_MODEL` 覆盖。
 

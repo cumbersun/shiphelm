@@ -1,3 +1,4 @@
+import io
 import tempfile
 import unittest
 from pathlib import Path
@@ -53,6 +54,13 @@ class ArchEvolveTests(unittest.TestCase):
             path = Path(temp_dir) / "state.json"
             arch_evolve.write_json(path, {"status": "running"})
             self.assertEqual(path.read_text(encoding="utf-8"), '{\n  "status": "running"\n}\n')
+
+    def test_run_requires_interactive_terminal(self):
+        with (
+            patch.object(arch_evolve.sys, "stdin", io.StringIO("")),
+            patch.object(arch_evolve.sys, "stdout", io.StringIO()),
+        ):
+            self.assertEqual(arch_evolve.command_run(), 2)
 
 
 if __name__ == "__main__":

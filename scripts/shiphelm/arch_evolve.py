@@ -9,6 +9,8 @@ import fcntl
 import json
 import os
 import pathlib
+import shlex
+import shutil
 import subprocess
 import sys
 import time
@@ -109,6 +111,12 @@ def command_status() -> int:
 
 
 def command_run() -> int:
+    if not sys.stdin.isatty() or not sys.stdout.isatty():
+        print("run 需要交互式终端，以便逐次审批 Agent 的 Shell 命令。", file=sys.stderr)
+        return 2
+    if shutil.which("script") is None:
+        print("缺少 script 命令，无法保留交互审批与运行日志。", file=sys.stderr)
+        return 2
     STATE_DIR.mkdir(parents=True, exist_ok=True)
     LOG_DIR.mkdir(parents=True, exist_ok=True)
     REPORT_DIR.mkdir(parents=True, exist_ok=True)
@@ -149,13 +157,21 @@ def command_run() -> int:
         "repository AGENTS.md rules. Record the report and state. Do not start "
         "another cycle."
     )
-    cmd = ["opencode", "run", "--dir", str(ROOT), "--agent", AGENT, "--model", MODEL, prompt]
+    cmd = ["opencode", "run", "--interactive", "--dir", str(ROOT), "--agent", AGENT, "--model", MODEL, prompt]
+    terminal_cmd = [
+        "script",
+        "--quiet",
+        "--flush",
+        "--return",
+        "--command",
+        shlex.join(cmd),
+        str(log_path),
+    ]
     print(f"Run: {run_id}\nBranch: {baseline['branch']}\nLog: {log_path}")
     started_clock = time.monotonic()
     runner_exit_code = 127
     try:
-        with log_path.open("w", encoding="utf-8") as log:
-            proc = subprocess.run(cmd, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT, check=False)
+        proc = subprocess.run(terminal_cmd, cwd=ROOT, check=False)
         runner_exit_code = proc.returncode
     except KeyboardInterrupt:
         runner_exit_code = 130
