@@ -33,8 +33,8 @@ runner does not automatically roll back changes.
 
 The user systemd timer is defined in
 `deploy/systemd/user/shiphelm-arch-evolve.{service,timer}`. It runs first five
-days after activation, then five days after each completed cycle. Install and
-enable it with:
+days after activation, then every five days measured from each service start.
+Install and enable it with:
 
 ```bash
 install -Dm644 deploy/systemd/user/shiphelm-arch-evolve.service \
