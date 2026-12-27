@@ -62,3 +62,9 @@ __pycache__/
 .shiphelm-arch/logs/
 .shiphelm-arch/reports/
 .shiphelm-arch/worktrees/
+
+# Runtime artifacts that must not enter MultiCA task worktree
+.claude/
+.agents/skills/claude-to-im/
+.shiphelm-optimizer/
+skills-lock.json
