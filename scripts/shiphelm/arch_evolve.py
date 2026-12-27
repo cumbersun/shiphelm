@@ -9,11 +9,14 @@ import fcntl
 import json
 import os
 import pathlib
+import re
 import shutil
 import subprocess
 import sys
 import time
 import uuid
+
+from _multica_common import DEFAULT_PROJECT, DEFAULT_REPO, multica_json, resolve_project_id, unwrap_list
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 STATE_DIR = ROOT / ".shiphelm-arch" / "state"
@@ -26,6 +29,7 @@ MODEL = os.environ.get(
     "SHIPHELM_ARCH_MODEL",
     "magpie/nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b",
 )
+PARENT_ISSUE = int(os.environ.get("SHIPHELM_ARCH_PARENT_ISSUE", "89"))
 
 
 def now() -> dt.datetime:
@@ -132,6 +136,293 @@ def cleanup_no_code_worktree(repo: pathlib.Path, branch: str) -> None:
     git("branch", "-D", branch)
 
 
+def external(
+    args: list[str], *, cwd: pathlib.Path = ROOT, input_text: str | None = None
+) -> str:
+    proc = subprocess.run(args, cwd=cwd, text=True, input=input_text, capture_output=True, check=False)
+    if proc.returncode:
+        raise RuntimeError(proc.stderr.strip() or proc.stdout.strip() or f"{args[0]} failed")
+    return proc.stdout.strip()
+
+
+def save_run_state(state: dict[str, object]) -> None:
+    write_json(STATE_DIR / "last-run.json", state)
+
+
+def find_or_create_issue(run_id: str, report: str, state: dict[str, object]) -> int:
+    title = f"Architecture optimization cycle {run_id}"
+    recorded = state.get("handoff")
+    handoff = recorded if isinstance(recorded, dict) else {}
+    if handoff.get("issue_number"):
+        return int(handoff["issue_number"])
+
+    matches = json.loads(
+        external(
+            [
+                "gh", "-R", DEFAULT_REPO, "issue", "list", "--state", "all",
+                "--search", f'in:title "{run_id}"', "--json", "number,title,state", "--limit", "20",
+            ]
+        )
+        or "[]"
+    )
+    exact = [item for item in matches if item.get("title") == title]
+    if len(exact) > 1:
+        raise RuntimeError(f"发现多个同名优化 Issue，拒绝继续: {title}")
+    if exact:
+        if exact[0].get("state") != "OPEN":
+            raise RuntimeError(f"优化 Issue 已关闭，拒绝复用: #{exact[0]['number']}")
+        issue_number = int(exact[0]["number"])
+    else:
+        body = (
+            f"Parent issue: #{PARENT_ISSUE}\n\n"
+            f"Architecture optimization cycle `{run_id}`.\n\n"
+            f"Baseline commit: `{state['baseline_commit']}`\n"
+            f"Candidate branch: `{state['branch']}`\n"
+            f"Candidate head: `{state['head_commit']}`\n\n"
+            "## Cycle report\n\n"
+            f"{report}\n"
+        )
+        url = external(
+            [
+                "gh", "-R", DEFAULT_REPO, "issue", "create", "--title", title,
+                "--parent", str(PARENT_ISSUE), "--label", "enhancement", "--body-file", "-",
+            ],
+            input_text=body,
+        )
+        match = re.search(r"/issues/(\d+)(?:$|[?#])", url)
+        if not match:
+            raise RuntimeError(f"无法解析优化子 Issue 编号: {url}")
+        issue_number = int(match.group(1))
+    handoff["issue_number"] = issue_number
+    state["handoff"] = handoff
+    save_run_state(state)
+    return issue_number
+
+
+def find_or_create_pr(run_id: str, branch: str, issue_number: int, state: dict[str, object]) -> dict[str, object]:
+    handoff = state.get("handoff")
+    if not isinstance(handoff, dict):
+        handoff = {}
+    if handoff.get("pr_number"):
+        return {"number": int(handoff["pr_number"]), "url": str(handoff["pr_url"])}
+
+    prs = json.loads(
+        external(
+            [
+                "gh", "-R", DEFAULT_REPO, "pr", "list", "--state", "open", "--head", branch,
+                "--json", "number,url,headRefOid", "--limit", "20",
+            ]
+        )
+        or "[]"
+    )
+    if len(prs) > 1:
+        raise RuntimeError(f"分支 {branch} 对应多个 OPEN PR，拒绝继续")
+    if prs:
+        pr = prs[0]
+    else:
+        pr_title = f"Architecture optimization {run_id.removeprefix('arch-')}"
+        body = (
+            f"Refs #{issue_number}\n\n"
+            f"Automated bounded architecture optimization cycle `{run_id}`.\n"
+            "The linked issue contains the cycle report, baseline, changed paths, and verification evidence.\n\n"
+            "## Human acceptance steps\n"
+            "1. Review the linked issue's cycle report and the PR diff.\n"
+            "2. Confirm the listed checks and GitHub PR checks pass.\n"
+            "3. Verify the behavior described by the candidate-specific acceptance evidence in the linked issue.\n"
+        )
+        url = external(
+            [
+                "gh", "-R", DEFAULT_REPO, "pr", "create", "--base", "main", "--head", branch,
+                "--title", pr_title, "--body-file", "-",
+            ],
+            input_text=body,
+        )
+        pr_num = re.search(r"/pull/(\d+)(?:$|[?#])", url)
+        if not pr_num:
+            raise RuntimeError(f"无法解析优化 PR 编号: {url}")
+        pr = {"number": int(pr_num.group(1)), "url": url}
+
+    detail = json.loads(
+        external(
+            [
+                "gh", "-R", DEFAULT_REPO, "pr", "view", str(pr["number"]),
+                "--json", "number,url,headRefOid,baseRefName,isDraft,state",
+            ]
+        )
+    )
+    expected_head = str(state["head_commit"]).lower()
+    if (
+        str(detail.get("headRefOid", "")).lower() != expected_head
+        or detail.get("baseRefName") != "main"
+        or detail.get("isDraft")
+        or detail.get("state") != "OPEN"
+    ):
+        raise RuntimeError(f"优化 PR 与交接 SHA/base/state 不一致: {detail!r}")
+    handoff.update({"pr_number": int(detail["number"]), "pr_url": str(detail["url"])})
+    state["handoff"] = handoff
+    save_run_state(state)
+    return handoff
+
+
+def find_or_create_multica(issue_number: int, run_id: str, report: str, state: dict[str, object]) -> str:
+    handoff = state.get("handoff")
+    if not isinstance(handoff, dict):
+        handoff = {}
+    if handoff.get("multica_id"):
+        return str(handoff["multica_id"])
+
+    project_id = resolve_project_id(DEFAULT_PROJECT)
+    matches = unwrap_list(
+        multica_json(["issue", "search", run_id, "--project", project_id, "--limit", "20"]),
+        "issues", "items",
+    )
+    exact = [item for item in matches if f"ARCH_CYCLE_ID: {run_id}" in str(item.get("description") or "")]
+    if len(exact) > 1:
+        raise RuntimeError(f"MultiCA 中发现多个同 cycle_id 的任务: {run_id}")
+    if exact:
+        issue = exact[0]
+    else:
+        description = (
+            f"ARCH_CYCLE_ID: {run_id}\n"
+            f"GitHub issue: https://github.com/{DEFAULT_REPO}/issues/{issue_number}\n"
+            f"PR: {handoff['pr_url']}\n"
+            f"Branch: {state['branch']}\n"
+            f"BASE_SHA: {state['baseline_commit']}\n"
+            f"HEAD_SHA: {state['head_commit']}\n\n"
+            "## Cycle report\n\n"
+            f"{report}\n"
+        )
+        issue = multica_json(
+            [
+                "issue", "create", "--project", project_id,
+                "--title", f"[GH #{issue_number}] Architecture optimization {run_id}",
+                "--description-stdin", "--status", "backlog", "--no-start", "--output", "json",
+            ],
+            input_text=description,
+        )
+    if not isinstance(issue, dict) or not issue.get("id"):
+        raise RuntimeError(f"MultiCA 未返回任务 ID: {issue!r}")
+    handoff["multica_id"] = str(issue["id"])
+    handoff["multica_identifier"] = str(issue.get("identifier") or issue["id"])
+    state["handoff"] = handoff
+    save_run_state(state)
+    return str(issue["id"])
+
+
+def handoff_cycle(state: dict[str, object]) -> None:
+    run_id = str(state["loop_id"])
+    worktree = pathlib.Path(str(state["worktree"]))
+    branch = str(state["branch"])
+    if not worktree.is_dir():
+        raise RuntimeError(f"优化 worktree 不存在，无法发布交接: {worktree}")
+    if git("branch", "--show-current", cwd=worktree) != branch:
+        raise RuntimeError(f"优化 worktree 分支漂移: {branch}")
+
+    report_path = REPORT_DIR / f"{run_id}.md"
+    report = report_path.read_text(encoding="utf-8") if report_path.is_file() else ""
+    if not report.strip():
+        raise RuntimeError("优化周期缺少报告，拒绝创建远端交接")
+
+    handoff = state.get("handoff")
+    if not isinstance(handoff, dict):
+        handoff = {}
+        state["handoff"] = handoff
+
+    if not handoff.get("commit_ready"):
+        git("add", "-A", cwd=worktree)
+        staged = git("diff", "--cached", "--name-only", cwd=worktree)
+        if staged:
+            git("commit", "-m", f"refactor: architecture optimization cycle {run_id.removeprefix('arch-')}", cwd=worktree)
+        head = git("rev-parse", "HEAD", cwd=worktree)
+        if head == str(state["baseline_commit"]):
+            raise RuntimeError("检测到源码改动但没有可发布提交")
+        state["head_commit"] = head
+        handoff["commit_ready"] = True
+        save_run_state(state)
+
+    if not handoff.get("hygiene_passed"):
+        external(
+            [
+                sys.executable,
+                "scripts/shiphelm/check-hygiene.py",
+                "--base",
+                str(state["baseline_commit"]),
+                "--head",
+                str(state["head_commit"]),
+            ],
+            cwd=worktree,
+        )
+        external(
+            [sys.executable, "scripts/shiphelm/check-hygiene.py", "--files", f".shiphelm-arch/reports/{run_id}.md"],
+            cwd=worktree,
+        )
+        handoff["hygiene_passed"] = True
+        save_run_state(state)
+
+    if not handoff.get("branch_pushed"):
+        external(["git", "push", "-u", "origin", branch], cwd=worktree)
+        handoff["branch_pushed"] = True
+        save_run_state(state)
+
+    issue_number = find_or_create_issue(run_id, report, state)
+    issue_detail = json.loads(
+        external(["gh", "-R", DEFAULT_REPO, "issue", "view", str(issue_number), "--json", "state"])
+    )
+    if issue_detail.get("state") != "OPEN":
+        raise RuntimeError(f"优化子 Issue 已关闭，停止 Verifier handoff: #{issue_number}")
+    pr = find_or_create_pr(run_id, branch, issue_number, state)
+    multica_id = find_or_create_multica(issue_number, run_id, report, state)
+
+    external(
+        [
+            "gh", "-R", DEFAULT_REPO, "issue", "edit", str(issue_number),
+            "--add-label", "task-agent-doing",
+            "--remove-label", "task-todo,task-reviewing,task-blocked,task-failed",
+        ]
+    )
+    comment = (
+        f"ARCH_OPTIMIZER_HANDOFF: cycle={run_id}\n"
+        f"PR: #{pr['number']} ({pr['url']})\n"
+        f"BASE_SHA: {state['baseline_commit']}\n"
+        f"HEAD_SHA: {state['head_commit']}\n"
+        f"branch: {branch}\n"
+        "The MultiCA issue is entering `in_review`; the GitHub label remains `task-agent-doing` while Verifier runs.\n"
+        "Verifier PASS is responsible for moving it to `task-reviewing`."
+    )
+    handoff_key = f"shiphelm-arch-evolve:{run_id}:verifier-handoff"
+    external(
+        ["multica", "issue", "comment", "add", multica_id, "--content-stdin", "--idempotency-key", handoff_key],
+        input_text=comment,
+    )
+    mc_state = multica_json(["issue", "get", multica_id, "--fields", "id,status"])
+    if not isinstance(mc_state, dict) or mc_state.get("status") != "in_review":
+        external(["multica", "issue", "status", multica_id, "in_review"])
+    handoff["status"] = "in_review"
+    handoff["github_issue_number"] = issue_number
+    handoff["pr_number"] = pr["number"]
+    handoff["pr_url"] = pr["url"]
+    handoff["multica_id"] = multica_id
+    handoff["completed_at"] = iso(now())
+    state["handoff"] = handoff
+    state["status"] = "completed"
+    save_run_state(state)
+
+
+def resume_pending_handoff() -> bool:
+    last_path = STATE_DIR / "last-run.json"
+    if not last_path.is_file():
+        return False
+    try:
+        state = json.loads(last_path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError:
+        return False
+    if not isinstance(state, dict) or state.get("status") != "handoff_pending":
+        return False
+    print(f"Resuming verifier handoff for {state.get('loop_id')}")
+    handoff_cycle(state)
+    return True
+
+
 def command_run(trigger: str) -> int:
     STATE_DIR.mkdir(parents=True, exist_ok=True)
     LOG_DIR.mkdir(parents=True, exist_ok=True)
@@ -142,6 +433,13 @@ def command_run(trigger: str) -> int:
         fcntl.flock(lock_fp.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
     except BlockingIOError:
         print("已有架构优化循环运行中。", file=sys.stderr)
+        return 2
+
+    try:
+        if resume_pending_handoff():
+            return 0
+    except (OSError, RuntimeError) as exc:
+        print(f"arch-evolve: verifier handoff recovery failed: {exc}", file=sys.stderr)
         return 2
 
     baseline = current_baseline()
@@ -225,13 +523,25 @@ def command_run(trigger: str) -> int:
 
     state["exit_code"] = runner_exit_code
     state["status"] = (
-        "completed" if runner_exit_code == 0 else "interrupted" if runner_exit_code == 130 else "failed"
+        "handoff_pending"
+        if has_code_change and runner_exit_code == 0
+        else "completed" if runner_exit_code == 0 else "interrupted" if runner_exit_code == 130 else "failed"
     )
     state["duration_seconds"] = round(time.monotonic() - started_clock, 3)
     state["finished_at"] = iso(now())
-    write_json(STATE_DIR / "last-run.json", state)
+    save_run_state(state)
+    if has_code_change and runner_exit_code == 0:
+        try:
+            handoff_cycle(state)
+        except (OSError, RuntimeError) as exc:
+            state["handoff_error"] = str(exc)
+            state["status"] = "handoff_pending"
+            state["exit_code"] = 1
+            save_run_state(state)
+            print(f"Verifier handoff pending: {exc}", file=sys.stderr)
+            return 1
     print(f"Status: {state['status']}\nReport: {report_path}")
-    return runner_exit_code
+    return int(state["exit_code"])
 
 
 def main() -> int:

@@ -44,6 +44,9 @@ permission to broaden scope from this prompt.
 - The runner launches unattended with OpenCode `--auto` in a fresh worktree
   based on `origin/main`. Keep all edits and commits in that worktree. Never
   modify the controller checkout or another worktree.
+- After a successful cycle, the controller runner owns commit/push, GitHub
+  child Issue/PR creation, and the MultiCA `in_review` handoff. Do not perform
+  those remote actions from the Agent session.
 
 ## One-cycle workflow
 
@@ -72,7 +75,8 @@ permission to broaden scope from this prompt.
    raw failure-count comparison is not sufficient to classify regressions.
 6. **Report:** Update `last-run.json`, `backlog.json`, `decisions.json`, and a
    dated Markdown report. Include changed paths, evidence, ROI, checks, blockers,
-   and next action. Stop after this cycle.
+  next action, and a concise `Human acceptance steps` section with concrete
+  commands or review actions and expected results. Stop after this cycle.
 
 Do not claim automatic rollback or full regression success unless the runner
 actually performed and recorded it. Do not create Issues for speculative items;
