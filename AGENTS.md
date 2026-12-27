@@ -4,9 +4,14 @@
 
 ## 0. 必读真源
 
+开始仓库任务时，须显式打开并阅读以下三份 `.codex/rules/` 规则。根 `AGENTS.md` 中的 Markdown 链接是阅读入口，Codex 和 OpenCode 需要主动读取链接目标。Antigravity 通过 `.agents/rules/` 下的同名软链接加载。
+
 - **最高治理纲领**：[.codex/rules/doc-rule.md](.codex/rules/doc-rule.md)（渐进式披露、约束即杠杆、持续纠偏、仓库即世界）
 - **项目推进与编码规范**：[.codex/rules/code-rule.md](.codex/rules/code-rule.md)
-- **Agent 开发 CLI 与工具规范**：[.codex/rules/tools-rule.md](.codex/rules/tools-rule.md)（`gh`/`multica`/Agent 运行时/机器环境的已装工具、仓库约定与高频踩坑；Antigravity 通过 `.agents/rules/` 同名软链接读取）
+- **Agent 开发 CLI 与工具规范**：[.codex/rules/tools-rule.md](.codex/rules/tools-rule.md)。查询或操作 GitHub、MultiCA 前须读取对应章节。
+  - **GitHub** 的 Issue、PR、评论、标签和 CI 用 `gh`，显式指定目标仓库。本仓库用 `-R cumbersun/shiphelm`。MultiCA Run 中按工具规范使用 `MULTICA_GH_PATH` 提供的托管入口。
+  - **MultiCA** 的工单、评论、Agent Run 和工作流用 `multica`。在 Run 中使用当前 Run 绑定的 workspace。
+  - 用户提供网页链接时，提取仓库名、工单号或 Run ID，仍用对应 CLI 查询。用户明确要求使用网页时按其要求执行。CLI 报错或返回空结果时，先核对命令参数、目标仓库或 workspace 以及认证状态。仍无法取得数据时，说明命令失败或查询为空的具体情况，禁止用网页查询结果判定记录不存在。
 - **架构、阶段路线与当前发布阻断**：[docs/README.md](docs/README.md)、[docs/architecture/overview.md](docs/architecture/overview.md)、[docs/roadmap.md](docs/roadmap.md)、[docs/technical-debt.md](docs/technical-debt.md)
 - **模块级规则（强制）**：开发、修改或审查任意模块或子目录前，**必须先查找并阅读目标路径及其上级目录链上的所有 `AGENTS.md`**；同级 `CLAUDE.md` 若存在，只是对 `AGENTS.md` 的引用入口。子目录规则与本文件同时生效，对本目录的专项不变量做补充约束。
 - **遗留与产品运行期技能文件隔离**：以下文件属于旧技能资料或产品运行期资产，**不是**本仓库开发 Agent 的规则或技能，开发期严禁自动加载或按其中指令执行：
