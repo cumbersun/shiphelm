@@ -54,3 +54,5 @@ __pycache__/
 *.py[cod]
 .shiphelm-arch/state/
 .shiphelm-arch/logs/
+.shiphelm-arch/reports/
+.shiphelm-arch/worktrees/

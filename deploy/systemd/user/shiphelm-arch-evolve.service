@@ -1,0 +1,12 @@
+[Unit]
+Description=Run one unattended ShipHelm architecture optimization cycle
+After=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/data/home/shiphelm
+Environment=PATH=/usr/local/bin:/usr/bin:/bin
+Environment=SHIPHELM_ARCH_MODEL=magpie/nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b
+ExecStart=/usr/bin/python3 /data/home/shiphelm/scripts/shiphelm/arch_evolve.py run --trigger scheduled
+TimeoutStartSec=12h
+

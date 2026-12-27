@@ -1,0 +1,11 @@
+[Unit]
+Description=Run ShipHelm architecture optimization every five days
+
+[Timer]
+OnActiveSec=5d
+OnUnitActiveSec=5d
+Unit=shiphelm-arch-evolve.service
+AccuracySec=1m
+
+[Install]
+WantedBy=timers.target

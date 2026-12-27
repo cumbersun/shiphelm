@@ -7,8 +7,8 @@ permission:
   "*": deny
   read: allow
   edit: allow
-  bash: ask
-  external_directory: ask
+  bash: allow
+  external_directory: allow
   webfetch: deny
   websearch: deny
   skill: deny
@@ -41,6 +41,9 @@ permission to broaden scope from this prompt.
   report. The runner must never erase work automatically.
 - Do not push, create or merge a PR, change Issue labels, or post GitHub/MultiCA
   comments unless the user explicitly authorized that action for this cycle.
+- The runner launches unattended with OpenCode `--auto` in a fresh worktree
+  based on `origin/main`. Keep all edits and commits in that worktree. Never
+  modify the controller checkout or another worktree.
 
 ## One-cycle workflow
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run one guarded ShipHelm architecture optimization cycle."""
+"""Run one isolated ShipHelm architecture optimization cycle."""
 
 from __future__ import annotations
 
@@ -9,7 +9,6 @@ import fcntl
 import json
 import os
 import pathlib
-import shlex
 import shutil
 import subprocess
 import sys
@@ -20,6 +19,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 STATE_DIR = ROOT / ".shiphelm-arch" / "state"
 LOG_DIR = ROOT / ".shiphelm-arch" / "logs"
 REPORT_DIR = ROOT / ".shiphelm-arch" / "reports"
+WORKTREES_DIR = ROOT / ".shiphelm-arch" / "worktrees"
 LOCK_PATH = STATE_DIR / "lock.json"
 AGENT = "shiphelm-arch-evolve"
 MODEL = os.environ.get(
@@ -36,22 +36,22 @@ def iso(value: dt.datetime) -> str:
     return value.replace(microsecond=0).isoformat().replace("+00:00", "Z")
 
 
-def git(*args: str) -> str:
+def git(*args: str, cwd: pathlib.Path = ROOT, check: bool = True) -> str:
     proc = subprocess.run(
-        ["git", *args], cwd=ROOT, text=True, capture_output=True, check=False
+        ["git", *args], cwd=cwd, text=True, capture_output=True, check=False
     )
-    if proc.returncode:
+    if check and proc.returncode:
         raise RuntimeError(proc.stderr.strip() or f"git {' '.join(args)} failed")
     return proc.stdout.strip()
 
 
-def source_counts() -> dict[str, int]:
-    tracked = git("ls-files", "-z").split("\0")
+def source_counts(repo: pathlib.Path) -> dict[str, int]:
+    tracked = git("ls-files", "-z", cwd=repo).split("\0")
     counts = {"go_files": 0, "go_lines": 0, "ts_files": 0, "ts_lines": 0}
     for rel in tracked:
         if not rel:
             continue
-        path = ROOT / rel
+        path = repo / rel
         if not path.is_file():
             continue
         if path.suffix == ".go":
@@ -61,7 +61,8 @@ def source_counts() -> dict[str, int]:
         else:
             continue
         try:
-            lines = sum(1 for _ in path.open("rb"))
+            with path.open("rb") as source:
+                lines = sum(1 for _ in source)
         except OSError:
             continue
         counts[f"{key}_files"] += 1
@@ -70,26 +71,25 @@ def source_counts() -> dict[str, int]:
 
 
 def current_baseline() -> dict[str, object]:
-    status = git("status", "--porcelain")
-    if status:
-        raise RuntimeError("工作区不干净；请先提交或移除本次任务以外的改动。")
-    branch = git("branch", "--show-current")
-    if not branch.startswith("arch/"):
-        raise RuntimeError(f"必须在 arch/* 隔离分支运行，当前分支为 {branch!r}。")
+    source_branch = git("branch", "--show-current")
+    if not source_branch:
+        source_branch = "detached"
+    fetch = subprocess.run(
+        ["git", "fetch", "origin", "main"], cwd=ROOT, text=True, capture_output=True, check=False
+    )
+    if fetch.returncode:
+        raise RuntimeError(fetch.stderr.strip() or "无法更新 origin/main。")
     origin_main = git("rev-parse", "refs/remotes/origin/main")
-    if git("merge-base", "HEAD", origin_main) != origin_main:
-        raise RuntimeError("当前分支未基于最新 origin/main；请先更新 origin/main 并 rebase。")
     return {
         "captured_at": iso(now()),
-        "commit": git("rev-parse", "HEAD"),
-        "origin_main_commit": origin_main,
-        "branch": branch,
-        "source_counts": source_counts(),
+        "source_branch": source_branch,
+        "commit": origin_main,
+        "source_counts": {},
         "checks": {
-            "go_vet": {"status": "not_run", "reason": "按选定候选范围执行"},
-            "go_build": {"status": "not_run", "reason": "按选定候选范围执行"},
-            "go_test": {"status": "not_run", "reason": "按选定候选范围执行"},
-            "typescript": {"status": "not_run", "reason": "按选定候选范围执行"},
+            "go_vet": {"status": "not_run", "reason": "由候选分析阶段测量"},
+            "go_build": {"status": "not_run", "reason": "由候选分析阶段测量"},
+            "go_test": {"status": "not_run", "reason": "由候选分析阶段测量"},
+            "typescript": {"status": "not_run", "reason": "由候选分析阶段测量"},
         },
     }
 
@@ -110,16 +110,33 @@ def command_status() -> int:
     return 0
 
 
-def command_run() -> int:
-    if not sys.stdin.isatty() or not sys.stdout.isatty():
-        print("run 需要交互式终端，以便逐次审批 Agent 的 Shell 命令。", file=sys.stderr)
-        return 2
-    if shutil.which("script") is None:
-        print("缺少 script 命令，无法保留交互审批与运行日志。", file=sys.stderr)
-        return 2
+def changed_paths(repo: pathlib.Path) -> list[str]:
+    status = git("status", "--porcelain", "--untracked-files=all", cwd=repo)
+    paths: list[str] = []
+    for line in status.splitlines():
+        if len(line) < 4:
+            continue
+        path = line[3:].split(" -> ")[-1]
+        if not path.startswith(".shiphelm-arch/"):
+            paths.append(path)
+    return paths
+
+
+def cleanup_no_code_worktree(repo: pathlib.Path, branch: str) -> None:
+    """Remove only this run's fresh worktree when it has no source changes."""
+    resolved = repo.resolve()
+    parent = WORKTREES_DIR.resolve()
+    if resolved.parent != parent:
+        raise RuntimeError(f"拒绝清理非 runner worktree: {resolved}")
+    git("worktree", "remove", "--force", str(resolved))
+    git("branch", "-D", branch)
+
+
+def command_run(trigger: str) -> int:
     STATE_DIR.mkdir(parents=True, exist_ok=True)
     LOG_DIR.mkdir(parents=True, exist_ok=True)
     REPORT_DIR.mkdir(parents=True, exist_ok=True)
+    WORKTREES_DIR.mkdir(parents=True, exist_ok=True)
     lock_fp = LOCK_PATH.open("a+", encoding="utf-8")
     try:
         fcntl.flock(lock_fp.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -128,62 +145,84 @@ def command_run() -> int:
         return 2
 
     baseline = current_baseline()
-    run_id = "arch-" + now().strftime("%Y%m%d-%H%M%S") + "-" + uuid.uuid4().hex[:6]
     started = now()
+    run_id = "arch-" + started.strftime("%Y%m%d-%H%M%S") + "-" + uuid.uuid4().hex[:6]
+    branch = run_id.replace("arch-", "arch/", 1)
+    run_root = WORKTREES_DIR / run_id
     log_path = LOG_DIR / f"{run_id}.log"
     report_path = REPORT_DIR / f"{run_id}.md"
-    state = {
+    baseline_commit = str(baseline["commit"])
+
+    if run_root.exists():
+        raise RuntimeError(f"runner worktree path already exists: {run_root}")
+    git("worktree", "add", "-b", branch, str(run_root), baseline_commit)
+    baseline["branch"] = branch
+    baseline["worktree"] = str(run_root)
+    baseline["source_counts"] = source_counts(run_root)
+    run_state_dir = run_root / ".shiphelm-arch" / "state"
+    write_json(run_state_dir / "baseline.json", baseline)
+    write_json(run_state_dir / "backlog.json", {"updated_at": iso(started), "candidates": []})
+    write_json(run_state_dir / "decisions.json", {"updated_at": iso(started), "decisions": []})
+
+    state: dict[str, object] = {
         "loop_id": run_id,
         "status": "running",
+        "trigger": trigger,
         "started_at": iso(started),
-        "baseline_commit": baseline["commit"],
-        "branch": baseline["branch"],
+        "baseline_commit": baseline_commit,
+        "source_branch": baseline["source_branch"],
+        "branch": branch,
+        "worktree": str(run_root),
         "baseline": baseline,
         "log": str(log_path.relative_to(ROOT)),
         "report": str(report_path.relative_to(ROOT)),
     }
     write_json(STATE_DIR / "baseline.json", baseline)
-    backlog_path = STATE_DIR / "backlog.json"
-    decisions_path = STATE_DIR / "decisions.json"
-    if not backlog_path.exists():
-        write_json(backlog_path, {"updated_at": iso(started), "candidates": []})
-    if not decisions_path.exists():
-        write_json(decisions_path, {"updated_at": iso(started), "decisions": []})
     write_json(STATE_DIR / "last-run.json", state)
 
     prompt = (
         f"Run one bounded ShipHelm architecture optimization cycle for {run_id}. "
-        f"Baseline commit: {baseline['commit']}. Read the agent instructions and "
-        "repository AGENTS.md rules. Record the report and state. Do not start "
-        "another cycle."
+        f"Baseline commit: {baseline_commit}. Trigger: {trigger}. Read the agent "
+        "instructions and repository AGENTS.md rules. Record the report and state. "
+        "Do not start another cycle."
     )
-    cmd = ["opencode", "run", "--interactive", "--dir", str(ROOT), "--agent", AGENT, "--model", MODEL, prompt]
-    terminal_cmd = [
-        "script",
-        "--quiet",
-        "--flush",
-        "--return",
-        "--command",
-        shlex.join(cmd),
-        str(log_path),
-    ]
-    print(f"Run: {run_id}\nBranch: {baseline['branch']}\nLog: {log_path}")
+    cmd = ["opencode", "run", "--auto", "--dir", str(run_root), "--agent", AGENT, "--model", MODEL, prompt]
+    print(f"Run: {run_id}\nBranch: {branch}\nWorktree: {run_root}\nLog: {log_path}")
     started_clock = time.monotonic()
     runner_exit_code = 127
     try:
-        proc = subprocess.run(terminal_cmd, cwd=ROOT, check=False)
+        with log_path.open("w", encoding="utf-8") as log:
+            proc = subprocess.run(cmd, cwd=run_root, stdout=log, stderr=subprocess.STDOUT, check=False)
         runner_exit_code = proc.returncode
     except KeyboardInterrupt:
         runner_exit_code = 130
     except OSError as exc:
-        runner_exit_code = 127
         state["error"] = str(exc)
     try:
-        agent_state = json.loads((STATE_DIR / "last-run.json").read_text(encoding="utf-8"))
+        agent_state = json.loads((run_state_dir / "last-run.json").read_text(encoding="utf-8"))
         if isinstance(agent_state, dict):
             state.update(agent_state)
     except (OSError, json.JSONDecodeError):
         pass
+
+    report_in_worktree = run_root / ".shiphelm-arch" / "reports" / f"{run_id}.md"
+    if report_in_worktree.is_file():
+        shutil.copy2(report_in_worktree, report_path)
+    changed = changed_paths(run_root)
+    head = git("rev-parse", "HEAD", cwd=run_root)
+    has_code_change = head != baseline_commit or bool(changed)
+    state["changed_paths"] = changed
+    state["code_changed"] = has_code_change
+    state["head_commit"] = head
+
+    if not has_code_change and runner_exit_code == 0:
+        try:
+            cleanup_no_code_worktree(run_root, branch)
+            state["worktree"] = None
+            state["branch"] = None
+        except (OSError, RuntimeError) as exc:
+            state["cleanup_error"] = str(exc)
+
     state["exit_code"] = runner_exit_code
     state["status"] = (
         "completed" if runner_exit_code == 0 else "interrupted" if runner_exit_code == 130 else "failed"
@@ -198,9 +237,10 @@ def command_run() -> int:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=("run", "status"))
+    parser.add_argument("--trigger", choices=("manual", "scheduled", "event"), default="manual")
     args = parser.parse_args()
     try:
-        return command_run() if args.command == "run" else command_status()
+        return command_run(args.trigger) if args.command == "run" else command_status()
     except (OSError, RuntimeError) as exc:
         print(f"arch-evolve: {exc}", file=sys.stderr)
         return 2

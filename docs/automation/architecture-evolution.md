@@ -1,32 +1,52 @@
 # Architecture evolution cycle
 
-The architecture optimizer currently supports one manually started, bounded
-cycle on a clean `arch/*` branch based on `origin/main`:
+The runner starts one unattended, bounded optimization cycle in a fresh
+`arch/*` worktree based on the latest `origin/main`:
 
 ```bash
 python3 scripts/shiphelm/arch_evolve.py run
+python3 scripts/shiphelm/arch_evolve.py run --trigger scheduled
 python3 scripts/shiphelm/arch_evolve.py status
 ```
 
-Run it from an interactive terminal. The runner refuses non-TTY execution and
-uses OpenCode's interactive mode so Shell commands require approval. The agent
-can read and edit repository files, but it does not push branches, create or
-merge PRs, or write GitHub/MultiCA issues. Review and publish the resulting
-branch through the existing Worker → Verifier → AutoMerge flow.
+OpenCode runs with `--auto` and the configured NVIDIA Magpie model. The
+dedicated agent may edit and run shell commands in that one worktree. It must
+follow repository and module `AGENTS.md` rules, and it cannot push, create or
+merge PRs, change Issue labels, or post GitHub/MultiCA comments. Changes and
+commits stay on the generated `arch/*` branch for review through the existing
+Worker → Verifier → AutoMerge flow. A clean controller checkout is not needed.
 
-The runner uses an exclusive file lock and requires a clean branch named
-`arch/*` whose history contains the current `origin/main`. It records the
-baseline and run state under `.shiphelm-arch/state/`, logs under
-`.shiphelm-arch/logs/`, and keeps a Markdown report under
-`.shiphelm-arch/reports/`. State and logs are local and ignored by Git; reports
-can be committed with the reviewed branch.
+The runner uses an exclusive file lock. It records the baseline and run state
+under `.shiphelm-arch/state/`, logs under `.shiphelm-arch/logs/`, and a Markdown
+report under `.shiphelm-arch/reports/`. These runtime artifacts and worktrees
+are local and ignored by Git; the cycle report also remains in its run branch.
+A run with source changes retains its worktree and branch; a successful
+run with no source changes removes only its own fresh worktree and branch. The
+runner does not automatically roll back changes.
 
-The agent may finish a cycle without changing code when it finds no useful,
-low-risk candidate. It records the candidate evidence and package checks in the
-report. The current runner does not perform automatic rollback and does not
-install periodic or event-triggered execution. Those features need isolated
-run worktrees and a reviewed rollback/trigger policy; they are tracked in
-[Issue #97](https://github.com/cumbersun/shiphelm/issues/97).
+## Five-day schedule
+
+The user systemd timer is defined in
+`deploy/systemd/user/shiphelm-arch-evolve.{service,timer}`. It runs first five
+days after activation, then five days after each completed cycle. Install and
+enable it with:
+
+```bash
+install -Dm644 deploy/systemd/user/shiphelm-arch-evolve.service \
+  ~/.config/systemd/user/shiphelm-arch-evolve.service
+install -Dm644 deploy/systemd/user/shiphelm-arch-evolve.timer \
+  ~/.config/systemd/user/shiphelm-arch-evolve.timer
+systemctl --user daemon-reload
+systemctl --user enable --now shiphelm-arch-evolve.timer
+systemctl --user list-timers shiphelm-arch-evolve.timer --no-pager
+```
+
+The service uses `/data/home/shiphelm` as the controller checkout. If deploying
+elsewhere, update `WorkingDirectory` and `ExecStart` in the service unit. Each
+scheduled cycle fetches `origin/main`, creates an isolated worktree, and writes
+its trigger as `scheduled`. If the agent or runner is not present on `main`
+when the timer fires, the service fails visibly in the journal and retries at
+the next five-day interval.
 
 The runner unit tests are run in PR CI from `scripts/shiphelm/` with:
 

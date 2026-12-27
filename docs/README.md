@@ -15,7 +15,7 @@
 | [路线图](roadmap.md) | v0.1 范围、阶段目标、Issue 拆分计划与完成门禁 |
 | [技术债务](technical-debt.md) | 当前未解决的发布阻断项和架构风险 |
 | [MultiCA 自动化工作流](automation/multica-workflow.md) | Instabox MultiCA Agent、Workflow 自动交接、资源红线与验收流转规范 |
-| [架构演进优化循环](automation/architecture-evolution.md) | 架构优化 Agent 的当前手动入口、权限边界、记录格式与后续自动化范围 |
+| [架构演进优化循环](automation/architecture-evolution.md) | 架构优化 Agent 的无人值守入口、五天定时器、权限边界与运行记录 |
 | [GitHub + Cloudflare + Instabox 接入指南](automation/github-cloudflare-instabox-setup.md) | Instabox 保活 Worker 改造、GitHub Webhook/Issue 模板配置与排障 FAQ |
 | [Lark 自动化通知方案](automation/lark-notifications.md) | GitHub/MultiCA 事件、配额恢复和每日摘要的持久通知出口与中文模板 |
 | [OpenCode + magpie 免费多源评审与实施方案](automation/opencode-megaseek-magpie-review.md) | MegaSeek + NVIDIA NIM + OpenCode Zen 聚合号池支撑 Dispatcher / Verifier 的对抗性评审、配置步骤与准入门禁（目标方案，未上线） |

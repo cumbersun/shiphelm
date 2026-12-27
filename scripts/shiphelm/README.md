@@ -2,7 +2,8 @@
 
 ## 架构优化循环
 
-先更新 `origin/main`，再从它创建干净的 `arch/*` 工作分支；在交互式终端运行一个受控优化周期：
+runner 从最新 `origin/main` 创建隔离的 `arch/*` worktree，并以 OpenCode `--auto`
+无人值守执行一个受控优化周期：
 
 ```bash
 python3 scripts/shiphelm/arch_evolve.py run
@@ -12,10 +13,12 @@ python3 scripts/shiphelm/arch_evolve.py status
 入口使用 `.opencode/agents/shiphelm-arch-evolve.md`，通过文件锁拒绝
 并发运行，并在 `.shiphelm-arch/state/` 保存基线和运行状态、在
 `.shiphelm-arch/logs/` 保存执行日志。`state/` 与 `logs/` 为本机状态，不应提交；
-复核报告写入 `.shiphelm-arch/reports/`。此专用 Agent 可读写仓库文件；每条
-Shell 命令都由 OpenCode 逐次询问，且不能使用网页、搜索或技能工具。入口拒绝
-非交互调用，不带 `--auto` 启动；Agent 不推送分支、发布 Issue 评论或合并 PR。
-自动回滚与定时/事件触发尚未实现，后续工作见 Issue #97。
+复核报告写入 `.shiphelm-arch/reports/`。Agent 可在本轮 worktree 中编辑文件、执行
+Shell 命令，但不能推送分支、创建/合并 PR、修改 Issue 标签或发布 Issue 评论。
+有代码改动时保留 worktree 和分支；无代码改动且成功结束时只清理本轮新建的
+worktree/分支，不执行自动回滚。五天 systemd user timer 部署见
+[架构演进优化循环](../../docs/automation/architecture-evolution.md)。事件触发后续见
+Issue #97。
 模型默认使用 `magpie/nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b`，可用
 `SHIPHELM_ARCH_MODEL` 覆盖。
 
