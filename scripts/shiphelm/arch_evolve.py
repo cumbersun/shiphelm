@@ -30,6 +30,20 @@ MODEL = os.environ.get(
     "magpie/nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b",
 )
 PARENT_ISSUE = int(os.environ.get("SHIPHELM_ARCH_PARENT_ISSUE", "89"))
+AGENT_RESULT_FIELDS = {
+    "metrics",
+    "checks",
+    "changes",
+    "dimensions",
+    "candidates",
+    "selected_candidate",
+    "evidence",
+    "roi",
+    "blockers",
+    "next_action",
+    "summary",
+    "report_path",
+}
 
 
 def now() -> dt.datetime:
@@ -204,55 +218,59 @@ def find_or_create_pr(run_id: str, branch: str, issue_number: int, state: dict[s
     if not isinstance(handoff, dict):
         handoff = {}
     if handoff.get("pr_number"):
-        return {"number": int(handoff["pr_number"]), "url": str(handoff["pr_url"])}
-
-    prs = json.loads(
-        external(
-            [
-                "gh", "-R", DEFAULT_REPO, "pr", "list", "--state", "open", "--head", branch,
-                "--json", "number,url,headRefOid", "--limit", "20",
-            ]
-        )
-        or "[]"
-    )
-    if len(prs) > 1:
-        raise RuntimeError(f"分支 {branch} 对应多个 OPEN PR，拒绝继续")
-    if prs:
-        pr = prs[0]
+        pr: dict[str, object] = {
+            "number": int(handoff["pr_number"]),
+            "url": str(handoff.get("pr_url") or ""),
+        }
     else:
-        pr_title = f"Architecture optimization {run_id.removeprefix('arch-')}"
-        body = (
-            f"Refs #{issue_number}\n\n"
-            f"Automated bounded architecture optimization cycle `{run_id}`.\n"
-            "The linked issue contains the cycle report, baseline, changed paths, and verification evidence.\n\n"
-            "## Human acceptance steps\n"
-            "1. Review the linked issue's cycle report and the PR diff.\n"
-            "2. Confirm the listed checks and GitHub PR checks pass.\n"
-            "3. Verify the behavior described by the candidate-specific acceptance evidence in the linked issue.\n"
+        prs = json.loads(
+            external(
+                [
+                    "gh", "-R", DEFAULT_REPO, "pr", "list", "--state", "open", "--head", branch,
+                    "--json", "number,url,headRefOid", "--limit", "20",
+                ]
+            )
+            or "[]"
         )
-        url = external(
-            [
-                "gh", "-R", DEFAULT_REPO, "pr", "create", "--base", "main", "--head", branch,
-                "--title", pr_title, "--body-file", "-",
-            ],
-            input_text=body,
-        )
-        pr_num = re.search(r"/pull/(\d+)(?:$|[?#])", url)
-        if not pr_num:
-            raise RuntimeError(f"无法解析优化 PR 编号: {url}")
-        pr = {"number": int(pr_num.group(1)), "url": url}
+        if len(prs) > 1:
+            raise RuntimeError(f"分支 {branch} 对应多个 OPEN PR，拒绝继续")
+        if prs:
+            pr = prs[0]
+        else:
+            pr_title = f"Architecture optimization {run_id.removeprefix('arch-')}"
+            body = (
+                f"Refs #{issue_number}\n\n"
+                f"Automated bounded architecture optimization cycle `{run_id}`.\n"
+                "The linked issue contains the cycle report, baseline, changed paths, and verification evidence.\n\n"
+                "## Human acceptance steps\n"
+                "1. Review the linked issue's cycle report and the PR diff.\n"
+                "2. Confirm the listed checks and GitHub PR checks pass.\n"
+                "3. Verify the behavior described by the candidate-specific acceptance evidence in the linked issue.\n"
+            )
+            url = external(
+                [
+                    "gh", "-R", DEFAULT_REPO, "pr", "create", "--base", "main", "--head", branch,
+                    "--title", pr_title, "--body-file", "-",
+                ],
+                input_text=body,
+            )
+            pr_num = re.search(r"/pull/(\d+)(?:$|[?#])", url)
+            if not pr_num:
+                raise RuntimeError(f"无法解析优化 PR 编号: {url}")
+            pr = {"number": int(pr_num.group(1)), "url": url}
 
     detail = json.loads(
         external(
             [
                 "gh", "-R", DEFAULT_REPO, "pr", "view", str(pr["number"]),
-                "--json", "number,url,headRefOid,baseRefName,isDraft,state",
+                "--json", "number,url,headRefName,headRefOid,baseRefName,isDraft,state",
             ]
         )
     )
     expected_head = str(state["head_commit"]).lower()
     if (
         str(detail.get("headRefOid", "")).lower() != expected_head
+        or detail.get("headRefName") != branch
         or detail.get("baseRefName") != "main"
         or detail.get("isDraft")
         or detail.get("state") != "OPEN"
@@ -499,7 +517,10 @@ def command_run(trigger: str) -> int:
     try:
         agent_state = json.loads((run_state_dir / "last-run.json").read_text(encoding="utf-8"))
         if isinstance(agent_state, dict):
-            state.update(agent_state)
+            result = {key: agent_state[key] for key in AGENT_RESULT_FIELDS if key in agent_state}
+            if "status" in agent_state:
+                result["agent_status"] = agent_state["status"]
+            state["agent_result"] = result
     except (OSError, json.JSONDecodeError):
         pass
 
