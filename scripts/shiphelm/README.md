@@ -21,7 +21,8 @@ worktree/分支，不执行自动回滚。成功的改动周期由 runner 做卫
 创建 #89 子 Issue 与 `Refs #<child>` PR，再创建 MultiCA issue 并转入 `in_review`。
 Verifier 审验期间 GitHub Issue 保持 `task-agent-doing`；Verifier PASS 后现有
 Dispatcher 才切到 `task-reviewing`。handoff 出错会保留 `handoff_pending`，下次运行先
-续接交接。五天 systemd user timer 部署见
+续接交接；若 Verifier/维护者已将 MultiCA Issue 转入返工或阻塞，runner 保留该决定。
+后续定时 tick 会跳过新周期，直到该 MultiCA Issue 收口。五天 systemd user timer 部署见
 [架构演进优化循环](../../docs/automation/architecture-evolution.md)。事件触发后续见
 Issue #97。
 模型默认使用 `magpie/nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b`，可用

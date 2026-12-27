@@ -353,14 +353,16 @@ def ensure_gh_task_label(issue_number: int, target: str) -> None:
     }
     if target not in TASK_LABELS:
         raise RuntimeError(f"非法 task label: {target}")
-    if target not in existing:
-        external(
-            ["gh", "-R", DEFAULT_REPO, "issue", "edit", str(issue_number), "--add-label", target]
-        )
-    for label in sorted((existing & set(TASK_LABELS)) - {target}):
-        external(
-            ["gh", "-R", DEFAULT_REPO, "issue", "edit", str(issue_number), "--remove-label", label]
-        )
+    final_labels = sorted((existing - set(TASK_LABELS)) | {target})
+    if final_labels == sorted(existing):
+        return
+    args = [
+        "gh", "-R", DEFAULT_REPO, "api", "--method", "PATCH",
+        f"repos/{DEFAULT_REPO}/issues/{issue_number}",
+    ]
+    for label in final_labels:
+        args.extend(["-f", f"labels[]={label}"])
+    external(args)
 
 
 def handoff_cycle(state: dict[str, object]) -> None:
@@ -428,14 +430,26 @@ def handoff_cycle(state: dict[str, object]) -> None:
     multica_id = find_or_create_multica(issue_number, run_id, report, state)
 
     mc_state = multica_json(["issue", "get", multica_id, "--fields", "id,status"])
+    if not isinstance(mc_state, dict):
+        raise RuntimeError(f"无法读取 MultiCA handoff 状态: {multica_id}")
     comments = unwrap_list(
         multica_json(["issue", "comment", "list", multica_id]), "comments", "items"
     )
-    passed_before_resume = (
-        isinstance(mc_state, dict)
-        and mc_state.get("status") == "in_review"
-        and has_verifier_pass_since_last_handover(comments)
-    )
+    mc_status = str(mc_state.get("status") or "")
+    if mc_status not in {"backlog", "in_review"}:
+        handoff["status"] = "intervened"
+        handoff["observed_multica_status"] = mc_status
+        handoff["intervened_at"] = iso(now())
+        state["handoff"] = handoff
+        state["status"] = "handoff_intervened"
+        save_run_state(state)
+        print(
+            f"Verifier handoff stopped: MultiCA status is {mc_status!r}; preserving the review/rework decision.",
+            file=sys.stderr,
+        )
+        return
+
+    passed_before_resume = mc_status == "in_review" and has_verifier_pass_since_last_handover(comments)
     active_before_resume = (
         unwrap_list(
             multica_json(["issue", "runs", multica_id, "--active"]), "runs", "tasks", "items"
@@ -463,8 +477,26 @@ def handoff_cycle(state: dict[str, object]) -> None:
         ["multica", "issue", "comment", "add", multica_id, "--content-stdin", "--idempotency-key", handoff_key],
         input_text=comment,
     )
-    if not isinstance(mc_state, dict) or mc_state.get("status") != "in_review":
+    mc_state = multica_json(["issue", "get", multica_id, "--fields", "id,status"])
+    if not isinstance(mc_state, dict):
+        raise RuntimeError(f"无法读取 MultiCA handoff 状态: {multica_id}")
+    mc_status = str(mc_state.get("status") or "")
+    if mc_status == "backlog":
         external(["multica", "issue", "status", multica_id, "in_review"])
+        mc_state = multica_json(["issue", "get", multica_id, "--fields", "id,status"])
+        mc_status = str(mc_state.get("status") or "") if isinstance(mc_state, dict) else "unknown"
+    if mc_status != "in_review":
+        handoff["status"] = "intervened"
+        handoff["observed_multica_status"] = mc_status
+        handoff["intervened_at"] = iso(now())
+        state["handoff"] = handoff
+        state["status"] = "handoff_intervened"
+        save_run_state(state)
+        print(
+            f"Verifier handoff stopped: MultiCA status changed to {mc_status!r}; preserving the review/rework decision.",
+            file=sys.stderr,
+        )
+        return
     comments = unwrap_list(
         multica_json(["issue", "comment", "list", multica_id]), "comments", "items"
     )
@@ -493,7 +525,21 @@ def resume_pending_handoff() -> bool:
         state = json.loads(last_path.read_text(encoding="utf-8"))
     except json.JSONDecodeError:
         return False
-    if not isinstance(state, dict) or state.get("status") != "handoff_pending":
+    if not isinstance(state, dict):
+        return False
+    if state.get("status") == "handoff_intervened":
+        handoff = state.get("handoff")
+        multica_id = handoff.get("multica_id") if isinstance(handoff, dict) else None
+        if not multica_id:
+            raise RuntimeError("上轮 handoff 被人工/Verifier 接管，但缺少 MultiCA ID；先人工核对状态。")
+        issue = multica_json(["issue", "get", str(multica_id), "--fields", "id,status"])
+        status = str(issue.get("status") or "") if isinstance(issue, dict) else "unknown"
+        if status not in {"done", "cancelled"}:
+            print(f"上轮优化仍由 Verifier/维护者处理（MultiCA: {status}）；本轮跳过新优化。")
+            return True
+        print("上轮优化 Issue 已收口；继续启动新的优化周期。")
+        return False
+    if state.get("status") != "handoff_pending":
         return False
     print(f"Resuming verifier handoff for {state.get('loop_id')}")
     handoff_cycle(state)

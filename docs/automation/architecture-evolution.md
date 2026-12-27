@@ -20,7 +20,11 @@ and a non-draft `Refs #<child>` PR, then creates a MultiCA issue and moves it to
 `in_review`. The GitHub issue carries `task-agent-doing` while Verifier runs.
 After Verifier PASS, the existing Dispatcher changes it to `task-reviewing`;
 the runner never sets that label before PASS. Handoff failures remain in
-`handoff_pending` state and are resumed before another optimization cycle.
+`handoff_pending` state and are resumed before another optimization cycle. If
+Verifier or a maintainer has moved the MultiCA issue to rework or blocked, the
+runner preserves that decision and does not reopen the verifier handoff. Later
+scheduled ticks skip starting another cycle until the prior MultiCA issue is
+`done` or `cancelled`.
 A clean controller checkout is not needed.
 
 The runner uses an exclusive file lock. It records the baseline and run state
