@@ -53,6 +53,28 @@ Compose 现含一次性 `migrate` 服务，在 postgres healthy 后自动执行 
 - 根 `docker-compose.yml` 已使用公开基础镜像（Backend：`golang:1.24-alpine` + `alpine:3.21`）；Frontend 镜像待 S2-6 公开化，默认置于 `web` profile。
 - Backend 本地文件配置为 `apps/backend/etc/aicp-local.yaml`；需要禁用 Nacos 时显式设置 `NACOS_ENABLED=false`。
 
+## 构建磁盘保护
+
+根目录的 `make build`、`make frontend-build`、`make mcp-install`、`make mcp-build`、`make mcp-test`、`make mcp-typecheck`、`make dev` 和 `make rebuild` 通过 [with-build-space.py](../scripts/shiphelm/with-build-space.py) 执行。用户主目录位于 `/data/home` 下且 `/data` 为独立挂载点时启用空间检查。其他环境直接执行原命令。
+
+脚本在启动命令前检查 `/data` 和 `/var/tmp` 所在文件系统的可用空间。任一文件系统低于 **1.5 GiB** 时，尝试回收对应的构建缓存：
+
+| 空间不足的位置 | 自动清理动作 |
+| --- | --- |
+| `/var/tmp` 所在文件系统 | 用 `go clean -cache` 清理当前用户的专用缓存 `/var/tmp/shiphelm-build-<UID>/go-cache`。各 worktree 的受保护命令默认共享该目录。显式设置的 `GOCACHE` 仍用于构建。 |
+| `/data` | 仅当本机 Docker daemon 的数据目录位于 `/data` 下时，通过本机 Unix socket 执行 `docker builder prune --force`，清理可回收构建缓存。 |
+
+受保护的命令持共享锁，可以并行执行。清理前获取同一用户的独占锁，等待正在执行的受保护命令完成。清理后重新检查空间，任一文件系统仍低于 **1.5 GiB** 时返回退出码 1，原命令不会启动。自动清理的范围仅限表中两类构建缓存。检查发生在命令启动前，构建期间的空间增长由实际任务决定。
+
+直接运行 Go 测试或 pnpm 安装时，可以在仓库根目录显式使用同一入口。
+
+```bash
+GOMAXPROCS=2 python3 scripts/shiphelm/with-build-space.py go -C apps/backend test -p 1 ./...
+python3 scripts/shiphelm/with-build-space.py pnpm install
+```
+
+若清理后仍触发拦截，可用 `df -h /data /var/tmp` 核对报错位置，并用 `docker system df` 查看 Docker 可回收空间。
+
 ## 检查命令
 
 Backend（在 `apps/backend`）：

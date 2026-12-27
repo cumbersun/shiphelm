@@ -1,13 +1,15 @@
 SHELL := /bin/bash
 .DEFAULT_GOAL := dev
 BACKEND_LOCAL_CONFIG ?= etc/aicp-local.yaml
+WITH_BUILD_SPACE := python3 "$(CURDIR)/scripts/shiphelm/with-build-space.py"
 AIR ?= $(shell command -v air 2>/dev/null || echo "$(HOME)/go/bin/air")
 
 .PHONY: dev up down logs rebuild clean urls build run run-local dev-local dev-backend dev-backe tidy data-platform-build data-platform-run data-platform-run-nacos data-platform-backfill-worker-run-nacos data-platform-test data-platform-contract-test
+.PHONY: frontend-build mcp-install mcp-build mcp-dev mcp-test mcp-typecheck
 
 # Docker Compose — 一键部署（构建并启动全部服务）
 dev:
-	docker compose up --build -d
+	$(WITH_BUILD_SPACE) docker compose up --build -d
 	@$(MAKE) --no-print-directory urls
 
 # Docker Compose — 启动（不重建镜像；首次或镜像缺失请先 make dev / make rebuild）
@@ -25,7 +27,7 @@ logs:
 
 # Docker Compose — 代码变更后重建镜像并启动
 rebuild:
-	docker compose up --build -d --remove-orphans
+	$(WITH_BUILD_SPACE) docker compose up --build -d --remove-orphans
 	@$(MAKE) --no-print-directory urls
 
 # Docker Compose — 停止并删除卷、网络与本 compose 相关镜像（含 postgres:16-alpine、api、web）
@@ -43,7 +45,7 @@ urls:
 
 # 本地 Go — 编译后端
 build:
-	cd apps/backend && go build -o bin/aicp-api ./gateai_aicp.go
+	cd apps/backend && $(WITH_BUILD_SPACE) go build -o bin/aicp-api ./gateai_aicp.go
 
 # 本地 Go — 前台运行后端（非 Docker），默认读取 etc/aicp-local.yaml
 run:
@@ -86,18 +88,22 @@ data-platform-test:
 
 data-platform-contract-test:
 	cd packages/data-platform-contract && go test ./...
+
+frontend-build:
+	$(WITH_BUILD_SPACE) pnpm --filter frontend build
+
 # MCP Server
 mcp-install:
-	cd apps/mcp-server && pnpm install
+	cd apps/mcp-server && $(WITH_BUILD_SPACE) pnpm install
 
 mcp-build:
-	cd apps/mcp-server && pnpm build
+	cd apps/mcp-server && $(WITH_BUILD_SPACE) pnpm build
 
 mcp-dev:
 	cd apps/mcp-server && pnpm dev
 
 mcp-test:
-	cd apps/mcp-server && pnpm test
+	cd apps/mcp-server && $(WITH_BUILD_SPACE) pnpm test
 
 mcp-typecheck:
-	cd apps/mcp-server && pnpm typecheck
+	cd apps/mcp-server && $(WITH_BUILD_SPACE) pnpm typecheck
