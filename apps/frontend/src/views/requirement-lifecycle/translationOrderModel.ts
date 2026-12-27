@@ -3,29 +3,10 @@ export interface TransflowIntegrationReadiness {
     createReady: boolean;
 }
 
-export const DEFAULT_TRANSFLOW_CREATE_PAGE_URL = 'https://trans-flow.halftrust.xyz/flow-zh/translation-tasks';
-
-// TODO(transflow-go-live): 正式上线前切换为 https://gate-codriver.gatexsecurity.com。
-export const LOCAL_REQUIREMENT_PUBLIC_ORIGIN = 'https://gate-codriver-pre.gatexsecurity.com';
-
-function isLocalHostname(hostname: string): boolean {
-    return hostname === 'localhost'
-        || hostname.startsWith('localhost.')
-        || hostname === '127.0.0.1'
-        || hostname === '0.0.0.0'
-        || hostname === '[::1]'
-        || hostname === '::1';
-}
+export const DEFAULT_TRANSFLOW_CREATE_PAGE_URL = '';
 
 export function resolveTransflowRequirementUrl(requirementUrl: string): string {
-    const source = new URL(requirementUrl);
-    if (!isLocalHostname(source.hostname)) return source.toString();
-
-    const target = new URL(LOCAL_REQUIREMENT_PUBLIC_ORIGIN);
-    target.pathname = source.pathname;
-    target.search = source.search;
-    target.hash = source.hash;
-    return target.toString();
+    return new URL(requirementUrl).toString();
 }
 
 export function resolveTransflowIntegrationReadiness({
@@ -37,7 +18,7 @@ export function resolveTransflowIntegrationReadiness({
 }): TransflowIntegrationReadiness {
     return {
         apiReady: true,
-        createReady: Boolean(createPageUrl?.trim()) && Boolean(sourceCode?.trim()),
+        createReady: isSafeExternalHttpUrl(createPageUrl?.trim() || '') && Boolean(sourceCode?.trim()),
     };
 }
 

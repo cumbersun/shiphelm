@@ -58,8 +58,14 @@ pnpm test:node <路径>
 pnpm test:task-management
 ```
 
-`pnpm build` 当前会先运行 `scripts/sync-product-knowledge.mjs`；该钩子依赖的内部知识库内容在 Stage 2 移除前，不能作为干净公开环境的构建验收命令。
+`pnpm build` 执行类型检查并生成前端生产构建。
 
 ---
 
 > UI 组件规范以 [src/ui/README.md](./src/ui/README.md) 及模块级 [AGENTS.md](./AGENTS.md) 为准。
+
+## 自托管前端配置
+
+默认构建使用同源 `/api` 和同源静态资源，不配置外部服务。构建前可设置公开的 Vite 变量（会进入浏览器产物，不能存放凭据）：`VITE_ASSET_BASE_URL` 指定静态资源基址；`VITE_NIMBUS_APPLICATIONS_URL` 指定 Nimbus 入口；`VITE_TRANSFLOW_CREATE_PAGE_URL` 指定翻译单创建入口，`VITE_TRANSFLOW_SOURCE_CODE` 可选（默认 `10`）。未配置地址时不跳转。桌面下载由后端 DesktopRelease 显式配置发布源，`VITE_DESKTOP_RELEASE_ENV` 可设为 `test` 或 `production`，默认 `production`，与浏览器主机名无关。
+
+本地 Vite 开发服务器需要代理后端时，可设置 `VITE_API_PROXY_TARGET`（例如 `http://127.0.0.1:3460`）；未设置时不会自动代理。部署时由同源服务器提供 `/api`。
