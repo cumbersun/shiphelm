@@ -12,6 +12,7 @@
 | --- | --- | --- |
 | PR 已合并 | GitHub PR `mergedAt` 非空且 `baseRefName == main`；按 PR + `mergedAt` 唯一通知。 | 不把 PR 合并计作 Issue 验收完成。 |
 | 任务阻塞 | GitHub Issue 的 `task-blocked` 标签新增事件触发；MultiCA `blocked` 仅补充状态。首次部署记录事件游标，不追发历史通知。 | 不从自然语言评论猜测是否需人介入；`task-failed` 单独不触发。 |
+| 无可分派任务 | Dispatcher 没有分派动作且存在被依赖、质量门禁或其他派单门禁拦截的 `task-todo` 候选时，为每个 Issue 写入一个本地事件；同一 Issue、同一原因在 5 分钟内只产生一个事件。 | 完全没有 `task-todo` 候选时不通知；纯并发槽位不足不通知。 |
 | 配额等待 | quota-recover 为一个失败 Run 新建等待记录时产生事件；每个 Run 一次。 | 不提供 Provider 剩余额度；计划重试时间不代表 Provider 承诺。 |
 | 配额恢复 | 同一 Run 成功触发 `rerun-task` 时通知，含义是恢复 Run 已启动。 | 不误报成任务已完成或已恢复。 |
 | 配额等待超时 | quota-recover 达到等待上限并转人工时产生一次升级通知。 | 不把一般失败归因于额度。 |
@@ -40,7 +41,7 @@
 
 ## 消息模板
 
-缺失字段显示“暂不可用”或提示打开链接，不猜测。标题截断为 100 字符。阻塞摘要只提取结构化评论字段，不转发整段评论；对字段中的常见凭据格式和本机路径做脱敏。
+缺失字段显示“暂不可用”或提示打开链接，不猜测。标题截断为 100 字符。阻塞摘要优先提取 Issue 正文中的 `## 阻塞原因`、`BLOCKER:` 和 `NEEDS_HUMAN:` 字段，再从最新评论补齐缺失字段；不转发整段评论，并对摘要中的常见凭据格式和本机路径做脱敏。
 
 ### PR 已合并
 
@@ -62,7 +63,7 @@ PR: #{{pr_number}} · {{title}}
 ```text
 ⚠️ 任务曾进入阻塞阶段
 Issue: #{{issue_number}} · {{title}}
-发生变化: 进入阻塞（task-blocked）
+发生变化: 进入阻塞
 原因摘要: {{BLOCKER_or_open_issue}}
 需要补充/决定: {{NEEDS_HUMAN_or_open_issue}}
 负责人线索: {{assignee_or_unassigned}}
@@ -71,6 +72,16 @@ Issue: #{{issue_number}} · {{title}}
 ```
 
 Issue 评论可使用 `BLOCKER: ...` 和 `NEEDS_HUMAN: ...` 两个字段。没有字段时提示打开 Issue 查看。
+
+### 无可分派任务
+
+```text
+ℹ️ 当前没有可分派任务
+Issue: #{{issue_number}} · {{title}}
+拦截原因: {{dispatch_gate_reason}}
+发现时间: {{event_time}}
+查看任务: {{issue_url}}
+```
 
 ### 配额等待与恢复
 
@@ -134,5 +145,5 @@ Secret 配置为本机 `~/.config/shiphelm/lark-notify.env` 中的 `LARK_WEBHOOK
 
 ## 分阶段
 
-1. **MVP**：PR 合并、`task-blocked` 新增、配额等待/恢复尝试/超时升级、每日摘要；一个机器人、一个脚本、一个 timer、持久 outbox。
+1. **MVP**：PR 合并、`task-blocked` 新增、无可分派任务、配额等待/恢复尝试/超时升级、每日摘要；一个机器人、一个脚本、一个 timer、持久 outbox。
 2. **后续**：需要 @人员、按钮交互、消息更新/撤回或跨系统审批时，再评估 Lark 应用机器人。

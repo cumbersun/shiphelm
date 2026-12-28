@@ -518,6 +518,45 @@ class CycleLockDedupAndOrphanTests(unittest.TestCase):
 
 
 class ApplyAtomicityTests(unittest.TestCase):
+    def test_empty_dispatch_event_is_deduplicated_by_issue_reason_and_five_minute_bucket(self) -> None:
+        candidate = {
+            "gh_number": 47,
+            "title": "blocked candidate",
+            "decision": "waiting_deps",
+            "reason": "Issue #43 尚未合并",
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            event_dir = pathlib.Path(tmp)
+            first = dispatch.write_empty_dispatch_events(
+                [candidate], event_dir=event_dir,
+                now=dt.datetime(2026, 12, 27, 12, 3, 0, tzinfo=dt.timezone.utc),
+            )
+            second = dispatch.write_empty_dispatch_events(
+                [candidate], event_dir=event_dir,
+                now=dt.datetime(2026, 12, 27, 12, 4, 59, tzinfo=dt.timezone.utc),
+            )
+            third = dispatch.write_empty_dispatch_events(
+                [candidate], event_dir=event_dir,
+                now=dt.datetime(2026, 12, 27, 12, 5, 0, tzinfo=dt.timezone.utc),
+            )
+            self.assertEqual(first, second)
+            self.assertNotEqual(first, third)
+            self.assertEqual(len(list(event_dir.glob("*.json"))), 2)
+
+    def test_empty_dispatch_does_not_notify_for_empty_or_capacity_only_candidates(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            event_dir = pathlib.Path(tmp)
+            event_dir.mkdir(exist_ok=True)
+            self.assertEqual(dispatch.write_empty_dispatch_events([], event_dir=event_dir), [])
+            self.assertEqual(
+                dispatch.write_empty_dispatch_events(
+                    [{"gh_number": 47, "decision": "defer_slot_full", "reason": "No free slots"}],
+                    event_dir=event_dir,
+                ),
+                [],
+            )
+            self.assertEqual(list(event_dir.iterdir()), [])
+
     def test_apply_executes_three_step_atomic_order(self) -> None:
         gh47 = make_issue(47, labels=["task-todo"], comments=[make_spec_comment(1, depends_on="NONE")])
         plan = dispatch.compute_dispatch_plan(
