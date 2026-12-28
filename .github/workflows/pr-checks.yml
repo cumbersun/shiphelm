@@ -157,6 +157,18 @@ jobs:
       - name: Validate and render migrations
         run: python3 scripts/sql/shiphelm/migrate.py > /dev/null
 
+  full-hygiene:
+    name: Public Candidate Hygiene
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test candidate export and hygiene
+        run: python3 -m unittest discover -s scripts/shiphelm -p 'test_*candidate*.py'
+      - name: Export and scan candidate
+        run: |
+          python3 scripts/shiphelm/export-candidate.py --output "$RUNNER_TEMP/shiphelm-candidate"
+          python3 scripts/shiphelm/check-hygiene.py --candidate-root "$RUNNER_TEMP/shiphelm-candidate"
+
   mcp-server:
     name: MCP Server (Node/TS)
     needs: detect-changes

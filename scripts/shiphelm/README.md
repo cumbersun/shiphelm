@@ -32,6 +32,15 @@ Issue #97。
 
 ## 候选源码导出
 
+在仓库根目录执行以下命令，可按 `candidate-paths.txt` 导出当前 HEAD 的公开候选并扫描所有文件。目标目录必须尚不存在；清单变更需要逐项审查，并随源码增删同步维护。
+
+```bash
+python3 scripts/shiphelm/export-candidate.py --output /tmp/shiphelm-candidate
+python3 scripts/shiphelm/check-hygiene.py --candidate-root /tmp/shiphelm-candidate
+```
+
+全量扫描对已批准的安全拒绝条件、PEM 标记和历史治理文字使用文件路径及完整行内容的精确例外；更改这些行须重新审查例外。该扫描不替代正式发布审批。
+
 `export-candidate.py` 使用 Git 和 Python 3，把固定提交中已审核的普通文件导出到本地新建目录。清单采用 UTF-8，首行为 `commit <完整提交 ID>`，此后逐行填写仓库根目录相对文件名。文件内容和可执行位取自提交。导出目录可用于后续内容检查及可重建性比对。
 
 ```bash
