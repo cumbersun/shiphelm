@@ -7,7 +7,6 @@
   "scripts": {
     "dev:frontend": "pnpm --filter frontend dev",
     "dev:mcp": "pnpm --filter mcp-server dev",
-    "dev:agent-mcp": "pnpm --filter @gateio/aicp-agent-mcp dev",
     "dev:desktop": "pnpm --filter desktop dev",
     "dev:backend": "go -C apps/backend run .",
     "tidy": "go -C apps/backend mod tidy",

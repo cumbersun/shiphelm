@@ -66,7 +66,7 @@ func TestWebhookCatalogEndToEnd(t *testing.T) {
 		WebhookRepo: repo.NewWebhookRepository(db),
 		DefaultDB:   db,
 	}
-	svcCtx.Config.Webhook.UserSubscriptions.WebBaseURL = "https://gate-codriver-test.gatexsecurity.com"
+	svcCtx.Config.Webhook.UserSubscriptions.WebBaseURL = "https://board-test.example.com"
 	conn := sqladapter.ModelConnFromDB(sqlDB)
 	svcCtx.ModelStores = svc.ModelStores{
 		UsersModel:            model.NewUsersModel(conn),

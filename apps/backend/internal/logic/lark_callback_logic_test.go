@@ -79,7 +79,7 @@ func newPreviewLogic() *LarkCallbackLogic {
 		cfg:    config.LarkCallbackConf{Enabled: true, VerificationToken: "tok", ImageKey: "img_v3_x"},
 		req: fakeReqStore{
 			byID: map[string]*model.Requirements{
-				"6c0b6bee-3423-4520-9d61-9b1e643f81c1": {Id: "6c0b6bee-3423-4520-9d61-9b1e643f81c1", Title: "Nacos集群拆分-现货"},
+				"f0e83a30-5872-444e-ad80-b87b53a11fc3": {Id: "f0e83a30-5872-444e-ad80-b87b53a11fc3", Title: "示例服务集群拆分"},
 			},
 			byNo: map[string]*model.Requirements{
 				"REQ-9": {Id: "id-9", Title: "按编号命中", RequirementNo: "REQ-9"},
@@ -162,13 +162,13 @@ func TestLarkCallback_PreviewEntities(t *testing.T) {
 		url  string
 		want string
 	}{
-		{"https://gate-codriver.gatexsecurity.com/project-space/requirements/6c0b6bee-3423-4520-9d61-9b1e643f81c1", "[需求] Nacos集群拆分-现货"},
-		{"https://gate-codriver.gatexsecurity.com/project-space/requirements/6c0b6bee-3423-4520-9d61-9b1e643f81c1?spaceId=e5cb0368-085e-45ea-8f34-6d715e26da8a&viewId=requirements_system_mine_participated", "[需求] Nacos集群拆分-现货"},
+		{"https://board.example.com/project-space/requirements/f0e83a30-5872-444e-ad80-b87b53a11fc3", "[需求] 示例服务集群拆分"},
+		{"https://board.example.com/project-space/requirements/f0e83a30-5872-444e-ad80-b87b53a11fc3?spaceId=1183e0ab-b35e-4736-8924-10af4469368c&viewId=requirements_system_mine_participated", "[需求] 示例服务集群拆分"},
 		{"https://x.test/project-space/requirements-v2?viewId=requirements_system_mine_participated", "Codrive 需求列表"},
 		{"https://x.test/board/REQ-9", "[需求] 按编号命中"},
 		{"https://x.test/project-space/bugs/bug-1/execute", "[BUG] 精度格式整改"},
 		{"https://x.test/project-space/tasks?spaceId=s1&independentTask=m-1", "[任务] 临时排期"},
-		{"https://gate-codriver-test.gatexsecurity.com/project-space/tasks?spaceId=882b77e3-e87e-47a9-9c1c-fc4c6e3a3aba&independentTask=m-1", "[任务] 临时排期"},
+		{"https://board-test.example.com/project-space/tasks?spaceId=882b77e3-e87e-47a9-9c1c-fc4c6e3a3aba&independentTask=m-1", "[任务] 临时排期"},
 		{"https://x.test/project-space/tasks?spaceId=s1", "Codrive 任务列表"},
 		{"https://x.test/project-space/projects/p-1", "[项目] 统一账户"},
 		{"https://x.test/project-space/view-management/view-1", "[视图] 全部需求"},
@@ -181,13 +181,13 @@ func TestLarkCallback_PreviewEntities(t *testing.T) {
 		{"https://x.test/project-space/sprints", "Codrive 迭代列表"},
 		{"https://x.test/project-space/sprints?iterationId=it-1", "[迭代] Q3迭代"},
 		{"https://x.test/project-space/space-management?spaceId=s1", "Codrive 空间配置"},
-		{"https://x.test/project-space/requirements-v2?previewRequirementId=6c0b6bee-3423-4520-9d61-9b1e643f81c1", "[需求] Nacos集群拆分-现货"},
+		{"https://x.test/project-space/requirements-v2?previewRequirementId=f0e83a30-5872-444e-ad80-b87b53a11fc3", "[需求] 示例服务集群拆分"},
 		{"https://x.test/project-space/projects?previewProjectId=p-1", "[项目] 统一账户"},
-		{"https://x.test/project-space/view-management/view-1?previewId=6c0b6bee-3423-4520-9d61-9b1e643f81c1", "[需求] Nacos集群拆分-现货"},
-		{"https://x.test/project-space/resource-calendar/cal-1?previewId=6c0b6bee-3423-4520-9d61-9b1e643f81c1", "[需求] Nacos集群拆分-现货"},
-		{"https://x.test/project-space/projects/p-1?previewId=6c0b6bee-3423-4520-9d61-9b1e643f81c1", "[需求] Nacos集群拆分-现货"},
-		{"https://x.test/project-space/projects/p-1?requirementId=6c0b6bee-3423-4520-9d61-9b1e643f81c1", "[需求] Nacos集群拆分-现货"},
-		{"https://x.test/project-space/projects/p-1?requirementId=6c0b6bee-3423-4520-9d61-9b1e643f81c1&bugId=bug-1", "[BUG] 精度格式整改"},
+		{"https://x.test/project-space/view-management/view-1?previewId=f0e83a30-5872-444e-ad80-b87b53a11fc3", "[需求] 示例服务集群拆分"},
+		{"https://x.test/project-space/resource-calendar/cal-1?previewId=f0e83a30-5872-444e-ad80-b87b53a11fc3", "[需求] 示例服务集群拆分"},
+		{"https://x.test/project-space/projects/p-1?previewId=f0e83a30-5872-444e-ad80-b87b53a11fc3", "[需求] 示例服务集群拆分"},
+		{"https://x.test/project-space/projects/p-1?requirementId=f0e83a30-5872-444e-ad80-b87b53a11fc3", "[需求] 示例服务集群拆分"},
+		{"https://x.test/project-space/projects/p-1?requirementId=f0e83a30-5872-444e-ad80-b87b53a11fc3&bugId=bug-1", "[BUG] 精度格式整改"},
 		{"https://x.test/unknown/path", "[Codrive]"},
 	}
 	for _, tc := range cases {
@@ -272,9 +272,9 @@ func TestLarkCallback_FeedbackShareTitle(t *testing.T) {
 		missing                bool
 		err                    error
 	}{
-		{name: "copied drawer link", url: "https://gate-codriver-test.gatexsecurity.com/project-space/feedbacks?spaceId=s1&viewId=feedback_system_all&feedbackId=fb-1", title: "问题单标题", want: "[反馈] 问题单标题"},
-		{name: "notification detail link", url: "https://gate-codriver-test.gatexsecurity.com/project-space/feedbacks/fb-1?spaceId=s1", title: "建议单标题", want: "[反馈] 建议单标题"},
-		{name: "custom view", url: "https://x.test/project-space/feedbacks?viewId=6c0b6bee-3423-4520-9d61-9b1e643f81c1&feedbackId=fb-1", title: "反馈标题", want: "[反馈] 反馈标题"},
+		{name: "copied drawer link", url: "https://board-test.example.com/project-space/feedbacks?spaceId=s1&viewId=feedback_system_all&feedbackId=fb-1", title: "问题单标题", want: "[反馈] 问题单标题"},
+		{name: "notification detail link", url: "https://board-test.example.com/project-space/feedbacks/fb-1?spaceId=s1", title: "建议单标题", want: "[反馈] 建议单标题"},
+		{name: "custom view", url: "https://x.test/project-space/feedbacks?viewId=f0e83a30-5872-444e-ad80-b87b53a11fc3&feedbackId=fb-1", title: "反馈标题", want: "[反馈] 反馈标题"},
 		{name: "missing row", url: "https://x.test/project-space/feedbacks/fb-1", title: "已删除标题", missing: true, want: "[反馈]"},
 		{name: "missing", url: "https://x.test/project-space/feedbacks/fb-1", err: model.ErrNotFound, want: "[反馈]"},
 		{name: "list", url: "https://x.test/project-space/feedbacks?spaceId=s1&viewId=feedback_system_all", want: "Codrive 反馈列表"},

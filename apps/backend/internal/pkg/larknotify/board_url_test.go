@@ -9,9 +9,9 @@ import (
 func TestRequirementBoardURL(t *testing.T) {
 	t.Parallel()
 	cfg := &config.Config{}
-	cfg.LarkNotify.BoardBaseURL = "http://gate-aicp.dev.halftrust.xyz"
+	cfg.LarkNotify.BoardBaseURL = "http://board-dev.example.com"
 	got := RequirementBoardURL(cfg, "51f63d6e-c5a9-4dee-99e1-e45e044acc1e")
-	want := "http://gate-aicp.dev.halftrust.xyz/board/51f63d6e-c5a9-4dee-99e1-e45e044acc1e"
+	want := "http://board-dev.example.com/board/51f63d6e-c5a9-4dee-99e1-e45e044acc1e"
 	if got != want {
 		t.Fatalf("got %q want %q", got, want)
 	}

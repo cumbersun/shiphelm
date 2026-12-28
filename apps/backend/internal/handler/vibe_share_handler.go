@@ -192,6 +192,10 @@ func ImportVibeShareTopicsFileHandler(svcCtx *svc.ServiceContext) http.HandlerFu
 			PeriodAssets: payload.PeriodAssets,
 		})
 		if err != nil {
+			if errors.Is(err, logic.ErrVibeShareForbidden) {
+				writeLifecycleError(r, w, http.StatusForbidden, "forbidden")
+				return
+			}
 			var importErr *logic.VibeShareImportError
 			if errors.As(err, &importErr) {
 				writeLifecycleError(r, w, importErr.Status, importErr.Message)

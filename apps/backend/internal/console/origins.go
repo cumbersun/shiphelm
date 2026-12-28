@@ -7,17 +7,13 @@ import (
 )
 
 const (
-	testOrigin       = "https://gate-codriver-test.gatexsecurity.com"
-	preOrigin        = "https://gate-codriver-pre.gatexsecurity.com"
-	productionOrigin = "https://gate-codriver.gatexsecurity.com"
-	localOrigin      = "http://localhost:5181"
-	loopbackOrigin   = "http://127.0.0.1:5181"
+	localOrigin    = "http://localhost:5181"
+	loopbackOrigin = "http://127.0.0.1:5181"
 )
 
-// AllowedOrigins uses fixed trusted sites, never the incoming Host or forwarding headers.
-// All three deployed sites are trusted across environments. Configuration is additive.
+// AllowedOrigins uses configured sites, never the incoming Host or forwarding headers.
 func AllowedOrigins(mode string, additional []string) []string {
-	origins := []string{testOrigin, preOrigin, productionOrigin}
+	origins := []string{}
 	if mode == "dev" {
 		origins = append(origins, localOrigin, loopbackOrigin)
 	}

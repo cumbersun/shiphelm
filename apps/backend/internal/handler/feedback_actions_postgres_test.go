@@ -77,7 +77,7 @@ func TestFeedbackActionPostgresHTTPReturnProcessingAndReplay(t *testing.T) {
 		r := httptest.NewRequest(http.MethodPost, "/api/feedbacks/"+id+"/actions", strings.NewReader(body))
 		r = pathvar.WithVars(r, map[string]string{"id": id})
 		r.Header.Set("Idempotency-Key", key)
-		r.Header.Set("Origin", "https://gate-codriver-test.gatexsecurity.com")
+		r.Header.Set("Origin", "https://board-test.example.com")
 		ctx := context.WithValue(r.Context(), ctxkey.UserIDKey, actor)
 		ctx = context.WithValue(ctx, ctxkey.PermissionDataKey, map[string]any{"authorized_space_ids": []string{scope}})
 		ctx = context.WithValue(ctx, ctxkey.ActivityOperationIDKey, uuid.NewString())
@@ -126,7 +126,7 @@ func TestFeedbackActionPostgresHTTPReturnProcessingAndReplay(t *testing.T) {
 		t.Fatal(err)
 	}
 	var origin string
-	if err := db.QueryRow(`SELECT event_payload#>>'{feedbackCardNotification,baseURL}' FROM activity_outbox WHERE event_payload->>'objectId'=$1`, id).Scan(&origin); err != nil || origin != "https://gate-codriver-test.gatexsecurity.com" {
+	if err := db.QueryRow(`SELECT event_payload#>>'{feedbackCardNotification,baseURL}' FROM activity_outbox WHERE event_payload->>'objectId'=$1`, id).Scan(&origin); err != nil || origin != "https://board-test.example.com" {
 		t.Fatal("HTTP origin not frozen in notification", origin, err)
 	}
 	detail := response.Data.Detail

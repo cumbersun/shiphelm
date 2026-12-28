@@ -8,10 +8,10 @@ import (
 )
 
 func TestFeedbackNotificationCardSharesBugLayout(t *testing.T) {
-	card := BuildFeedbackNotificationCard(FeedbackNotificationCard{FeedbackNo: "FB-228", Title: "通知回归", CreatorName: "Dorothy", AssigneeNames: "Black", StatusLabel: "已关闭", ActionLine: "已关闭", DetailURL: "https://gate-codriver-test.gatexsecurity.com/project-space/feedbacks/f?spaceId=s"})
+	card := BuildFeedbackNotificationCard(FeedbackNotificationCard{FeedbackNo: "FB-228", Title: "通知回归", CreatorName: "Dorothy", AssigneeNames: "Black", StatusLabel: "已关闭", ActionLine: "已关闭", DetailURL: "https://board-test.example.com/project-space/feedbacks/f?spaceId=s"})
 	raw, _ := json.Marshal(card)
 	text := string(raw)
-	for _, want := range []string{"反馈通知", "blue", "FB-228", "通知回归", "创建者", "Dorothy", "当前状态", "已关闭", "经办人", "Black", "查看反馈", "https://gate-codriver-test.gatexsecurity.com"} {
+	for _, want := range []string{"反馈通知", "blue", "FB-228", "通知回归", "创建者", "Dorothy", "当前状态", "已关闭", "经办人", "Black", "查看反馈", "https://board-test.example.com"} {
 		if !strings.Contains(text, want) {
 			t.Errorf("missing %s: %s", want, text)
 		}

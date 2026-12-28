@@ -638,7 +638,7 @@ vi.mock('../requirement-lifecycle/RequirementDetailPreviewDrawer', () => ({ Requ
 test('link materials open requirements regardless of category and preserve the workflow on close', async () => {
     const id = '358e9d98-d4e1-4d2e-a179-aa2989668fc9';
     detail.config.outputs![0].name = '任意参考资料';
-    detail.outputs[0].materials = [{ ...detail.outputs[0].materials![0], sourceType: 'EXTERNAL_LINK', type: 'FILE', title: '相关事项', url: 'https://gate-codriver-test.gatexsecurity.com/project-space/requirements-v2?viewId=system_all&requirementId=' + id, metadata: { why: '流程相关' }, display: { detailFields: [{ field: 'why', label: '关联说明' }] } }];
+    detail.outputs[0].materials = [{ ...detail.outputs[0].materials![0], sourceType: 'EXTERNAL_LINK', type: 'FILE', title: '相关事项', url: 'https://board-test.example.com/project-space/requirements-v2?viewId=system_all&requirementId=' + id, metadata: { why: '流程相关' }, display: { detailFields: [{ field: 'why', label: '关联说明' }] } }];
     const location = window.location.href;
     mount();
     const link = screen.getByRole('link', { name: /相关事项/ });
@@ -654,7 +654,7 @@ test('link materials open requirements regardless of category and preserve the w
 });
 
 test.each([{ ctrlKey: true }, { metaKey: true }, { shiftKey: true }, { altKey: true }])('modified material link click retains native navigation: %o', modifiers => {
-    detail.outputs[0].materials = [{ ...detail.outputs[0].materials![0], sourceType: 'EXTERNAL_LINK', type: 'FILE', title: '相关事项', url: 'https://gate-codriver-test.gatexsecurity.com/project-space/requirements-v2?requirementId=358e9d98-d4e1-4d2e-a179-aa2989668fc9' }];
+    detail.outputs[0].materials = [{ ...detail.outputs[0].materials![0], sourceType: 'EXTERNAL_LINK', type: 'FILE', title: '相关事项', url: 'https://board-test.example.com/project-space/requirements-v2?requirementId=358e9d98-d4e1-4d2e-a179-aa2989668fc9' }];
     mount();
     expect(fireEvent.click(screen.getByRole('link', { name: /相关事项/ }), modifiers)).toBe(true);
     expect(screen.queryByRole('dialog')).toBeNull();

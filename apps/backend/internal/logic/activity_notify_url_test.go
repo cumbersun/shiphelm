@@ -83,7 +83,7 @@ func (m *activityNotifyBugsModel) FindOne(_ context.Context, id string) (*model.
 
 func newActivityNotifyLogic() *ActivityLogic {
 	cfg := svc.ServiceContext{}
-	cfg.Config.LarkNotify.BoardBaseURL = "https://gate-aicp-dev.gatexsecurity.com"
+	cfg.Config.LarkNotify.BoardBaseURL = "https://board-dev.example.com"
 	return &ActivityLogic{ctx: context.Background(), svcCtx: &cfg}
 }
 
@@ -94,7 +94,7 @@ func TestActivityNotifyEntityURL_Requirement(t *testing.T) {
 	}}
 
 	got := logic.activityNotifyEntityURL(string(types.ActivityObjectTypeRequirement), "6489da2f-d8fa-4515-b0f3-a633c328b509")
-	want := "https://gate-aicp-dev.gatexsecurity.com/project-space/requirements-v2?spaceId=6c6c376f-d0c1-49e3-a708-64c7b11f43fc&viewId=requirements_system_mine_created&previewRequirementId=6489da2f-d8fa-4515-b0f3-a633c328b509"
+	want := "https://board-dev.example.com/project-space/requirements-v2?spaceId=6c6c376f-d0c1-49e3-a708-64c7b11f43fc&viewId=requirements_system_mine_created&previewRequirementId=6489da2f-d8fa-4515-b0f3-a633c328b509"
 	if got != want {
 		t.Fatalf("got %q want %q", got, want)
 	}
@@ -111,7 +111,7 @@ func TestActivityNotifyEntityURL_Task(t *testing.T) {
 	}}
 
 	got := logic.activityNotifyEntityURL(string(types.ActivityObjectTypeTask), "1a94484a-3eb2-4581-bc46-558a281c21a1")
-	want := "https://gate-aicp-dev.gatexsecurity.com/project-space/requirements-v2?spaceId=6c6c376f-d0c1-49e3-a708-64c7b11f43fc&viewId=requirements_system_mine_created&previewRequirementId=6489da2f-d8fa-4515-b0f3-a633c328b509&workItemId=1a94484a-3eb2-4581-bc46-558a281c21a1"
+	want := "https://board-dev.example.com/project-space/requirements-v2?spaceId=6c6c376f-d0c1-49e3-a708-64c7b11f43fc&viewId=requirements_system_mine_created&previewRequirementId=6489da2f-d8fa-4515-b0f3-a633c328b509&workItemId=1a94484a-3eb2-4581-bc46-558a281c21a1"
 	if got != want {
 		t.Fatalf("got %q want %q", got, want)
 	}
@@ -128,7 +128,7 @@ func TestActivityNotifyEntityURL_Bug(t *testing.T) {
 	}}
 
 	got := logic.activityNotifyEntityURL(string(types.ActivityObjectTypeBug), "bug-1")
-	want := "https://gate-aicp-dev.gatexsecurity.com/project-space/bugs/bug-1?spaceId=6c6c376f-d0c1-49e3-a708-64c7b11f43fc"
+	want := "https://board-dev.example.com/project-space/bugs/bug-1?spaceId=6c6c376f-d0c1-49e3-a708-64c7b11f43fc"
 	if got != want {
 		t.Fatalf("got %q want %q", got, want)
 	}

@@ -17,9 +17,9 @@ func TestTranslationOrderCallbackMapsTaskBodyToActiveSnapshot(t *testing.T) {
 			"statusLabel":"英译多翻译中",
 			"taskTypeLabel":"英译多",
 			"deadline":1787882400000,
-			"mcmOwner":"delilah-ga",
-			"creator":"pier",
-			"detailUrl":"https://trans-flow.halftrust.xyz/translation-tasks/order-1"
+			"mcmOwner":"sample-owner",
+			"creator":"sample-creator",
+			"detailUrl":"https://translation.example.com/translation-tasks/order-1"
 		}
 	}`
 
@@ -41,7 +41,7 @@ func TestTranslationOrderCallbackMapsTaskBodyToActiveSnapshot(t *testing.T) {
 	if snapshot.Order.StatusCode != "3" || snapshot.StatusLabel != "英译多翻译中" {
 		t.Fatalf("status = %q/%q", snapshot.Order.StatusCode, snapshot.StatusLabel)
 	}
-	if snapshot.Order.MCMOwner == nil || snapshot.Order.MCMOwner.UserKey != "delilah-ga" {
+	if snapshot.Order.MCMOwner == nil || snapshot.Order.MCMOwner.UserKey != "sample-owner" {
 		t.Fatalf("mcmOwner = %+v", snapshot.Order.MCMOwner)
 	}
 	if snapshot.LinkedAt == nil || !snapshot.LinkedAt.Equal(receivedAt) || !snapshot.UpdatedAt.Equal(receivedAt) {
@@ -52,8 +52,8 @@ func TestTranslationOrderCallbackMapsTaskBodyToActiveSnapshot(t *testing.T) {
 func TestTranslationOrderCallbackUsesFallbackRequirementForUnlinkResponse(t *testing.T) {
 	callback := TranslationOrderCallback{Task: CallbackTask{
 		ID: "order-1", Name: "title", TaskType: "1", TaskTypeLabel: "中译英",
-		Status: "6", StatusLabel: "已终止", Creator: "pier",
-		DetailURL: "https://trans-flow.halftrust.xyz/translation-tasks/order-1",
+		Status: "6", StatusLabel: "已终止", Creator: "sample-creator",
+		DetailURL: "https://translation.example.com/translation-tasks/order-1",
 	}}
 	receivedAt := time.Date(2026, 8, 28, 8, 0, 0, 0, time.UTC)
 	snapshot, err := callback.ToSnapshot(AssociationUnlinked, "req-1", receivedAt)
@@ -83,7 +83,7 @@ func TestTranslationOrderStatusCallbackValidatesPartialTask(t *testing.T) {
 func TestTranslationOrderCallbackRequiresDisplayLabels(t *testing.T) {
 	callback := TranslationOrderCallback{Task: CallbackTask{
 		RequirementID: "req-1", ID: "order-1", Name: "title", TaskType: "1",
-		Status: "1", Creator: "pier", DetailURL: "https://trans-flow.halftrust.xyz/translation-tasks/order-1",
+		Status: "1", Creator: "sample-creator", DetailURL: "https://translation.example.com/translation-tasks/order-1",
 	}}
 	if _, err := callback.ToSnapshot(AssociationActive, "", time.Now()); err == nil {
 		t.Fatal("callback without taskTypeLabel/statusLabel was accepted")

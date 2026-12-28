@@ -228,8 +228,21 @@ func (l *VibeShareLogic) ImportTopics(req *types.VibeShareImportRequest) (*types
 	if len(req.Items) == 0 || len(req.Items) > 500 {
 		return nil, &VibeShareImportError{400, "items must contain between 1 and 500 records"}
 	}
+	admin := IsSystemAdminFromCtx(l.ctx)
+	if !admin && (isVibeShareWildcardSpaceID(spaceID) || !IsManagedSpaceFromCtx(l.ctx, spaceID) || len(req.PeriodAssets) > 0) {
+		return nil, ErrVibeShareForbidden
+	}
 	db, err := l.db()
 	if err != nil {
+		if mode == vibeShareImportDryRun {
+			out := &types.VibeShareImportResponse{Mode: mode, Total: len(req.Items), Failed: len(req.Items), Items: make([]types.VibeShareImportItemResult, len(req.Items))}
+			for i, item := range req.Items {
+				out.Items[i].SourceID = strings.TrimSpace(item.ID)
+				out.Items[i].Action = "failed"
+				out.Items[i].Errors = []string{"import failed"}
+			}
+			return out, nil
+		}
 		return nil, &VibeShareImportError{503, "vibe share service unavailable"}
 	}
 	if !isVibeShareWildcardSpaceID(spaceID) {
@@ -319,6 +332,9 @@ func (l *VibeShareLogic) ImportTopics(req *types.VibeShareImportRequest) (*types
 }
 
 func (l *VibeShareLogic) importPeriodAssets(db *gorm.DB, assets map[string]types.VibeShareLegacyPeriodAsset) error {
+	if len(assets) > 0 && !IsSystemAdminFromCtx(l.ctx) {
+		return ErrVibeShareForbidden
+	}
 	for shareDate, asset := range assets {
 		if _, err := time.Parse("2006-01-02", shareDate); err != nil {
 			return errors.New("period asset date is invalid")

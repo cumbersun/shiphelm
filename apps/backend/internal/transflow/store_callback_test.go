@@ -32,7 +32,7 @@ func TestApplyTranslationCallbackSnapshotEnablesRequirementInSameTransaction(t *
 		Order: OrderSnapshot{
 			TaskTitle:  "Codrive 对接翻译平台",
 			StatusCode: "3",
-			DetailURL:  "https://trans-flow.halftrust.xyz/translation-tasks/order-1",
+			DetailURL:  "https://translation.example.com/translation-tasks/order-1",
 			CreatedAt:  now,
 		},
 		LinkedAt: &now,
@@ -44,7 +44,7 @@ func TestApplyTranslationCallbackSnapshotEnablesRequirementInSameTransaction(t *
 		WillReturnError(wantErr)
 	mock.ExpectRollback()
 
-	store := NewStore(db, "trans-flow.halftrust.xyz")
+	store := NewStore(db, "translation.example.com")
 	_, err = store.ApplyTranslationCallbackSnapshot(context.Background(), snapshot)
 	if !errors.Is(err, wantErr) {
 		t.Fatalf("error = %v, want %v", err, wantErr)
@@ -74,7 +74,7 @@ func TestApplyTranslationCallbackSnapshotCommitsRequirementAndRelation(t *testin
 		Order: OrderSnapshot{
 			TaskTitle:  "Codrive 对接翻译平台",
 			StatusCode: "3",
-			DetailURL:  "https://trans-flow.halftrust.xyz/translation-tasks/order-1",
+			DetailURL:  "https://translation.example.com/translation-tasks/order-1",
 			CreatedAt:  now,
 		},
 		LinkedAt: &now,
@@ -92,7 +92,7 @@ func TestApplyTranslationCallbackSnapshotCommitsRequirementAndRelation(t *testin
 		WillReturnResult(sqlmock.NewResult(0, 1))
 	mock.ExpectCommit()
 
-	store := NewStore(db, "trans-flow.halftrust.xyz")
+	store := NewStore(db, "translation.example.com")
 	result, err := store.ApplyTranslationCallbackSnapshot(context.Background(), snapshot)
 	if err != nil {
 		t.Fatalf("apply callback snapshot: %v", err)

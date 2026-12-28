@@ -52,28 +52,28 @@ func TestSnapshotValidation(t *testing.T) {
 		Order: OrderSnapshot{
 			TaskTitle:  "Title",
 			StatusCode: "TRANSLATING",
-			DetailURL:  "https://trans-flow.halftrust.xyz/translation-tasks/tf-1",
+			DetailURL:  "https://translation.example.com/translation-tasks/tf-1",
 			CreatedAt:  now.Add(-time.Hour),
 		},
 		LinkedAt: &now,
 	}
-	if err := valid.Validate("trans-flow.halftrust.xyz"); err != nil {
+	if err := valid.Validate("translation.example.com"); err != nil {
 		t.Fatalf("valid snapshot rejected: %v", err)
 	}
 
 	invalid := valid
-	invalid.Order.DetailURL = "http://trans-flow.halftrust.xyz/translation-tasks/tf-1"
-	if err := invalid.Validate("trans-flow.halftrust.xyz"); err == nil {
+	invalid.Order.DetailURL = "http://translation.example.com/translation-tasks/tf-1"
+	if err := invalid.Validate("translation.example.com"); err == nil {
 		t.Fatal("insecure detail URL accepted")
 	}
 	invalid = valid
 	invalid.Order.DetailURL = "https://evil.example/translation-tasks/tf-1"
-	if err := invalid.Validate("trans-flow.halftrust.xyz"); err == nil {
+	if err := invalid.Validate("translation.example.com"); err == nil {
 		t.Fatal("unexpected detail URL host accepted")
 	}
 	invalid = valid
 	invalid.LinkedAt = nil
-	if err := invalid.Validate("trans-flow.halftrust.xyz"); err == nil {
+	if err := invalid.Validate("translation.example.com"); err == nil {
 		t.Fatal("ACTIVE snapshot without linkedAt accepted")
 	}
 }

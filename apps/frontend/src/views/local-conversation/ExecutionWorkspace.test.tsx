@@ -29,7 +29,20 @@ vi.mock('@/utils/request', () => {
     } };
 });
 vi.mock('@/store/useCurrentUserStore', () => ({ useCurrentUserStore: Object.assign((selector: (value: object) => unknown) => selector({ user: { userId: 'test-user' } }), { getState: () => ({ user: { userId: 'test-user' } }) }) }));
-beforeEach(() => { vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} }); });
+beforeEach(() => {
+    vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
+    let storageAvailable = false;
+    try { storageAvailable = typeof globalThis.localStorage?.getItem === 'function'; } catch { /* Node can expose an unusable storage getter. */ }
+    if (!storageAvailable) {
+        const values = new Map<string, string>();
+        vi.stubGlobal('localStorage', {
+            getItem: (key: string) => values.get(key) ?? null,
+            setItem: (key: string, value: string) => { values.set(key, String(value)); },
+            removeItem: (key: string) => { values.delete(key); },
+            clear: () => { values.clear(); },
+        });
+    }
+});
 afterEach(() => { cleanup(); localStorage.clear(); vi.clearAllMocks(); vi.unstubAllGlobals(); });
 const conversation = { id: 'c', title: '测试会话', work_item_id: 'task', provider: 'codex', status: 'active', workspace_ref: null, last_model: null };
 function LocationProbe() { return <output data-testid="location">{useLocation().search}</output>; }
@@ -144,8 +157,8 @@ test('offline history remains readable; archive and restore do not send a Run', 
     expect(screen.queryByRole('button', { name: '新建会话' })).toBeNull();
     expect(screen.queryByRole('button', { name: '已归档会话' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: '搜索会话' }));
-    expect(screen.getByRole('textbox', { name: '搜索会话标题' })).toBeTruthy();
-    fireEvent.keyDown(screen.getByRole('textbox', { name: '搜索会话标题' }), { key: 'Escape' });
+    expect(screen.getByRole('searchbox', { name: '搜索会话标题' })).toBeTruthy();
+    fireEvent.keyDown(screen.getByRole('searchbox', { name: '搜索会话标题' }), { key: 'Escape' });
     expect(screen.getByText('归档记录')).toBeTruthy();
     expect(screen.queryByRole('button', { name: '新建会话' })).toBeNull();
     fireEvent.click(screen.getByText('归档记录'));
@@ -328,10 +341,10 @@ test('bound offline gateway offers command guidance without generating credentia
     await screen.findByText('Codrive CLI 已绑定，但当前离线，请启动本机服务');
     fireEvent.click(screen.getAllByRole('button', { name: '检查连接' })[0]);
     await screen.findByRole('region', { name: '安装本机服务' });
-    expect(screen.queryByText('~/.local/bin/codriver-gateway start')).toBeNull();
+    expect(screen.queryByText('shiphelm-gateway start')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: '查看常用命令' }));
     fireEvent.click(screen.getByRole('tab', { name: '启动' }));
-    expect(screen.getByText('~/.local/bin/codriver-gateway start')).toBeTruthy();
+    expect(screen.getByText('shiphelm-gateway start')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: '返回连接配置' }));
     expect(screen.getByRole('region', { name: '安装本机服务' })).toBeTruthy();
     expect(api.post).not.toHaveBeenCalled();
@@ -426,7 +439,7 @@ test('old gateway offers update without a standalone recheck or new credentials'
     await screen.findByText(/当前 Codrive CLI 版本不支持本地会话执行，请先更新。更新将保留/);
     expect(screen.queryByRole('button', { name: '重新检查' })).toBeNull();
     fireEvent.click(screen.getAllByRole('button', { name: '更新 Codrive CLI' })[0]);
-    await screen.findByRole('heading', { name: '更新 Codrive CLI' });
+    await screen.findByRole('heading', { name: '更新 ShipHelm Gateway' });
     expect(screen.queryByRole('button', { name: '生成绑定命令' })).toBeNull();
     expect(screen.queryByRole('button', { name: '管理 Gateway 绑定' })).toBeNull();
 });
@@ -680,7 +693,7 @@ test.each(['Escape', 'close button'])('history search takes the full row, filter
     const group = heading.parentElement!;
     expect(Array.from(group.querySelectorAll('button')).map((button) => button.getAttribute('aria-label'))).toEqual(['搜索会话', '新建会话']);
     fireEvent.click(screen.getByRole('button', { name: '搜索会话' }));
-    const input = screen.getByRole('textbox', { name: '搜索会话标题' });
+    const input = screen.getByRole('searchbox', { name: '搜索会话标题' });
     expect(group.contains(input)).toBe(true);
     expect(document.activeElement).toBe(input);
     expect(screen.queryByText('会话记录', { selector: 'strong' })).toBeNull();
@@ -690,12 +703,12 @@ test.each(['Escape', 'close button'])('history search takes the full row, filter
     expect(screen.queryByRole('button', { name: '测试会话' })).toBeNull();
     if (exit === 'Escape') fireEvent.keyDown(input, { key: 'Escape' });
     else fireEvent.click(screen.getByRole('button', { name: '关闭会话搜索' }));
-    expect(screen.queryByRole('textbox', { name: '搜索会话标题' })).toBeNull();
+    expect(screen.queryByRole('searchbox', { name: '搜索会话标题' })).toBeNull();
     expect(screen.getByRole('button', { name: '测试会话' })).toBeTruthy();
     expect(document.activeElement).toBe(screen.getByRole('button', { name: '搜索会话' }));
     expect(screen.getByRole('button', { name: '新建会话' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: '搜索会话' }));
-    expect((screen.getByRole('textbox', { name: '搜索会话标题' }) as HTMLInputElement).value).toBe('');
+    expect((screen.getByRole('searchbox', { name: '搜索会话标题' }) as HTMLInputElement).value).toBe('');
     expect(api.post).not.toHaveBeenCalled();
     expect(api.patch).not.toHaveBeenCalled();
 });
@@ -775,7 +788,7 @@ test('offline startup guide copies the existing binary command and rechecks both
     fireEvent.click(await screen.findByRole('button', { name: '查看常用命令' }));
     fireEvent.click(screen.getByRole('tab', { name: '启动' }));
     fireEvent.click(screen.getByRole('button', { name: '复制启动命令' }));
-    await waitFor(() => expect(copy).toHaveBeenCalledWith('~/.local/bin/codriver-gateway start'));
+    await waitFor(() => expect(copy).toHaveBeenCalledWith('shiphelm-gateway start'));
     fireEvent.click(screen.getByRole('button', { name: '返回连接配置' }));
     expect(screen.queryByRole('button', { name: '生成绑定命令' })).toBeNull();
     environmentFixture();
@@ -794,7 +807,7 @@ test('reachable local gateway with platform offline gives network guidance inste
     await screen.findByText('Codrive CLI 本机服务可访问，但尚未连接平台，请检查网络和平台地址', {}, { timeout: 6500 });
     fireEvent.click(screen.getAllByRole('button', { name: '检查连接' })[0]);
     await screen.findByText('本机服务尚未连接平台');
-    expect(screen.queryByText('~/.local/bin/codriver-gateway start')).toBeNull();
+    expect(screen.queryByText('shiphelm-gateway start')).toBeNull();
     expect((screen.getByRole('textbox', { name: '消息' }).getAttribute('aria-disabled') === 'true')).toBe(true);
     // The binding command may request a token, but opening/rechecking never sends a Run.
     expect(api.post.mock.calls.filter(([url]) => !url.endsWith('/local-gateway/install-token'))).toHaveLength(0);
@@ -1168,7 +1181,7 @@ test('history shares one sliding hover surface across rows and more controls, th
     fireEvent.pointerMove(second, { pointerType: 'mouse' });
     expect(layer.style.opacity).toBe('1');
     fireEvent.click(screen.getByRole('button', { name: '搜索会话' }));
-    fireEvent.change(screen.getByRole('textbox', { name: '搜索会话标题' }), { target: { value: '测试' } });
+    fireEvent.change(screen.getByRole('searchbox', { name: '搜索会话标题' }), { target: { value: '测试' } });
     expect(screen.queryByRole('button', { name: '另一会话' })).toBeNull();
     expect(document.querySelector<HTMLElement>('.cli-history-list [data-sidebar-glide-layer]')?.style.opacity).toBe('0');
     expect(api.post).not.toHaveBeenCalled();
@@ -1452,8 +1465,12 @@ test.each([false, true])('missing Claude feedback stays in its setup, including 
     } else {
         fireEvent.click((await screen.findAllByRole('button', { name: '检查安装' }))[0]);
         expect(screen.queryByRole('radio')).toBeNull();
-        fireEvent.keyDown(document.body, { key: 'Escape' });
+        const dialog = await screen.findByRole('dialog');
+        await screen.findByText(/未检测到 Claude Code CLI/);
+        dialog.focus();
+        fireEvent.keyDown(dialog, { key: 'Escape' });
     }
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(screen.queryByText(/未检测到 Claude Code CLI/)).toBeNull();
     expect(screen.queryByRole('button', { name: '完成' })).toBeNull();
     expect(screen.getByRole('button', { name: '选择执行工具' })).toBeTruthy();
@@ -2073,7 +2090,7 @@ test('environment mismatch shows one connection notice instead of an additional 
     const target = { id: 'local', name: '本地环境', backend_url: 'http://127.0.0.1:9580', origins: ['http://localhost:5173'] };
     api.get.mockImplementation(async (url: string) => url === '/api/gateway/config' ? { data: { environment: target } } : read(url));
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ code: 200, data: {
-        protocol: 1, nonce: 'nonce', backend_url: 'http://gate-aicp.test.halftrust.xyz', target,
+        protocol: 1, nonce: 'nonce', backend_url: 'http://gateway-test.example.com', target,
     } }))));
     mount(false, 'task', { stepId: 'step', inputRevision: 1, stepVersion: 1, editable: true, onChanged: vi.fn() });
     const notice = await screen.findByText('请授权 Codrive 使用本机工具执行任务。');
@@ -2173,7 +2190,7 @@ test.each([false, true])('connection notice priority with environment mismatch a
         url.endsWith('/api/gateway/status')
             ? { enabled: true, gateway_version: '0.4.11', latest_version: '0.4.12', fatal_version: required ? '0.4.11' : '0.4.2', warn_message: '建议升级' }
             : url.endsWith('/api/gateway/environment')
-                ? { protocol: 1, nonce: 'nonce', backend_url: 'http://gate-aicp.test.halftrust.xyz', target }
+                ? { protocol: 1, nonce: 'nonce', backend_url: 'http://gateway-test.example.com', target }
                 : { workspace_ref: 'ref', display_name: 'project', path: '/local/project' }
     }))));
     mount(false);
@@ -2182,7 +2199,7 @@ test.each([false, true])('connection notice priority with environment mismatch a
         expect(screen.queryByRole('button', { name: '授权连接' })).toBeNull();
         expect(screen.queryByRole('button', { name: '配置环境' })).toBeNull();
         fireEvent.click(screen.getAllByRole('button', { name: '更新 Codrive CLI' })[0]);
-        await screen.findByRole('heading', { name: '更新 Codrive CLI' });
+        await screen.findByRole('heading', { name: '更新 ShipHelm Gateway' });
     } else {
         await screen.findByText('请授权 Codrive 使用本机工具执行任务。');
         expect(screen.queryByRole('button', { name: '更新 Codrive CLI' })).toBeNull();
@@ -2211,7 +2228,7 @@ test('workflow bound offline device offers reinstall and resumes detection witho
     await screen.findByRole('button', { name: '复制安装提示词' });
     expect(screen.getByRole('region', { name: '安装本机服务' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: '复制更新提示词' })).toBeNull();
-    expect(screen.queryByRole('button', { name: '重新检测' })).toBeNull();
+    expect(screen.getByRole('button', { name: '重新检测' }).hasAttribute('disabled')).toBe(false);
     expect(api.post).not.toHaveBeenCalled();
     environmentFixture();
     await screen.findByRole('button', { name: '完成' }, { timeout: 6500 });

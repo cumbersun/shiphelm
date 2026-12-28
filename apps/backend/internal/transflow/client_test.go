@@ -83,7 +83,7 @@ func TestClientListPreservesUserKeyMCMOwnerAndPublishedLabels(t *testing.T) {
 				"tasks": []map[string]any{{
 					"_id": "order-1", "name": "英译多任务", "taskType": 2,
 					"status": 3, "createTime": 1710000000000,
-					"mcmOwner": "delilah-ga", "taskTypeLabel": "英译多", "statusLabel": "英译多翻译中",
+					"mcmOwner": "sample-owner", "taskTypeLabel": "英译多", "statusLabel": "英译多翻译中",
 				}},
 				"total": 1, "page": 1, "pageSize": 20, "totalPages": 1,
 			},
@@ -100,7 +100,7 @@ func TestClientListPreservesUserKeyMCMOwnerAndPublishedLabels(t *testing.T) {
 		t.Fatal(err)
 	}
 	item := result.Items[0]
-	if item.MCMOwner == nil || item.MCMOwner.UserKey != "delilah-ga" {
+	if item.MCMOwner == nil || item.MCMOwner.UserKey != "sample-owner" {
 		t.Fatalf("mcmOwner = %+v", item.MCMOwner)
 	}
 	if item.TaskType.Name != "英译多" || item.Status.Name != "英译多翻译中" {
@@ -159,7 +159,7 @@ func TestClientLinkUsesRequirementEndpointAndBody(t *testing.T) {
 		_ = json.NewEncoder(w).Encode(map[string]any{"success": true, "message": "需求关联成功", "data": map[string]any{"task": map[string]any{
 			"requirementId": "req-1", "id": "order-1", "name": "title", "taskType": 1,
 			"status": 1, "statusLabel": "词条待添加", "taskTypeLabel": "中译英",
-			"creator": "pier", "detailUrl": "https://trans-flow.halftrust.xyz/translation-tasks/order-1",
+			"creator": "sample-creator", "detailUrl": "https://translation.example.com/translation-tasks/order-1",
 		}}})
 	}))
 	defer server.Close()
@@ -189,7 +189,7 @@ func TestClientUnlinkUsesRequirementEndpointWithoutBody(t *testing.T) {
 		_ = json.NewEncoder(w).Encode(map[string]any{"success": true, "message": "已取消需求关联", "data": map[string]any{"task": map[string]any{
 			"id": "order-1", "name": "title", "taskType": 1,
 			"status": 1, "statusLabel": "词条待添加", "taskTypeLabel": "中译英",
-			"creator": "pier", "detailUrl": "https://trans-flow.halftrust.xyz/translation-tasks/order-1",
+			"creator": "sample-creator", "detailUrl": "https://translation.example.com/translation-tasks/order-1",
 		}}})
 	}))
 	defer server.Close()

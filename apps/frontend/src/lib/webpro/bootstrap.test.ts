@@ -38,7 +38,7 @@ it('认证超时匿名启动，晚到身份和退出登录正确切换', () => {
 });
 
 it.each([
-    ['prod', 'https://gate-codriver.gatexsecurity.com'],
+    ['prod', 'https://board.example.com'],
 ])('SDK 跟随当前页面域名加载：%s', (env, origin) => {
     const dom = new JSDOM('<!doctype html><html><head></head><body></body></html>', {
         url: `${origin}/board/example`, runScripts: 'outside-only',
