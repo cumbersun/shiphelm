@@ -530,8 +530,8 @@ func TestParseAbeeDailySummaryPreservesOriginalCodriveObjectLink(t *testing.T) {
 	start := time.Date(2026, 10, 9, 0, 0, 0, 0, abeeDailyZone)
 	message := larkopenapi.ChatMessage{MessageID: "om_project", ChatID: "oc_1", CreateTime: "1791504000000"}
 	message.Sender.ID, message.Sender.SenderType = "ou_1", "user"
-	message.Body.Content = `{"text":"【需求更新】REQ-5237 方案调整 https://gate-codriver-test.gatexsecurity.com/project-space/requirements/5237"}`
-	link := "https://gate-codriver-test.gatexsecurity.com/project-space/requirements/5237"
+	message.Body.Content = `{"text":"【需求更新】REQ-5237 方案调整 https://board-test.example.com/project-space/requirements/5237"}`
+	link := "https://board-test.example.com/project-space/requirements/5237"
 	input := AbeeDailySummaryInput{Environment: "test", ChatID: "oc_1", LocalDate: "2026-10-09", WindowStart: start, WindowEnd: start.Add(24 * time.Hour), Messages: []larkopenapi.ChatMessage{message}, CodriveChecks: []AbeeDailyCodriveCheck{{SourceMessageID: "om_project", Reference: "REQ-5237", ObjectType: "requirement", Status: "not_found"}, {SourceMessageID: "om_project", Reference: link, ObjectType: "requirement", Status: "not_found"}}}
 	base := `{"schema_version":"2","outcome":"changes","card_body":"{{item:project}}**需求更新（REQ-5237）**：方案调整；当前可查询的 Codrive 空间里没找到对应记录。群内讨论 {{source:om_project}}","items":[{"key":"project","title":"REQ-5237 需求更新","change":"updated","kind":"result","summary":"REQ-5237 方案调整","source_message_ids":["om_project"],"source_times":["2026-10-09T00:00:00+08:00"],"codrive_verification":"not_found"}],"input_warnings":[]}`
 	if _, err := ParseAbeeDailySummary(base, input); err == nil || !strings.Contains(err.Error(), "original Codrive object link") {
