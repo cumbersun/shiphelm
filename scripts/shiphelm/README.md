@@ -45,3 +45,9 @@ python3 scripts/shiphelm/export-candidate.py \
 路径按实际文件精确匹配。目录、Git 元数据路径、子模块、符号链接、重复条目及越界路径会报错。目标须为不存在的本地目录。此命令的出口为工作文件，正式公开仓库提交由发布负责人另行创建并按发布审批流程批准。
 
 正式导出前，由仓库维护负责人确认候选提交和逐文件批准清单，由授权负责人确认许可证、第三方声明及资产授权，由内容负责人核对源码及制品的内部内容和凭据扫描结论，由发布负责人核对构建与分发制品的版本、摘要和审批记录。正式推送和发布前须获取明确授权（见根 [AGENTS.md](../../AGENTS.md) 与 [路线图](../../docs/roadmap.md)）。
+
+### MultiCA PR 关联门禁
+
+在仓库根目录执行 `python3 scripts/shiphelm/pr_link.py ensure --issue SH-49 --pr 123 --head-sha <交付的40位SHA> --json` 建立并回读关联；`verify` 是只读检查。退出 0 表示同仓库同编号的 MultiCA 关联与两次 GitHub 头 SHA 检查均通过；其他结果不得交接。`--attempts` 和 `--interval` 控制有界重试。替换示例参数为实际工单、PR 和 SHA。
+
+`python3 scripts/shiphelm/multica_instructions.py check` 只读检查仓库指令与线上配置；`plan` 只输出维护者可审阅的应用命令，不执行配置变更。详见 `docs/automation/multica-workflow.md`。
