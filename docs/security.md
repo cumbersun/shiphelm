@@ -58,3 +58,7 @@
 修复认证、权限、Gateway loopback、MCP 凭据或默认出站行为时，按根及模块 `AGENTS.md` 的安全门禁补回归验证。安全漏洞请通过 [SECURITY.md](../SECURITY.md) 中声明的私密披露入口报告。
 
 Gateway 环境切换默认关闭；部署方显式配置双端映射并保护到 Backend 的连接。请求 Origin 必须精确匹配，目标配置缺失、非法或不一致时拒绝切换。配置方法和边界见 [Gateway 环境切换配置](architecture/gateway-environments.md)。
+
+## 部署站点地址
+
+反馈通知链接使用显式配置的 `LarkNotify.BoardBaseURL` HTTPS 站点 Origin，不接受路径、查询参数或用户信息。Console 跨站请求需显式配置 `Console.AllowedOrigins`；SSO 验证需显式配置 `Auth.SSO.VerifyBaseURL`。

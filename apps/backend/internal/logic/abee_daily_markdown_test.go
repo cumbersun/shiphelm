@@ -105,11 +105,11 @@ func TestDailyMarkdownUnknownLinksDegradeWithoutLosingSummary(t *testing.T) {
 }
 
 func TestDailyMarkdownKeepsTrustedBoundRequirementLink(t *testing.T) {
-	link := "https://gate-codriver-test.gatexsecurity.com/project-space/requirements-v2?spaceId=space-1&requirementId=req-1"
+	link := "https://board-test.example.com/project-space/requirements-v2?spaceId=space-1&requirementId=req-1"
 	input := AbeeDailySummaryInput{
 		GroupScope:          "auto_requirement",
 		GroupRequirement:    &AbeeDailyGroupRequirement{ID: "req-1", Title: "群聊日报总结", URL: link},
-		trustedObjectOrigin: "https://gate-codriver-test.gatexsecurity.com/",
+		trustedObjectOrigin: "https://board-test.example.com/",
 	}
 	result, err := parseAbeeDailyMarkdown(dailyPublishReply("**需求讨论**：[群聊日报总结]("+link+") 的变更尚未执行。"), input, nil)
 	if err != nil || !strings.Contains(result.CardBody, "]("+link+")") {

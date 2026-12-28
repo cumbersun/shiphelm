@@ -197,13 +197,13 @@ func TestFeedbackNotificationCardUsesPRDStage(t *testing.T) {
 		fmt.Fprint(w, `{"code":0,"data":{"message_id":"om_fixture"}}`)
 	}))
 	defer server.Close()
-	service := &svc.ServiceContext{ModelStores: svc.ModelStores{UsersModel: feedbackNotifyUsers{}}, RoleAssignmentsModel: feedbackNotifyRoles{}, FeedbackRepo: feedbackNotifyRepo{}, BusinessScopeRepo: &feedbackNotifyScope{allowed: true}, LarkOpenAPIClient: larkopenapi.NewClient(larkopenapi.Config{Enabled: true, BaseURL: server.URL, AppID: "test", AppSecret: "test"})}
+	service := &svc.ServiceContext{ModelStores: svc.ModelStores{UsersModel: feedbackNotifyUsers{}}, RoleAssignmentsModel: feedbackNotifyRoles{}, FeedbackRepo: feedbackNotifyRepo{}, BusinessScopeRepo: &feedbackNotifyScope{allowed: true}, Config: config.Config{LarkNotify: config.LarkNotifyConf{BoardBaseURL: "https://board.example.test"}}, LarkOpenAPIClient: larkopenapi.NewClient(larkopenapi.Config{Enabled: true, BaseURL: server.URL, AppID: "test", AppSecret: "test"})}
 	for _, tc := range []struct{ action, want string }{{"accept", "受理中"}, {"submit_issue_evaluation", "确认中"}, {"submit_processing", "确认中"}, {"auto_advance", "确认中"}, {"confirm_pass", "审核中"}, {"return_processing", "受理中"}, {"return_confirmation", "确认中"}, {"close", "已关闭"}, {"suspend", "已挂起"}} {
-		command := CreateActivityEventCommand{ObjectType: "feedback", ObjectID: "f", DedupeKey: "f:" + tc.action, FeedbackNotification: &FeedbackNotification{SpaceID: "s", Action: tc.action, FeedbackNo: "FB-1", Title: "测试反馈", HandlerIDs: []string{"qc"}, BaseURL: "https://gate-codriver-test.gatexsecurity.com", RecipientIDs: []string{"qc"}}}
+		command := CreateActivityEventCommand{ObjectType: "feedback", ObjectID: "f", DedupeKey: "f:" + tc.action, FeedbackNotification: &FeedbackNotification{SpaceID: "s", Action: tc.action, FeedbackNo: "FB-1", Title: "测试反馈", HandlerIDs: []string{"qc"}, BaseURL: "https://board.example.test", RecipientIDs: []string{"qc"}}}
 		if err := deliverFeedbackNotification(context.Background(), service, command); err != nil {
 			t.Fatal(err)
 		}
-		for _, want := range []string{"Jane", "Dorothy", "查看反馈", "https://gate-codriver-test.gatexsecurity.com"} {
+		for _, want := range []string{"Jane", "Dorothy", "查看反馈", "https://board.example.test"} {
 			if !strings.Contains(received, want) {
 				t.Errorf("missing card field %s in %s", want, received)
 			}
@@ -248,13 +248,11 @@ func TestFeedbackNotificationFailureRetriesOutboxAndStableDeliveryKey(t *testing
 
 func TestFeedbackNotificationOriginRejectsUntrustedHosts(t *testing.T) {
 	for _, tc := range []struct{ origin, want string }{
-		{"https://gate-codriver-test.gatexsecurity.com", "https://gate-codriver-test.gatexsecurity.com"},
-		{"https://gate-codriver.gatexsecurity.com", "https://gate-codriver.gatexsecurity.com"},
-		{"https://evil.test", ""}, {"https://gate-codriver-test.gatexsecurity.com.evil.test", ""},
-		{"http://gate-codriver-test.gatexsecurity.com", ""}, {"https://gate-codriver-test.gatexsecurity.com/other", ""},
+		{"https://board.example.test", "https://board.example.test"},
+		{"http://board.example.test", ""}, {"https://user@board.example.test", ""},
+		{"https://board.example.test/path", ""}, {"https://board.example.test?token=x", ""},
 	} {
-		ctx := WithFeedbackNotificationOrigin(context.Background(), tc.origin)
-		if got := feedbackNotificationOrigin(ctx); got != tc.want {
+		if got := trustedFeedbackNotificationOrigin(tc.origin); got != tc.want {
 			t.Errorf("%s: got %s", tc.origin, got)
 		}
 	}
@@ -312,7 +310,7 @@ func TestFeedbackLinkedNotificationDedupesTimezoneRepresentations(t *testing.T) 
 		fmt.Fprint(w, `{"code":0,"data":{"message_id":"om_fixture"}}`)
 	}))
 	defer server.Close()
-	service := &svc.ServiceContext{ModelStores: svc.ModelStores{UsersModel: feedbackNotifyUsers{}}, RoleAssignmentsModel: feedbackNotifyRoles{}, FeedbackRepo: feedbackNotifyRepo{}, BusinessScopeRepo: &feedbackNotifyScope{allowed: true}, LarkOpenAPIClient: larkopenapi.NewClient(larkopenapi.Config{Enabled: true, BaseURL: server.URL, AppID: "test", AppSecret: "test"})}
+	service := &svc.ServiceContext{ModelStores: svc.ModelStores{UsersModel: feedbackNotifyUsers{}}, RoleAssignmentsModel: feedbackNotifyRoles{}, FeedbackRepo: feedbackNotifyRepo{}, BusinessScopeRepo: &feedbackNotifyScope{allowed: true}, Config: config.Config{LarkNotify: config.LarkNotifyConf{BoardBaseURL: "https://board.example.test"}}, LarkOpenAPIClient: larkopenapi.NewClient(larkopenapi.Config{Enabled: true, BaseURL: server.URL, AppID: "test", AppSecret: "test"})}
 	instant, _ := time.Parse(time.RFC3339Nano, "2026-10-19T08:27:30.902837Z")
 	send := func(at time.Time, generation int64, status string) {
 		targets := []repo.FeedbackDependency{{ID: "bug", Kind: "bug", Status: status, UpdatedAt: at}}
@@ -338,5 +336,12 @@ func TestFeedbackLinkedNotificationDedupesTimezoneRepresentations(t *testing.T) 
 	}
 	if len(unique) != 4 {
 		t.Fatalf("different committed transitions/generations were merged: %v", keys)
+	}
+}
+
+func TestFeedbackNotificationContextDiscardsRequestOrigin(t *testing.T) {
+	ctx := WithFeedbackNotificationOrigin(context.Background(), "https://evil.example")
+	if got := feedbackNotificationOrigin(ctx); got != "" {
+		t.Fatalf("request origin retained: %q", got)
 	}
 }

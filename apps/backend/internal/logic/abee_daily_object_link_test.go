@@ -10,17 +10,17 @@ import (
 
 func TestAbeeDailyObjectLinksUseLarkAbeeEnvironmentOrigin(t *testing.T) {
 	cfg := config.Config{}
-	cfg.LarkAbee.BoardBaseURL = "https://gate-codriver-test.gatexsecurity.com/"
-	cfg.LarkNotify.BoardBaseURL = "https://gate-codriver.gatexsecurity.com/"
+	cfg.LarkAbee.BoardBaseURL = "https://board-test.example.com/"
+	cfg.LarkNotify.BoardBaseURL = "https://board.example.com/"
 	linkCfg := abeeDailyObjectLinkConfig(cfg)
 	link := larknotify.ActivityObjectURL(&linkCfg, larknotify.ActivityObjectLink{ObjectType: "requirement", ObjectID: "req-uuid", SpaceID: "space-uuid"})
-	if !strings.HasPrefix(link, "https://gate-codriver-test.gatexsecurity.com/") || strings.Contains(link, "https://gate-codriver.gatexsecurity.com/") {
+	if !strings.HasPrefix(link, "https://board-test.example.com/") || strings.Contains(link, "https://board.example.com/") {
 		t.Fatalf("daily link must use the Lark bot's current environment: %q", link)
 	}
 }
 
 func TestAbeeDailyTrustedObjectURLKeepsExistingRequirementRoutes(t *testing.T) {
-	const origin = "https://gate-codriver.gatexsecurity.com"
+	const origin = "https://board.example.com"
 	for _, path := range []string{
 		"/project-space/requirements/eec436f0-5b54-49d4-8092-0873b959a4b5?spaceId=space",
 		"/project-space/requirements/req-id/work-items/task-id?spaceId=space",
@@ -32,8 +32,8 @@ func TestAbeeDailyTrustedObjectURLKeepsExistingRequirementRoutes(t *testing.T) {
 	}
 	for _, raw := range []string{
 		"https://other.example/project-space/requirements/req-id",
-		"http://gate-codriver.gatexsecurity.com/project-space/requirements/req-id",
-		"https://user:pass@gate-codriver.gatexsecurity.com/project-space/requirements/req-id",
+		"http://board.example.com/project-space/requirements/req-id",
+		"https://user:pass@board.example.com/project-space/requirements/req-id",
 		origin + "/project-space/requirements/req-id#unexpected",
 		origin + "/admin/users",
 	} {

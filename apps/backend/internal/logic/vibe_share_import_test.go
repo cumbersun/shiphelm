@@ -68,6 +68,49 @@ func TestImportVibeShareTopicsRequiresManagedSpace(t *testing.T) {
 	}
 }
 
+func TestImportVibeShareAuthorization(t *testing.T) {
+	const space = "00000000-0000-0000-0000-000000000001"
+	const other = "00000000-0000-0000-0000-000000000002"
+	cases := []struct {
+		name, target string
+		permissions  map[string]interface{}
+		assets       bool
+		allowed      bool
+	}{
+		{"managed space", space, map[string]interface{}{"managed_space_ids": []string{space}}, false, true},
+		{"different space", other, map[string]interface{}{"managed_space_ids": []string{space}}, false, false},
+		{"member", space, map[string]interface{}{"authorized_space_ids": []string{space}}, false, false},
+		{"wildcard", "*", map[string]interface{}{"managed_space_ids": []string{space}}, false, false},
+		{"global assets", space, map[string]interface{}{"managed_space_ids": []string{space}}, true, false},
+		{"system wildcard", "*", map[string]interface{}{"is_system_admin": true}, true, true},
+		{"system space", space, map[string]interface{}{"is_system_admin": true}, false, true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx := context.WithValue(context.Background(), ctxkey.UserIDKey, "user")
+			ctx = context.WithValue(ctx, ctxkey.PermissionDataKey, tc.permissions)
+			l := NewVibeShareLogic(ctx, &svc.ServiceContext{})
+			req := &types.VibeShareImportRequest{SpaceID: tc.target, Mode: "dry_run", Items: []types.VibeShareLegacyTopic{testLegacyTopic()}}
+			if tc.assets {
+				req.PeriodAssets = map[string]types.VibeShareLegacyPeriodAsset{"2026-09-01": {}}
+			}
+			result, err := l.ImportTopics(req)
+			if tc.allowed {
+				if err != nil || result == nil || result.Failed != 1 {
+					t.Fatalf("result = %+v, error = %v", result, err)
+				}
+			} else if !errors.Is(err, ErrVibeShareForbidden) {
+				t.Fatalf("error = %v, want forbidden", err)
+			}
+		})
+	}
+	ctx := context.WithValue(context.Background(), ctxkey.UserIDKey, "user")
+	l := NewVibeShareLogic(ctx, &svc.ServiceContext{})
+	if err := l.importPeriodAssets(nil, map[string]types.VibeShareLegacyPeriodAsset{"2026-09-01": {}}); !errors.Is(err, ErrVibeShareForbidden) {
+		t.Fatalf("importPeriodAssets error = %v, want forbidden", err)
+	}
+}
+
 func testLegacyTopic() types.VibeShareLegacyTopic {
 	return types.VibeShareLegacyTopic{
 		ID: "legacy-1", Title: "历史议题", Speaker: "@someone", SpeakerIDs: []string{"@someone"},

@@ -106,7 +106,7 @@ func req10237Feedback(t *testing.T) req10237FeedbackFixture {
 		chatID = "oc_test"
 	}
 	f.service.Config.LarkNotify.FeedbackChatGroups = map[string]string{"cex": chatID, "web3": chatID, "regional": chatID}
-	f.service.Config.LarkNotify.BoardBaseURL = "https://gate-codriver-test.gatexsecurity.com"
+	f.service.Config.LarkNotify.BoardBaseURL = "https://board-test.example.com"
 	return f
 }
 func (f req10237FeedbackFixture) exec(t *testing.T, query string, args ...any) {

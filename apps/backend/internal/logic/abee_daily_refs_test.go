@@ -8,7 +8,7 @@ import (
 )
 
 func TestExtractAbeeDailyAuthorRefsKeepsEachSourceAuthor(t *testing.T) {
-	a := dailyRefMessage("om_a", "ou_a", `{"text":"REQ-5237 和 https://gate-codriver.gatexsecurity.com/project-space/bugs/b-1"}`)
+	a := dailyRefMessage("om_a", "ou_a", `{"text":"REQ-5237 和 https://board.example.com/project-space/bugs/b-1"}`)
 	b := dailyRefMessage("om_b", "ou_b", `{"content":[[{"tag":"text","text":"BUG-3036、WI-22901"}]]}`)
 	groups, err := ExtractAbeeDailyAuthorRefs([]larkopenapi.ChatMessage{a, b})
 	if err != nil || len(groups) != 2 || groups[0].AuthorLarkID != "ou_a" || groups[1].AuthorLarkID != "ou_b" {
@@ -44,7 +44,7 @@ func TestExtractAbeeDailyAuthorRefsSkipsDeletedBotsAndGenericLists(t *testing.T)
 	deleted.Deleted = true
 	bot := dailyRefMessage("om_bot", "cli_app", `{"text":"BUG-2"}`)
 	bot.Sender.SenderType = "app"
-	list := dailyRefMessage("om_list", "ou_a", `{"text":"https://gate-codriver.gatexsecurity.com/project-space/requirements-v2?spaceId=s1"}`)
+	list := dailyRefMessage("om_list", "ou_a", `{"text":"https://board.example.com/project-space/requirements-v2?spaceId=s1"}`)
 	groups, err := ExtractAbeeDailyAuthorRefs([]larkopenapi.ChatMessage{deleted, bot, list})
 	if err != nil || len(groups) != 0 {
 		t.Fatalf("groups=%+v err=%v", groups, err)
