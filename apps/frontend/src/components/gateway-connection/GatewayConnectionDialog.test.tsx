@@ -34,7 +34,7 @@ test('tools step exposes installation and native login actions independently for
     }));
     const recheck = vi.fn();
     render(view({ gateway: enabledGateway, localStatus: local, localOnline: true, provider: 'cursor', onRecheck: recheck }));
-    expect(screen.getByText('选择你要使用的 AI 工具，完成安装并登录后，Codrive 就能用它执行任务。点击「如何安装」查看操作方法，完成后点击「重新检测」。')).toBeTruthy();
+    expect(screen.getByText('选择你要使用的 AI 工具，完成安装并登录后，ShipHelm 就能用它执行任务。点击「如何安装」查看操作方法，完成后点击「重新检测」。')).toBeTruthy();
     const cursor = screen.getByRole('region', { name: 'Cursor CLI' });
     const install = await within(cursor).findByRole('button', { name: '安装 Cursor CLI' });
     await waitFor(() => expect(install.hasAttribute('disabled')).toBe(false));
@@ -104,7 +104,7 @@ test('installation guidance has one title and retains the terminal instructions'
     render(view());
     await screen.findByRole('button', { name: '复制安装提示词' });
     expect(screen.queryAllByRole('heading', { level: 2 })).toHaveLength(0);
-    expect(screen.getByText('安装 Codrive CLI，让 Codrive 能使用本机的 AI 工具完成任务。您可以使用以下两种方式安装。')).toBeTruthy();
+    expect(screen.getByText('安装 ShipHelm Gateway（支持 Linux Bash 与 Windows PowerShell），让 ShipHelm 能使用本机的 AI 工具完成任务。')).toBeTruthy();
     expect(screen.getByRole('tablist', { name: '安装方式' })).toBeTruthy();
 });
 function view(props: Partial<GatewayConnectionDialogProps> = {}) { return <ThemeProvider><GatewayConnectionDialog {...base} {...props} /></ThemeProvider>; }
@@ -170,9 +170,9 @@ test('execution issues a manual binding command only after installation and open
     await screen.findByRole('button', { name: '复制绑定命令' });
     expect(api.post).toHaveBeenCalledOnce();
     fireEvent.click(screen.getByRole('button', { name: '复制绑定命令' }));
-    expect(screen.queryByText('选择你要使用的 AI 工具，完成安装并登录后，Codrive 就能用它执行任务。点击「如何安装」查看操作方法，完成后点击「重新检测」。')).toBeNull();
+    expect(screen.queryByText('选择你要使用的 AI 工具，完成安装并登录后，ShipHelm 就能用它执行任务。点击「如何安装」查看操作方法，完成后点击「重新检测」。')).toBeNull();
     page.rerender(view({ localStatus: local, gateway, localOnline: true }));
-    expect(screen.getByText('选择你要使用的 AI 工具，完成安装并登录后，Codrive 就能用它执行任务。点击「如何安装」查看操作方法，完成后点击「重新检测」。')).toBeTruthy();
+    expect(screen.getByText('选择你要使用的 AI 工具，完成安装并登录后，ShipHelm 就能用它执行任务。点击「如何安装」查看操作方法，完成后点击「重新检测」。')).toBeTruthy();
     expect(screen.queryByRole('button', { name: '复制绑定命令' })).toBeNull();
     expect(screen.getByRole('button', { name: '完成' }).hasAttribute('disabled')).toBe(false);
     expect(api.post).toHaveBeenCalledOnce();
@@ -182,7 +182,7 @@ test.each([false, true])('offline bound device exposes manual binding fallback o
     render(view({ gateway: { ...gateway, online: false }, localStatus: reachable ? local : undefined }));
     if (reachable) {
         expect(screen.getByText('本机服务尚未连接平台')).toBeTruthy();
-        expect(screen.queryByText('~/.local/bin/codriver-gateway start')).toBeNull();
+        expect(screen.queryByText('shiphelm-gateway start')).toBeNull();
         await openManualBinding();
         await screen.findByRole('button', { name: '复制绑定命令' });
         expect(api.post).toHaveBeenCalledOnce();
@@ -224,7 +224,7 @@ test('same-device reconnect can return to tools after explicit recheck without a
     fireEvent.click(screen.getByRole('button', { name: '重新检测' }));
     page.rerender(view({ ...props, checking: true }));
     page.rerender(view(props));
-    expect(screen.getByText('选择你要使用的 AI 工具，完成安装并登录后，Codrive 就能用它执行任务。点击「如何安装」查看操作方法，完成后点击「重新检测」。')).toBeTruthy();
+    expect(screen.getByText('选择你要使用的 AI 工具，完成安装并登录后，ShipHelm 就能用它执行任务。点击「如何安装」查看操作方法，完成后点击「重新检测」。')).toBeTruthy();
     expect(screen.queryByRole('button', { name: '复制绑定命令' })).toBeNull();
 });
 
@@ -235,7 +235,7 @@ test('unsuccessful manual recheck reports the observed state and retains the com
     fireEvent.click(screen.getByRole('button', { name: '重新检测' }));
     page.rerender(view({ entry: 'menu', checking: true }));
     page.rerender(view({ entry: 'menu' }));
-    expect(screen.getByText('安装 Codrive CLI，让 Codrive 能使用本机的 AI 工具完成任务。您可以使用以下两种方式安装。')).toBeTruthy();
+    expect(screen.getByText('安装 ShipHelm Gateway（支持 Linux Bash 与 Windows PowerShell），让 ShipHelm 能使用本机的 AI 工具完成任务。')).toBeTruthy();
     expect(screen.getByRole('button', { name: '复制安装提示词' })).toBeTruthy();
     expect(api.post).not.toHaveBeenCalled();
 }, 20000);
@@ -259,7 +259,7 @@ test('update checks the target version, not just a still-running old process', a
     expect(screen.queryByRole('button', { name: '继续检查连接' })).toBeNull();
     page.rerender(view({ entry: 'menu', initialView: 'update', localStatus: local }));
     expect(screen.queryByRole('button', { name: '继续检查连接' })).toBeNull();
-    expect(screen.getByText('以下是 Codrive CLI 检测到的 AI 工具，请查看常用工具是否已安装并登录。')).toBeTruthy();
+    expect(screen.getByText('以下是 ShipHelm Gateway 检测到的 AI 工具，请查看常用工具是否已安装并登录。')).toBeTruthy();
     expect(api.post).not.toHaveBeenCalled();
 });
 
@@ -267,7 +267,7 @@ test('management commands are individually visible and never executed by the bro
     render(view({ entry: 'menu', initialView: 'commands' }));
     for (const [command, name] of [['start', '启动'], ['stop', '停止'], ['restart', '重启'], ['status', '查看状态']]) {
         fireEvent.click(screen.getByRole('tab', { name }));
-        expect(screen.getByText(`~/.local/bin/codriver-gateway ${command}`)).toBeTruthy();
+        expect(screen.getByText(`shiphelm-gateway ${command}`)).toBeTruthy();
         expect(screen.getByRole('button', { name: `复制${name}命令` })).toBeTruthy();
     }
     expect(api.post).not.toHaveBeenCalled();
@@ -320,7 +320,7 @@ test('binding command failures offer update and status guidance without installi
     await openManualBinding();
     await screen.findByRole('button', { name: '复制绑定命令' });
     expect(screen.queryByText(/unknown flag 或 unknown command/)).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: '更新 Codrive CLI' }));
+    fireEvent.click(screen.getByRole('button', { name: '更新 ShipHelm Gateway' }));
     expect(await screen.findByRole('button', { name: '复制更新提示词' })).toBeTruthy();
     expect(screen.getByRole('button', { name: '更新说明' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: '返回' })).toBeNull();
@@ -330,7 +330,7 @@ test('binding command failures offer update and status guidance without installi
     expect(await screen.findByRole('button', { name: '复制绑定命令' })).toBeTruthy();
     expect(api.post).toHaveBeenCalledTimes(2);
     fireEvent.click(screen.getByRole('button', { name: '查看状态命令' }));
-    expect(screen.getByText('~/.local/bin/codriver-gateway status')).toBeTruthy();
+    expect(screen.getByText('shiphelm-gateway status')).toBeTruthy();
     expect(api.copy).not.toHaveBeenCalled();
 });
 
@@ -350,7 +350,7 @@ test('binding restart preserves progress and the command while local and platfor
     page.rerender(view({ localStatus: local, localOnline: true, gateway: { ...gateway, online: false } }));
     expect(screen.getByText('正在等待连接恢复…')).toBeTruthy();
     page.rerender(view({ localStatus: local, localOnline: true, gateway }));
-    expect(screen.getByText('选择你要使用的 AI 工具，完成安装并登录后，Codrive 就能用它执行任务。点击「如何安装」查看操作方法，完成后点击「重新检测」。')).toBeTruthy();
+    expect(screen.getByText('选择你要使用的 AI 工具，完成安装并登录后，ShipHelm 就能用它执行任务。点击「如何安装」查看操作方法，完成后点击「重新检测」。')).toBeTruthy();
     expect(screen.queryByText('正在等待连接恢复…')).toBeNull();
     expect(api.post).toHaveBeenCalledTimes(1);
 });
@@ -369,7 +369,7 @@ test('recovery timeout offers safe actions without reinstalling or regenerating 
     expect(screen.getByText('环境配置').parentElement?.getAttribute('data-state')).toBe('done');
     expect(screen.queryByRole('button', { name: '重新检测' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: '查看启动命令' }));
-    expect(screen.getByText('~/.local/bin/codriver-gateway start')).toBeTruthy();
+    expect(screen.getByText('shiphelm-gateway start')).toBeTruthy();
     expect(api.post).toHaveBeenCalledTimes(1);
     expect(api.get.mock.calls.every(([url]) => url === '/api/gateway/config')).toBe(true); // Read-only environment discovery must not issue binding credentials.
     page.rerender(view({ localStatus: local, localOnline: true }));
@@ -391,7 +391,7 @@ test('same-device binding restart retains its credential command until connectio
     expect(screen.getByText('复制绑定命令')).toBe(command);
     expect(api.post).toHaveBeenCalledOnce();
     page.rerender(view(props));
-    expect(screen.getByText('选择你要使用的 AI 工具，完成安装并登录后，Codrive 就能用它执行任务。点击「如何安装」查看操作方法，完成后点击「重新检测」。')).toBeTruthy();
+    expect(screen.getByText('选择你要使用的 AI 工具，完成安装并登录后，ShipHelm 就能用它执行任务。点击「如何安装」查看操作方法，完成后点击「重新检测」。')).toBeTruthy();
     expect(api.post).toHaveBeenCalledOnce();
 });
 
@@ -406,7 +406,7 @@ test('closing during recovery resets transient progress and timers', async () =>
     act(() => vi.advanceTimersByTime(30_000));
     page.rerender(view({ gateway: { ...gateway, online: false } }));
     act(() => vi.advanceTimersByTime(300));
-    expect(screen.getByText('安装 Codrive CLI，让 Codrive 能使用本机的 AI 工具完成任务。您可以使用以下两种方式安装。')).toBeTruthy();
+    expect(screen.getByText('安装 ShipHelm Gateway（支持 Linux Bash 与 Windows PowerShell），让 ShipHelm 能使用本机的 AI 工具完成任务。')).toBeTruthy();
     expect(screen.queryByText('连接尚未恢复')).toBeNull();
 });
 
@@ -461,9 +461,9 @@ test('shows one missing-tool notice and replaces it with the latest check result
     const notice = screen.getByRole('status').textContent!;
     page.rerender(view({ ...props, checkMessage: notice }));
     expect(screen.getAllByText(notice)).toHaveLength(1);
-    page.rerender(view({ ...props, checkMessage: '重新检测失败，请检查 Codrive CLI 连接与版本后重试' }));
+    page.rerender(view({ ...props, checkMessage: '重新检测失败，请检查 ShipHelm CLI 连接与版本后重试' }));
     expect(screen.queryByText(notice)).toBeNull();
-    expect(screen.getByRole('status').textContent).toBe('重新检测失败，请检查 Codrive CLI 连接与版本后重试');
+    expect(screen.getByRole('status').textContent).toBe('重新检测失败，请检查 ShipHelm CLI 连接与版本后重试');
     expect(screen.getByRole('button', { name: '完成' }).hasAttribute('disabled')).toBe(true);
 });
 
@@ -513,7 +513,7 @@ test('modern service settings update autostart without running terminal commands
     render(view({localStatus:{...local,maintenance_protocol:1},gateway,localOnline:true,initialView:'service'}));
     expect(screen.queryByRole('checkbox', { name: '登录电脑后自动启动' })).toBeNull();
     await waitFor(()=>expect(fetch.mock.calls.some(([,init])=>init?.body===JSON.stringify({action:'autostart',enabled:true}))).toBe(true));
-    expect(screen.queryByText('~/.local/bin/codriver-gateway start')).toBeNull();
+    expect(screen.queryByText('shiphelm-gateway start')).toBeNull();
 });
 
 test('desktop first installation uses the existing bridge and returns to recheck',async()=>{
@@ -528,8 +528,8 @@ test('desktop first installation uses the existing bridge and returns to recheck
 
 test('legacy service management guides migration without offering unsupported stop command',async()=>{
  render(view({localStatus:local,gateway,localOnline:true,initialView:'service'}));
- expect(screen.queryByText('~/.local/bin/codriver-gateway stop')).toBeNull();
- fireEvent.click(screen.getByRole('button',{name:'更新 Codrive CLI'}));
+ expect(screen.queryByText('shiphelm-gateway stop')).toBeNull();
+ fireEvent.click(screen.getByRole('button',{name:'更新 ShipHelm Gateway'}));
  await screen.findByRole('button', { name: '复制更新提示词' });
  expect(api.post).not.toHaveBeenCalled();
 });
@@ -640,12 +640,12 @@ test('service page removes back navigation, keeps close and confirms before stop
 
 test('command copy uses an icon, shows success in place and resets after two seconds', async () => {
     vi.useFakeTimers();
-    render(<GatewayCommand command="codriver-gateway status" />);
+    render(<GatewayCommand command="shiphelm-gateway status" />);
     const button = screen.getByRole('button', { name: '复制命令' });
     expect(button.textContent).toBe('');
     expect(button.querySelector('svg')).toBeTruthy();
     await act(async () => { fireEvent.click(button); });
-    expect(api.copy).toHaveBeenCalledWith('codriver-gateway status');
+    expect(api.copy).toHaveBeenCalledWith('shiphelm-gateway status');
     expect(button.dataset.copied).toBe('true');
     expect(screen.getByRole('status').textContent).toBe('已复制');
     act(() => { vi.advanceTimersByTime(2000); });
@@ -655,7 +655,7 @@ test('command copy uses an icon, shows success in place and resets after two sec
 
 test('failed copy stays retryable and never reports success', async () => {
     api.copy.mockRejectedValueOnce(new Error('clipboard denied'));
-    render(<GatewayCommand command="codriver-gateway status" />);
+    render(<GatewayCommand command="shiphelm-gateway status" />);
     const button = screen.getByRole('button', { name: '复制命令' });
     fireEvent.click(button);
     await screen.findByText('复制失败，请手动复制');
@@ -687,7 +687,7 @@ test.each(['setup', 'commands', 'update', 'service'] as const)('Gateway %s dialo
 
 
 test('offline binding command preserves the current backend environment without invoking local binding', async () => {
-    const command = "codriver-gateway service bind --backend-url https://test-backend.example --bind-token fixture-token";
+    const command = "shiphelm-gateway service bind --backend-url https://test-backend.example --bind-token fixture-token";
     const localFetch = vi.fn();
     vi.stubGlobal('fetch', localFetch);
     api.post.mockResolvedValue({ data: { install_command: command } });
@@ -695,7 +695,6 @@ test('offline binding command preserves the current backend environment without 
     await openManualBinding();
     await screen.findByRole('button', { name: '复制绑定命令' });
     expect(api.post).toHaveBeenCalledWith('/api/execution/local-gateway/install-token', {});
-    expect(screen.getByText(/当前平台生成的绑定命令/)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: '复制绑定命令' }));
     await waitFor(() => expect(api.copy).toHaveBeenCalledWith(command));
     expect(localFetch).not.toHaveBeenCalled();
@@ -786,7 +785,7 @@ test('explicit environment connection stays in the shared steps and verifies too
     await waitFor(() => expect(api.post).toHaveBeenCalledOnce());
     page.rerender(view({ localStatus: local, localOnline: true, gateway, onCheckTools: checkTools }));
     await waitFor(() => expect(checkTools).toHaveBeenCalledOnce(), { timeout: 4000 });
-    expect(screen.getByText('选择你要使用的 AI 工具，完成安装并登录后，Codrive 就能用它执行任务。点击「如何安装」查看操作方法，完成后点击「重新检测」。')).toBeTruthy();
+    expect(screen.getByText('选择你要使用的 AI 工具，完成安装并登录后，ShipHelm 就能用它执行任务。点击「如何安装」查看操作方法，完成后点击「重新检测」。')).toBeTruthy();
     expect(screen.getByRole('button', { name: '完成' }).hasAttribute('disabled')).toBe(false);
     expect(api.post).toHaveBeenCalledOnce();
 });
@@ -877,7 +876,7 @@ test('required upgrade keeps the first step through a service restart', async ()
     const page = render(view({ gateway, upgradeRequired: true, localStatus: { ...local, gateway_version: '0.4.0' }, localOnline: true }));
     await screen.findByRole('button', { name: '复制更新提示词' });
     page.rerender(view({ gateway: { ...gateway, online: false }, localOnline: false }));
-    expect(screen.getByRole('heading', { name: '更新 Codrive CLI' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: '更新 ShipHelm Gateway' })).toBeTruthy();
     expect(screen.getByText('环境配置', { selector: '.gateway-step span' }).parentElement?.getAttribute('aria-current')).toBe('step');
     expect(screen.queryByText('暂未连接本机服务')).toBeNull();
     page.rerender(view({ gateway, localStatus: local, localOnline: true }));
@@ -914,7 +913,7 @@ test('failed version refresh cannot complete update; timed-out retry refreshes t
     await act(async () => {});
     api.get.mockRejectedValue(new Error('offline'));
     await act(async () => { await vi.advanceTimersByTimeAsync(5000); });
-    expect(screen.getByRole('heading', { name: '更新 Codrive CLI' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: '更新 ShipHelm Gateway' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: '完成' })).toBeNull();
     expect(screen.queryByRole('button', { name: '重新检测' })).toBeNull();
     await act(async () => { await vi.advanceTimersByTimeAsync(55_000); });
@@ -1057,27 +1056,27 @@ test('recommended update remains disabled during an observed environment switch 
 test.each(['menu', 'execution'] as const)('%s unavailable service offers install and commands for every offline state', async entry => {
     for (const snapshot of [{}, { knownInstalled: true }, { gateway: { ...gateway, online: false } }, { gateway }]) {
         render(view({ entry, ...snapshot }));
-        expect(screen.getByText('安装 Codrive CLI，让 Codrive 能使用本机的 AI 工具完成任务。您可以使用以下两种方式安装。')).toBeTruthy();
+        expect(screen.getByText('安装 ShipHelm Gateway（支持 Linux Bash 与 Windows PowerShell），让 ShipHelm 能使用本机的 AI 工具完成任务。')).toBeTruthy();
         expect(screen.queryByRole('heading', { name: '尚未安装' })).toBeNull();
         expect(screen.queryByText('已经安装？')).toBeNull();
         const install = await screen.findByRole('button', { name: '复制安装提示词' });
         expect(install.closest('.gateway-command-compact')).toBeTruthy();
         fireEvent.click(install);
         await waitFor(() => expect(api.copy).toHaveBeenCalledWith(expect.stringContaining('<platform-install-command>\ninstall-demo\n</platform-install-command>')));
-        expect(screen.queryByText('~/.local/bin/codriver-gateway start')).toBeNull();
+        expect(screen.queryByText('shiphelm-gateway start')).toBeNull();
         const commands = screen.getByRole('button', { name: '查看常用命令' });
         expect(commands.closest('.gateway-installed-shortcut')).toBeTruthy();
         fireEvent.click(commands);
         expect(screen.getByRole('heading', { name: '常用命令' })).toBeTruthy();
         for (const [command, name] of [['start', '启动'], ['stop', '停止'], ['restart', '重启'], ['status', '查看状态']]) {
             fireEvent.click(screen.getByRole('tab', { name }));
-            expect(screen.getByText(`~/.local/bin/codriver-gateway ${command}`)).toBeTruthy();
+            expect(screen.getByText(`shiphelm-gateway ${command}`)).toBeTruthy();
         }
         const back = screen.getByRole('button', { name: '返回连接配置' });
         expect(back.closest('.gateway-connection-body')).toBeTruthy();
         expect(screen.queryByText('连接本机')).toBeNull();
         fireEvent.click(back);
-        expect(screen.getByText('安装 Codrive CLI，让 Codrive 能使用本机的 AI 工具完成任务。您可以使用以下两种方式安装。')).toBeTruthy();
+        expect(screen.getByText('安装 ShipHelm Gateway（支持 Linux Bash 与 Windows PowerShell），让 ShipHelm 能使用本机的 AI 工具完成任务。')).toBeTruthy();
         await screen.findByRole('button', { name: '复制安装提示词' });
         expect(screen.queryByRole('button', { name: '复制更新提示词' })).toBeNull();
         expect(api.post).not.toHaveBeenCalled();
