@@ -347,11 +347,9 @@ def resolve_gh_issue_number(
     mc_issues: list[dict[str, Any]],
 ) -> tuple[int | None, str | None]:
     body = strip_fenced_code_blocks(str(pr.get("body") or ""))
-    refs = {int(match.group(1)) for match in REFS_RE.finditer(body)}
-    if refs:
-        if len(refs) > 1:
-            return None, "ambiguous_issue_ref"
-        return next(iter(refs)), None
+    first_ref = REFS_RE.search(body)
+    if first_ref:
+        return int(first_ref.group(1)), None
 
     texts = "\n".join(
         [
