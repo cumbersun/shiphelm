@@ -24,6 +24,7 @@ TASK_LABELS = ("task-todo", "task-agent-doing", "task-reviewing", "task-blocked"
 ISSUE_REF = re.compile(r"\b(?:Refs|Related|Issue)\s+#(\d+)\b", re.I)
 BLOCKER = re.compile(r"^\s*BLOCKER:\s*(.+?)\s*$", re.I | re.M)
 NEEDS_HUMAN = re.compile(r"^\s*NEEDS_HUMAN:\s*(.+?)\s*$", re.I | re.M)
+BLOCKER_SECTION = re.compile(r"^#{1,6}\s+阻塞原因\s*$\n(.*?)(?=^#{1,6}\s|\Z)", re.I | re.M | re.S)
 SECRET = re.compile(r"(?i)\b(token|secret|password|api[_ -]?key)\b\s*[:=]\s*[^\s,;]+")
 TOKEN = re.compile(r"\b(?:gh[pousr]_[A-Za-z0-9_]{20,}|awt_[A-Za-z0-9_-]{10,}|mat_[A-Za-z0-9_-]{16,})\b")
 LOCAL_PATH = re.compile(r"(?<!\w)(?:/(?:data|home|root)/[^\s,;]+|[A-Za-z]:\\[^\s,;]+)")
@@ -98,7 +99,7 @@ def load_state(path: pathlib.Path) -> dict[str, Any]:
 
 
 def issue_detail(number: int) -> dict[str, Any]:
-    return gh_json(["issue", "view", str(number), "--json", "number,title,url,labels,assignees,comments,createdAt,state"]) or {}
+    return gh_json(["issue", "view", str(number), "--json", "number,title,url,body,labels,assignees,comments,createdAt,state"]) or {}
 
 
 def event_pages(cursor: str) -> list[dict[str, Any]]:
@@ -142,6 +143,7 @@ def blocked_events(state: dict[str, Any]) -> tuple[list[dict[str, Any]], str]:
             "event_id": event_id, "type": "blocked", "time": created, "number": int(number),
             "title": str(details.get("title") or issue.get("title") or ""),
             "assignee": ", ".join(str(a.get("login")) for a in assignees if isinstance(a, dict)) or "未指派",
+            "body": str(details.get("body") or ""),
             "comments": details.get("comments") or [],
         })
     return found, newest
@@ -213,18 +215,30 @@ def render_event(event: dict[str, Any], zone: ZoneInfo) -> str:
             lines.append(f"查看任务: https://github.com/{REPO}/issues/{event['issue']}")
         return "\n".join(lines)
     if typ == "blocked":
-        blocker_text = action_text = "任务卡未提供结构化阻塞说明，请打开 Issue 查看"
+        body = str(event.get("body") or "")
+        blocker_match, action_match = BLOCKER.search(body), NEEDS_HUMAN.search(body)
+        section = BLOCKER_SECTION.search(body)
+        blocker_text = (blocker_match.group(1) if blocker_match else section.group(1).strip() if section else "")
+        action_text = action_match.group(1) if action_match else ""
         for comment in reversed(event.get("comments", [])):
             body = str(comment.get("body") or "")
             blocker, action = BLOCKER.search(body), NEEDS_HUMAN.search(body)
-            if blocker or action:
-                blocker_text = safe_summary(blocker.group(1)) if blocker else "未提供"
-                action_text = safe_summary(action.group(1)) if action else "请打开 Issue 查看"
+            if (blocker and not blocker_text) or (action and not action_text):
+                blocker_text = blocker.group(1) if blocker and not blocker_text else blocker_text
+                action_text = action.group(1) if action and not action_text else action_text
+            if blocker_text and action_text:
                 break
+        blocker_text = safe_summary(blocker_text) if blocker_text else "任务卡未提供结构化阻塞说明，请打开 Issue 查看"
+        action_text = safe_summary(action_text) if action_text else "请打开 Issue 查看"
         return "\n".join(["⚠️ 任务曾进入阻塞阶段", f"Issue: #{number} · {short(event.get('title', ''))}",
-                           "发生变化: 进入阻塞（task-blocked）", f"原因摘要: {blocker_text}", f"需要补充/决定: {action_text}",
+                           "发生变化: 进入阻塞", f"原因摘要: {blocker_text}", f"需要补充/决定: {action_text}",
                            f"负责人线索: {event.get('assignee') or '未指派'}", f"发现时间: {at}",
                            "请打开任务确认当前状态和待处理事项。",
+                           f"查看任务: https://github.com/{REPO}/issues/{number}"])
+    if typ == "empty_dispatch":
+        reason = safe_summary(str(event.get("reason") or "候选任务均未通过派单门禁"))
+        return "\n".join(["ℹ️ 当前没有可分派任务", f"Issue: #{number} · {short(event.get('issue_title', ''))}",
+                           f"拦截原因: {reason}", f"发现时间: {at}",
                            f"查看任务: https://github.com/{REPO}/issues/{number}"])
     target = (f"Issue #{number} · {short(event.get('issue_title', ''))}" if number
               else short(event.get("target", "Dispatcher Autopilot")))

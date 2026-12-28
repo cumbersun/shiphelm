@@ -31,6 +31,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import fcntl
+import hashlib
 import json
 import os
 import pathlib
@@ -73,6 +74,16 @@ DEFAULT_LOCK_FILE = os.environ.get(
     "/data/home/.local/state/shiphelm-dispatch.lock",
 )
 DEFAULT_BASE_BRANCH = "main"
+DEFAULT_LARK_EVENT_DIR = pathlib.Path("/data/home/.local/state/shiphelm-lark-events")
+EMPTY_DISPATCH_DECISIONS = {
+    "conflict_existing_blocked",
+    "conflict_existing_done",
+    "hold_missing_header",
+    "cycle_detected",
+    "waiting_deps",
+    "need_quality_gate_block",
+    "defer_shared_lock",
+}
 
 PLAN_SPEC_RE = re.compile(r"^\s*PLAN_SPEC_VERSION\s*:\s*(\d+)\b", re.IGNORECASE | re.MULTILINE)
 HEADER_KV_RE = re.compile(
@@ -1371,6 +1382,7 @@ def apply_plan(
     project_id: str,
     gh_issues_by_num: dict[int, dict[str, Any]],
     dry_run: bool,
+    event_dir: pathlib.Path | None = None,
 ) -> list[dict[str, Any]]:
     """Execute planned mutations idempotently with strict 3-step dispatch ordering."""
     results: list[dict[str, Any]] = []
@@ -1508,7 +1520,48 @@ def apply_plan(
             }
         )
 
+    if not dry_run and not plan.get("dispatch_actions"):
+        write_empty_dispatch_events(plan.get("skipped_candidates") or [], event_dir=event_dir)
+
     return results
+
+
+def write_empty_dispatch_events(
+    skipped_candidates: list[dict[str, Any]],
+    *,
+    event_dir: pathlib.Path | None = None,
+    now: dt.datetime | None = None,
+) -> list[str]:
+    """Persist one retryable notice per blocked task-todo issue, deduped for five minutes."""
+    eligible = [item for item in skipped_candidates if item.get("decision") in EMPTY_DISPATCH_DECISIONS]
+    if not eligible:
+        return []
+    directory = event_dir or pathlib.Path(os.environ.get("SHIPHELM_LARK_EVENT_DIR", str(DEFAULT_LARK_EVENT_DIR)))
+    directory.mkdir(parents=True, exist_ok=True, mode=0o700)
+    os.chmod(directory, 0o700)
+    occurred = (now or utc_now()).astimezone(dt.timezone.utc)
+    bucket = occurred.replace(minute=(occurred.minute // 5) * 5, second=0, microsecond=0)
+    written: list[str] = []
+    for item in eligible:
+        issue_number = int(item["gh_number"])
+        reason = str(item.get("reason") or item.get("decision") or "派单门禁未通过")
+        fingerprint = hashlib.sha256(reason.encode("utf-8")).hexdigest()[:12]
+        event_id = f"empty-dispatch-{issue_number}-{fingerprint}-{bucket.strftime('%Y%m%d%H%M')}"
+        event = {
+            "event_id": event_id,
+            "event_type": "empty_dispatch",
+            "occurred_at": to_iso(occurred),
+            "issue_number": issue_number,
+            "issue_title": str(item.get("title") or ""),
+            "reason": reason,
+        }
+        path = directory / f"{event_id}.json"
+        temporary = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+        temporary.write_text(json.dumps(event, ensure_ascii=False) + "\n", encoding="utf-8")
+        os.chmod(temporary, 0o600)
+        temporary.replace(path)
+        written.append(event_id)
+    return written
 
 
 def format_human_summary(plan: dict[str, Any]) -> str:
