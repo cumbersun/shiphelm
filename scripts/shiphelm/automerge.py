@@ -305,7 +305,7 @@ def evaluate_pr(
     if "wbs-done" in issue_labels:
         return skip("issue_wbs_done")
     if "task-reviewing" not in issue_labels:
-        return skip("issue_not_task_reviewing")
+        return skip("issue_label_pending_reviewing")
 
     if not isinstance(mc_issue, dict):
         return skip("no_multica_issue")

@@ -188,7 +188,7 @@ Instabox Free 机器存在 **30 分钟固定空闲暂停**与**单次最长 8 �
 2. 权威信号为 PR 上的最新 `VERIFIER_RESULT` 决策卡片为 `PASS`，其后无新的 reset 信号（`VERIFIER_RESULT: REJECT/BLOCKED`、`HUMAN_UAT_REJECT`（写在 GitHub Issue 评论）、`AUTO_MERGE_BLOCKED`、或新的 Worker 交接头）；
 3. 该 PASS 卡片带显式机器可读字段 `VERIFIER_PR: <当前 PR 号>` 与 `VERIFIER_SHA: <40 位十六进制 headRefOid>`（均按行首匹配），且 `VERIFIER_SHA == 当前 headRefOid`。**不回退识别历史卡片里的 SHA 片段**（存量 PASS 卡片如 PR `#52`–`#56` 只有 8 位前缀或没有 SHA，无法安全唯一绑定）；缺字段的历史 PR 一律跳过并标 `legacy_no_sha`，继续由维护者人工合并；
 4. PR 正文不含 `Closes/Fixes/Resolves` 自动关单关键字；
-5. 通过 PR 正文 `Refs #<N>`（或 MultiCA identifier）唯一解析到关联 GitHub Issue，且该 Issue 为 `OPEN` + `task-reviewing`（无 `wbs-done`）、关联 MultiCA 工单为 `in_review`，并且该 Issue/工单**无活跃 Run**（`multica issue runs --active` 为空）；
+5. 通过 PR 正文 `Refs #<N>`（或 MultiCA identifier）唯一解析到关联 GitHub Issue，且该 Issue 为 `OPEN`（无 `wbs-done`）、关联 MultiCA 工单为 `in_review`，并且该 Issue/工单**无活跃 Run**（`multica issue runs --active` 为空）。若 Verifier 已 PASS 但 `task-reviewing` 尚未可见，记为 `issue_label_pending_reviewing` 并等待下一轮，不计作 AutoMerge 失败；Dispatcher 在确认 PASS 且无活跃 Run 后幂等同步标签并回读确认。
 6. `statusCheckRollup` 有至少一条检查、全部已终态且无进行中项（`IN_PROGRESS`/`QUEUED`/`WAITING`），同时 `mergeStateStatus != UNKNOWN`。**不要求全绿**，以适配 `main` 基线已有且属授权范围外的预存 CI 失败；`BEHIND` 不阻断合并（本仓为私有 Free 仓库，无分支保护，`--merge` 可直接生成合并提交），仅 `DIRTY` 触发降级；
 7. 合并命令显式带 `--match-head-commit <sha>` 防止竞态（无分支保护时这是唯一的服务端防误合校验，其余门禁均为客户端脚本约束）。
 
