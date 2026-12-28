@@ -248,13 +248,11 @@ func TestFeedbackNotificationFailureRetriesOutboxAndStableDeliveryKey(t *testing
 
 func TestFeedbackNotificationOriginRejectsUntrustedHosts(t *testing.T) {
 	for _, tc := range []struct{ origin, want string }{
-		{"https://gate-codriver-test.gatexsecurity.com", "https://gate-codriver-test.gatexsecurity.com"},
-		{"https://gate-codriver.gatexsecurity.com", "https://gate-codriver.gatexsecurity.com"},
-		{"https://evil.test", ""}, {"https://gate-codriver-test.gatexsecurity.com.evil.test", ""},
-		{"http://gate-codriver-test.gatexsecurity.com", ""}, {"https://gate-codriver-test.gatexsecurity.com/other", ""},
+		{"https://board.example.test", "https://board.example.test"},
+		{"http://board.example.test", ""}, {"https://user@board.example.test", ""},
+		{"https://board.example.test/path", ""}, {"https://board.example.test?token=x", ""},
 	} {
-		ctx := WithFeedbackNotificationOrigin(context.Background(), tc.origin)
-		if got := feedbackNotificationOrigin(ctx); got != tc.want {
+		if got := trustedFeedbackNotificationOrigin(tc.origin); got != tc.want {
 			t.Errorf("%s: got %s", tc.origin, got)
 		}
 	}

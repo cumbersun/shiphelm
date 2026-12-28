@@ -6,7 +6,7 @@
 
 共 **94 条唯一用例**：原始源用例 **60 条（TC-001～TC-060）**，后端增量及回归补充 **34 条（ADD-001～ADD-034）**。
 
-来源：[Multica SOC-519](https://multica.gatexsecurity.com/social-qc/issues/SOC-519)；[PRD](【社交】话题能力优化合集)；[后端设计](20261030-话题聚合拆表与多对多)。
+来源：[Multica SOC-519](https://multica.example.com/social-qc/issues/SOC-519)；[PRD](【社交】话题能力优化合集)；[后端设计](20261030-话题聚合拆表与多对多)。
 
 ## 一、原始源用例（60条）
 
