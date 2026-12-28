@@ -2,6 +2,9 @@ package logic
 
 import (
 	"encoding/json"
+	"go/ast"
+	"go/parser"
+	"go/token"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -24,6 +27,32 @@ func activityCommentEnvelope(hostType, hostID string) json.RawMessage {
 			"objectId": "` + hostID + `"
 		}
 	}`)
+}
+
+func TestRequirementTypeChangedIsPublishedByBackend(t *testing.T) {
+	f, err := parser.ParseFile(token.NewFileSet(), "requirement_type_switch_api.go", nil, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := false
+	ast.Inspect(f, func(n ast.Node) bool {
+		call, ok := n.(*ast.CallExpr)
+		if !ok || len(call.Args) != 2 {
+			return true
+		}
+		method, ok := call.Fun.(*ast.SelectorExpr)
+		if !ok || method.Sel.Name != "publishRequirementWebhookEventByIDAfterCommitAsync" {
+			return true
+		}
+		event, ok := call.Args[1].(*ast.Ident)
+		if ok && event.Name == "requirementTypeChangedWebhookEvent" {
+			found = true
+		}
+		return true
+	})
+	if !found {
+		t.Fatal("backend type switch no longer publishes requirement type change")
+	}
 }
 
 func activityRow(eventType string, payload json.RawMessage) repo.NexusOutboxRow {
@@ -180,7 +209,7 @@ func TestNormalizeActivityFanoutRowLeavesUnmappableRowsAlone(t *testing.T) {
 	}
 }
 
-// 订阅目录里的每个事件名，都必须是 event-consumer 的 topology 真的会发出来的。
+// 订阅目录里的事件必须由 topology、归一化或 Backend 直接发布覆盖。
 //
 // 这条守卫是 2026-09-18 那个缺陷的直接产物：动态区评论在 9 月初从
 // POST /api/comments 迁到了 POST /api/activity/comments，事件名随之从
@@ -189,7 +218,7 @@ func TestNormalizeActivityFanoutRowLeavesUnmappableRowsAlone(t *testing.T) {
 //
 // 原来的 36 事件 harness 只验"给定一个事件能不能正确推出去"，
 // 不验"这个事件名平台还发不发"，所以完全没拦住。补上这一条：
-// 目录里能勾的，topology 里必须找得到；找不到就说明事件名漂了。
+// 目录里能勾的必须有可验证的来源，否则说明事件名漂了。
 func TestCatalogEventsExistInEventConsumerTopology(t *testing.T) {
 	root := repoRootForTopology(t)
 	dir := filepath.Join(root, "apps", "event-consumer", "etc", "resources")
@@ -224,14 +253,19 @@ func TestCatalogEventsExistInEventConsumerTopology(t *testing.T) {
 		coveredByNormalization[eventType] = struct{}{}
 	}
 
+	// This event is published directly by the backend type-switch path.
+	backendProduced := map[string]struct{}{requirementTypeChangedWebhookEvent: {}}
 	for _, event := range webhook.SupportedEventTypes() {
+		if _, ok := backendProduced[event]; ok {
+			continue
+		}
 		if _, ok := produced[event]; ok {
 			continue
 		}
 		if _, ok := coveredByNormalization[event]; ok {
 			continue
 		}
-		t.Errorf("订阅目录里的 %q 在 event-consumer topology 里找不到——"+
+		t.Errorf("订阅目录里的 %q 没有已知事件来源——"+
 			"要么事件名漂了（像 2026-09 的评论那次），要么这一项根本不该出现在目录里", event)
 	}
 }
