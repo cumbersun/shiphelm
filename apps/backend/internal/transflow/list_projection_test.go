@@ -26,9 +26,9 @@ func TestApplyTranslationListItemUpdatesProjectionWithoutChangingSourceVersion(t
 		TaskType:         NamedCode{Code: "2", Name: "英译多"},
 		Status:           NamedCode{Code: "5", Name: "已完成"},
 		ExpectedDeadline: &deadline,
-		MCMOwner:         &OrderUser{UserKey: "delilah-ga"},
+		MCMOwner:         &OrderUser{UserKey: "sample-owner"},
 		Creator:          "rock",
-		DetailURL:        "https://trans-flow.halftrust.xyz/tasks/order-1",
+		DetailURL:        "https://translation.example.com/tasks/order-1",
 		CreatedAt:        now.Add(-48 * time.Hour),
 	}
 
@@ -41,7 +41,7 @@ func TestApplyTranslationListItemUpdatesProjectionWithoutChangingSourceVersion(t
 	if row.TaskTypeCode != "2" || row.TaskTypeLabel != "英译多" || row.StatusCode != "5" || row.StatusLabel != "已完成" {
 		t.Fatalf("codes and labels = %+v", row)
 	}
-	if !row.IsFinal || row.MCMOwnerUserKey != "delilah-ga" || row.TranslationCreatorKey != "rock" {
+	if !row.IsFinal || row.MCMOwnerUserKey != "sample-owner" || row.TranslationCreatorKey != "rock" {
 		t.Fatalf("projection = %+v", row)
 	}
 	if !row.TransflowUpdatedAt.Equal(transflowUpdatedAt) {

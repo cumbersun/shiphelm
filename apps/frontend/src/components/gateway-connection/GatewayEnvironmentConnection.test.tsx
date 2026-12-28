@@ -20,7 +20,7 @@ test.each([false, true])('one click binds and switches automatically; target alr
     const fetch = vi.fn(async (_url: string, options?: RequestInit) => {
         if (options?.method === 'POST') { requested = true; return new Response(JSON.stringify({ code: 200, data: { task_id: 'switch-1', action: 'switch_environment', status: 'running', stage: 'binding', backend_url: target.backend_url } })); }
         polls++;
-        return new Response(JSON.stringify({ code: 200, data: { protocol: 1, nonce: 'nonce', backend_url: requested ? target.backend_url : 'http://gate-aicp.test.halftrust.xyz', target,
+        return new Response(JSON.stringify({ code: 200, data: { protocol: 1, nonce: 'nonce', backend_url: requested ? target.backend_url : 'http://gateway-test.example.com', target,
             job: requested ? { task_id: 'switch-1', action: 'switch_environment', status: 'success', stage: 'completed', gateway_id: 'device-local', backend_url: target.backend_url } : undefined } }));
     });
     vi.stubGlobal('fetch', fetch);
@@ -41,7 +41,7 @@ test.each([false, true])('one click binds and switches automatically; target alr
 test('token failure preserves environment and offers retry without submitting local mutation', async () => {
     api.get.mockImplementation(async (url: string) => ({ data: url === '/api/gateway/config' ? { environment: target } : { online: false } }));
     api.post.mockRejectedValue(new Error('登录已过期'));
-    const fetch = vi.fn(async () => new Response(JSON.stringify({ code: 200, data: { protocol: 1, nonce: 'nonce', backend_url: 'http://gate-aicp.test.halftrust.xyz', target } })));
+    const fetch = vi.fn(async () => new Response(JSON.stringify({ code: 200, data: { protocol: 1, nonce: 'nonce', backend_url: 'http://gateway-test.example.com', target } })));
     vi.stubGlobal('fetch', fetch);
     render(<View connected={vi.fn()} />);
     const button = await screen.findByRole('button', { name: '授权连接' });

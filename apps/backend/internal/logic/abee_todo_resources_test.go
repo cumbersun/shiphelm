@@ -67,7 +67,7 @@ func TestAbeeTodoResourceReaderFailsClosedOnPartialOrUnsupportedMaterial(t *test
 }
 
 func TestTodoFormalObjectLinkReachesEvidenceWithoutClaimingPageRead(t *testing.T) {
-	link := "https://gate-codriver-test.gatexsecurity.com/project-space/requirements/8c9bf442-a539-4a38-9971-64d0cf94f163?spaceId=3428b9e6-a5b3-424b-98fa-3f772af47e7e"
+	link := "https://board-test.example.com/project-space/requirements/8c9bf442-a539-4a38-9971-64d0cf94f163?spaceId=3428b9e6-a5b3-424b-98fa-3f772af47e7e"
 	for name, m := range map[string]larkopenapi.ChatMessage{
 		"text": todoResourceMessage("om_link", "text", `{"text":"@_user_1 这个需求可以测试了 `+link+`"}`),
 		"post": todoResourceMessage("om_link", "post", `{"content":[[{"tag":"text","text":"这个需求可以测试了"},{"tag":"a","text":"导出需求","href":"`+link+`"}]]}`),

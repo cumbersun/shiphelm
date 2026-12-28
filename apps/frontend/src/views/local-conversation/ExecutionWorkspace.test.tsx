@@ -2073,7 +2073,7 @@ test('environment mismatch shows one connection notice instead of an additional 
     const target = { id: 'local', name: '本地环境', backend_url: 'http://127.0.0.1:9580', origins: ['http://localhost:5173'] };
     api.get.mockImplementation(async (url: string) => url === '/api/gateway/config' ? { data: { environment: target } } : read(url));
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ code: 200, data: {
-        protocol: 1, nonce: 'nonce', backend_url: 'http://gate-aicp.test.halftrust.xyz', target,
+        protocol: 1, nonce: 'nonce', backend_url: 'http://gateway-test.example.com', target,
     } }))));
     mount(false, 'task', { stepId: 'step', inputRevision: 1, stepVersion: 1, editable: true, onChanged: vi.fn() });
     const notice = await screen.findByText('请授权 Codrive 使用本机工具执行任务。');
@@ -2173,7 +2173,7 @@ test.each([false, true])('connection notice priority with environment mismatch a
         url.endsWith('/api/gateway/status')
             ? { enabled: true, gateway_version: '0.4.11', latest_version: '0.4.12', fatal_version: required ? '0.4.11' : '0.4.2', warn_message: '建议升级' }
             : url.endsWith('/api/gateway/environment')
-                ? { protocol: 1, nonce: 'nonce', backend_url: 'http://gate-aicp.test.halftrust.xyz', target }
+                ? { protocol: 1, nonce: 'nonce', backend_url: 'http://gateway-test.example.com', target }
                 : { workspace_ref: 'ref', display_name: 'project', path: '/local/project' }
     }))));
     mount(false);

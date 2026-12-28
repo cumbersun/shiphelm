@@ -21,7 +21,7 @@ func authenticatedRequest(method, path string) *http.Request {
 
 func TestAgentMCPConnectionReturnsConfiguredEndpoints(t *testing.T) {
 	svcCtx := &svc.ServiceContext{Config: config.Config{
-		AgentMCP: config.AgentMCPConf{PublicBaseURL: "http://gate-codriver-pre.fulltrust.link/"},
+		AgentMCP: config.AgentMCPConf{PublicBaseURL: "http://mcp.example.com/"},
 	}}
 	rec := httptest.NewRecorder()
 	GetAgentMCPConnectionHandler(svcCtx).ServeHTTP(rec, authenticatedRequest(http.MethodGet, "/api/agent/mcp-connection"))
@@ -31,8 +31,8 @@ func TestAgentMCPConnectionReturnsConfiguredEndpoints(t *testing.T) {
 	}
 	body := rec.Body.String()
 	for _, want := range []string{
-		`"endpoint":"http://gate-codriver-pre.fulltrust.link/agent-mcp/external/mcp"`,
-		`"cursor_endpoint":"http://gate-codriver-pre.fulltrust.link/agent-mcp/external/cursor/mcp"`,
+		`"endpoint":"http://mcp.example.com/agent-mcp/external/mcp"`,
+		`"cursor_endpoint":"http://mcp.example.com/agent-mcp/external/cursor/mcp"`,
 		`"server_name":"codrive"`,
 	} {
 		if !strings.Contains(body, want) {
@@ -53,7 +53,7 @@ func TestAgentMCPConnectionWithoutConfigFailsClosed(t *testing.T) {
 		t.Fatalf("code=%s", code)
 	}
 	// 未配置时不能把内部地址或堆栈甩给前端。
-	if strings.Contains(rec.Body.String(), "fulltrust.link") || strings.Contains(rec.Body.String(), "127.0.0.1") {
+	if strings.Contains(rec.Body.String(), "fulltrust"+".link") || strings.Contains(rec.Body.String(), "127.0.0.1") {
 		t.Fatalf("must not leak internal addresses: %s", rec.Body.String())
 	}
 }
