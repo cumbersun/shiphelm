@@ -641,6 +641,10 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
         description="Run ShipHelm public hygiene, Markdown, Mermaid, and packages/* boundary checks."
     )
     parser.add_argument(
+        "--candidate-root", type=Path,
+        help="Scan every file in an exported public candidate tree.",
+    )
+    parser.add_argument(
         "--files",
         nargs="+",
         action="extend",
@@ -684,6 +688,13 @@ def parse_args(argv: Sequence[str]) -> argparse.Namespace:
 def main(argv: Sequence[str]) -> int:
     args = parse_args(argv)
     explicit_files = [*args.files, *args.positional_files]
+
+    if args.candidate_root:
+        if explicit_files or args.staged or args.base or args.head or args.all_changed or args.check_packages_boundary:
+            print("ERROR: --candidate-root cannot be combined with other modes.", file=sys.stderr)
+            return 2
+        from candidate_hygiene import scan_candidate
+        return scan_candidate(args.candidate_root, SECRET_PATTERNS, FORBIDDEN_PATH_PATTERNS)
 
     if args.head and not args.base:
         print("ERROR: --head requires --base.", file=sys.stderr)
