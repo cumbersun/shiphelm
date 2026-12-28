@@ -12,8 +12,6 @@ import (
 	"gateai_aicp/apps/backend/internal/config"
 )
 
-const defaultVerifyBaseURL = "https://sso.gatexsecurity.com/api/public/token?id="
-
 // SSOTokenData mirrors hub gate SSO API payload subset.
 type SSOTokenData struct {
 	Username         string `json:"username"`
@@ -35,9 +33,6 @@ func NewVerifier(cfg config.AuthSSO) *Verifier {
 		wl[strings.TrimSpace(u)] = true
 	}
 	base := strings.TrimSpace(cfg.VerifyBaseURL)
-	if base == "" {
-		base = defaultVerifyBaseURL
-	}
 	return &Verifier{
 		debug:         cfg.Debug,
 		userWhiteList: wl,
@@ -61,6 +56,9 @@ func (v *Verifier) VerifySSOToken(username, token string, invokedViaDebugHeaders
 }
 
 func (v *Verifier) verifyRemote(username, token string) (*SSOTokenData, error) {
+	if v.verifyBaseURL == "" {
+		return nil, errors.New("sso verification URL is not configured")
+	}
 	url := v.verifyBaseURL + token
 	resp, err := v.httpClient.Get(url)
 	if err != nil {
