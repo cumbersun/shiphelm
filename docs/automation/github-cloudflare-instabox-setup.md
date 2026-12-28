@@ -500,7 +500,7 @@ systemctl --user disable --now shiphelm-automerge.timer
 - 认证预检：每轮先校验 `gh auth status` 与 `multica daemon status`，失败时非 0 退出并记录错误，不能静默当作“无待办”。
 - 互斥：脚本内部使用 `/data/home/.local/state/shiphelm-automerge.lock` 排他锁；合并后调用 `dispatch.py apply` 时使用 `dispatch.py` 自己的 `shiphelm-dispatch.lock`，若返回 `{"skipped": true, ...}`（Webhook Dispatcher 正在运行）或异常，则保留 `~/.local/state/shiphelm-automerge.json` 中的待办并在下一轮重试，直到刷新成功才清除，避免合并后解锁动作丢失。
 - 边界：只处理 `OPEN` + `base=main` + 非 draft + `mergeable == MERGEABLE` + 最新 PASS 卡片带 `VERIFIER_PR`/`VERIFIER_SHA` 且 `VERIFIER_SHA == headRefOid` 的 PR；`statusCheckRollup` 须至少有一条检查且无进行中项（不要求全绿）；`BEHIND` 不阻断，仅 `DIRTY` 或合并失败触发退回 Worker；缺新字段的历史 PASS 卡片（`legacy_no_sha`）一律跳过，继续由维护者人工合并。不碰 GitHub `task-reviewing → wbs-done` 人类验收闭环，不关闭 GitHub Issue。
-- 联动：合并后 MultiCA 默认自动置 `done`（代码侧收口）；`shiphelm-uat close-merged` 在 MultiCA 已 `done` 时会跳过其状态/评论写入，只完成 GitHub `wbs-done` 关单，人类 dev 验收记录以 GitHub Issue 为准（如需 MultiCA 侧 UAT 评论，后续在 `uat.py` 单独调整）。
+- 联动：AutoMerge 合并后将关联 MultiCA 工单置 `done`（代码侧收口；同步失败保留待办重试，人工合并须另行同步）；`shiphelm-uat close-merged` 在 MultiCA 已 `done` 时会跳过其状态/评论写入，只完成 GitHub `wbs-done` 关单，人类 dev 验收记录以 GitHub Issue 为准（如需 MultiCA 侧 UAT 评论，后续在 `uat.py` 单独调整）。
 - 节奏：`shiphelm-automerge.timer` 与 `multica-quota-recover.timer` 均为 5 分钟（`OnBootSec` 分别为 4m / 3m），两者互不依赖，可同时启用。
 
 ---

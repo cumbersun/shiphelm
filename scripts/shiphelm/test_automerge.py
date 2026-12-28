@@ -207,6 +207,34 @@ class StateAndApplyTests(unittest.TestCase):
         self.assertIn(SHA, calls[0])
         pending = json.loads(self.state_path.read_text())["pending_dispatch"]["cumbersun/shiphelm#12"]
         self.assertTrue(pending["merged"])
+        self.assertEqual(pending["mc_issue_id"], "mc-1")
+
+    def test_multica_sync_retries_and_never_repeats_completed_transition(self):
+        key = "cumbersun/shiphelm#12"
+        self.state["pending_dispatch"][key] = {
+            "repo": "cumbersun/shiphelm", "pr": 12, "sha": SHA, "merged": True,
+            "comment_posted": True, "mc_issue_id": "mc-1", "mc_updated_at": "t1",
+        }
+        with mock.patch.object(automerge, "multica_json", side_effect=[RuntimeError("offline"), {"status": "in_review", "updated_at": "t1"}, []]), \
+             mock.patch.object(automerge, "_run_checked") as command, \
+             mock.patch.object(automerge, "run_dispatch_apply", side_effect=[(False, "busy"), (False, "busy"), (True, "ok")]):
+            self.assertEqual(automerge.process_pending_dispatch(self.state, state_path=self.state_path, project="ShipHelm"), [])
+            self.assertEqual(automerge.process_pending_dispatch(self.state, state_path=self.state_path, project="ShipHelm"), [])
+            self.assertEqual(automerge.process_pending_dispatch(self.state, state_path=self.state_path, project="ShipHelm"), [key])
+        command.assert_called_once_with(["multica", "issue", "status", "mc-1", "done", "--no-start"])
+
+    def test_multica_sync_preserves_later_changes(self):
+        key = "cumbersun/shiphelm#12"
+        self.state["pending_dispatch"][key] = {
+            "repo": "cumbersun/shiphelm", "pr": 12, "sha": SHA, "merged": True,
+            "comment_posted": True, "mc_issue_id": "mc-1", "mc_updated_at": "t1",
+        }
+        with mock.patch.object(automerge, "multica_json", return_value={"status": "in_review", "updated_at": "t2"}), \
+             mock.patch.object(automerge, "run_dispatch_apply", return_value=(True, "ok")), \
+             mock.patch.object(automerge, "_run_checked") as command:
+            self.assertEqual(automerge.process_pending_dispatch(self.state, state_path=self.state_path, project="ShipHelm"), [])
+            command.assert_not_called()
+            self.assertIn(key, self.state["pending_dispatch"])
 
     def test_handle_merge_error_recovers_if_actually_merged(self):
         ev = evaluate()

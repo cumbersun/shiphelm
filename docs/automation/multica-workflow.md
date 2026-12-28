@@ -199,7 +199,7 @@ VERIFIER_PR: <PR 编号>
 VERIFIER_SHA: <40 位 headRefOid>
 ```
 
-**合并后动作与降级**：合并成功后 PR 评论 `AUTO_MERGE: done (sha=…, mode=merge)`，GitHub 标签保持 `task-reviewing` 不变，MultiCA 默认在 PR 合并时自动置 `done`（代码侧收口，**不代表人类 dev 验收通过**）。随后每轮用持久化待办（`~/.local/state/shiphelm-automerge.json` 记录"已合并但尚未完成派单刷新"的 PR）调用一次 `python3 scripts/shiphelm/dispatch.py apply`：`dispatch.py apply` 使用**它自己的锁** `shiphelm-dispatch.lock`，若与 Webhook 触发的 Dispatcher 冲突会输出 `{"skipped": true, ...}` 并返回 0，因此必须把 `skipped` 或异常视为**未完成**并在下一轮重试，直到 `dispatch.py` 不再返回 skipped 才清除待办（即使脚本在合并后崩溃也不会丢）。`AUTO_MERGE_BLOCKED` 同时写入 PR、GitHub Issue 与 MultiCA 工单评论（Worker 读的是 GitHub Issue 正文/评论与 MultiCA），并在 `_multica_common.has_verifier_pass_since_last_handover` 中纳入 reset 信号，避免退回后残留 PASS 态导致 `dispatch.py`/`quota-recover.py` 误判。失败计数按"自上次 Worker 交接起连续失败次数"统计，Worker 新交接或 PR head 变更即归零，与"3 次打回"独立。退回 `in_progress` 后由 Workflow 触发新 Worker Run；在 Worker 新 Run 注册为活跃之前，Dispatcher 不得按 `orphan_no_runs` 重跑旧 Worker Run（实现时需为刚退回的 Issue 加宽限或检查最新交接评论，避免同一 Issue 出现双 Worker）。触发方式采用本机 `systemd --user` 5 分钟 timer（0-Token、复用本机 `gh` 身份），脚本启动先校验 `gh auth status` 与 `multica daemon status`（认证失效按错误处理并退出非 0，不伪装成"无待办"）；部署与验证见 [接入指南 6.6 节](github-cloudflare-instabox-setup.md#66-pr-自动合并automerge定时器部署与验证)。
+**合并后动作与降级**：合并成功后 PR 评论 `AUTO_MERGE: done (sha=…, mode=merge)`，GitHub 标签保持 `task-reviewing` 不变，AutoMerge 将关联 MultiCA 工单置 `done`（失败保留待办重试；若合并后状态发生变化则保留待办供人工检查）（代码侧收口，**不代表人类 dev 验收通过**）。随后每轮用持久化待办（`~/.local/state/shiphelm-automerge.json` 记录"已合并但尚未完成派单刷新"的 PR）调用一次 `python3 scripts/shiphelm/dispatch.py apply`：`dispatch.py apply` 使用**它自己的锁** `shiphelm-dispatch.lock`，若与 Webhook 触发的 Dispatcher 冲突会输出 `{"skipped": true, ...}` 并返回 0，因此必须把 `skipped` 或异常视为**未完成**并在下一轮重试，直到 `dispatch.py` 不再返回 skipped 才清除待办（即使脚本在合并后崩溃也不会丢）。`AUTO_MERGE_BLOCKED` 同时写入 PR、GitHub Issue 与 MultiCA 工单评论（Worker 读的是 GitHub Issue 正文/评论与 MultiCA），并在 `_multica_common.has_verifier_pass_since_last_handover` 中纳入 reset 信号，避免退回后残留 PASS 态导致 `dispatch.py`/`quota-recover.py` 误判。失败计数按"自上次 Worker 交接起连续失败次数"统计，Worker 新交接或 PR head 变更即归零，与"3 次打回"独立。退回 `in_progress` 后由 Workflow 触发新 Worker Run；在 Worker 新 Run 注册为活跃之前，Dispatcher 不得按 `orphan_no_runs` 重跑旧 Worker Run（实现时需为刚退回的 Issue 加宽限或检查最新交接评论，避免同一 Issue 出现双 Worker）。触发方式采用本机 `systemd --user` 5 分钟 timer（0-Token、复用本机 `gh` 身份），脚本启动先校验 `gh auth status` 与 `multica daemon status`（认证失效按错误处理并退出非 0，不伪装成"无待办"）；部署与验证见 [接入指南 6.6 节](github-cloudflare-instabox-setup.md#66-pr-自动合并automerge定时器部署与验证)。
 
 **Dispatcher 派单判定硬规则（由 [scripts/shiphelm/dispatch.py](../../scripts/shiphelm/dispatch.py) 确定性执行）**：
 
@@ -209,7 +209,7 @@ VERIFIER_SHA: <40 位 headRefOid>
 - **前置完成真源（严禁混淆 PR 合并与人类验收）**：
   - `DEPENDENCY_GATE: merged`（默认）：只要前置 Issue 关联的 PR 已 **`MERGED` 进 `main`**（或前置 GitHub Issue 已 `CLOSED` 完结 / 含 `wbs-done`），下游即可解锁开发。**PR 合并仅代表代码已合入主干以解锁下游代码依赖，不代表人类 dev 验收通过**；
   - `DEPENDENCY_GATE: accepted`（显式声明时）：必须等待前置 GitHub Issue 经人类 dev 验收通过（带 `wbs-done` 或已 `CLOSED` 完结）后才解锁。
-  - MultiCA 侧在 PR 合并后默认自动将工单归档为 `done`（仅代表代码侧收口、清空工程看板），**不代表人类 dev 验收通过**，也不作为前置完成的独立依据；人类验收闭环仍以 GitHub `task-reviewing → wbs-done + CLOSED`（`shiphelm-uat close-merged`）为唯一真源。
+  - AutoMerge 在 PR 合并后将关联工单归档为 `done`（仅代表代码侧收口、清空工程看板），**不代表人类 dev 验收通过**，也不作为前置完成的独立依据；人类验收闭环仍以 GitHub `task-reviewing → wbs-done + CLOSED`（`shiphelm-uat close-merged`）为唯一真源。
 - **三步原子幂等落库**：先在 MultiCA 创建 `todo`（`--no-start`）或复用既有 `todo` 工单 → 再互斥切换 GitHub `task-todo → task-agent-doing`（失败即中止，不触发 Run）→ 最后切 MultiCA `in_progress` 触发 `ShipHelm Worker`；若已存在 `blocked` / `done` 关联工单则拒绝重复建单。
 - **Verifier 配额仅用于恢复/异常检查**，非 5h 额度崩溃恢复由 Dispatcher/脚本执行，5h 额度/429 失败一律让权给 [scripts/shiphelm/multica-quota-recover.py](../../scripts/shiphelm/multica-quota-recover.py)。
 
@@ -257,7 +257,7 @@ GitHub Issue 标签与 MultiCA Issue 状态各自表达不同信息，不互相�
 | Worker 开发实现 | `task-agent-doing` | `in_progress`（触发 `ShipHelm Worker`） | 执行中 |
 | Verifier 阶段 A（静态审查）+ 阶段 B（动态验证） | `task-agent-doing` | `in_review`（进入时触发 `ShipHelm Verifier`） | 待审查 |
 | 审验通过，等待自动合并（AutoMerge 尚未落地时为等待人工合并） | `task-reviewing` | `in_review`（`VERIFIER_RESULT: PASS` 后停留） | 待集成 |
-| PR 已自动/人工合并进 `main`，等待人类 dev 验收 | `task-reviewing` | `done`（MultiCA 在 PR 合并时默认自动归档，仅代码侧收口） | 待集成 |
+| PR 已自动/人工合并进 `main`，等待人类 dev 验收 | `task-reviewing` | `done`（AutoMerge 同步，仅代码侧收口；人工合并须另行同步） | 待集成 |
 | 外部阻塞 / 超过 3 次打回 / 需人工介入 | `task-blocked` | `blocked` | 阻塞（人工介入） |
 | 不可恢复技术失败 | `task-failed` | `blocked` | 失败（人工决策重试或关闭） |
 | 用户 dev 验收通过 | `wbs-done`（并关闭） | `done` | 已验收 |
