@@ -52,7 +52,7 @@ func TestFeedbackNotificationDeliveryPostgresOldWorkerCannotCompleteCreationGrou
 	}))
 	defer server.Close()
 	service := &svc.ServiceContext{DefaultDB: db, ModelStores: svc.ModelStores{UsersModel: feedbackNotifyUsers{}}, FeedbackRepo: feedbackNotifyRepo{}, BusinessScopeRepo: &feedbackNotifyScope{allowed: true}, RoleAssignmentsModel: feedbackNotifyRoles{}, LarkOpenAPIClient: larkopenapi.NewClient(larkopenapi.Config{Enabled: true, BaseURL: server.URL, AppID: "test", AppSecret: "test"})}
-	const baseURL = "https://gate-codriver-test.gatexsecurity.com"
+	const baseURL = "https://board-test.example.com"
 	command := CreateActivityEventCommand{ObjectType: "feedback", ObjectID: "f", ActionType: "create", DedupeKey: "feedback:f:1:feedback_create", FeedbackNotification: &FeedbackNotification{
 		Action: "create", Stage: "pending_acceptance", SpaceID: "s", BaseURL: baseURL, RecipientIDs: []string{"qc"},
 		CollaborationGroups: []types.FeedbackCollaborationGroup{{ChatID: "oc_fixture"}}, CreationCard: &larknotify.FeedbackCreationCard{FeedbackNo: "FB-1", Title: "新反馈"},
@@ -239,22 +239,22 @@ func TestFeedbackNotificationDeliveryPostgresKeepsFrontendOrigin(t *testing.T) {
 			t.Fatal("snapshot serialization", err)
 		}
 	}
-	save("f", "https://gate-codriver-test.gatexsecurity.com")
-	save("other", "https://gate-codriver.gatexsecurity.com")
+	save("f", "https://board-test.example.com")
+	save("other", "https://board.example.com")
 	service := &svc.ServiceContext{DefaultDB: db}
-	service.Config.LarkNotify.BoardBaseURL = "https://gate-aicp-dev.gatexsecurity.com"
+	service.Config.LarkNotify.BoardBaseURL = "https://board-dev.example.com"
 	link, err := feedbackNotificationURL(ctx, service, "f", &FeedbackNotification{SpaceID: "s"})
-	if err != nil || link != "https://gate-codriver-test.gatexsecurity.com/project-space/feedbacks/f?spaceId=s" {
+	if err != nil || link != "https://board-dev.example.com/project-space/feedbacks/f?spaceId=s" {
 		t.Fatal("automatic notice lost environment", link, err)
 	}
-	if service.Config.LarkNotify.BoardBaseURL != "https://gate-aicp-dev.gatexsecurity.com" {
+	if service.Config.LarkNotify.BoardBaseURL != "https://board-dev.example.com" {
 		t.Fatal("mutated shared config")
 	}
 	// A retained pre-card snapshot must remain usable after deployment too.
 	if err := db.Exec(`UPDATE activity_outbox SET event_payload=(event_payload-'feedbackCardNotification') || jsonb_build_object('feedbackNotification',event_payload->'feedbackCardNotification') WHERE event_payload->>'objectId'='f'`).Error; err != nil {
 		t.Fatal(err)
 	}
-	if got, err := store.LatestBaseURL(ctx, "f"); err != nil || got != "https://gate-codriver-test.gatexsecurity.com" {
+	if got, err := store.LatestBaseURL(ctx, "f"); err != nil || got != "https://board-test.example.com" {
 		t.Fatal("legacy origin was lost", got, err)
 	}
 	if got, err := store.LatestBaseURL(ctx, "missing"); err != nil || got != "" {
@@ -337,7 +337,7 @@ func TestFeedbackNotificationDeliveryPostgresLegacyTextConsumerCannotTakeCardInt
 		var payload map[string]string
 		json.NewDecoder(r.Body).Decode(&payload)
 		types = append(types, payload["msg_type"])
-		if payload["msg_type"] == "interactive" && (!strings.Contains(payload["content"], "关联项状态已变化") || !strings.Contains(payload["content"], "gate-codriver-test.gatexsecurity.com")) {
+		if payload["msg_type"] == "interactive" && (!strings.Contains(payload["content"], "关联项状态已变化") || !strings.Contains(payload["content"], "board-test.example.com")) {
 			t.Error("card lost association-change reason or test link")
 		}
 		fmt.Fprint(w, `{"code":0,"data":{"message_id":"om_card_only"}}`)
@@ -345,7 +345,8 @@ func TestFeedbackNotificationDeliveryPostgresLegacyTextConsumerCannotTakeCardInt
 	defer server.Close()
 	client := larkopenapi.NewClient(larkopenapi.Config{Enabled: true, BaseURL: server.URL, AppID: "test", AppSecret: "test"})
 	service := &svc.ServiceContext{DefaultDB: db, ModelStores: svc.ModelStores{UsersModel: feedbackNotifyUsers{}}, FeedbackRepo: feedbackNotifyRepo{}, BusinessScopeRepo: &feedbackNotifyScope{allowed: true}, RoleAssignmentsModel: feedbackNotifyRoles{}, LarkOpenAPIClient: client}
-	command := CreateActivityEventCommand{ObjectType: "feedback", ObjectID: "f", DedupeKey: "feedback:f:linked", FeedbackNotification: &FeedbackNotification{SpaceID: "s", FeedbackNo: "FB-239", Action: "linked_status_changed", Stage: "processing", BaseURL: "https://gate-codriver-test.gatexsecurity.com", RecipientIDs: []string{"qc"}}}
+	service.Config.LarkNotify.BoardBaseURL = "https://board-test.example.com"
+	command := CreateActivityEventCommand{ObjectType: "feedback", ObjectID: "f", DedupeKey: "feedback:f:linked", FeedbackNotification: &FeedbackNotification{SpaceID: "s", FeedbackNo: "FB-239", Action: "linked_status_changed", Stage: "processing", BaseURL: "https://board-test.example.com", RecipientIDs: []string{"qc"}}}
 	raw, err := json.Marshal(command)
 	if err != nil {
 		t.Fatal(err)
@@ -419,7 +420,7 @@ func TestFeedbackNotificationDeliveryPostgresDedupesLegacyTimezone(t *testing.T)
 			timestamp = timestamp.In(time.FixedZone("CST", 8*3600))
 		}
 		targets := []repo.FeedbackDependency{{ID: "bug", Kind: "bug", Status: "reopened", UpdatedAt: timestamp}}
-		notice := &FeedbackNotification{SpaceID: "s", FeedbackNo: "FB-246", Stage: "processing", Action: "linked_status_changed", RecipientIDs: []string{"qc"}, BaseURL: "https://gate-codriver-test.gatexsecurity.com"}
+		notice := &FeedbackNotification{SpaceID: "s", FeedbackNo: "FB-246", Stage: "processing", Action: "linked_status_changed", RecipientIDs: []string{"qc"}, BaseURL: "https://board-test.example.com"}
 		if legacy {
 			notice.Stage = ""
 		}

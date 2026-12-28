@@ -387,3 +387,14 @@ sequenceDiagram
 
 - 按实际运行表现微调 Worker / Verifier 的具体模型（`--model`）、推理深度（`--thinking-level`）与超时看门狗（`agent_timeout` / `agent_idle_watchdog`）。
 - dev 集成/预览分支命名规范、部署脚本与合批触发方式。
+
+## PR 关联交接门禁与线上指令同步
+
+Worker 在交接前运行 `pr_link.py ensure`，并在交接评论中提供成功的 JSON 回读证据；Verifier 在已有 PASS 的幂等短路之前独立运行 `pr_link.py verify`。MultiCA 记录只证明仓库与 PR 编号；GitHub 两次读取独立确认 `OPEN`、目标 `main` 与交付 SHA，并拒绝期间发生变化的 head。旧 PR 可以并存，但不能替代交付的 PR。确定缺失或错误关联时 Verifier 输出 REJECT 并按既有规则退回；平台不可用时输出 BLOCKED，不得当成缺失或者通过。PR 正文继续使用 `Refs #N`，不得触发 GitHub Issue 自动关闭。
+
+在线 Workflow 和 Agent 的完整目标指令保存在 `docs/automation/multica-instructions/`。在此 PR 合入且有权限的维护者或运维应用并回读之前，门禁尚未在线生效；Worker 不得修改线上配置。维护者在仓库根目录执行：
+
+1. `python3 scripts/shiphelm/multica_instructions.py plan` 查看四条应用命令及目标 Agent；先审阅文件与线上差异，确保不会覆盖并发修改。
+2. 在确认目标 workspace 正确后执行 plan 输出的四条命令。命令使用 `MULTICA_CLI_PATH`；先确保该变量指向当前 daemon 的 CLI。
+3. 运行 `python3 scripts/shiphelm/multica_instructions.py check`，预期退出码 0 且显示 `Instructions match`。也可运行 `"$MULTICA_CLI_PATH" workflow get default --output json` 和 `"$MULTICA_CLI_PATH" agent get <plan输出的Agent ID> --output json` 回读。若有漂移，先复核线上修改，切勿盲目覆盖。
+4. 在专用测试工单与 PR 上运行 `python3 scripts/shiphelm/pr_link.py ensure --issue <测试工单> --pr <测试PR编号> --head-sha <测试PR头SHA> --json`，预期 `status` 为 `ok`；重复执行确认幂等，再用 `verify` 核对。用无关联的专用工单执行 `verify` 应返回非零及 `not_linked`，而平台不可用应为 `platform_unavailable`。合并测试 PR 后核对 MultiCA 状态及 GitHub Issue 仍等待 dev 验收，不操作无关工单。

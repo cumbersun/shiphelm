@@ -178,8 +178,16 @@ class EvaluationTests(unittest.TestCase):
             automerge.resolve_gh_issue_number(make_pr(body="Refs #7\nDepends on SH-5"), [mc7, mc5]),
             (7, None),
         )
-        self.assertEqual(automerge.resolve_gh_issue_number(make_pr(body="Refs #7\nRefs #8"), [mc7])[1], "ambiguous_issue_ref")
+        self.assertEqual(automerge.resolve_gh_issue_number(make_pr(body="Refs #101\nRefs #91"), [mc7]), (101, None))
+        self.assertEqual(automerge.resolve_gh_issue_number(make_pr(body="Refs #7\nRefs #7"), [mc7]), (7, None))
         self.assertEqual(automerge.resolve_gh_issue_number(make_pr(body="SH-7"), [mc7]), (7, None))
+        self.assertEqual(automerge.resolve_gh_issue_number(make_pr(body="SH-7 SH-5"), [mc7, mc5]), (None, "ambiguous_issue_ref"))
+
+    def test_multiple_refs_still_obey_merge_gates(self):
+        pr = make_pr(body="Refs #7\nRefs #8")
+        self.assertEqual(automerge.resolve_gh_issue_number(pr, []), (7, None))
+        self.assertEqual(evaluate(pr)["action"], "merge")
+        self.assertEqual(evaluate(make_pr(body="Refs #7\nRefs #8\nCloses #7"))["reason"], "pr_body_auto_close")
 
 
 class StateAndApplyTests(unittest.TestCase):

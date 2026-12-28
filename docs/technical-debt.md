@@ -16,3 +16,5 @@
 发现新的首发阻断时补充最小条目和可验证退出条件；不把已完成历史工作留在本表。应用自身已有的代码债务若不影响 v0.1，不在此汇总。
 
 Gateway 环境切换配置与双端校验见 [Gateway 环境切换配置](architecture/gateway-environments.md)；Linux/Windows 实机验收仍归 TD-04。
+
+Abee 公开研究链接的内部域名拒绝规则暂予保留，其公开卫生处置仍由 TD-07 跟踪。

@@ -95,12 +95,12 @@ func TestStorageOriginAndConflict(t *testing.T) {
 	for _, tc := range []struct {
 		origin, kind string
 		status       int
-	}{{testOrigin, "application/octet-stream", 204}, {"https://evil.test", "application/octet-stream", 403}, {"", "application/octet-stream", 403}, {testOrigin, "application/json", 415}} {
+	}{{"https://console.example.com", "application/octet-stream", 204}, {"https://evil.test", "application/octet-stream", 403}, {"", "application/octet-stream", 403}, {"https://console.example.com", "application/json", 415}} {
 		r := httptest.NewRequest("PUT", "/api/console/storage/files", nil)
 		r.Header.Set("Origin", tc.origin)
 		r.Header.Set("Content-Type", tc.kind)
 		w := httptest.NewRecorder()
-		SameOriginFiles([]string{testOrigin})(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(204) })(w, r)
+		SameOriginFiles([]string{"https://console.example.com"})(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(204) })(w, r)
 		if w.Code != tc.status {
 			t.Fatalf("%+v got %d", tc, w.Code)
 		}
