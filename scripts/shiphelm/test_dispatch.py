@@ -556,6 +556,60 @@ class ApplyAtomicityTests(unittest.TestCase):
                 [],
             )
             self.assertEqual(list(event_dir.iterdir()), [])
+    def test_pass_label_sync_is_noop_when_reviewing_label_is_already_exclusive(self) -> None:
+        with mock.patch.object(dispatch, "run_cmd", side_effect=AssertionError("label is already synchronized")), mock.patch.object(
+            dispatch, "gh_json", side_effect=AssertionError("snapshot already confirms the label")
+        ):
+            verified = dispatch.set_exclusive_gh_task_label(
+                "cumbersun/shiphelm",
+                21,
+                "task-reviewing",
+                {"task-reviewing"},
+                dry_run=False,
+                verify_after_write=True,
+            )
+
+        self.assertTrue(verified)
+
+    def test_pass_label_sync_reads_back_and_reports_confirmation(self) -> None:
+        observed: list[list[str]] = []
+
+        def fake_run_cmd(cmd: list[str], **_kwargs):
+            observed.append(cmd)
+            return subprocess.CompletedProcess(cmd, 0, stdout="ok", stderr="")
+
+        with mock.patch.object(dispatch, "run_cmd", side_effect=fake_run_cmd), mock.patch.object(
+            dispatch,
+            "gh_json",
+            return_value={"labels": [{"name": "task-reviewing"}]},
+        ) as readback:
+            verified = dispatch.set_exclusive_gh_task_label(
+                "cumbersun/shiphelm",
+                21,
+                "task-reviewing",
+                {"task-agent-doing"},
+                dry_run=False,
+                verify_after_write=True,
+            )
+
+        self.assertTrue(verified)
+        self.assertEqual(len(observed), 1)
+        readback.assert_called_once_with("cumbersun/shiphelm", ["issue", "view", "21", "--json", "labels"])
+
+    def test_pass_label_sync_fails_when_readback_is_stale_or_conflicting(self) -> None:
+        command = ["gh", "issue", "edit", "21"]
+        with mock.patch.object(
+            dispatch, "run_cmd", return_value=subprocess.CompletedProcess(command, 0, stdout="ok", stderr="")
+        ), mock.patch.object(dispatch, "gh_json", return_value={"labels": [{"name": "task-agent-doing"}]}):
+            with self.assertRaisesRegex(RuntimeError, "was not confirmed"):
+                dispatch.set_exclusive_gh_task_label(
+                    "cumbersun/shiphelm",
+                    21,
+                    "task-reviewing",
+                    {"task-agent-doing"},
+                    dry_run=False,
+                    verify_after_write=True,
+                )
 
     def test_apply_executes_three_step_atomic_order(self) -> None:
         gh47 = make_issue(47, labels=["task-todo"], comments=[make_spec_comment(1, depends_on="NONE")])

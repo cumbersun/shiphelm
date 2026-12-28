@@ -1314,7 +1314,8 @@ def set_exclusive_gh_task_label(
     existing_labels: set[str] | None,
     *,
     dry_run: bool,
-) -> None:
+    verify_after_write: bool = False,
+) -> bool:
     if target_label not in TASK_LABELS:
         raise ValueError(f"Unsupported task label: {target_label}")
 
@@ -1328,20 +1329,34 @@ def set_exclusive_gh_task_label(
 
     to_remove = [lbl for lbl in TASK_LABELS if lbl in existing_labels and lbl != target_label]
     if target_label in existing_labels and not to_remove:
-        return
+        return True
 
     cmd = [gh_bin(), "issue", "edit", str(gh_num), "--repo", repo, "--add-label", target_label]
     for lbl in to_remove:
         cmd.extend(["--remove-label", lbl])
     if dry_run:
         print(f"[dry-run] {' '.join(cmd)}")
-        return
+        return False
     proc = run_cmd(cmd)
     if proc.returncode != 0:
         raise RuntimeError(
             f"Failed to set label {target_label} on GH #{gh_num}: "
             f"{proc.stderr.strip() or proc.stdout.strip()}"
         )
+    if verify_after_write:
+        issue = gh_json(repo, ["issue", "view", str(gh_num), "--json", "labels"]) or {}
+        confirmed_labels = {
+            str(label.get("name"))
+            for label in (issue.get("labels") or [])
+            if isinstance(label, dict) and label.get("name")
+        }
+        conflicting_labels = (confirmed_labels & set(TASK_LABELS)) - {target_label}
+        if target_label not in confirmed_labels or conflicting_labels:
+            raise RuntimeError(
+                f"GitHub label write for #{gh_num} was not confirmed: "
+                f"expected only {target_label}; observed {sorted(confirmed_labels & set(TASK_LABELS))}"
+            )
+    return True
 
 
 def create_multica_todo_issue(
@@ -1404,8 +1419,23 @@ def apply_plan(
         gh_num = item.get("gh_number")
 
         if action == "sync_label_reviewing" and gh_num is not None:
-            set_exclusive_gh_task_label(repo, gh_num, "task-reviewing", labels_for(gh_num), dry_run=dry_run)
-            results.append({"action": action, "gh_number": gh_num, "mc_identifier": ident, "ok": True})
+            label_verified = set_exclusive_gh_task_label(
+                repo,
+                gh_num,
+                "task-reviewing",
+                labels_for(gh_num),
+                dry_run=dry_run,
+                verify_after_write=True,
+            )
+            results.append(
+                {
+                    "action": action,
+                    "gh_number": gh_num,
+                    "mc_identifier": ident,
+                    "ok": True,
+                    "label_verified": label_verified,
+                }
+            )
 
         elif action == "resume_half_dispatch":
             if dry_run:

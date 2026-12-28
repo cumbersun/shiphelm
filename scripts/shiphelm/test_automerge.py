@@ -154,6 +154,10 @@ class EvaluationTests(unittest.TestCase):
     def test_issue_and_multica_state_gates(self):
         self.assertEqual(evaluate(gh_issue=make_gh_issue(state="CLOSED"))["reason"], "issue_not_open")
         self.assertEqual(evaluate(gh_issue=make_gh_issue(labels=[{"name": "task-reviewing"}, {"name": "wbs-done"}]))["reason"], "issue_wbs_done")
+        self.assertEqual(
+            evaluate(gh_issue=make_gh_issue(labels=[{"name": "task-agent-doing"}]))["reason"],
+            "issue_label_pending_reviewing",
+        )
         self.assertEqual(evaluate(mc_issue=make_mc_issue(status="in_progress"))["reason"], "mc_not_in_review")
         self.assertEqual(evaluate(active_runs=[{"id": "run"}] )["reason"], "active_run")
 
@@ -259,7 +263,8 @@ class StateAndApplyTests(unittest.TestCase):
 
     def test_cmd_apply_preserves_failure_count_across_skip_tick_and_emits_pure_json(self):
         dirty_ev = evaluate(make_pr(mergeStateStatus="DIRTY"))
-        skip_ev = {**dirty_ev, "action": "skip", "reason": "reset_after_pass"}
+        skip_ev = evaluate(gh_issue=make_gh_issue(labels=[{"name": "task-agent-doing"}]))
+        self.assertEqual(skip_ev["reason"], "issue_label_pending_reviewing")
 
         def run_tick(ev_obj):
             buf = io.StringIO()
@@ -289,6 +294,7 @@ class StateAndApplyTests(unittest.TestCase):
         run_tick(skip_ev)
         saved = json.loads(self.state_path.read_text())
         self.assertIn("cumbersun/shiphelm#12", saved["failures"])
+        self.assertEqual(saved["failures"]["cumbersun/shiphelm#12"]["count"], 1)
 
         # Second failure for same handover escalates to blocked
         tick3 = run_tick(dirty_ev)
