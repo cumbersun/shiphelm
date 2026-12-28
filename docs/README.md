@@ -14,6 +14,7 @@
 | [Instabox 开发环境搭建手册](instabox-dev-setup.md) | Instabox Free 机器规格限制、Docker 中间件搭建与运维规程 |
 | [路线图](roadmap.md) | v0.1 范围、阶段目标、Issue 拆分计划与完成门禁 |
 | [技术债务](technical-debt.md) | 当前未解决的发布阻断项和架构风险 |
+| [自动化工作流总览](automation/workflow-overview.md) | 从 Issue 创建、澄清、MultiCA 自动开发到 PR 合并与 dev 验收的端到端流程、异常场景与常驻组件 |
 | [MultiCA 自动化工作流](automation/multica-workflow.md) | Instabox MultiCA Agent、Workflow 自动交接、资源红线与验收流转规范 |
 | [架构演进优化循环](automation/architecture-evolution.md) | 架构优化 Agent 的无人值守入口、五天定时器、权限边界与运行记录 |
 | [GitHub + Cloudflare + Instabox 接入指南](automation/github-cloudflare-instabox-setup.md) | Instabox 保活 Worker 改造、GitHub Webhook/Issue 模板配置与排障 FAQ |
