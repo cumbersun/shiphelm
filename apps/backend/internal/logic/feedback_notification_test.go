@@ -197,13 +197,13 @@ func TestFeedbackNotificationCardUsesPRDStage(t *testing.T) {
 		fmt.Fprint(w, `{"code":0,"data":{"message_id":"om_fixture"}}`)
 	}))
 	defer server.Close()
-	service := &svc.ServiceContext{ModelStores: svc.ModelStores{UsersModel: feedbackNotifyUsers{}}, RoleAssignmentsModel: feedbackNotifyRoles{}, FeedbackRepo: feedbackNotifyRepo{}, BusinessScopeRepo: &feedbackNotifyScope{allowed: true}, LarkOpenAPIClient: larkopenapi.NewClient(larkopenapi.Config{Enabled: true, BaseURL: server.URL, AppID: "test", AppSecret: "test"})}
+	service := &svc.ServiceContext{ModelStores: svc.ModelStores{UsersModel: feedbackNotifyUsers{}}, RoleAssignmentsModel: feedbackNotifyRoles{}, FeedbackRepo: feedbackNotifyRepo{}, BusinessScopeRepo: &feedbackNotifyScope{allowed: true}, Config: config.Config{LarkNotify: config.LarkNotifyConf{BoardBaseURL: "https://board.example.test"}}, LarkOpenAPIClient: larkopenapi.NewClient(larkopenapi.Config{Enabled: true, BaseURL: server.URL, AppID: "test", AppSecret: "test"})}
 	for _, tc := range []struct{ action, want string }{{"accept", "受理中"}, {"submit_issue_evaluation", "确认中"}, {"submit_processing", "确认中"}, {"auto_advance", "确认中"}, {"confirm_pass", "审核中"}, {"return_processing", "受理中"}, {"return_confirmation", "确认中"}, {"close", "已关闭"}, {"suspend", "已挂起"}} {
-		command := CreateActivityEventCommand{ObjectType: "feedback", ObjectID: "f", DedupeKey: "f:" + tc.action, FeedbackNotification: &FeedbackNotification{SpaceID: "s", Action: tc.action, FeedbackNo: "FB-1", Title: "测试反馈", HandlerIDs: []string{"qc"}, BaseURL: "https://gate-codriver-test.gatexsecurity.com", RecipientIDs: []string{"qc"}}}
+		command := CreateActivityEventCommand{ObjectType: "feedback", ObjectID: "f", DedupeKey: "f:" + tc.action, FeedbackNotification: &FeedbackNotification{SpaceID: "s", Action: tc.action, FeedbackNo: "FB-1", Title: "测试反馈", HandlerIDs: []string{"qc"}, BaseURL: "https://board.example.test", RecipientIDs: []string{"qc"}}}
 		if err := deliverFeedbackNotification(context.Background(), service, command); err != nil {
 			t.Fatal(err)
 		}
-		for _, want := range []string{"Jane", "Dorothy", "查看反馈", "https://gate-codriver-test.gatexsecurity.com"} {
+		for _, want := range []string{"Jane", "Dorothy", "查看反馈", "https://board.example.test"} {
 			if !strings.Contains(received, want) {
 				t.Errorf("missing card field %s in %s", want, received)
 			}
@@ -310,7 +310,7 @@ func TestFeedbackLinkedNotificationDedupesTimezoneRepresentations(t *testing.T) 
 		fmt.Fprint(w, `{"code":0,"data":{"message_id":"om_fixture"}}`)
 	}))
 	defer server.Close()
-	service := &svc.ServiceContext{ModelStores: svc.ModelStores{UsersModel: feedbackNotifyUsers{}}, RoleAssignmentsModel: feedbackNotifyRoles{}, FeedbackRepo: feedbackNotifyRepo{}, BusinessScopeRepo: &feedbackNotifyScope{allowed: true}, LarkOpenAPIClient: larkopenapi.NewClient(larkopenapi.Config{Enabled: true, BaseURL: server.URL, AppID: "test", AppSecret: "test"})}
+	service := &svc.ServiceContext{ModelStores: svc.ModelStores{UsersModel: feedbackNotifyUsers{}}, RoleAssignmentsModel: feedbackNotifyRoles{}, FeedbackRepo: feedbackNotifyRepo{}, BusinessScopeRepo: &feedbackNotifyScope{allowed: true}, Config: config.Config{LarkNotify: config.LarkNotifyConf{BoardBaseURL: "https://board.example.test"}}, LarkOpenAPIClient: larkopenapi.NewClient(larkopenapi.Config{Enabled: true, BaseURL: server.URL, AppID: "test", AppSecret: "test"})}
 	instant, _ := time.Parse(time.RFC3339Nano, "2026-10-19T08:27:30.902837Z")
 	send := func(at time.Time, generation int64, status string) {
 		targets := []repo.FeedbackDependency{{ID: "bug", Kind: "bug", Status: status, UpdatedAt: at}}

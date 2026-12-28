@@ -24,8 +24,8 @@ func TestDailyPromptUsesUniqueGroupRequirementAsDefaultContext(t *testing.T) {
 	input := AbeeDailySummaryInput{
 		Environment: "test", ChatID: "oc_group", LocalDate: "2026-10-12",
 		WindowStart: start, WindowEnd: start.Add(5 * time.Minute), GroupScope: "auto_requirement",
-		GroupRequirement:    &AbeeDailyGroupRequirement{ID: "req-1", No: "REQ-5237", Title: "群聊日报总结", URL: "https://gate-codriver-test.gatexsecurity.com/project-space/requirements-v2?spaceId=space-1&requirementId=req-1"},
-		trustedObjectOrigin: "https://gate-codriver-test.gatexsecurity.com/",
+		GroupRequirement:    &AbeeDailyGroupRequirement{ID: "req-1", No: "REQ-5237", Title: "群聊日报总结", URL: "https://board-test.example.com/project-space/requirements-v2?spaceId=space-1&requirementId=req-1"},
+		trustedObjectOrigin: "https://board-test.example.com/",
 	}
 	prompt, err := BuildAbeeDailySummaryPrompt(input)
 	if err != nil || !strings.Contains(prompt, `"group_requirement":{`) || !strings.Contains(prompt, `"no":"REQ-5237"`) || !strings.Contains(prompt, `"title":"群聊日报总结"`) || !strings.Contains(prompt, `requirementId=req-1`) {
