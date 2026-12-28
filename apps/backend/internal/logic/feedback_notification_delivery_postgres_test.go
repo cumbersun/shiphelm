@@ -244,7 +244,7 @@ func TestFeedbackNotificationDeliveryPostgresKeepsFrontendOrigin(t *testing.T) {
 	service := &svc.ServiceContext{DefaultDB: db}
 	service.Config.LarkNotify.BoardBaseURL = "https://board-dev.example.com"
 	link, err := feedbackNotificationURL(ctx, service, "f", &FeedbackNotification{SpaceID: "s"})
-	if err != nil || link != "https://board-test.example.com/project-space/feedbacks/f?spaceId=s" {
+	if err != nil || link != "https://board-dev.example.com/project-space/feedbacks/f?spaceId=s" {
 		t.Fatal("automatic notice lost environment", link, err)
 	}
 	if service.Config.LarkNotify.BoardBaseURL != "https://board-dev.example.com" {
@@ -345,6 +345,7 @@ func TestFeedbackNotificationDeliveryPostgresLegacyTextConsumerCannotTakeCardInt
 	defer server.Close()
 	client := larkopenapi.NewClient(larkopenapi.Config{Enabled: true, BaseURL: server.URL, AppID: "test", AppSecret: "test"})
 	service := &svc.ServiceContext{DefaultDB: db, ModelStores: svc.ModelStores{UsersModel: feedbackNotifyUsers{}}, FeedbackRepo: feedbackNotifyRepo{}, BusinessScopeRepo: &feedbackNotifyScope{allowed: true}, RoleAssignmentsModel: feedbackNotifyRoles{}, LarkOpenAPIClient: client}
+	service.Config.LarkNotify.BoardBaseURL = "https://board-test.example.com"
 	command := CreateActivityEventCommand{ObjectType: "feedback", ObjectID: "f", DedupeKey: "feedback:f:linked", FeedbackNotification: &FeedbackNotification{SpaceID: "s", FeedbackNo: "FB-239", Action: "linked_status_changed", Stage: "processing", BaseURL: "https://board-test.example.com", RecipientIDs: []string{"qc"}}}
 	raw, err := json.Marshal(command)
 	if err != nil {

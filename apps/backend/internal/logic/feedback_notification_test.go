@@ -338,3 +338,10 @@ func TestFeedbackLinkedNotificationDedupesTimezoneRepresentations(t *testing.T) 
 		t.Fatalf("different committed transitions/generations were merged: %v", keys)
 	}
 }
+
+func TestFeedbackNotificationContextDiscardsRequestOrigin(t *testing.T) {
+	ctx := WithFeedbackNotificationOrigin(context.Background(), "https://evil.example")
+	if got := feedbackNotificationOrigin(ctx); got != "" {
+		t.Fatalf("request origin retained: %q", got)
+	}
+}

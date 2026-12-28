@@ -17,10 +17,9 @@ func trustedFeedbackNotificationOrigin(origin string) string {
 	return origin
 }
 
-// WithFeedbackNotificationOrigin accepts only the existing Codrive site origins,
-// never arbitrary Origin/forwarded-host values in a link sent by the bot.
+// WithFeedbackNotificationOrigin discards the request origin; links use deployment configuration.
 func WithFeedbackNotificationOrigin(ctx context.Context, origin string) context.Context {
-	return context.WithValue(ctx, feedbackNotificationOriginKey{}, origin)
+	return context.WithValue(ctx, feedbackNotificationOriginKey{}, "")
 }
 func feedbackNotificationOrigin(ctx context.Context) string {
 	value, _ := ctx.Value(feedbackNotificationOriginKey{}).(string)
