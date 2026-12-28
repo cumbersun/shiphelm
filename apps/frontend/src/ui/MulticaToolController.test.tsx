@@ -203,7 +203,7 @@ describe('MulticaToolController', () => {
             id: 'binding-created',
             state: 'bound',
             remote_identifier: 'QA-43',
-            remote_issue_url: 'https://zading-dev.halftrust.xyz/qa-space/issues/QA-43',
+            remote_issue_url: 'https://issues.example.com/qa-space/issues/QA-43',
         });
         const { onCloseMenu } = renderController();
 
@@ -251,7 +251,7 @@ describe('MulticaToolController', () => {
         });
         await waitFor(() => {
             expect(openIssue).toHaveBeenCalledWith(
-                'https://zading-dev.halftrust.xyz/qa-space/issues/QA-43',
+                'https://issues.example.com/qa-space/issues/QA-43',
                 '_blank',
                 'noopener,noreferrer',
             );
@@ -432,7 +432,7 @@ describe('MulticaToolController', () => {
             id: 'binding-1',
             state: 'bound',
             remote_identifier: 'QA-42',
-            remote_issue_url: 'https://zading-dev.halftrust.xyz/qa-space/issues/QA-42',
+            remote_issue_url: 'https://issues.example.com/qa-space/issues/QA-42',
             metadata: { agent: { id: 'agent-1', name: 'QA Agent' } },
         };
         const { onActivate } = renderController();
@@ -444,7 +444,7 @@ describe('MulticaToolController', () => {
         fireEvent.click(platformButton);
         expect(onActivate).not.toHaveBeenCalled();
         expect(within(mainMenu).getByRole('link', { name: '打开 Multica Issue' }).getAttribute('href')).toBe(
-            'https://zading-dev.halftrust.xyz/qa-space/issues/QA-42',
+            'https://issues.example.com/qa-space/issues/QA-42',
         );
         expect(within(sidePanel).queryByRole('link', { name: '打开 Multica Issue' })).toBeNull();
         expect(within(sidePanel).queryByTestId('multica-bound-panel')).toBeNull();

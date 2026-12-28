@@ -50,7 +50,7 @@ func TestActivityCollabCommentCardLayout(t *testing.T) {
 		"elements":[
 			{"tag":"markdown","content":"测试一级同步\n下一行"},
 			{"tag":"action","actions":[{"tag":"button","type":"primary","text":{"tag":"plain_text","content":"查看需求"},
-				"url":"https://gate-aicp-dev.gatexsecurity.com/project-space/requirements-v2?spaceId=6c6c376f-d0c1-49e3-a708-64c7b11f43fc&viewId=requirements_system_mine_created&previewRequirementId=6489da2f-d8fa-4515-b0f3-a633c328b509"}]}
+				"url":"https://board-dev.example.com/project-space/requirements-v2?spaceId=6c6c376f-d0c1-49e3-a708-64c7b11f43fc&viewId=requirements_system_mine_created&previewRequirementId=6489da2f-d8fa-4515-b0f3-a633c328b509"}]}
 		]
 	}`
 	var got, want map[string]any

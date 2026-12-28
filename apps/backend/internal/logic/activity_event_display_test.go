@@ -490,12 +490,12 @@ func TestNimbusReleaseActivitySentenceLinksUseNacosBase(t *testing.T) {
 	target := map[string]any{
 		"ticketNo":      "40154",
 		"workItemTitle": "灰度发布-待回调",
-		"appName":       "gate-aicp",
+		"appName":       "sample-app",
 		"appId":         int64(13155),
 	}
-	const base = "https://nimbus.fulltrust.link/"
-	orderLink := "[40154](https://nimbus.fulltrust.link/approvals/deploy/40154)"
-	appLink := "[gate-aicp](https://nimbus.fulltrust.link/applications/13155)"
+	const base = "https://nimbus.example.com/"
+	orderLink := "[40154](https://nimbus.example.com/approvals/deploy/40154)"
+	appLink := "[sample-app](https://nimbus.example.com/applications/13155)"
 	tests := []struct {
 		eventType string
 		wantVerb  string
@@ -526,7 +526,7 @@ func TestNimbusReleaseActivitySentenceLinksUseNacosBase(t *testing.T) {
 func TestActivityTimelineKeepsNimbusReleaseLinksAfterViewerFilter(t *testing.T) {
 	target := map[string]any{"ticketNo": "1339", "workItemTitle": "gg", "appName": "go-cicd-process-demo", "appId": int64(20303)}
 	logic := &ActivityLogic{ctx: context.Background(), svcCtx: &svc.ServiceContext{Config: config.Config{
-		NimbusIntegration: config.NimbusIntegrationConf{BaseURL: "https://nimbus.fulltrust.link/"},
+		NimbusIntegration: config.NimbusIntegrationConf{BaseURL: "https://nimbus.example.com/"},
 	}}}
 	events := logic.filterAndHydrateEvents([]activityEventDocument{
 		{
@@ -542,8 +542,8 @@ func TestActivityTimelineKeepsNimbusReleaseLinksAfterViewerFilter(t *testing.T) 
 		},
 	})
 	want := []string{
-		"创建了云枢发布单「[1339](https://nimbus.fulltrust.link/approvals/deploy/1339)」并提交审批，关联发布任务「gg」开始执行",
-		"云枢发布单「1339」在应用「[go-cicd-process-demo](https://nimbus.fulltrust.link/applications/20303)」发布成功，关联发布任务「gg」已完成",
+		"创建了云枢发布单「[1339](https://nimbus.example.com/approvals/deploy/1339)」并提交审批，关联发布任务「gg」开始执行",
+		"云枢发布单「1339」在应用「[go-cicd-process-demo](https://nimbus.example.com/applications/20303)」发布成功，关联发布任务「gg」已完成",
 	}
 	if len(events) != len(want) {
 		t.Fatalf("events = %d", len(events))
@@ -566,8 +566,8 @@ func TestNimbusReleaseActivityKeepsTaskStatusErrorWithoutCompletingTask(t *testi
 		"appId":           int64(20303),
 		"taskStatusError": "当前验收节点缺失验收报告",
 	}
-	got := nimbusReleaseActivityVerb("nimbus_release_published", &ActivityEventDetailInput{DetailTarget: target}, "https://nimbus.fulltrust.link/")
-	want := "云枢发布单「1357」在应用「[go-cicd-process-demo](https://nimbus.fulltrust.link/applications/20303)」发布成功，关联发布任务「PD验收」未更新：当前验收节点缺失验收报告"
+	got := nimbusReleaseActivityVerb("nimbus_release_published", &ActivityEventDetailInput{DetailTarget: target}, "https://nimbus.example.com/")
+	want := "云枢发布单「1357」在应用「[go-cicd-process-demo](https://nimbus.example.com/applications/20303)」发布成功，关联发布任务「PD验收」未更新：当前验收节点缺失验收报告"
 	if got != want {
 		t.Fatalf("verb = %q", got)
 	}
@@ -578,8 +578,8 @@ func TestNimbusReleaseActivityKeepsTaskStatusErrorWithoutCompletingTask(t *testi
 
 func TestNimbusReleaseActivitySentenceOmitsApplicationLinkWithoutAppID(t *testing.T) {
 	got := nimbusReleaseActivityVerb("nimbus_release_published", &ActivityEventDetailInput{
-		DetailTarget: map[string]any{"ticketNo": "40154", "appName": "gate-aicp"},
-	}, "https://nimbus.fulltrust.link/")
+		DetailTarget: map[string]any{"ticketNo": "40154", "appName": "sample-app"},
+	}, "https://nimbus.example.com/")
 	want := "云枢发布单「40154」发布成功"
 	if got != want {
 		t.Fatalf("verb = %q", got)

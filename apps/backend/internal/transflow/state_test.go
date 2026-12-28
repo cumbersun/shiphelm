@@ -8,7 +8,7 @@ import (
 func TestCompareSnapshotVersionAndConflict(t *testing.T) {
 	now := time.Now().UTC().Truncate(time.Millisecond)
 	row := Relation{RequirementID: "req-1", TranslationOrderID: "order-1", AssociationStatus: AssociationActive,
-		TaskTitle: "old", StatusCode: "TRANSLATING", DetailURL: "https://trans-flow.halftrust.xyz/o/1",
+		TaskTitle: "old", StatusCode: "TRANSLATING", DetailURL: "https://translation.example.com/o/1",
 		TransflowCreatedAt: now.Add(-time.Hour), TransflowUpdatedAt: now}
 
 	older := snapshotFromRelation(row)
@@ -51,13 +51,13 @@ func TestCallbackStoresLabelsAndOtherSourcesPreserveThem(t *testing.T) {
 		RequirementID: "req-1", OrderID: "order-1", AssociationStatus: AssociationActive, UpdatedAt: now,
 		Order: OrderSnapshot{
 			TaskTitle: "title", TaskTypeCode: "2", StatusCode: "3",
-			MCMOwner:  &OrderUser{UserKey: "delilah-ga"},
-			DetailURL: "https://trans-flow.halftrust.xyz/o/1", CreatedAt: now,
+			MCMOwner:  &OrderUser{UserKey: "sample-owner"},
+			DetailURL: "https://translation.example.com/o/1", CreatedAt: now,
 		},
 		LinkedAt: &now, TaskTypeLabel: "英译多", StatusLabel: "英译多翻译中",
 	}
 	applySnapshotToRelation(&row, callback, SourceCallback)
-	if row.MCMOwnerUserKey != "delilah-ga" || row.TaskTypeLabel != "英译多" || row.StatusLabel != "英译多翻译中" || row.IsFinal {
+	if row.MCMOwnerUserKey != "sample-owner" || row.TaskTypeLabel != "英译多" || row.StatusLabel != "英译多翻译中" || row.IsFinal {
 		t.Fatalf("callback labels = %q/%q", row.TaskTypeLabel, row.StatusLabel)
 	}
 
@@ -66,7 +66,7 @@ func TestCallbackStoresLabelsAndOtherSourcesPreserveThem(t *testing.T) {
 	proxy.TaskTypeLabel = ""
 	proxy.StatusLabel = ""
 	applySnapshotToRelation(&row, proxy, SourceProxy)
-	if row.MCMOwnerUserKey != "delilah-ga" || row.TaskTypeLabel != "英译多" || row.StatusLabel != "英译多翻译中" || row.IsFinal {
+	if row.MCMOwnerUserKey != "sample-owner" || row.TaskTypeLabel != "英译多" || row.StatusLabel != "英译多翻译中" || row.IsFinal {
 		t.Fatalf("proxy cleared callback labels = %q/%q", row.TaskTypeLabel, row.StatusLabel)
 	}
 

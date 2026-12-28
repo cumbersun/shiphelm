@@ -10,7 +10,7 @@ func TestBuildMissionDetailURL(t *testing.T) {
 	t.Parallel()
 	cfg := testActivityURLConfig()
 	got := buildMissionDetailURL(cfg, "m-1", "space-1")
-	want := "https://gate-aicp-dev.gatexsecurity.com/project-space/tasks?spaceId=space-1&independentTask=m-1"
+	want := "https://board-dev.example.com/project-space/tasks?spaceId=space-1&independentTask=m-1"
 	if got != want {
 		t.Fatalf("got %q want %q", got, want)
 	}

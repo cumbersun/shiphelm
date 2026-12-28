@@ -282,7 +282,7 @@ func TestAbeeDailyResourceReadRequiresEveryDocumentPage(t *testing.T) {
 
 func TestAbeeDailyResourceEvidenceScopesToLarkHosts(t *testing.T) {
 	message := larkopenapi.ChatMessage{MessageID: "om_links"}
-	message.Body.Content = `{"text":"REQ-5237 https://git.fulltrust.link/group/project/issues/42 https://docs.example.com/docx/12345"}`
+	message.Body.Content = `{"text":"REQ-5237 https://git.example.com/group/project/issues/42 https://docs.example.com/docx/12345"}`
 	if got := reconcileAbeeDailyLarkResourceEvidence([]larkopenapi.ChatMessage{message}, nil); len(got) != 0 {
 		t.Fatalf("non-Lark links should be handled by their own evidence path, not Lark MCP: %v", got)
 	}

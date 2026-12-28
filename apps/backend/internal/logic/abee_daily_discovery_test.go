@@ -129,8 +129,8 @@ func TestDiscoverAbeeDailyReferencesDropsUnboundCandidatesWithoutBlockingSummary
 
 func TestDiscoverAbeeDailyReferencesKeepsExternalLinksOutOfCodriveVerification(t *testing.T) {
 	input := dailyDiscoveryInput()
-	input.Messages[0].Body.Content = `{"text":"修复见 https://git.fulltrust.link/team/project/-/merge_requests/1021 ，关联需求 REQ-5237"}`
-	answer := `{"schema_version":"1","references":[{"source_message_id":"om_one","reference":"https://git.fulltrust.link/team/project/-/merge_requests/1021","claim_kind":"fact"},{"source_message_id":"om_one","reference":"REQ-5237","claim_kind":"fact"}]}`
+	input.Messages[0].Body.Content = `{"text":"修复见 https://git.example.com/team/project/-/merge_requests/1021 ，关联需求 REQ-5237"}`
+	answer := `{"schema_version":"1","references":[{"source_message_id":"om_one","reference":"https://git.example.com/team/project/-/merge_requests/1021","claim_kind":"fact"},{"source_message_id":"om_one","reference":"REQ-5237","claim_kind":"fact"}]}`
 	refs, err := DiscoverAbeeDailyReferences(context.Background(), &dailyDiscoveryAsker{reply: answer}, input)
 	if err != nil || len(refs) != 1 || refs[0].Reference != "REQ-5237" {
 		t.Fatalf("external URL must remain source evidence, not a Codrive reference: refs=%+v err=%v", refs, err)

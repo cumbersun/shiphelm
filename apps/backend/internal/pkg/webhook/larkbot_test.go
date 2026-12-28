@@ -118,7 +118,7 @@ func TestTransformLarkBotUsesRealPayloadShapes(t *testing.T) {
 		return ""
 	})
 	defer SetStatusLabeler(nil)
-	base := "https://gate-codriver-test.gatexsecurity.com"
+	base := "https://board-test.example.com"
 	env := CodriveEnvelope{
 		EventType: "work_item.status_changed",
 		Actor:     map[string]any{"name": "dorothy-qc"},
@@ -261,7 +261,7 @@ func larkPostPlain(t *testing.T, msg map[string]any) (text string, linkText stri
 // 实测就是这个形状，旧逻辑推不出地址，那条可点文字整个不出现。
 // 扇出已经按对象类型算好 object.url，这里必须用它，Bug 要点进 Bug 页而不是别处。
 func TestLinkUsesEnrichedObjectURLForStandaloneBug(t *testing.T) {
-	base := "https://gate-codriver-test.gatexsecurity.com"
+	base := "https://board-test.example.com"
 	msg, err := TransformLarkBot(CodriveEnvelope{
 		EventType: "bug.created",
 		Scope:     map[string]any{"spaceId": "sp-1"},
@@ -292,7 +292,7 @@ func TestLinkUsesEnrichedObjectURLForStandaloneBug(t *testing.T) {
 // object.url 跟着信封从 nexus_outbox 透传过来，不能让任意一条 payload 把外站地址
 // 塞进群消息里当可点链接。对不上本站就当它不存在，退回按 requirementId 推。
 func TestLinkRejectsForeignObjectURL(t *testing.T) {
-	base := "https://gate-codriver-test.gatexsecurity.com"
+	base := "https://board-test.example.com"
 	msg, err := TransformLarkBot(CodriveEnvelope{
 		EventType: "work_item.updated",
 		Scope:     map[string]any{"spaceId": "sp-1", "requirementId": "rq-9"},
@@ -314,7 +314,7 @@ func TestLinkRejectsForeignObjectURL(t *testing.T) {
 
 // 前缀比较不能只看 strings.HasPrefix(base)——同一串打头的别的站点会蒙混过关。
 func TestLinkRejectsLookalikeHost(t *testing.T) {
-	base := "https://gate-codriver-test.gatexsecurity.com"
+	base := "https://board-test.example.com"
 	msg, err := TransformLarkBot(CodriveEnvelope{
 		EventType: "bug.created",
 		Object: map[string]any{
@@ -336,7 +336,7 @@ func TestLinkRejectsLookalikeHost(t *testing.T) {
 // 「打开」是动词提示，不该跟着变蓝——2026-09-19 Jory 在群里指出这一点。
 // 蓝色只标"点进去是哪个对象"；动词染蓝会让人以为它是对象名的一部分。
 func TestLinkPrefixIsPlainTextNotPartOfTheAnchor(t *testing.T) {
-	base := "https://gate-codriver-test.gatexsecurity.com"
+	base := "https://board-test.example.com"
 	msg, err := TransformLarkBot(CodriveEnvelope{
 		EventType: "bug.created",
 		Object: map[string]any{

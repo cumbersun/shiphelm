@@ -9,7 +9,7 @@ import (
 )
 
 func TestAbeeTodoApprovedReferenceFollowupKeepsUnverifiedLinkWithoutObject(t *testing.T) {
-	ref := "https://gate-codriver.gatexsecurity.com/project-space/requirements/fbc4270e-4735-49e3-a90e-d11812a544bb?spaceId=e5cb0368-085e-45ea-8f34-6d715e26da8a"
+	ref := "https://board.example.com/project-space/requirements/5560e149-c8a9-4778-8674-466cb77c88b5?spaceId=1183e0ab-b35e-4736-8924-10af4469368c"
 	text := ref + " 发布时间有变动需要确认下"
 	ev := todoPlanEvidence(t, text)
 	review := AbeeTodoReview{Ready: true, ResultDigest: strings.Repeat("a", 64), RecognizedAt: time.Date(2026, 10, 19, 11, 30, 0, 0, abeeDailyZone), Accepted: []AbeeTodoExtractCandidate{{CandidateHandle: "c1", SourceHandle: "om_one", SourceSenderOpenID: "ou_sender", Decision: "create", Action: "确认发布时间的变动", AssigneeKind: "absent", ObjectReference: ref, EvidenceQuote: text}}}
@@ -69,7 +69,7 @@ func TestAbeeTodoReferenceFollowupRequiresControlledTestScope(t *testing.T) {
 }
 
 func TestAbeeTodoUnverifiableSourceLinkDefaultsToFollowup(t *testing.T) {
-	ref := "https://gate-codriver.gatexsecurity.com/project-space/requirements/fbc4270e-4735-49e3-a90e-d11812a544bb"
+	ref := "https://board.example.com/project-space/requirements/5560e149-c8a9-4778-8674-466cb77c88b5"
 	text := "请把这个需求处理下 " + ref
 	ev := todoPlanEvidence(t, text)
 	review := AbeeTodoReview{Ready: true, ResultDigest: strings.Repeat("a", 64), RecognizedAt: time.Date(2026, 10, 19, 11, 30, 0, 0, abeeDailyZone), Accepted: []AbeeTodoExtractCandidate{{CandidateHandle: "c1", SourceHandle: "om_one", SourceSenderOpenID: "ou_sender", Decision: "create", Action: "处理这个需求", AssigneeKind: "absent", ObjectReference: ref, EvidenceQuote: text}}}
@@ -98,7 +98,7 @@ func TestAbeeTodoUnverifiableSourceLinkDefaultsToFollowup(t *testing.T) {
 }
 
 func TestAbeeTodoFollowupRequiresLiteralURLAndLiveContext(t *testing.T) {
-	ref := "https://gate-codriver.gatexsecurity.com/project-space/requirements/fbc4270e-4735-49e3-a90e-d11812a544bb"
+	ref := "https://board.example.com/project-space/requirements/5560e149-c8a9-4778-8674-466cb77c88b5"
 	ev := todoPlanEvidence(t, "请处理这个需求")
 	r := AbeeTodoReview{Ready: true, ResultDigest: strings.Repeat("a", 64), Accepted: []AbeeTodoExtractCandidate{{CandidateHandle: "c1", SourceHandle: "om_one", SourceSenderOpenID: "ou_sender", Decision: "create", ObjectReference: ref}}}
 	v := abeeTodoObjectVerifierFunc(func(context.Context, AbeeDailyVerifyInput) (AbeeDailyVerifyResult, error) {

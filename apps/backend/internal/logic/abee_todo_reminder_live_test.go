@@ -25,7 +25,7 @@ func TestAbeeTodoReminderLiveExperts(t *testing.T) {
 	if err := conf.Load(os.Getenv("ABEE_TODO_REMINDER_CONFIG"), &c); err != nil {
 		t.Fatal("config unavailable")
 	}
-	c.Limen.BaseURL = "https://ai-gate-limen-inner-dev.fulltrust.link"
+	c.Limen.BaseURL = "https://assistant.example.com"
 	c.Limen.ModelName = "gateway-codriveAbee-deepseek-v4-flash"
 	c.Limen.TodoExtractTextExpertKey = "codrive_abee_todo_extract_text"
 	c.Limen.TodoReviewTextExpertKey = "codrive_abee_todo_review_text"

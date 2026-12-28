@@ -748,7 +748,7 @@ test.each(['menu', 'execution'] as const)('%s handles environment connection in 
     api.get.mockImplementation(async (url: string) => ({ data: url === '/api/gateway/config'
         ? { install_command: 'install-demo', environment: target } : { online: false } }));
     const fetch = vi.fn(async () => new Response(JSON.stringify({ code: 200, data: {
-        protocol: 1, nonce: 'nonce', backend_url: 'http://gate-aicp.test.halftrust.xyz', target,
+        protocol: 1, nonce: 'nonce', backend_url: 'http://gateway-test.example.com', target,
     } })));
     vi.stubGlobal('fetch', fetch);
     const close = vi.fn();
@@ -834,7 +834,7 @@ test('an unknown platform status cannot offer environment binding using cached l
     api.get.mockImplementation(async (url: string) => ({ data: url === '/api/gateway/config'
         ? { environment: target } : { online: false } }));
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ code: 200, data: {
-        protocol: 1, nonce: 'nonce', backend_url: 'http://gate-aicp.test.halftrust.xyz', target,
+        protocol: 1, nonce: 'nonce', backend_url: 'http://gateway-test.example.com', target,
     } }))));
     render(view({ platformError: true, localStatus: local, localOnline: true }));
     await waitFor(() => expect(fetch).toHaveBeenCalled());

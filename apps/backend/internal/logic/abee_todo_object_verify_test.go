@@ -80,7 +80,7 @@ func TestAbeeTodoObjectVerificationUsesSourceAuthorAndPreservesExactDeadline(t *
 
 func TestTodoObjectVerifierReceivesOriginalAuthorClaimWithLiteralLink(t *testing.T) {
 	const reference = "REQ4427"
-	const refURL = "https://gate-codriver-test.gatexsecurity.com/project-space/requirements/f97af345-1142-48f8-861c-c514d9b0d113?spaceId=63dcc003-61f3-4c89-8510-3a770107f07f"
+	const refURL = "https://board-test.example.com/project-space/requirements/f97af345-1142-48f8-861c-c514d9b0d113?spaceId=63dcc003-61f3-4c89-8510-3a770107f07f"
 	text := "REQ4427这条我补一份需求状态回显检查记录，今天18点给，不改需求本身的优先级。\n" + refURL
 	evidence := todoPlanEvidence(t, text)
 	review := AbeeTodoReview{Ready: true, ResultDigest: strings.Repeat("a", 64), Accepted: []AbeeTodoExtractCandidate{{CandidateHandle: "c1", SourceHandle: "om_one", SourceSenderOpenID: "ou_sender", Decision: "create", Action: "补需求状态回显检查记录", AssigneeKind: "absent", ObjectReference: reference, EvidenceQuote: text}}}

@@ -4,7 +4,7 @@ import "testing"
 
 func TestParseShareURL(t *testing.T) {
 	t.Parallel()
-	id := "6c0b6bee-3423-4520-9d61-9b1e643f81c1"
+	id := "f0e83a30-5872-444e-ad80-b87b53a11fc3"
 	bugID := "7d1c7cff-4534-5631-ae72-ac2f754092d2"
 	cases := []struct {
 		raw       string
@@ -13,8 +13,8 @@ func TestParseShareURL(t *testing.T) {
 		listLabel string
 		ok        bool
 	}{
-		{"https://gate-codriver.gatexsecurity.com/project-space/requirements/" + id, KindRequirement, id, "", true},
-		{"https://gate-codriver.gatexsecurity.com/project-space/requirements/" + id + "/REQ-1?tab=comment", KindRequirement, id, "", true},
+		{"https://board.example.com/project-space/requirements/" + id, KindRequirement, id, "", true},
+		{"https://board.example.com/project-space/requirements/" + id + "/REQ-1?tab=comment", KindRequirement, id, "", true},
 		{"https://x.test/board/" + id, KindRequirement, id, "", true},
 		{"https://x.test/project-space/bugs/" + id + "/execute?spaceId=s1", KindBug, id, "", true},
 		{"https://x.test/project-space/projects/" + id, KindProject, id, "", true},
@@ -32,14 +32,14 @@ func TestParseShareURL(t *testing.T) {
 		{"https://x.test/project-space/projects?projectId=" + id, KindProject, id, "", true},
 		{"https://x.test/project-space/bugs?bugId=" + id, KindBug, id, "", true},
 		{"https://x.test/project-space/tasks?spaceId=s1&independentTask=" + id, KindMission, id, "", true},
-		{"https://gate-codriver-test.gatexsecurity.com/project-space/tasks?spaceId=882b77e3-e87e-47a9-9c1c-fc4c6e3a3aba&independentTask=362e0f89-d34e-49be-b77b-1d20dcf97f80", KindMission, "362e0f89-d34e-49be-b77b-1d20dcf97f80", "", true},
+		{"https://board-test.example.com/project-space/tasks?spaceId=882b77e3-e87e-47a9-9c1c-fc4c6e3a3aba&independentTask=362e0f89-d34e-49be-b77b-1d20dcf97f80", KindMission, "362e0f89-d34e-49be-b77b-1d20dcf97f80", "", true},
 		{"https://x.test/project-space/resource-calendar?independentTask=" + id, KindMission, id, "", true},
 		{"https://x.test/project-space/tasks?spaceId=s1", "", "", "任务列表", true},
 		{"https://x.test/project-space/view-management?viewId=" + id, KindView, id, "", true},
 		{"https://x.test/project-space/requirements-v2?viewId=" + id, KindView, id, "", true},
 		{"https://x.test/project-space/view-management?viewId=requirements_system_mine_participated", "", "", "视图列表", true},
 		{"https://x.test/project-space/view-management?viewId=view-1", "", "", "视图列表", true},
-		{"https://gate-codriver.gatexsecurity.com/project-space/requirements/1cc3da4b-0312-4bd7-82fc-5a34c830070b?spaceId=e5cb0368-085e-45ea-8f34-6d715e26da8a&viewId=requirements_system_mine_participated", KindRequirement, "1cc3da4b-0312-4bd7-82fc-5a34c830070b", "", true},
+		{"https://board.example.com/project-space/requirements/3f89f066-3ec2-4cf9-891b-20f9d5c1aec1?spaceId=1183e0ab-b35e-4736-8924-10af4469368c&viewId=requirements_system_mine_participated", KindRequirement, "3f89f066-3ec2-4cf9-891b-20f9d5c1aec1", "", true},
 		{"https://x.test/project-space/requirements-v2?spaceId=s1&viewId=requirements_system_mine_participated", "", "", "需求列表", true},
 		{"https://x.test/project-space/requirements/" + id + "?viewId=v1", KindRequirement, id, "", true},
 		{"https://x.test/project-space/resource-calendar?resourceCalendarId=" + id, KindResourceCalendar, id, "", true},
@@ -122,9 +122,9 @@ func TestFormatListTitle(t *testing.T) {
 
 func TestParseFeedbackShareURL(t *testing.T) {
 	for _, raw := range []string{
-		"https://gate-codriver-test.gatexsecurity.com/project-space/feedbacks?spaceId=s1&viewId=feedback_system_all&feedbackId=fb-1",
+		"https://board-test.example.com/project-space/feedbacks?spaceId=s1&viewId=feedback_system_all&feedbackId=fb-1",
 		"https://x.test/project-space/feedbacks/fb-1?spaceId=s1",
-		"https://x.test/project-space/feedbacks?viewId=6c0b6bee-3423-4520-9d61-9b1e643f81c1&feedbackId=fb-1",
+		"https://x.test/project-space/feedbacks?viewId=f0e83a30-5872-444e-ad80-b87b53a11fc3&feedbackId=fb-1",
 	} {
 		got, ok := ParseShareURL(raw)
 		if !ok || string(got.Kind) != "feedback" || got.ID != "fb-1" {
