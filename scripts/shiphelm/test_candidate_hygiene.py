@@ -24,7 +24,7 @@ class CandidateHygieneTest(unittest.TestCase):
             self.assertEqual(self.scan(root), 1)
             path.write_text('https://service.fulltrust.link\n')
             self.assertEqual(self.scan(root), 1)
-            path.write_text('-----BEGIN PRIVATE KEY-----\n' + 'A' * 64 + '\n-----END PRIVATE KEY-----\n')
+            path.write_text('-----BEGIN ' + 'PRIVATE KEY-----\n' + 'A' * 64 + '\n-----END ' + 'PRIVATE KEY-----\n')
             self.assertEqual(self.scan(root), 1)
             path.write_text('public content\n')
             self.assertEqual(self.scan(root), 0)
