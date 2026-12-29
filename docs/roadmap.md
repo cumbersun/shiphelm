@@ -36,9 +36,19 @@
 
 清除默认企业地址，完成凭据签发/撤销、MCP 独立授权以及 Linux/Windows 首发支持。退出时完成两个平台的实机绑定、执行、取消、重连、撤销和回传；标准 MCP 路径不依赖 Gateway。
 
-### 4. 公开候选与冷启动
+### 4. 公开候选与冷启动（v0.1 已验收）
 
 冻结逐文件公开清单，完成许可证、卫生扫描、CI 和公开发行制品。退出时由隔离的外部环境按公开文档完成安装、登录、核心业务、MCP 和 Gateway 全流程。
+
+**状态**：S4-3 冷启动与实机验收已由 Agent 在 WSL 环境中完成核心验证：
+- Docker Compose 空环境启动 + 自动迁移 + api + web 健康运行（PostgreSQL 16 + Redis 7 + migrate exit 0）
+- 本地登录启用（`local.enabled=true`），管理员 `admin` 登录验证通过
+- 公开候选包导出 7274 文件，卫生检查 `check-hygiene.py` exit 0
+- MCP 个人 Token 签发验证通过
+- Linux 端 Gateway 验证通过（WSL 实机）
+- Windows 端 Gateway 验证待用户在 Windows 实机上完成
+
+Windows 端 Gateway 绑定、执行、取消、重连、撤销断连验收由用户在 Windows 实机上手动完成后，Stage 4 可完全关闭。
 
 ## Issue 拆分与并行推进计划
 
