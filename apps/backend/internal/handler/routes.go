@@ -653,12 +653,6 @@ func RegisterOuterRoutes(server *rest.Server, svcCtx *svc.ServiceContext) {
 		rest.Route{Method: http.MethodPatch, Path: "/api/comments/:commentId", Handler: PatchCommentV2Handler(svcCtx)},
 		rest.Route{Method: http.MethodDelete, Path: "/api/comments/:commentId", Handler: DeleteCommentV2Handler(svcCtx)},
 
-		// ----历史评论实现方式【废弃】
-		rest.Route{Method: http.MethodGet, Path: "/api/requirements/:id/comments", Handler: ListCommentsHandler(svcCtx)},
-		rest.Route{Method: http.MethodPost, Path: "/api/requirements/:id/comments", Handler: CreateCommentHandler(svcCtx)},
-		rest.Route{Method: http.MethodPatch, Path: "/api/requirements/:id/comments/:commentId", Handler: PatchCommentHandler(svcCtx)},
-		rest.Route{Method: http.MethodDelete, Path: "/api/requirements/:id/comments/:commentId", Handler: DeleteCommentHandler(svcCtx)},
-
 		// ---- 网关配置管理 ----
 		rest.Route{Method: http.MethodGet, Path: "/api/gateway/config", Handler: GetGatewayConfigHandler(svcCtx)},
 		rest.Route{Method: http.MethodPut, Path: "/api/gateway/config", Handler: UpdateGatewayConfigHandler(svcCtx)},

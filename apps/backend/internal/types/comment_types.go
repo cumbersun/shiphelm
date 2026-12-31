@@ -60,19 +60,8 @@ type ListCommentsQuery struct {
 	ParentID   string `form:"parentId,optional"` // 空=顶层评论；传 comment id 查楼中楼
 }
 
-// CommentPathRequest URL 路径参数：需求 ID + 评论 ID。
-type CommentPathRequest struct {
-	RequirementID string `path:"id"`
-	CommentID     string `path:"commentId"`
-}
-
 type GenericCommentPathRequest struct {
 	CommentID string `path:"commentId"`
-}
-
-// RequirementCommentPathRequest 仅需需求 ID 的路径参数（创建/列表）。
-type RequirementCommentPathRequest struct {
-	RequirementID string `path:"id"`
 }
 
 // ──────────────────────────────────────────────────
