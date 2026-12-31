@@ -4186,13 +4186,8 @@ apps/frontend/src/assets/bug-stat-closed.svg
 apps/frontend/src/assets/bug-stat-critical.svg
 apps/frontend/src/assets/bug-stat-total.svg
 apps/frontend/src/assets/bug-stat-unresolved.svg
-apps/frontend/src/assets/codrive-v5-collapsed-logo.svg
-apps/frontend/src/assets/codrive-v5-figma-logo.webp
-apps/frontend/src/assets/codrive-v5-logo.svg
 apps/frontend/src/assets/creative-statistics-chevron-right.svg
-apps/frontend/src/assets/creative-statistics-codrive.svg
 apps/frontend/src/assets/creative-statistics-delivered.svg
-apps/frontend/src/assets/creative-statistics-funnel-codrive.svg
 apps/frontend/src/assets/creative-statistics-funnel-delivered.svg
 apps/frontend/src/assets/creative-statistics-funnel-halo.svg
 apps/frontend/src/assets/creative-statistics-funnel-submitted.svg
