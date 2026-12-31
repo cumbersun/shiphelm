@@ -15,3 +15,7 @@
 014 apps/backend/sql/migrations/20261224_user_local_credentials.sql
 015 scripts/sql/shiphelm/migrations/015_extended_collaboration_cases_workflows.sql
 016 scripts/sql/shiphelm/migrations/016_mcp_personal_tokens.sql
+017 scripts/sql/V030__create_enum_configs_table.sql
+018 scripts/sql/shiphelm/migrations/018_console_announcements.sql
+019 scripts/sql/shiphelm/migrations/019_project_status_constraint.sql
+020 scripts/sql/shiphelm/migrations/020_role_pmo.sql
