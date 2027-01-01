@@ -19,4 +19,4 @@ gateai_aicp.go
   → handler.RegisterInnerRoutes(server, svcCtx)
 ```
 
-Logic 典型用法：`logic.NewFooLogic(ctx, l.svcCtx)`，通过 `l.svcCtx.DefaultDB`、`l.svcCtx.ProjectRepo` 等访问依赖。新增 Repo 需在 `NewServiceContext` 中构造并挂到结构体字段。上级：[`../../entry.md`](../../entry.md)
+Logic 典型用法：`logic.NewFooLogic(ctx, l.svcCtx)`，通过 `l.svcCtx.DefaultDB`、`l.svcCtx.ProjectRepo` 等访问依赖。新增 Repo 需在 `NewServiceContext` 中构造、挂到结构体字段并同步到 `ServiceContext.Clone()`；事务局部替换仓储或连接时必须使用 `ServiceContext.Clone()`（共享 `liveConfig` 原子热配置槽位，禁止按值复制 `*svcCtx`）。上级：[`../../entry.md`](../../entry.md)

@@ -3,6 +3,9 @@ package logic
 import (
 	"context"
 	"errors"
+	"fmt"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -267,6 +270,191 @@ func TestAtomicModelTransactionRollsBackIndependentOfWebhookRouting(t *testing.T
 	})
 	if !errors.Is(err, wantErr) {
 		t.Fatalf("err=%v want=%v", err, wantErr)
+	}
+	if err := mock.ExpectationsWereMet(); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestWithWebhookRepoClonesWithoutMutatingBaseAndPreservesLiveConfig(t *testing.T) {
+	if withWebhookRepo(nil, repo.NewWebhookRepository(&gorm.DB{})) != nil {
+		t.Fatal("nil base must return nil")
+	}
+	baseRepo := repo.NewWebhookRepository(&gorm.DB{})
+	overrideRepo := repo.NewWebhookRepository(&gorm.DB{})
+	base := &svc.ServiceContext{
+		Config:      config.Config{RequirementBusinessReadFromTable: config.RequirementBusinessReadFromOldTable},
+		WebhookRepo: baseRepo,
+	}
+	if got := withWebhookRepo(base, nil); got != base {
+		t.Fatal("nil override must return base unchanged")
+	}
+	cloned := withWebhookRepo(base, overrideRepo)
+	if cloned == base {
+		t.Fatal("withWebhookRepo must return a cloned ServiceContext")
+	}
+	if cloned.WebhookRepo != overrideRepo {
+		t.Fatal("cloned ServiceContext must use override WebhookRepo")
+	}
+	if base.WebhookRepo != baseRepo {
+		t.Fatal("base ServiceContext WebhookRepo must not be mutated")
+	}
+	next := config.Config{RequirementBusinessReadFromTable: config.RequirementBusinessReadFromNewTable}
+	base.SetLiveConfig(&next)
+	if !cloned.ConfPtr().ReadsRequirementBusinessFromNewTable() {
+		t.Fatal("cloned ServiceContext must observe live config updates")
+	}
+}
+
+func TestAtomicModelTransactionConcurrentIsolationAndLiveConfig(t *testing.T) {
+	db, mock, err := sqlmock.New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	mock.MatchExpectationsInOrder(false)
+	gormDB, err := gorm.Open(postgres.New(postgres.Config{Conn: db}), &gorm.Config{DisableAutomaticPing: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	const workers = 6
+	for i := 0; i < workers; i++ {
+		mock.ExpectBegin()
+		if i%2 == 0 {
+			mock.ExpectCommit()
+		} else {
+			mock.ExpectRollback()
+		}
+	}
+
+	baseWebhookRepo := repo.NewWebhookRepository(gormDB)
+	baseKnowledgeRepo := repo.NewKnowledgeMappingRepository(gormDB)
+	oldCfg := config.Config{RequirementBusinessReadFromTable: config.RequirementBusinessReadFromOldTable}
+	newCfg := config.Config{RequirementBusinessReadFromTable: config.RequirementBusinessReadFromNewTable}
+	baseSvc := &svc.ServiceContext{
+		Config:               oldCfg,
+		DefaultDB:            gormDB,
+		WebhookRepo:          baseWebhookRepo,
+		KnowledgeMappingRepo: baseKnowledgeRepo,
+	}
+	baseLogic := NewLifecycleAPILogic(context.Background(), baseSvc)
+
+	var (
+		mu              sync.Mutex
+		seenSvcPtrs     = make(map[*svc.ServiceContext]struct{})
+		seenDBPtrs      = make(map[*gorm.DB]struct{})
+		commitCallbacks atomic.Int32
+		rollbackCalls   atomic.Int32
+		commitDone      sync.WaitGroup
+		wg              sync.WaitGroup
+		errs            = make(chan error, workers*2)
+		entered         = make(chan struct{}, workers)
+		release         = make(chan struct{})
+	)
+
+	stopConfig := make(chan struct{})
+	var cfgWG sync.WaitGroup
+	cfgWG.Add(1)
+	go func() {
+		defer cfgWG.Done()
+		for i := 0; ; i++ {
+			select {
+			case <-stopConfig:
+				baseSvc.SetLiveConfig(&newCfg)
+				return
+			default:
+				if i%2 == 0 {
+					baseSvc.SetLiveConfig(&newCfg)
+				} else {
+					baseSvc.SetLiveConfig(&oldCfg)
+				}
+			}
+		}
+	}()
+
+	for i := 0; i < workers; i++ {
+		shouldCommit := i%2 == 0
+		if shouldCommit {
+			commitDone.Add(1)
+		}
+		wg.Add(1)
+		go func(idx int, commit bool) {
+			defer wg.Done()
+			wantErr := fmt.Errorf("rollback-%d", idx)
+			err := baseLogic.withAtomicModelTransaction(func(tx *LifecycleAPILogic) error {
+				if tx == baseLogic || tx.svcCtx == baseSvc || tx.svcCtx.DefaultDB == gormDB {
+					return errors.New("transaction did not isolate ServiceContext and DB")
+				}
+				if tx.svcCtx.WebhookRepo == baseWebhookRepo || tx.svcCtx.KnowledgeMappingRepo == baseKnowledgeRepo {
+					return errors.New("transaction did not isolate repositories")
+				}
+				_ = tx.svcCtx.ConfPtr().ReadsRequirementBusinessFromNewTable()
+				mu.Lock()
+				seenSvcPtrs[tx.svcCtx] = struct{}{}
+				seenDBPtrs[tx.svcCtx.DefaultDB] = struct{}{}
+				mu.Unlock()
+
+				entered <- struct{}{}
+				<-release
+
+				tx.afterCommitOrRun(func(cb *LifecycleAPILogic) {
+					defer commitDone.Done()
+					if cb != baseLogic || cb.svcCtx != baseSvc || cb.svcCtx.DefaultDB != gormDB {
+						errs <- errors.New("afterCommit callback did not receive base ServiceContext")
+						return
+					}
+					commitCallbacks.Add(1)
+				})
+				tx.afterRollbackOnly(func(cb *LifecycleAPILogic) {
+					if cb != baseLogic || cb.svcCtx != baseSvc {
+						errs <- errors.New("afterRollback callback did not receive base ServiceContext")
+						return
+					}
+					rollbackCalls.Add(1)
+				})
+				if !commit {
+					return wantErr
+				}
+				return nil
+			})
+			if commit && err != nil {
+				errs <- fmt.Errorf("commit worker %d failed: %w", idx, err)
+			}
+			if !commit && !errors.Is(err, wantErr) {
+				errs <- fmt.Errorf("rollback worker %d err=%v want=%v", idx, err, wantErr)
+			}
+		}(i, shouldCommit)
+	}
+
+	// Ensure all parallel transactions overlap in flight before releasing.
+	for i := 0; i < workers; i++ {
+		<-entered
+	}
+	close(release)
+	wg.Wait()
+	commitDone.Wait()
+	close(stopConfig)
+	cfgWG.Wait()
+	close(errs)
+
+	for err := range errs {
+		t.Error(err)
+	}
+	if len(seenSvcPtrs) != workers || len(seenDBPtrs) != workers {
+		t.Fatalf("expected %d distinct tx ServiceContext/DB handles, got svc=%d db=%d", workers, len(seenSvcPtrs), len(seenDBPtrs))
+	}
+	if got := commitCallbacks.Load(); got != workers/2 {
+		t.Fatalf("commit callbacks=%d want=%d", got, workers/2)
+	}
+	if got := rollbackCalls.Load(); got != workers/2 {
+		t.Fatalf("rollback callbacks=%d want=%d", got, workers/2)
+	}
+	if baseSvc.DefaultDB != gormDB || baseSvc.WebhookRepo != baseWebhookRepo || baseSvc.KnowledgeMappingRepo != baseKnowledgeRepo {
+		t.Fatal("base ServiceContext was mutated by parallel transactions")
+	}
+	if !baseSvc.ConfPtr().ReadsRequirementBusinessFromNewTable() {
+		t.Fatal("live config update was not retained")
 	}
 	if err := mock.ExpectationsWereMet(); err != nil {
 		t.Fatal(err)
