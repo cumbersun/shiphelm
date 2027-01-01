@@ -1638,6 +1638,19 @@ func (c *Config) IsOSSProfile() bool {
 	return c != nil && strings.EqualFold(strings.TrimSpace(c.Profile), ProfileOSS)
 }
 
+// SchedulingBackfillEnabled reports whether the administrator historical
+// requirement scheduling backfill worker and endpoints are enabled.
+// Public self-hosted OSS deployments disable this historical migration tool
+// by default because its job table is intentionally excluded from the public
+// migration manifest; normal requirement scheduling and resource calendar
+// flows are unaffected.
+func (c *Config) SchedulingBackfillEnabled() bool {
+	if c == nil {
+		return false
+	}
+	return !c.IsOSSProfile()
+}
+
 // ValidateAgentMCP rejects production startup without the trusted channel secret.
 // In the public OSS profile, optional AgentMCP is disabled unless PublicBaseURL is configured.
 func (c *Config) ValidateAgentMCP() error {

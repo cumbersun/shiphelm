@@ -63,6 +63,9 @@ func schedulingBackfillHandler(sc *svc.ServiceContext) http.HandlerFunc {
 			status = http.StatusAccepted
 		}
 		switch {
+		case errors.Is(err, logic.ErrSchedulingBackfillDisabled):
+			writeLifecycleError(r, w, http.StatusServiceUnavailable, err.Error())
+			return
 		case errors.Is(err, logic.ErrSchedulingJobConflict):
 			writeLifecycleError(r, w, 409, err.Error())
 			return
