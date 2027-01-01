@@ -348,7 +348,7 @@ func (l *SearchQueryLogic) Search(req *QuerySearchRequest) (*QuerySearchResponse
 	items := rawItems
 	if resource.Entity == "schedule" {
 		filterUserIDs := extractAssigneeUserIDs(&req.Filter)
-		items, err = l.aggregateScheduleData(items, req.Filter, filterUserIDs, req.SpaceID)
+		items, err = l.aggregateScheduleData(items, req.Filter, filterUserIDs, mergeSpaceIDs(req.SpaceID, req.SpaceIDs))
 	} else {
 		items, err = l.aggregateSearchItems(resource.Entity, items)
 	}
@@ -1313,7 +1313,7 @@ func (l *SearchQueryLogic) buildDefaultFilterSQL(req *QuerySearchRequest, resour
 				args = append(args, qa...)
 
 			case "schedule":
-				// wi.requirement_id in (select id::text from requirements where ... project_id in (select id from projects where ... space_id = ?))
+				// wi.requirement_id in (select id from requirements where ... project_id in (select id from projects where ... space_id = ?))
 				resolved, err := defaultField.Resolver.Resolve(queryengine.ResolveContext{ResourceAlias: resource.Alias})
 				if err != nil {
 					return "", nil, err
@@ -2145,8 +2145,8 @@ type scheduleMission struct {
 // aggregateScheduleData 将 search 返回的 work_items 行按人员聚合。
 // rows 已经是 query engine 过滤后的 work_items 结果。
 // filterUserIDs 是 filter 中指定的用户 ID 列表，用于保证即使没有匹配的工作项也返回这些人员。
-// spaceID 用于未排期查询的空间隔离，与 schedule 默认 filter 一致。
-func (l *SearchQueryLogic) aggregateScheduleData(rows []map[string]interface{}, filter QueryFilterNode, filterUserIDs []string, spaceID string) ([]map[string]interface{}, error) {
+// spaceIDs 用于未排期和任务查询的空间隔离，与 schedule 默认 filter 一致。
+func (l *SearchQueryLogic) aggregateScheduleData(rows []map[string]interface{}, filter QueryFilterNode, filterUserIDs []string, spaceIDs []string) ([]map[string]interface{}, error) {
 	// Step 1: 区分两类用户
 	rowUserIDSet := make(map[string]struct{})
 	for _, row := range rows {
@@ -2169,7 +2169,11 @@ func (l *SearchQueryLogic) aggregateScheduleData(rows []map[string]interface{}, 
 		}
 	}
 
-	scheduledMissions, unscheduledMissions, err := l.batchGetScheduleMissions(spaceID, filter, filterUserIDs)
+	primarySpaceID := ""
+	if len(spaceIDs) > 0 {
+		primarySpaceID = spaceIDs[0]
+	}
+	scheduledMissions, unscheduledMissions, err := l.batchGetScheduleMissions(primarySpaceID, filter, filterUserIDs)
 	if err != nil {
 		return nil, err
 	}
@@ -2338,7 +2342,7 @@ func (l *SearchQueryLogic) aggregateScheduleData(rows []map[string]interface{}, 
 	// 主列表 rows 受 planned_end_at 区间交叉过滤，全未排期的需求不会进入 rows；
 	// 未排期口径改为：需求 created_at 落在资源日历日期范围内，且该人员名下存在 planned_end_at 为空的任务。
 	calendarRange := extractPlannedDateRangeFromFilter(&filter)
-	personUnscheduled, err := l.batchGetUnscheduledWorkItems(allUserIDs, calendarRange, spaceID, taskScopes)
+	personUnscheduled, err := l.batchGetUnscheduledWorkItems(allUserIDs, calendarRange, spaceIDs, taskScopes)
 	if err != nil {
 		return nil, fmt.Errorf("batch get unscheduled work items: %w", err)
 	}
@@ -2625,8 +2629,8 @@ func (l *SearchQueryLogic) batchGetBugsByUserIDs(userIDs []string) (map[string][
 		Table("bug_work_items bwi").
 		Select("b.assignee_user_id, b.id as bug_id, b.title, b.status, u.username as reporter_name, COALESCE(u.avatar_url, '') as reporter_avatar_url").
 		Joins("JOIN bugs b ON b.id = bwi.bug_id AND b.deleted_at IS NULL").
-		Joins("LEFT JOIN users u ON u.id::text = b.discoverer_id AND u.deleted_at IS NULL").
-		Where("bwi.work_item_id IS NOT NULL AND b.assignee_user_id = ANY(?) AND b.status NOT IN ('closed', 'suspended')", pq.StringArray(userIDs)).
+		Joins("LEFT JOIN users u ON u.id = b.discoverer_id AND u.deleted_at IS NULL").
+		Where("bwi.work_item_id IS NOT NULL AND b.assignee_user_id IN ? AND b.status NOT IN ('closed', 'suspended')", userIDs).
 		Find(&rows).Error; err != nil {
 		return nil, err
 	}
@@ -2789,7 +2793,7 @@ func countUnscheduledDemands(demands []scheduleUnscheduledDemand) int {
 func (l *SearchQueryLogic) batchGetUnscheduledWorkItems(
 	userIDs []string,
 	calendarRange *calendarDateRange,
-	spaceID string,
+	spaceIDs []string,
 	taskScopes *taskScopeFilter,
 ) (map[string][]scheduleUnscheduledTask, error) {
 	if len(userIDs) == 0 || calendarRange == nil {
@@ -2819,9 +2823,9 @@ func (l *SearchQueryLogic) batchGetUnscheduledWorkItems(
 		Table("work_items wi").
 		Select(`wi.assignee_user_id, wi.id, wi.title, wi.status, wi.requirement_id, wi.planned_start_at, wi.planned_end_at, wi.estimate_days,
 			COALESCE(NULLIF(TRIM(rtn_task.status_text), ''), NULLIF(TRIM(rn_task.title), '')) AS node`).
-		Joins("JOIN requirements r ON r.id::text = wi.requirement_id AND r.deleted_at IS NULL").
+		Joins("JOIN requirements r ON r.id = wi.requirement_id AND r.deleted_at IS NULL").
 		Joins("JOIN projects p ON p.id = r.project_id AND p.deleted_at IS NULL").
-		Joins("LEFT JOIN requirement_nodes rn_task ON rn_task.id::text = wi.requirement_node_id AND rn_task.deleted_at IS NULL").
+		Joins("LEFT JOIN requirement_nodes rn_task ON rn_task.id = wi.requirement_node_id AND rn_task.deleted_at IS NULL").
 		Joins("LEFT JOIN requirement_phases rp_task ON rp_task.id = rn_task.requirement_phase_id AND rp_task.deleted_at IS NULL").
 		Joins("LEFT JOIN requirement_template_phases rtp_task ON rtp_task.template_id = r.template_id AND rtp_task.deleted_at IS NULL AND rtp_task.phase_code = rp_task.phase_code").
 		Joins("LEFT JOIN requirement_template_nodes rtn_task ON rtn_task.template_phase_id = rtp_task.id AND rtn_task.deleted_at IS NULL AND rtn_task.node_code = rn_task.node_code").
@@ -2839,9 +2843,8 @@ func (l *SearchQueryLogic) batchGetUnscheduledWorkItems(
 			)
 		)`, endBound, calendarRange.start)
 
-	spaceID = strings.TrimSpace(spaceID)
-	if spaceID != "" {
-		query = query.Where("p.space_id = ?", spaceID)
+	if len(spaceIDs) > 0 {
+		query = query.Where("p.space_id IN ?", spaceIDs)
 	}
 
 	if err := query.Find(&rows).Error; err != nil {
@@ -3046,14 +3049,17 @@ func formatDateVal(v any) string {
 	}
 }
 
-// batchGetVisibleRequirementIDs 通过 requirements 查询引擎复用 auth_business_ids 过滤，
-// 在给定的需求 ID 集合中筛选当前登录人实际可见的需求 ID。
+// batchGetVisibleRequirementIDs 通过 requirements 查询引擎复用 id/in 与 auth_business_ids 过滤，
+// 在给定的需求 ID 集合中筛选当前登录人实际可见的需求 ID（仅投影 ID，不触发完整列表聚合）。
 func (l *SearchQueryLogic) batchGetVisibleRequirementIDs(reqIDs []string) ([]string, error) {
 	if len(reqIDs) == 0 {
 		return []string{}, nil
 	}
+	if l.svcCtx == nil || l.svcCtx.DefaultDB == nil {
+		return nil, fmt.Errorf("database not configured")
+	}
 
-	// 构造一个 requirements 查询请求，用 id/in 过滤，走与 /api/query/search?entity=requirement 完全相同的代码路径。
+	// 构造一个 requirements 查询请求，用 id/in 过滤，复用与 /api/query/search?entity=requirement 相同的鉴权与条件构建路径。
 	req := &QuerySearchRequest{
 		Entity: "requirement",
 		Filter: QueryFilterNode{
@@ -3064,15 +3070,48 @@ func (l *SearchQueryLogic) batchGetVisibleRequirementIDs(reqIDs []string) ([]str
 		Page:     1,
 		PageSize: len(reqIDs),
 	}
-	resp, err := l.Search(req)
+	if err := l.ensureQueryEntitySpaceAccess(req); err != nil {
+		return nil, err
+	}
+	resource, err := getQueryResource(req.Entity)
 	if err != nil {
 		return nil, err
 	}
 
-	visibleIDs := make([]string, 0, len(resp.Items))
-	for _, item := range resp.Items {
-		if id, ok := item["id"]; ok {
-			visibleIDs = append(visibleIDs, fmt.Sprintf("%v", id))
+	state := newQueryBuildState(resource)
+	state.request = req
+	if err := l.validateRequestKeys(req, state); err != nil {
+		return nil, err
+	}
+	whereSQL, whereArgs, err := l.buildFilterSQL(&req.Filter, state)
+	if err != nil {
+		return nil, err
+	}
+	defaultWhereSQL, defaultWhereArgs, err := l.buildDefaultFilterSQL(req, resource, state)
+	if err != nil {
+		return nil, err
+	}
+	whereSQL, whereArgs = mergeWhereClause(whereSQL, whereArgs, defaultWhereSQL, defaultWhereArgs)
+
+	db := l.svcCtx.DefaultDB.WithContext(l.ctx).Table(fmt.Sprintf("%s %s", resource.Table, resource.Alias))
+	for _, join := range state.joinList() {
+		db = db.Joins(fmt.Sprintf("%s JOIN %s %s ON %s", join.Type, join.Table, join.Alias, join.On))
+	}
+	if whereSQL != "" {
+		db = db.Where(whereSQL, whereArgs...)
+	}
+
+	var rows []struct {
+		ID string `gorm:"column:id"`
+	}
+	if err := db.Select(fmt.Sprintf("%s.id", resource.Alias)).Distinct().Scan(&rows).Error; err != nil {
+		return nil, err
+	}
+
+	visibleIDs := make([]string, 0, len(rows))
+	for _, row := range rows {
+		if id := strings.TrimSpace(row.ID); id != "" {
+			visibleIDs = append(visibleIDs, id)
 		}
 	}
 	return visibleIDs, nil

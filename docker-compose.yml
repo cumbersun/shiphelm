@@ -74,7 +74,8 @@ services:
       SHIPHELM_GITHUB_FRONTEND_REDIRECT_URL: ${SHIPHELM_GITHUB_FRONTEND_REDIRECT_URL:-}
     ports:
       - "3460:3460"
-      # Inner :9580 默认不映射到宿主机；本机联调如需访问，仅可显式改为 "127.0.0.1:9580:9580"
+      # Inner :9580 默认仅监听 api 容器内部 127.0.0.1，不发布到宿主机；
+      # 同机运行独立 MCP Server 或 Local Gateway 时，请显式叠加 deploy/local-inner/docker-compose.yml 启用受控本机入口
     depends_on:
       postgres:
         condition: service_healthy

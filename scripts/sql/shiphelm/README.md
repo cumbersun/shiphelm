@@ -11,7 +11,12 @@ This migration runner applies the ordered schema baseline in [manifest.txt](mani
 - **`013`–`014` (v0.1 self-hosted authentication tables)**: Direct manifest references to `apps/backend/sql/migrations/20261224_user_identities.sql` (GitHub OAuth identity mappings) and `apps/backend/sql/migrations/20261224_user_local_credentials.sql` (explicit local password login).
 - **`015` (extended retained Backend modules under `migrations/`)**:
   - `015_extended_collaboration_cases_workflows.sql`: Clean, idempotent, single-transaction baseline covering all remaining retained Backend modules: Bugs & progress (`bugs`, `bug_seq`, `bug_work_items`, `bug_documents`, `bug_tags`, `bug_progress_*`), Missions & work-item acceptance reports (`missions`, `mission_no_seq`, `mission_business`, `mission_members`, `mission_acceptance_records`, `acceptance_checklist_templates`, `work_item_acceptance_reports*`, `work_item_environment_acceptances`), Iterations (`iterations`, `iteration_calendars`), Feedback Center (`feedback_*`), Agents/Prompts/Skills extensions & MCP statistics (`agents`, `agent_*`, `prompt_templates`, `skill_favorites`, `skill_usage_events`, `mcp_stat_*`), Workflows & execution runtime (`workflows`, `workflow_*`), Query Views/Navigation/Workbench (`query_views`, `query_view_*`, `user_view_pins`, `navigation_favorites`, `user_workbench_onboarding`, `workbench_message_reads`), Knowledge Bases (`knowledge_bases`, `knowledge_base_permissions`), Requirement Node Members, Multica integration (`user_integration_credentials`, `work_item_multica_bindings`), Task urges/progress, Collaboration assessment, Context Sync outbox, Resource Pool, Vibe Share, and Case Management (29 `cases`/`case_*` tables).
-- **Exclusions**: Removed Group-A enterprise tables (`competitor_monitor_*`, `cosignal_*`), optional `apps/console` tables (`console_*`), and disabled-by-default Group-B enterprise tables (`lark_*`, `*_abee_*`, `product_acceptance_*`, `requirement_translation_orders`, `nimbus_release_orders`, `knowledge_source_mappings`) are explicitly excluded and enforced by automated schema reconciliation.
+- **`016`–`020` (incremental v0.1 migrations)**:
+  - `016_mcp_personal_tokens.sql`, `V030__create_enum_configs_table.sql`, `018_console_announcements.sql` (the 4 retained v0.1 main-site announcement tables: `console_announcements`, `console_announcement_recipients`, `console_announcement_publish_previews`, `console_announcement_operations`), `019_project_status_constraint.sql`, and `020_role_pmo.sql`.
+- **`021` (Bug collaboration business lines)**: Adds `bug_business`, with a unique UUID pair, foreign keys that cascade on parent hard deletion, and indexes for lookups in both directions. An equivalent historical table keeps its existing relationships and receives a reverse index if needed. An incompatible table stops the migration without recording version 021.
+- **`022` (Query view space associations)**: Appended after `021` in `manifest.txt`. Adds `view_spaces` (`view_id`, `space_id`, `created_at`) matching `query_views(id)` and `spaces(id)` UUID primary keys, with `PRIMARY KEY (view_id, space_id)` deduplication, cascading foreign keys on hard deletion of either parent, and a reverse index on `space_id`. Upgrading from `020` applies `021` and `022` in order; an equivalent historical `view_spaces` table keeps its valid rows and receives a reverse index if missing, while an incompatible schema aborts without recording version 022.
+- **Exclusions & reconciliation single source of truth**: `check-schema-reconciliation.py` is the single source of truth for retained v0.1 tables and excluded modules. Removed Group-A enterprise tables (`competitor_monitor_*`, `cosignal_*`), optional `apps/console` tables (`console_*`, **excluding** the 4 retained v0.1 main-site announcement tables listed above), and disabled-by-default Group-B enterprise tables (`lark_*`, `*_abee_*`, `product_acceptance_*`, `requirement_translation_orders`, `nimbus_release_orders`, `knowledge_source_mappings`) are explicitly excluded and enforced by automated schema reconciliation.
+- **Reconciliation scope**: `check-schema-reconciliation.py` validates tables statically discovered from non-test Go code under `apps/backend/internal/` (GORM `TableName()`, goctl `table:`, GORM `.Table()`, and raw SQL referencing known repo SQL tables) plus the 4 mandatory v0.1 announcement tables against `information_schema.tables`. Runtime-only tables outside that static discovery scope are tracked in their respective issues rather than inferred by this script.
 
 ## Running migrations and upgrades
 
@@ -31,13 +36,35 @@ The runner acquires a session advisory lock before inspecting `public.shiphelm_s
 
 ## Verification
 
+Run the Bug collaboration table regression from the repository root with Docker and Python 3 available.
+
+```bash
+bash scripts/sql/shiphelm/test-bug-business.sh
+```
+
+The script uses a disposable PG16 container and covers empty databases, upgrades from 020, repeated runs, existing relationships, foreign keys, uniqueness, hard deletes, and incompatible schema rejection.
+
+Run the Query View space association regression from the repository root with Docker and Python 3 available:
+
+```bash
+bash scripts/sql/shiphelm/test-view-spaces.sh
+```
+
+The script uses a disposable PG16 container and covers empty databases, upgrades from `020` and `021`, repeated runs, preservation of existing valid rows, space-scoped read/write isolation, `(view_id, space_id)` uniqueness, cascading foreign keys, and incompatible schema rejection.
+
 Run the isolated PostgreSQL 16 verification suite:
 
 ```bash
 bash scripts/sql/shiphelm/test-migrate.sh
 ```
 
-The test suite verifies empty PG16 full migration, concurrent startup locking, idempotent re-runs, incremental `001`–`010` → latest and `001`–`012` → latest upgrades, transactional rollback on failure, ledger gap & checksum tamper blocking, full Backend Go schema reconciliation, and optional demo seed idempotency.
+The test suite verifies empty PG16 full migration, concurrent startup locking, idempotent re-runs, incremental `001`–`010` → latest, `001`–`012` → latest, and `001`–`017` (pre-018) → latest upgrades, transactional rollback on failure, ledger gap & checksum tamper blocking, positive & negative Backend Go schema reconciliation (including missing announcement table and forbidden `console_*` / Group-A/B table rejection), and optional demo seed idempotency.
+
+Run the fast policy unit tests (no Docker required):
+
+```bash
+python3 -m unittest scripts/sql/shiphelm/test_check_schema_reconciliation.py
+```
 
 You can also run the standalone schema reconciliation script directly (spins up an isolated `postgres:16-alpine` container, applies `migrate.py`, and reconciles every retained Backend table declared in `apps/backend/internal/` against `information_schema.tables`):
 

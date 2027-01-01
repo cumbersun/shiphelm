@@ -9,11 +9,14 @@ import (
 	"fmt"
 	"regexp"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
+	"gateai_aicp/apps/backend/internal/config"
 	"gateai_aicp/apps/backend/internal/ctxkey"
 	"gateai_aicp/apps/backend/internal/model"
+	"gateai_aicp/apps/backend/internal/repo"
 	"gateai_aicp/apps/backend/internal/sqladapter"
 	"gateai_aicp/apps/backend/internal/svc"
 	"gateai_aicp/apps/backend/internal/types"
@@ -833,6 +836,90 @@ func TestInsertAgentActionAuditPreservesPreauthorization(t *testing.T) {
 	meta.AuthorizationNote = "用户授权该需求摘要自动更新"
 	if err := logic.insertAgentActionAudit(meta, &types.AgentActionResponse{OK: true, Status: "succeeded", ActionID: actionID, Result: map[string]any{"id": "req-1"}, ChangeRecords: []types.AgentChangeRecord{}}); err != nil {
 		t.Fatal(err)
+	}
+	if err := mock.ExpectationsWereMet(); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestAgentActionTransactionIsolatesReposAndFollowsLiveConfigConcurrently(t *testing.T) {
+	logic, mock, closeDB := newAgentAuditTestLogic(t)
+	defer closeDB()
+
+	baseMappingRepo := repo.NewKnowledgeMappingRepository(logic.svcCtx.DefaultDB)
+	baseCommentRepo := repo.NewCommentRepository(logic.svcCtx.DefaultDB)
+	logic.svcCtx.KnowledgeMappingRepo = baseMappingRepo
+	logic.svcCtx.CommentRepo = baseCommentRepo
+	oldCfg := config.Config{RequirementBusinessReadFromTable: config.RequirementBusinessReadFromOldTable}
+	newCfg := config.Config{RequirementBusinessReadFromTable: config.RequirementBusinessReadFromNewTable}
+	logic.svcCtx.Config = oldCfg
+
+	stopConfig := make(chan struct{})
+	var cfgWG sync.WaitGroup
+	cfgWG.Add(1)
+	go func() {
+		defer cfgWG.Done()
+		for i := 0; ; i++ {
+			select {
+			case <-stopConfig:
+				logic.svcCtx.SetLiveConfig(&newCfg)
+				return
+			default:
+				if i%2 == 0 {
+					logic.svcCtx.SetLiveConfig(&newCfg)
+				} else {
+					logic.svcCtx.SetLiveConfig(&oldCfg)
+				}
+			}
+		}
+	}()
+
+	// 1) Commit path: local repos replaced inside transaction, base untouched.
+	commitActionID := "act_1720000020000_00000000-0000-4000-8000-000000000101"
+	mock.ExpectBegin()
+	expectAgentAuditInsert(mock, "succeeded", commitActionID)
+	mock.ExpectCommit()
+
+	res, err := logic.withAgentActionTransaction(testAgentAuditMeta(commitActionID), func(tx *AgentMCPLogic) (*types.AgentActionResponse, error) {
+		if tx.svcCtx == logic.svcCtx {
+			return nil, errors.New("expected transaction-scoped ServiceContext")
+		}
+		if tx.svcCtx.KnowledgeMappingRepo == baseMappingRepo || tx.svcCtx.CommentRepo == baseCommentRepo {
+			return nil, errors.New("expected transaction-scoped KnowledgeMappingRepo and CommentRepo")
+		}
+		_ = tx.svcCtx.ConfPtr().ReadsRequirementBusinessFromNewTable()
+		return &types.AgentActionResponse{
+			OK: true, Status: "succeeded", ActionID: commitActionID, Result: map[string]any{"id": "req-1"},
+			ResultRef: "/api/agent/actions/" + commitActionID + "/result", ChangeRecords: []types.AgentChangeRecord{},
+		}, nil
+	})
+	if err != nil || res == nil || !res.OK {
+		t.Fatalf("commit path failed: res=%+v err=%v", res, err)
+	}
+
+	// 2) Rollback path: business write rolls back, failed audit still writes via base svcCtx.
+	rollbackActionID := "act_1720000020000_00000000-0000-4000-8000-000000000102"
+	rollbackErr := errors.New("simulated business failure")
+	mock.ExpectBegin()
+	mock.ExpectRollback()
+	expectAgentAuditInsert(mock, "failed", rollbackActionID)
+
+	_, err = logic.withAgentActionTransaction(testAgentAuditMeta(rollbackActionID), func(tx *AgentMCPLogic) (*types.AgentActionResponse, error) {
+		_ = tx.svcCtx.ConfPtr().ReadsRequirementBusinessFromNewTable()
+		return nil, rollbackErr
+	})
+	if !errors.Is(err, rollbackErr) {
+		t.Fatalf("rollback path err=%v want=%v", err, rollbackErr)
+	}
+
+	close(stopConfig)
+	cfgWG.Wait()
+
+	if logic.svcCtx.KnowledgeMappingRepo != baseMappingRepo || logic.svcCtx.CommentRepo != baseCommentRepo {
+		t.Fatal("base ServiceContext repos must remain unchanged after agent action transactions")
+	}
+	if !logic.svcCtx.ConfPtr().ReadsRequirementBusinessFromNewTable() {
+		t.Fatal("base ServiceContext must observe live config update")
 	}
 	if err := mock.ExpectationsWereMet(); err != nil {
 		t.Fatal(err)

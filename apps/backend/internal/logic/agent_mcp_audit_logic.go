@@ -104,10 +104,10 @@ func (l *AgentMCPLogic) withAgentActionTransaction(
 		// Agent 写动作中的映射和评论必须与最终审计共用事务；只替换当前动作的仓储，
 		// 不改变普通 lifecycle 接口原有的事务行为。
 		if txLifecycle != nil && txLifecycle.svcCtx != nil && txLifecycle.svcCtx.DefaultDB != nil {
-			txSvc := *txLifecycle.svcCtx
+			txSvc := txLifecycle.svcCtx.Clone()
 			txSvc.KnowledgeMappingRepo = newAgentProjectKnowledgeMappingRepository(txLifecycle.svcCtx.DefaultDB)
 			txSvc.CommentRepo = repo.NewCommentRepository(txLifecycle.svcCtx.DefaultDB)
-			txLifecycle.svcCtx = &txSvc
+			txLifecycle.svcCtx = txSvc
 		}
 		txLogic := *l
 		txLogic.lifecycle = txLifecycle

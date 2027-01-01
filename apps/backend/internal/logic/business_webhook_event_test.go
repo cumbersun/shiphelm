@@ -24,8 +24,9 @@ func TestBusinessLifecyclePublishesDomainWebhookSnapshots(t *testing.T) {
 	logic := NewLifecycleAPILogic(context.WithValue(context.Background(), ctxkey.PermissionDataKey, map[string]interface{}{
 		"is_system_admin": true,
 	}), &svc.ServiceContext{
-		BusinessRepo: businessRepo,
-		WebhookRepo:  webhookRepo,
+		BusinessRepo:         businessRepo,
+		WebhookRepo:          webhookRepo,
+		KnowledgeMappingRepo: &fakeAPIKnowledgeMappingRepo{},
 	})
 
 	created, err := logic.CreateBusiness(&types.CreateLifecycleBusinessRequest{
@@ -33,6 +34,12 @@ func TestBusinessLifecyclePublishesDomainWebhookSnapshots(t *testing.T) {
 	})
 	if err != nil || created == nil {
 		t.Fatalf("CreateBusiness() = %#v, %v", created, err)
+	}
+	if created.WikiID != "" {
+		t.Fatalf("unexpected Wiki ID without a Nexus client: %q", created.WikiID)
+	}
+	if _, err := logic.EnsureBusinessNexusWiki(created.ID); err == nil || err.Error() != "nexus not configured" {
+		t.Fatalf("EnsureBusinessNexusWiki() error = %v, want nexus not configured", err)
 	}
 	name := "Payments Core"
 	if _, err := logic.PatchBusiness("business-1", &types.PatchLifecycleBusinessRequest{Name: &name}); err != nil {
