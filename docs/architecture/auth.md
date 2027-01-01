@@ -4,7 +4,7 @@
 
 ## 总体设计
 
-- **不依赖企业 SSO**：开源自托管 Profile（`Profile: oss`）默认关闭企业 SSO（`Auth.SSO.Enabled: false`、`Auth.SSO.VerifyBaseURL` 为空且启动校验禁止 `Auth.SSO.Debug`），请求 `POST /api/auth/login/sso` 直接返回 `403`；同时默认关闭 GitHub OAuth 与本地账号密码登录（零非预期外部出站）。部署方可按需显式启用 GitHub OAuth 或显式本地登录开关。
+- **不依赖企业 SSO**：开源自托管 Profile（`Profile: oss`）默认关闭企业 SSO（`Auth.SSO.Enabled: false`、`Auth.SSO.VerifyBaseURL` 为空且启动校验禁止 `Auth.SSO.Debug`），请求 `POST /api/auth/login/sso` 直接返回 `403`；直接运行 [`shiphelm-oss.yaml`](../../apps/backend/etc/shiphelm-oss.yaml) 时同时默认关闭 GitHub OAuth 与本地账号密码登录（零非预期外部出站）。使用根 [`docker-compose.yml`](../../docker-compose.yml) 启动时，`SHIPHELM_LOCAL_AUTH_ENABLED` 缺省注入为 `true`（默认开启本地密码登录入口，不内置默认管理员凭据），仅使用 GitHub OAuth 的部署可显式设为 `false` 关闭。
 - **凭据隔离**：Web 会话 Cookie 与 GitHub OAuth `client_secret`、OAuth `access_token`、本地密码哈希严格分离。OAuth `access_token` 仅在回调请求内存期间用于拉取 GitHub 用户信息，不落库、不复用为平台会话令牌、不进入日志或报错；本地密码采用 `bcrypt` 加盐哈希存于独立表，明文口令与哈希均不写入日志或报错。
 - **会话与权限解耦**：GitHub 登录与显式本地登录均复用 Backend 内置 Redis [`AuthCenter`](../../apps/backend/internal/pkg/auth/auth.go) 签发独立 Web 会话 Cookie，所有受保护业务请求统一经 [`AuthMiddleware`](../../apps/backend/internal/middleware/auth_middleware.go) 与 [`PermissionMiddleware`](../../apps/backend/internal/middleware/permission_middleware.go) 派生调用者身份并执行空间隔离（未授权空间返回 `403`）。
 
@@ -45,7 +45,7 @@ sequenceDiagram
 | `GET /api/auth/providers` | 免鉴权 | 探测已启用的登录能力，返回 `{"github":{"enabled":bool,"login_url":"/api/auth/github/login"},"local":{"enabled":bool},"sso":{"enabled":bool}}`（禁用时省略 `login_url`），绝不返回任何密钥。 |
 | `GET /api/auth/github/login` | 免鉴权 | 生成 256-bit 加密随机 CSRF `state` 存入 Redis（默认 TTL 600s），302 跳转至 GitHub 授权页。可选 `return_to`/`redirect` 参数仅接受站内安全相对路径（以 `/` 开头且非 `//`），防止开放重定向。未启用时返回 `503`。 |
 | `GET /api/auth/github/callback` | 免鉴权 | 校验并原子消费一次性 `state`（缺失返回 `400`，无效/过期/重放返回 `401` 且不签发会话）；换取 GitHub `access_token` 与用户信息，绑定 `user_identities` / `users`，通过 `AuthCenter` 下发独立 Web 会话 Cookie 后 302 回跳前端。已停用账号返回 `403`。 |
-| `POST /api/auth/login/local` | 免鉴权 | 显式本地账号密码登录。默认关闭（未开启时返回 `403`）；无公开自助注册。开启后校验用户名与 `bcrypt` 密码哈希，账号不存在与密码错误统一返回模糊 `401` 并执行恒定耗时比对与失败限流（超限返回 `429` + `Retry-After`）；成功后复用 `AuthCenter` 下发 HttpOnly Cookie，返回 `{userId, username}`。 |
+| `POST /api/auth/login/local` | 免鉴权 | 本地账号密码登录。直接运行 `shiphelm-oss.yaml` 时默认关闭（未开启时返回 `403`），根 `docker-compose.yml` 缺省注入 `SHIPHELM_LOCAL_AUTH_ENABLED=true`（可显式设为 `false` 关闭）；无公开自助注册。开启后校验用户名与 `bcrypt` 密码哈希，账号不存在与密码错误统一返回模糊 `401` 并执行恒定耗时比对与失败限流（超限返回 `429` + `Retry-After`）；成功后复用 `AuthCenter` 下发 HttpOnly Cookie，返回 `{userId, username}`。 |
 | `GET /api/user/me` | 需登录 | 返回当前已认证用户的 `userId`、`user_key`、`username`、`avatarUrl` 及权限范围（含 `is_super_admin`；内置自服务放行，不依赖额外权限组配置）。 |
 | `POST /api/auth/logout` | 需登录 | 立即从 Redis 撤销当前会话并清除认证 Cookie；旧 Cookie 再次访问受保护接口返回 `401`。 |
 | `POST /api/auth/logout-all` | 需登录 | 立即从 Redis 撤销当前用户的全部会话并清除认证 Cookie；该用户此前签发的所有 Cookie 均返回 `401`。 |
@@ -63,7 +63,7 @@ sequenceDiagram
 
 针对纯内网或无 GitHub OAuth 的自托管部署，ShipHelm 提供显式开关控制的本地账号密码登录：
 
-- **默认关闭 & 禁止公开自助注册**：[`shiphelm-oss.yaml`](../../apps/backend/etc/shiphelm-oss.yaml) 中 `Auth.Local.Enabled` 与 `Auth.Local.AllowSelfRegister` 默认均为 `false`。启动校验 [`ValidateRedisAndAuth`](../../apps/backend/internal/config/auth_redis.go) 强制拒绝 `AllowSelfRegister: true`，且不暴露任何公开自助注册路由；未开启本地登录时 `POST /api/auth/login/local` 返回 `403`。
+- **运行方式默认值 & 禁止公开自助注册**：[`shiphelm-oss.yaml`](../../apps/backend/etc/shiphelm-oss.yaml) 中 `Auth.Local.Enabled` 与 `Auth.Local.AllowSelfRegister` 默认均为 `false`（直接运行时默认关闭）；根 [`docker-compose.yml`](../../docker-compose.yml) 为简化首次部署缺省注入 `SHIPHELM_LOCAL_AUTH_ENABLED=true`（仅使用 GitHub OAuth 时可显式设为 `false` 停用）。启动校验 [`ValidateRedisAndAuth`](../../apps/backend/internal/config/auth_redis.go) 强制拒绝 `AllowSelfRegister: true`，且不暴露任何公开自助注册路由；未开启本地登录时 `POST /api/auth/login/local` 返回 `403`。
 - **独立本地凭据表（`user_local_credentials`）**：通过独立递增迁移脚本 [`20261224_user_local_credentials.sql`](../../apps/backend/sql/migrations/20261224_user_local_credentials.sql) 定义（由 [`user_local_credential_repo.go`](../../apps/backend/internal/repo/user_local_credential_repo.go) 维护；统一迁移清单编入由后续 `S1-6a` 收口），包含 `id`、`user_id`（外键 `public.users(id) ON DELETE CASCADE` 且唯一）、`username`（小写归一化唯一）、`password_hash`、`created_at`、`updated_at`。
 - **密码安全与防枚举**：密码统一使用 `golang.org/x/crypto/bcrypt` 加盐哈希存储，严禁明文存储或写死默认口令；本地用户 `user_key` 规范化为 `local:<username>`，复用 `AuthCenter` 签发 Cookie 并完整支持 `POST /api/auth/logout` 与 `POST /api/auth/logout-all`。登录失败时账号不存在与密码错误返回完全一致的 `401`（对不存在账号执行虚拟 `bcrypt` 比对均衡耗时），并由 [`login_rate_limiter.go`](../../apps/backend/internal/pkg/auth/login_rate_limiter.go) 基于 Redis 对 `(clientIP, username)` 执行窗口限流（默认 5 分钟内最多 10 次失败，超限返回 `429`）。
 
@@ -75,7 +75,7 @@ ShipHelm **严禁**硬编码默认管理员或将空库首个登录用户隐式�
    - 须配置为正整数 GitHub 数字用户 ID（非可变用户名）；未配置时不会自动提权任何用户。
    - 当对应 GitHub 用户完成 `/api/auth/github/callback` 登录时，幂等授予平台 `SYSTEM_ADMIN` 角色；其他 GitHub ID 绝不会自动获得管理员权限；重复登录保持幂等。
 2. **无 GitHub 模式的本地管理员启动期引导（`SHIPHELM_LOCAL_ADMIN_USERNAME` + `SHIPHELM_LOCAL_ADMIN_PASSWORD`）**：
-   - 仅当本地登录开关开启（`SHIPHELM_LOCAL_AUTH_ENABLED=true`）且同时显式配置用户名与强口令时，在 Backend 启动装配 [`NewServiceContext`](../../apps/backend/internal/svc/service_context.go) 阶段幂等创建/更新本地管理员账号并授予 `SYSTEM_ADMIN` 角色。
+   - 仅当本地登录开关开启（`SHIPHELM_LOCAL_AUTH_ENABLED=true`）且同时显式配置用户名与强口令时，在 Backend 启动装配 [`NewServiceContext`](../../apps/backend/internal/svc/service_context.go) 阶段幂等创建/更新本地管理员账号并授予 `SYSTEM_ADMIN` 角色；两项均留空时不会创建任何默认账号，也不自动生成密码。已部署用户按既有管理员引导规则操作即可。
    - 用户名与密码必须成对配置；用户名须为 3–64 位 `[a-z0-9._@-]`，密码须为 12–72 字节、包含至少两类字符（小写/大写/数字/符号）且不得与用户名相同，不符合时启动 fail-closed 拒绝且报错不回显口令。
 
 ## 安全与会话撤销不变量
@@ -87,7 +87,7 @@ ShipHelm **严禁**硬编码默认管理员或将空库首个登录用户隐式�
 
 ## 配置与环境变量
 
-在 [`shiphelm-oss.yaml`](../../apps/backend/etc/shiphelm-oss.yaml) 中 `Auth.GitHub`、`Auth.Local` 与 `Auth.SSO` 默认全部关闭。按需启用时可配置 YAML 或通过环境变量覆盖：
+在直接运行 [`shiphelm-oss.yaml`](../../apps/backend/etc/shiphelm-oss.yaml) 时 `Auth.GitHub`、`Auth.Local` 与 `Auth.SSO` 默认全部关闭；使用根 [`docker-compose.yml`](../../docker-compose.yml) 启动时，`SHIPHELM_LOCAL_AUTH_ENABLED` 缺省注入为 `true`（可显式设为 `false` 停用），其余登录方式仍默认关闭。按需调整时可配置 YAML 或通过环境变量覆盖：
 
 ### GitHub OAuth 与首位管理员引导
 
@@ -101,7 +101,7 @@ ShipHelm **严禁**硬编码默认管理员或将空库首个登录用户隐式�
 
 ### 显式本地登录与本地管理员引导
 
-- `SHIPHELM_LOCAL_AUTH_ENABLED`：设为 `true` 显式开启本地账号密码登录（需同时配置 Redis）
+- `SHIPHELM_LOCAL_AUTH_ENABLED`：控制本地账号密码登录开关（需同时配置 Redis）。直接运行 `shiphelm-oss.yaml` 时默认 `false`（须显式设为 `true` 启用）；根 `docker-compose.yml` 缺省注入 `true`（仅使用 GitHub OAuth 时可显式设为 `false` 停用）
 - `SHIPHELM_LOCAL_ADMIN_USERNAME`：可选，启动期幂等引导的首位本地管理员用户名（须与密码成对配置）
 - `SHIPHELM_LOCAL_ADMIN_PASSWORD`：可选，首位本地管理员口令（须满足 12–72 字节及至少两类字符强度要求，禁止写死弱口令）
 

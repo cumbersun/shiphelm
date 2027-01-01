@@ -3,8 +3,9 @@
 ShipHelm deterministic MultiCA Dispatcher engine (0-token plan + idempotent apply).
 
 Modes:
-  dispatch.py plan [--json]          Read-only deterministic snapshot & dispatch plan
-  dispatch.py apply [--dry-run]      Execute planned recoveries, label syncs, and dispatches
+  dispatch.py plan [--json]                    Read-only deterministic snapshot & dispatch plan
+  dispatch.py apply [--dry-run]                Execute planned recoveries, unblocks, label syncs, and dispatches
+  dispatch.py block-deps <N> [--dry-run]       Auditable writer for dependency-only task-blocked records
 
 Design invariants:
 1. Full, non-truncated reads: lists GitHub `task-todo` numbers first, then fetches each
@@ -95,6 +96,36 @@ VALID_GATES = {"merged", "accepted"}
 DEP_HINT_RE = re.compile(r"(前置依赖|前置|依赖|等待|先完成|合入)")
 ISSUE_REF_RE = re.compile(r"#(\d+)")
 
+DEPENDENCY_BLOCK_RECORD_VERSION = "v1"
+DEPENDENCY_BLOCK_REASON_ONLY = "unsatisfied_dependencies_only"
+DEPENDENCY_BLOCK_WRITER = "shiphelm-dispatch/block-deps"
+DEPENDENCY_UNBLOCK_WRITER = "shiphelm-dispatch/apply"
+TRUSTED_GH_AUTHOR_ASSOCIATIONS = {"OWNER", "MEMBER", "COLLABORATOR"}
+
+DEPENDENCY_BLOCK_RECORD_RE = re.compile(
+    r"^\s*DEPENDENCY_BLOCK_RECORD\s*:\s*(v\d+)\b",
+    re.IGNORECASE | re.MULTILINE,
+)
+DEPENDENCY_UNBLOCK_RECORD_RE = re.compile(
+    r"^\s*DEPENDENCY_UNBLOCK_RECORD\s*:\s*(v\d+)\b",
+    re.IGNORECASE | re.MULTILINE,
+)
+BLOCK_RECORD_KV_RE = re.compile(
+    r"^\s*(?:[-*]\s+)?(?:\*\*)?(DEPENDENCY_BLOCK_RECORD|DEPENDENCY_UNBLOCK_RECORD|BLOCK_REASON|BLOCK_EVENT_ID|PLAN_SPEC_VERSION|DEPENDS_ON|DEPENDENCY_GATE|WRITER|UNBLOCKED_AT)(?:\*\*)?\s*[:：]\s*(.*?)\s*$",
+    re.IGNORECASE,
+)
+OTHER_BLOCK_SIGNAL_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("plan_review_feedback", re.compile(r"^\s*(?:\*\*)?PLAN_REVIEW_FEEDBACK\b", re.IGNORECASE | re.MULTILINE)),
+    ("verifier_blocked", re.compile(r"^\s*(?:\*\*)?VERIFIER_RESULT\s*:\s*BLOCKED\b", re.IGNORECASE | re.MULTILINE)),
+    ("dispatcher_recovery_failed", re.compile(r"^\s*(?:\*\*)?DISPATCHER_RECOVERY_FAILED\b", re.IGNORECASE | re.MULTILINE)),
+    ("auto_merge_blocked", AUTO_MERGE_BLOCKED_RE),
+    ("quality_gate_blocked", re.compile(r"^\s*Quality gate blocked:", re.IGNORECASE | re.MULTILINE)),
+    ("manual_block", re.compile(r"^\s*(?:\*\*)?MANUAL_BLOCK\s*[:：]", re.IGNORECASE | re.MULTILINE)),
+    ("security_block", re.compile(r"^\s*(?:\*\*)?SECURITY_BLOCK\s*[:：]", re.IGNORECASE | re.MULTILINE)),
+    ("quota_escalated", re.compile(r"(?:QUOTA_RECOVERY_ESCALATED|超过\s*6\s*小时.*(?:blocked|人工))", re.IGNORECASE)),
+    ("human_uat_reject", re.compile(r"^\s*(?:\*\*)?HUMAN_UAT_REJECT\s*:", re.IGNORECASE | re.MULTILINE)),
+)
+
 HIGH_CONTENTION_TOKENS = (
     "routes.go",
     "service_context.go",
@@ -183,6 +214,8 @@ def extract_latest_plan_spec(comments: list[dict[str, Any]]) -> tuple[int, dict[
     candidates: list[tuple[int, str, int, dict[str, Any]]] = []
     for idx, comment in enumerate(comments or []):
         header_block = _top_header_block(str(comment.get("body") or ""))
+        if DEPENDENCY_BLOCK_RECORD_RE.search(header_block) or DEPENDENCY_UNBLOCK_RECORD_RE.search(header_block):
+            continue
         match = PLAN_SPEC_RE.search(header_block)
         if not match:
             continue
@@ -525,6 +558,598 @@ def evaluate_dependency(
     }
 
 
+def _strip_fenced_and_quoted(text: str) -> str:
+    cleaned = strip_fenced_code_blocks(text)
+    return "\n".join(line for line in cleaned.splitlines() if not line.lstrip().startswith(">"))
+
+
+def _extract_block_record_headers(text: str) -> dict[str, str]:
+    header_block = _top_header_block(text)
+    headers: dict[str, str] = {}
+    for line in header_block.splitlines():
+        match = BLOCK_RECORD_KV_RE.match(line)
+        if not match:
+            continue
+        key = match.group(1).upper()
+        val = match.group(2).strip()
+        if key not in headers:
+            headers[key] = val
+    return headers
+
+
+def extract_latest_task_blocked_event(
+    events: list[dict[str, Any]] | None,
+) -> tuple[dict[str, Any] | None, str | None]:
+    """
+    Find the latest `labeled` (`task-blocked`) GitHub issue event and ensure no later
+    `unlabeled` (`task-blocked`) event invalidated it. Fail-Closed on missing/ambiguous events.
+    """
+    if not events:
+        return None, "missing_block_event"
+
+    relevant: list[tuple[str, int, int, str, dict[str, Any]]] = []
+    for idx, ev in enumerate(events):
+        if not isinstance(ev, dict):
+            continue
+        ev_type = str(ev.get("event") or "").lower()
+        if ev_type not in {"labeled", "unlabeled"}:
+            continue
+        label_obj = ev.get("label")
+        label_name = str(label_obj.get("name") if isinstance(label_obj, dict) else label_obj or "")
+        if label_name != "task-blocked":
+            continue
+        ev_id_raw = ev.get("id")
+        try:
+            ev_id = int(ev_id_raw)
+        except (TypeError, ValueError):
+            continue
+        if ev_id <= 0:
+            continue
+        created_at = str(ev.get("created_at") or ev.get("createdAt") or "")
+        relevant.append((created_at, ev_id, idx, ev_type, ev))
+
+    if not relevant:
+        return None, "missing_block_event"
+
+    relevant.sort(key=lambda item: (item[0], item[1], item[2]))
+    latest_created, latest_id, _, latest_type, latest_ev = relevant[-1]
+    if latest_type != "labeled":
+        return None, "inconsistent_block_event"
+
+    actor_obj = latest_ev.get("actor")
+    actor_login = str(actor_obj.get("login") if isinstance(actor_obj, dict) else actor_obj or "")
+    return (
+        {
+            "id": latest_id,
+            "created_at": latest_created,
+            "actor": actor_login,
+        },
+        None,
+    )
+
+
+def parse_dependency_block_record_comment(
+    comment: dict[str, Any],
+    *,
+    require_trusted_author: bool,
+) -> dict[str, Any] | None:
+    """Parse a structured DEPENDENCY_BLOCK_RECORD comment strictly (Fail-Closed)."""
+    body = str(comment.get("body") or comment.get("content") or "")
+    header_block = _top_header_block(body)
+    ver_match = DEPENDENCY_BLOCK_RECORD_RE.search(header_block)
+    if not ver_match:
+        return None
+
+    headers = _extract_block_record_headers(body)
+    errors: list[str] = []
+
+    version = ver_match.group(1).lower()
+    if version != DEPENDENCY_BLOCK_RECORD_VERSION:
+        errors.append(f"unsupported DEPENDENCY_BLOCK_RECORD version: {version!r}")
+
+    assoc = str(comment.get("authorAssociation") or "").upper()
+    author_obj = comment.get("author")
+    author_login = str(author_obj.get("login") if isinstance(author_obj, dict) else author_obj or "")
+    trusted = (assoc in TRUSTED_GH_AUTHOR_ASSOCIATIONS) if require_trusted_author else True
+
+    block_reason = _normalize_scalar_token(headers.get("BLOCK_REASON", ""))
+    if not block_reason:
+        errors.append("missing BLOCK_REASON")
+
+    block_event_id: int | None = None
+    raw_event_id = _normalize_scalar_token(headers.get("BLOCK_EVENT_ID", ""))
+    if not raw_event_id:
+        errors.append("missing BLOCK_EVENT_ID")
+    elif not raw_event_id.isdigit() or int(raw_event_id) <= 0:
+        errors.append(f"invalid BLOCK_EVENT_ID: {headers.get('BLOCK_EVENT_ID')!r}")
+    else:
+        block_event_id = int(raw_event_id)
+
+    plan_spec_version: int | None = None
+    raw_spec_ver = _normalize_scalar_token(headers.get("PLAN_SPEC_VERSION", ""))
+    if not raw_spec_ver:
+        errors.append("missing PLAN_SPEC_VERSION")
+    elif not raw_spec_ver.isdigit() or int(raw_spec_ver) <= 0:
+        errors.append(f"invalid PLAN_SPEC_VERSION: {headers.get('PLAN_SPEC_VERSION')!r}")
+    else:
+        plan_spec_version = int(raw_spec_ver)
+
+    depends_on: list[int] | None = None
+    if "DEPENDS_ON" not in headers:
+        errors.append("missing DEPENDS_ON")
+    else:
+        depends_on, err = parse_depends_on_value(headers["DEPENDS_ON"])
+        if err:
+            errors.append(err)
+        elif not depends_on:
+            errors.append("DEPENDS_ON in block record cannot be NONE/empty")
+
+    dependency_gate: str | None = None
+    raw_gate = _normalize_scalar_token(headers.get("DEPENDENCY_GATE", ""))
+    if not raw_gate:
+        errors.append("missing DEPENDENCY_GATE")
+    elif raw_gate not in VALID_GATES:
+        errors.append(f"invalid DEPENDENCY_GATE: {raw_gate!r}")
+    else:
+        dependency_gate = raw_gate
+
+    writer = _strip_inline_comment(headers.get("WRITER", "")).strip("`'\" ")
+    if not writer:
+        errors.append("missing WRITER")
+
+    return {
+        "valid": not errors,
+        "trusted": trusted,
+        "errors": errors,
+        "version": version,
+        "block_reason": block_reason,
+        "block_event_id": block_event_id,
+        "plan_spec_version": plan_spec_version,
+        "depends_on": depends_on or [],
+        "dependency_gate": dependency_gate,
+        "writer": writer,
+        "comment_id": comment.get("id"),
+        "author": author_login,
+        "author_association": assoc,
+        "created_at": str(comment.get("createdAt") or comment.get("created_at") or ""),
+    }
+
+
+def extract_latest_dependency_block_record(
+    comments: list[dict[str, Any]],
+    *,
+    require_trusted_author: bool,
+) -> dict[str, Any] | None:
+    candidates: list[tuple[str, int, dict[str, Any]]] = []
+    for idx, comment in enumerate(comments or []):
+        parsed = parse_dependency_block_record_comment(
+            comment,
+            require_trusted_author=require_trusted_author,
+        )
+        if parsed is None:
+            continue
+        candidates.append((parsed["created_at"], idx, parsed))
+    if not candidates:
+        return None
+    candidates.sort(key=lambda item: (item[0], item[1]))
+    return candidates[-1][2]
+
+
+def has_dependency_unblock_record_for_event(
+    comments: list[dict[str, Any]],
+    block_event_id: int,
+) -> bool:
+    for comment in comments or []:
+        body = str(comment.get("body") or comment.get("content") or "")
+        header_block = _top_header_block(body)
+        if not DEPENDENCY_UNBLOCK_RECORD_RE.search(header_block):
+            continue
+        headers = _extract_block_record_headers(body)
+        raw_id = _normalize_scalar_token(headers.get("BLOCK_EVENT_ID", ""))
+        if raw_id.isdigit() and int(raw_id) == block_event_id:
+            return True
+    return False
+
+
+def find_other_block_signals(
+    comments: list[dict[str, Any]],
+    *,
+    since_ts: dt.datetime | None,
+) -> list[dict[str, Any]]:
+    """
+    Detect non-dependency block signals (manual, security, PLAN_REVIEW_FEEDBACK,
+    VERIFIER_RESULT: BLOCKED, DISPATCHER_RECOVERY_FAILED, AUTO_MERGE_BLOCKED, etc.)
+    at or after `since_ts` (Fail-Closed when comment timestamp is missing).
+    """
+    found: list[dict[str, Any]] = []
+    for comment in comments or []:
+        created_raw = str(comment.get("createdAt") or comment.get("created_at") or "")
+        created_dt = parse_iso(created_raw)
+        if since_ts is not None and created_dt is not None and created_dt < since_ts:
+            continue
+        cleaned = _strip_fenced_and_quoted(str(comment.get("body") or comment.get("content") or ""))
+        for sig_name, pattern in OTHER_BLOCK_SIGNAL_PATTERNS:
+            if pattern.search(cleaned):
+                found.append(
+                    {
+                        "signal": sig_name,
+                        "created_at": created_raw,
+                        "comment_id": comment.get("id"),
+                    }
+                )
+    return found
+
+
+def build_dependency_block_comment(
+    *,
+    block_event_id: int,
+    plan_spec_version: int,
+    depends_on: list[int],
+    dependency_gate: str,
+    unsatisfied_deps: list[dict[str, Any]],
+) -> str:
+    deps_str = ", ".join(f"#{n}" for n in depends_on)
+    lines = [
+        f"DEPENDENCY_BLOCK_RECORD: {DEPENDENCY_BLOCK_RECORD_VERSION}",
+        f"BLOCK_REASON: {DEPENDENCY_BLOCK_REASON_ONLY}",
+        f"BLOCK_EVENT_ID: {block_event_id}",
+        f"PLAN_SPEC_VERSION: {plan_spec_version}",
+        f"DEPENDS_ON: {deps_str}",
+        f"DEPENDENCY_GATE: {dependency_gate}",
+        f"WRITER: {DEPENDENCY_BLOCK_WRITER}",
+        "",
+        "<!-- DEPENDENCY_BLOCK_AUDIT -->",
+        f"当前唯一阻塞原因为已批准方案（`PLAN_SPEC_VERSION: {plan_spec_version}`）的前置依赖未满足（gate=`{dependency_gate}`）：",
+    ]
+    for dep in unsatisfied_deps:
+        lines.append(f"- #{dep['issue']}: {dep['reason']}")
+    lines.append("")
+    lines.append("当上述前置依赖全部满足各自门槛且无其他阻塞信号时，`dispatch.py` 会自动恢复至待派单队列（`task-todo`）。")
+    return "\n".join(lines) + "\n"
+
+
+def build_dependency_unblock_comment(
+    *,
+    block_event_id: int,
+    plan_spec_version: int,
+    depends_on: list[int],
+    dependency_gate: str,
+    dep_results: list[dict[str, Any]],
+    now: dt.datetime,
+) -> str:
+    deps_str = ", ".join(f"#{n}" for n in depends_on)
+    lines = [
+        f"DEPENDENCY_UNBLOCK_RECORD: {DEPENDENCY_BLOCK_RECORD_VERSION}",
+        f"BLOCK_EVENT_ID: {block_event_id}",
+        f"PLAN_SPEC_VERSION: {plan_spec_version}",
+        f"DEPENDS_ON: {deps_str}",
+        f"DEPENDENCY_GATE: {dependency_gate}",
+        f"UNBLOCKED_AT: {to_iso(now)}",
+        f"WRITER: {DEPENDENCY_UNBLOCK_WRITER}",
+        "",
+        "<!-- DEPENDENCY_UNBLOCK_AUDIT -->",
+        f"已批准方案（`PLAN_SPEC_VERSION: {plan_spec_version}`）的全部前置依赖已满足门槛，自动恢复至待派单队列（`task-todo`）：",
+    ]
+    for dep in dep_results:
+        lines.append(f"- #{dep['issue']}: {dep['reason']}")
+    return "\n".join(lines) + "\n"
+
+
+def evaluate_blocked_issue_for_unblock(
+    gh_issue: dict[str, Any],
+    *,
+    events: list[dict[str, Any]] | None,
+    gh_issues_by_num: dict[int, dict[str, Any]],
+    all_prs: list[dict[str, Any]],
+    mc_by_gh: dict[int, list[dict[str, Any]]],
+    mc_active_runs_by_issue: dict[str, list[dict[str, Any]]],
+    mc_comments_by_issue: dict[str, list[dict[str, Any]]],
+    cycles: dict[int, list[int]],
+    base_branch: str = DEFAULT_BASE_BRANCH,
+) -> dict[str, Any]:
+    """
+    Strictly Fail-Closed evaluation of a GitHub `task-blocked` issue for automatic
+    restoration to the normal `task-todo` queue.
+    """
+    gh_num = int(gh_issue["number"])
+    title = str(gh_issue.get("title") or "")
+    gh_state = str(gh_issue.get("state") or "UNKNOWN").upper()
+    gh_labels = sorted(
+        str(lbl.get("name"))
+        for lbl in (gh_issue.get("labels") or [])
+        if isinstance(lbl, dict) and lbl.get("name")
+    )
+    label_set = set(gh_labels)
+
+    def reject(decision: str, reason: str, evidence: dict[str, Any] | None = None) -> dict[str, Any]:
+        return {
+            "eligible": False,
+            "gh_number": gh_num,
+            "title": title,
+            "decision": decision,
+            "reason": reason,
+            "evidence": evidence or {},
+        }
+
+    # 1. GitHub state and exclusive label hygiene
+    if gh_state != "OPEN":
+        return reject("issue_not_open", f"GitHub issue #{gh_num} state is {gh_state}, not OPEN", {"gh_state": gh_state})
+    if "task-blocked" not in label_set:
+        return reject("not_task_blocked", f"GitHub issue #{gh_num} does not carry task-blocked", {"gh_labels": gh_labels})
+    conflicting_labels = sorted(label_set & ({"task-todo", "task-agent-doing", "task-reviewing", "task-failed", "wbs-done"}))
+    if conflicting_labels:
+        return reject(
+            "conflicting_gh_labels",
+            f"GitHub issue #{gh_num} has conflicting labels alongside task-blocked: {', '.join(conflicting_labels)}",
+            {"gh_labels": gh_labels, "conflicting_labels": conflicting_labels},
+        )
+
+    # 2. Current `task-blocked` event binding
+    block_event, event_err = extract_latest_task_blocked_event(events)
+    if event_err or block_event is None:
+        return reject(
+            event_err or "missing_block_event",
+            f"Cannot verify current task-blocked label event for GH #{gh_num} ({event_err})",
+            {"gh_labels": gh_labels},
+        )
+    block_event_id = int(block_event["id"])
+    block_event_at = str(block_event.get("created_at") or "")
+
+    # 3. Trusted, valid, current DEPENDENCY_BLOCK_RECORD on GitHub
+    gh_comments = list(gh_issue.get("comments") or [])
+    record = extract_latest_dependency_block_record(gh_comments, require_trusted_author=True)
+    if record is None:
+        return reject(
+            "missing_block_record",
+            f"No structured DEPENDENCY_BLOCK_RECORD found on GH #{gh_num}; keep blocked for human review",
+            {"block_event_id": block_event_id},
+        )
+    if not record["trusted"]:
+        return reject(
+            "untrusted_block_record",
+            f"DEPENDENCY_BLOCK_RECORD on GH #{gh_num} authorAssociation={record['author_association']!r} is not trusted",
+            {
+                "block_event_id": block_event_id,
+                "record_comment_id": record["comment_id"],
+                "author": record["author"],
+                "author_association": record["author_association"],
+            },
+        )
+    if not record["valid"]:
+        return reject(
+            "invalid_block_record",
+            f"DEPENDENCY_BLOCK_RECORD on GH #{gh_num} is invalid: {'; '.join(record['errors'])}",
+            {"block_event_id": block_event_id, "record_errors": record["errors"]},
+        )
+    if record["block_reason"] != DEPENDENCY_BLOCK_REASON_ONLY:
+        return reject(
+            "non_dependency_block_reason",
+            f"DEPENDENCY_BLOCK_RECORD BLOCK_REASON={record['block_reason']!r} is not dependency-only",
+            {"block_event_id": block_event_id, "block_reason": record["block_reason"]},
+        )
+    if record["block_event_id"] != block_event_id:
+        return reject(
+            "stale_block_record",
+            f"DEPENDENCY_BLOCK_RECORD BLOCK_EVENT_ID={record['block_event_id']} does not match current task-blocked event {block_event_id}",
+            {
+                "current_block_event_id": block_event_id,
+                "record_block_event_id": record["block_event_id"],
+                "record_comment_id": record["comment_id"],
+            },
+        )
+
+    # 4. Current approved PLAN_SPEC alignment
+    meta = parse_task_metadata(gh_issue)
+    latest_spec = extract_latest_plan_spec(gh_comments)
+    if latest_spec is None or meta["plan_spec_version"] is None:
+        return reject(
+            "missing_plan_spec",
+            f"GH #{gh_num} lacks an approved PLAN_SPEC_VERSION comment",
+            {"block_event_id": block_event_id, "metadata_source": meta["source"]},
+        )
+    if not meta["valid"]:
+        return reject(
+            "invalid_plan_metadata",
+            f"Current PLAN_SPEC on GH #{gh_num} fails structured metadata validation",
+            {
+                "block_event_id": block_event_id,
+                "plan_spec_version": meta["plan_spec_version"],
+                "missing_fields": meta["missing_fields"],
+                "parse_errors": meta["parse_errors"],
+            },
+        )
+    if meta["plan_spec_version"] != record["plan_spec_version"]:
+        return reject(
+            "plan_spec_version_changed",
+            f"Current PLAN_SPEC_VERSION is v{meta['plan_spec_version']} but block record binds to v{record['plan_spec_version']}",
+            {
+                "block_event_id": block_event_id,
+                "current_plan_spec_version": meta["plan_spec_version"],
+                "record_plan_spec_version": record["plan_spec_version"],
+            },
+        )
+    if not meta["depends_on"] or sorted(meta["depends_on"]) != sorted(record["depends_on"]):
+        return reject(
+            "deps_mismatch",
+            f"Current DEPENDS_ON {meta['depends_on']} does not match block record DEPENDS_ON {record['depends_on']}",
+            {
+                "block_event_id": block_event_id,
+                "current_depends_on": meta["depends_on"],
+                "record_depends_on": record["depends_on"],
+            },
+        )
+    if meta["dependency_gate"] != record["dependency_gate"]:
+        return reject(
+            "gate_mismatch",
+            f"Current DEPENDENCY_GATE {meta['dependency_gate']!r} does not match block record {record['dependency_gate']!r}",
+            {
+                "block_event_id": block_event_id,
+                "current_dependency_gate": meta["dependency_gate"],
+                "record_dependency_gate": record["dependency_gate"],
+            },
+        )
+
+    # Compute earliest relevant baseline timestamp for non-dependency block signal scanning
+    plan_spec_at = str(latest_spec[1].get("createdAt") or latest_spec[1].get("created_at") or "")
+    candidate_ts = [
+        ts
+        for ts in (parse_iso(plan_spec_at), parse_iso(block_event_at), parse_iso(record["created_at"]))
+        if ts is not None
+    ]
+    baseline_ts = min(candidate_ts) if candidate_ts else None
+
+    # 5. Non-dependency block signals on GitHub
+    gh_other_signals = find_other_block_signals(gh_comments, since_ts=baseline_ts)
+    if gh_other_signals:
+        return reject(
+            "other_block_signal_present",
+            f"Non-dependency block signal(s) found on GH #{gh_num}: {', '.join(s['signal'] for s in gh_other_signals)}",
+            {"block_event_id": block_event_id, "other_signals": gh_other_signals},
+        )
+
+    # 6. MultiCA state, active run, and block-record consistency
+    linked_mcs = [mc for mc in (mc_by_gh.get(gh_num) or []) if str(mc.get("status") or "") != "cancelled"]
+    for mc in linked_mcs:
+        mc_id_check = str(mc["id"])
+        if mc_active_runs_by_issue.get(mc_id_check):
+            return reject(
+                "active_run_exists",
+                f"Linked MultiCA {mc.get('identifier') or mc_id_check[:8]} has active run(s); refusing to unblock",
+                {
+                    "block_event_id": block_event_id,
+                    "mc_id": mc_id_check,
+                    "mc_identifier": mc.get("identifier"),
+                    "mc_status": mc.get("status"),
+                },
+            )
+
+    existing_mc = select_primary_mc_issue(linked_mcs)
+    mc_id: str | None = None
+    mc_ident: str | None = None
+    mc_status: str | None = None
+    mc_needs_transition = False
+
+    if existing_mc is not None:
+        mc_id = str(existing_mc["id"])
+        mc_ident = str(existing_mc.get("identifier") or mc_id[:8])
+        mc_status = str(existing_mc.get("status") or "")
+        mc_comments = mc_comments_by_issue.get(mc_id) or []
+
+        mc_other_signals = find_other_block_signals(mc_comments, since_ts=baseline_ts)
+        if mc_other_signals:
+            return reject(
+                "other_block_signal_present",
+                f"Non-dependency block signal(s) found on MultiCA {mc_ident}: {', '.join(s['signal'] for s in mc_other_signals)}",
+                {
+                    "block_event_id": block_event_id,
+                    "mc_id": mc_id,
+                    "mc_identifier": mc_ident,
+                    "mc_status": mc_status,
+                    "other_signals": mc_other_signals,
+                },
+            )
+
+        if mc_status == "blocked":
+            mc_record = extract_latest_dependency_block_record(mc_comments, require_trusted_author=False)
+            mc_record_matches = bool(
+                mc_record is not None
+                and mc_record["valid"]
+                and mc_record["block_reason"] == DEPENDENCY_BLOCK_REASON_ONLY
+                and mc_record["block_event_id"] == block_event_id
+                and mc_record["plan_spec_version"] == meta["plan_spec_version"]
+                and sorted(mc_record["depends_on"]) == sorted(meta["depends_on"])
+                and mc_record["dependency_gate"] == meta["dependency_gate"]
+            )
+            if not mc_record_matches:
+                return reject(
+                    "missing_or_mismatched_mc_block_record",
+                    f"Linked MultiCA {mc_ident} is blocked without a matching DEPENDENCY_BLOCK_RECORD for event {block_event_id}",
+                    {
+                        "block_event_id": block_event_id,
+                        "mc_id": mc_id,
+                        "mc_identifier": mc_ident,
+                        "mc_status": mc_status,
+                        "mc_record": mc_record,
+                    },
+                )
+            mc_needs_transition = True
+        elif mc_status in {"todo", "backlog"}:
+            # Partial-failure retry safe state: MultiCA is already in waiting-to-dispatch state with 0 active runs.
+            mc_needs_transition = False
+        else:
+            return reject(
+                "inconsistent_multica_status",
+                f"Linked MultiCA {mc_ident} has inconsistent status {mc_status!r} while GH #{gh_num} is task-blocked",
+                {
+                    "block_event_id": block_event_id,
+                    "mc_id": mc_id,
+                    "mc_identifier": mc_ident,
+                    "mc_status": mc_status,
+                },
+            )
+
+    # 7. Dependency cycle check
+    if gh_num in cycles:
+        return reject(
+            "cycle_detected",
+            f"Dependency cycle detected: {' -> '.join('#' + str(x) for x in cycles[gh_num])}",
+            {"block_event_id": block_event_id, "cycle": cycles[gh_num]},
+        )
+
+    # 8. Prerequisite gate verification (reusing evaluate_dependency merged/accepted semantics)
+    dep_results = [
+        evaluate_dependency(
+            dep_num,
+            meta["dependency_gate"],
+            gh_issues_by_num,
+            all_prs,
+            mc_by_gh,
+            base_branch=base_branch,
+        )
+        for dep_num in meta["depends_on"]
+    ]
+    unsatisfied = [d for d in dep_results if not d["satisfied"]]
+    if unsatisfied:
+        return reject(
+            "deps_unsatisfied",
+            "; ".join(d["reason"] for d in unsatisfied),
+            {
+                "block_event_id": block_event_id,
+                "plan_spec_version": meta["plan_spec_version"],
+                "dependency_gate": meta["dependency_gate"],
+                "unsatisfied_deps": unsatisfied,
+            },
+        )
+
+    return {
+        "eligible": True,
+        "decision": "ready_to_unblock",
+        "action": {
+            "action": "unblock_dependency_blocked",
+            "gh_number": gh_num,
+            "title": title,
+            "url": gh_issue.get("url"),
+            "mc_id": mc_id,
+            "mc_identifier": mc_ident,
+            "mc_status": mc_status,
+            "mc_needs_transition": mc_needs_transition,
+            "block_event_id": block_event_id,
+            "block_event_at": block_event_at,
+            "block_record_comment_id": record["comment_id"],
+            "block_record_author": record["author"],
+            "block_record_author_association": record["author_association"],
+            "plan_spec_version": meta["plan_spec_version"],
+            "depends_on": meta["depends_on"],
+            "dependency_gate": meta["dependency_gate"],
+            "dep_verification": dep_results,
+            "reason": (
+                f"Dependency-only block event {block_event_id} (PLAN_SPEC v{meta['plan_spec_version']}, "
+                f"gate={meta['dependency_gate']}) satisfied; restore to task-todo queue"
+            ),
+        },
+    }
+
+
 def detect_cycles(dep_graph: dict[int, list[int]]) -> dict[int, list[int]]:
     """
     Detect cycles in a directed dependency graph `node -> [deps]`.
@@ -642,6 +1267,8 @@ def compute_dispatch_plan(
     todo_gh_issues: list[dict[str, Any]],
     gh_issues_by_num: dict[int, dict[str, Any]],
     all_prs: list[dict[str, Any]],
+    blocked_gh_issues: list[dict[str, Any]] | None = None,
+    gh_events_by_num: dict[int, list[dict[str, Any]]] | None = None,
     repo: str = DEFAULT_REPO,
     base_branch: str = DEFAULT_BASE_BRANCH,
     completed_grace_seconds: int = 120,
@@ -943,10 +1570,14 @@ def compute_dispatch_plan(
     # Reserve locks of deferred in-flight/half-dispatched workers so Phase C cannot jump ahead on same lock
     active_locks.update(deferred_worker_locks)
 
-    # Phase B: Parse metadata & detect cycles across all open task-todo candidates and open deps
+    # Phase B: Parse metadata & detect cycles across all open task-todo / task-blocked candidates and open deps
+    all_gh_by_num = dict(gh_issues_by_num)
+    for item in blocked_gh_issues or []:
+        all_gh_by_num.setdefault(int(item["number"]), item)
+
     meta_by_num: dict[int, dict[str, Any]] = {}
     dep_graph: dict[int, list[int]] = {}
-    for num, issue in gh_issues_by_num.items():
+    for num, issue in all_gh_by_num.items():
         if str(issue.get("state") or "").upper() != "OPEN":
             continue
         meta = parse_task_metadata(issue)
@@ -1137,6 +1768,37 @@ def compute_dispatch_plan(
             }
         )
 
+    # Phase D: Evaluate open GitHub task-blocked candidates for dependency-only auto-unblock
+    unblock_actions: list[dict[str, Any]] = []
+    blocked_candidates: list[dict[str, Any]] = []
+    events_map = gh_events_by_num or {}
+
+    for gh_issue in sorted(blocked_gh_issues or [], key=lambda i: int(i["number"])):
+        gh_num = int(gh_issue["number"])
+        ev_res = evaluate_blocked_issue_for_unblock(
+            gh_issue,
+            events=events_map.get(gh_num),
+            gh_issues_by_num=all_gh_by_num,
+            all_prs=all_prs,
+            mc_by_gh=mc_by_gh,
+            mc_active_runs_by_issue=mc_active_runs_by_issue,
+            mc_comments_by_issue=mc_comments_by_issue,
+            cycles=cycles,
+            base_branch=base_branch,
+        )
+        if ev_res["eligible"]:
+            unblock_actions.append(ev_res["action"])
+        else:
+            blocked_candidates.append(
+                {
+                    "gh_number": ev_res["gh_number"],
+                    "title": ev_res["title"],
+                    "decision": ev_res["decision"],
+                    "reason": ev_res["reason"],
+                    "evidence": ev_res["evidence"],
+                }
+            )
+
     return {
         "generated_at": to_iso(now),
         "capacity": {
@@ -1150,9 +1812,41 @@ def compute_dispatch_plan(
         "active_shared_locks": sorted(active_locks),
         "orphan_actions": orphan_actions,
         "reconcile_actions": reconcile_actions,
+        "unblock_actions": unblock_actions,
+        "blocked_candidates": blocked_candidates,
         "dispatch_actions": dispatch_actions,
         "skipped_candidates": skipped_candidates,
     }
+
+
+def fetch_gh_issue_events(repo: str, gh_num: int) -> list[dict[str, Any]]:
+    """Fetch paginated GitHub issue timeline events (for immutable task-blocked event IDs)."""
+    proc = run_cmd(
+        [
+            gh_bin(),
+            "api",
+            "--paginate",
+            "--slurp",
+            f"repos/{repo}/issues/{gh_num}/events",
+        ]
+    )
+    if proc.returncode != 0:
+        raise RuntimeError(
+            f"gh api repos/{repo}/issues/{gh_num}/events failed ({proc.returncode}): "
+            f"{proc.stderr.strip() or proc.stdout.strip()}"
+        )
+    out = proc.stdout.strip()
+    if not out:
+        return []
+    parsed = json.loads(out)
+    events: list[dict[str, Any]] = []
+    if isinstance(parsed, list):
+        for entry in parsed:
+            if isinstance(entry, list):
+                events.extend(ev for ev in entry if isinstance(ev, dict))
+            elif isinstance(entry, dict):
+                events.append(entry)
+    return events
 
 
 def fetch_live_snapshot(
@@ -1185,37 +1879,6 @@ def fetch_live_snapshot(
 
     mc_issues = list_all_project_issues(project_id, include_closed=True)
 
-    mc_active_runs_by_issue: dict[str, list[dict[str, Any]]] = {}
-    mc_runs_by_issue: dict[str, list[dict[str, Any]]] = {}
-    mc_comments_by_issue: dict[str, list[dict[str, Any]]] = {}
-    gh_numbers_to_fetch: set[int] = set()
-
-    for mc in mc_issues:
-        status = str(mc.get("status") or "")
-        mc_id = str(mc["id"])
-        if status in {"in_progress", "in_review", "todo"}:
-            mc_active_runs_by_issue[mc_id] = unwrap_list(
-                multica_json(["issue", "runs", mc_id, "--active"]),
-                "runs",
-                "tasks",
-                "items",
-            )
-            if status in {"in_progress", "in_review"}:
-                mc_runs_by_issue[mc_id] = unwrap_list(
-                    multica_json(["issue", "runs", mc_id]),
-                    "runs",
-                    "tasks",
-                    "items",
-                )
-                mc_comments_by_issue[mc_id] = unwrap_list(
-                    multica_json(["issue", "comment", "list", mc_id]),
-                    "comments",
-                    "items",
-                )
-            gh_num = extract_gh_issue_number(mc)
-            if gh_num is not None:
-                gh_numbers_to_fetch.add(gh_num)
-
     # Two-stage GitHub fetch: lightweight list first, then full issue view per number (never truncated)
     todo_stubs = gh_json(
         repo,
@@ -1233,8 +1896,58 @@ def fetch_live_snapshot(
         ],
     ) or []
 
+    blocked_stubs = gh_json(
+        repo,
+        [
+            "issue",
+            "list",
+            "--label",
+            "task-blocked",
+            "--state",
+            "open",
+            "--limit",
+            "200",
+            "--json",
+            "number,title,labels,url",
+        ],
+    ) or []
+
     todo_numbers: list[int] = [int(item["number"]) for item in todo_stubs]
-    gh_numbers_to_fetch.update(todo_numbers)
+    blocked_numbers: list[int] = [int(item["number"]) for item in blocked_stubs]
+    blocked_number_set = set(blocked_numbers)
+
+    mc_active_runs_by_issue: dict[str, list[dict[str, Any]]] = {}
+    mc_runs_by_issue: dict[str, list[dict[str, Any]]] = {}
+    mc_comments_by_issue: dict[str, list[dict[str, Any]]] = {}
+    gh_numbers_to_fetch: set[int] = set(todo_numbers) | blocked_number_set
+
+    for mc in mc_issues:
+        status = str(mc.get("status") or "")
+        mc_id = str(mc["id"])
+        gh_num = extract_gh_issue_number(mc)
+        is_linked_to_blocked = gh_num is not None and gh_num in blocked_number_set
+        if status in {"in_progress", "in_review", "todo", "blocked"} or is_linked_to_blocked:
+            mc_active_runs_by_issue[mc_id] = unwrap_list(
+                multica_json(["issue", "runs", mc_id, "--active"]),
+                "runs",
+                "tasks",
+                "items",
+            )
+            if status in {"in_progress", "in_review"}:
+                mc_runs_by_issue[mc_id] = unwrap_list(
+                    multica_json(["issue", "runs", mc_id]),
+                    "runs",
+                    "tasks",
+                    "items",
+                )
+            if status in {"in_progress", "in_review", "blocked"} or is_linked_to_blocked:
+                mc_comments_by_issue[mc_id] = unwrap_list(
+                    multica_json(["issue", "comment", "list", mc_id]),
+                    "comments",
+                    "items",
+                )
+            if gh_num is not None:
+                gh_numbers_to_fetch.add(gh_num)
 
     gh_issues_by_num: dict[int, dict[str, Any]] = {}
 
@@ -1276,6 +1989,15 @@ def fetch_live_snapshot(
                 queue.append(dep)
 
     todo_gh_issues = [gh_issues_by_num[n] for n in sorted(todo_numbers) if n in gh_issues_by_num]
+    blocked_gh_issues = [gh_issues_by_num[n] for n in sorted(blocked_numbers) if n in gh_issues_by_num]
+
+    gh_events_by_num: dict[int, list[dict[str, Any]]] = {}
+    for blocked_num in sorted(blocked_numbers):
+        try:
+            gh_events_by_num[blocked_num] = fetch_gh_issue_events(repo, blocked_num)
+        except RuntimeError:
+            # Fail-Closed: missing event list causes evaluate_blocked_issue_for_unblock to keep blocked
+            gh_events_by_num[blocked_num] = []
 
     all_prs = gh_json(
         repo,
@@ -1302,6 +2024,8 @@ def fetch_live_snapshot(
         "mc_runs_by_issue": mc_runs_by_issue,
         "mc_comments_by_issue": mc_comments_by_issue,
         "todo_gh_issues": todo_gh_issues,
+        "blocked_gh_issues": blocked_gh_issues,
+        "gh_events_by_num": gh_events_by_num,
         "gh_issues_by_num": gh_issues_by_num,
         "all_prs": all_prs,
     }
@@ -1390,6 +2114,382 @@ def create_multica_todo_issue(
     return created
 
 
+def reverify_unblock_candidate_live(
+    item: dict[str, Any],
+    *,
+    repo: str,
+    project_id: str,
+    base_branch: str = DEFAULT_BASE_BRANCH,
+) -> dict[str, Any]:
+    """
+    Re-read live GitHub issue, label events, prerequisites, PRs, and MultiCA state
+    immediately before mutating an unblock candidate. Fail-Closed on any drift.
+    """
+    gh_num = int(item["gh_number"])
+    fresh_issue = gh_json(
+        repo,
+        [
+            "issue",
+            "view",
+            str(gh_num),
+            "--json",
+            "number,title,state,stateReason,labels,body,comments,url",
+        ],
+    )
+    if not isinstance(fresh_issue, dict):
+        return {
+            "eligible": False,
+            "decision": "live_reread_failed",
+            "reason": f"Failed to re-read GH #{gh_num} before unblock",
+            "fresh_issue": None,
+            "fresh_mc_comments": [],
+        }
+
+    fresh_events = fetch_gh_issue_events(repo, gh_num)
+    fresh_gh_by_num: dict[int, dict[str, Any]] = {gh_num: fresh_issue}
+
+    # Transitively re-read declared prerequisites for fresh gate evaluation & cycle check
+    queue: list[int] = list(parse_task_metadata(fresh_issue)["depends_on"])
+    visited: set[int] = {gh_num}
+    while queue:
+        dep = queue.pop(0)
+        if dep in visited:
+            continue
+        visited.add(dep)
+        try:
+            detail = gh_json(
+                repo,
+                [
+                    "issue",
+                    "view",
+                    str(dep),
+                    "--json",
+                    "number,title,state,stateReason,labels,body,comments,url",
+                ],
+            )
+        except RuntimeError:
+            continue
+        if isinstance(detail, dict):
+            fresh_gh_by_num[dep] = detail
+            for next_dep in parse_task_metadata(detail)["depends_on"]:
+                if next_dep not in visited:
+                    queue.append(next_dep)
+
+    fresh_prs = gh_json(
+        repo,
+        [
+            "pr",
+            "list",
+            "--state",
+            "all",
+            "--limit",
+            "200",
+            "--json",
+            "number,title,state,baseRefName,headRefName,body,mergedAt,url",
+        ],
+    ) or []
+
+    fresh_mc_issues = list_all_project_issues(project_id, include_closed=True)
+    fresh_mc_by_gh: dict[int, list[dict[str, Any]]] = {}
+    for mc in fresh_mc_issues:
+        linked = extract_gh_issue_number(mc)
+        if linked is not None:
+            fresh_mc_by_gh.setdefault(linked, []).append(mc)
+
+    fresh_active_runs: dict[str, list[dict[str, Any]]] = {}
+    fresh_mc_comments: dict[str, list[dict[str, Any]]] = {}
+    for mc in fresh_mc_by_gh.get(gh_num) or []:
+        if str(mc.get("status") or "") == "cancelled":
+            continue
+        mc_id = str(mc["id"])
+        fresh_active_runs[mc_id] = unwrap_list(
+            multica_json(["issue", "runs", mc_id, "--active"]),
+            "runs",
+            "tasks",
+            "items",
+        )
+        fresh_mc_comments[mc_id] = unwrap_list(
+            multica_json(["issue", "comment", "list", mc_id]),
+            "comments",
+            "items",
+        )
+
+    dep_graph: dict[int, list[int]] = {}
+    for num, issue in fresh_gh_by_num.items():
+        if str(issue.get("state") or "").upper() != "OPEN":
+            continue
+        m = parse_task_metadata(issue)
+        if m["valid"]:
+            dep_graph[num] = list(m["depends_on"])
+    fresh_cycles = detect_cycles(dep_graph)
+
+    ev = evaluate_blocked_issue_for_unblock(
+        fresh_issue,
+        events=fresh_events,
+        gh_issues_by_num=fresh_gh_by_num,
+        all_prs=fresh_prs,
+        mc_by_gh=fresh_mc_by_gh,
+        mc_active_runs_by_issue=fresh_active_runs,
+        mc_comments_by_issue=fresh_mc_comments,
+        cycles=fresh_cycles,
+        base_branch=base_branch,
+    )
+    if ev["eligible"]:
+        fresh_act = ev["action"]
+        if (
+            fresh_act["block_event_id"] != item["block_event_id"]
+            or fresh_act["plan_spec_version"] != item["plan_spec_version"]
+        ):
+            return {
+                "eligible": False,
+                "decision": "state_drifted_before_apply",
+                "reason": (
+                    f"GH #{gh_num} block_event_id/plan_spec_version changed between plan and apply "
+                    f"(planned={item['block_event_id']}/v{item['plan_spec_version']}, "
+                    f"live={fresh_act['block_event_id']}/v{fresh_act['plan_spec_version']})"
+                ),
+                "fresh_issue": fresh_issue,
+                "fresh_mc_comments": fresh_mc_comments.get(str(fresh_act.get("mc_id") or ""), []),
+            }
+        ev["fresh_issue"] = fresh_issue
+        ev["fresh_mc_comments"] = fresh_mc_comments.get(str(fresh_act.get("mc_id") or ""), [])
+        return ev
+
+    ev["fresh_issue"] = fresh_issue
+    ev["fresh_mc_comments"] = []
+    return ev
+
+
+def block_issue_for_dependencies(
+    gh_num: int,
+    *,
+    repo: str,
+    project_arg: str,
+    base_branch: str = DEFAULT_BASE_BRANCH,
+    dry_run: bool = False,
+) -> dict[str, Any]:
+    """
+    Canonical auditable writer for dependency-only `task-blocked` records.
+    Validates approved PLAN_SPEC, unsatisfied dependencies, zero active runs, and absence of
+    other block signals before writing GitHub label + DEPENDENCY_BLOCK_RECORD (+ MultiCA sync).
+    """
+    project_id = resolve_project_id(project_arg)
+    gh_issue = gh_json(
+        repo,
+        [
+            "issue",
+            "view",
+            str(gh_num),
+            "--json",
+            "number,title,state,stateReason,labels,body,comments,url",
+        ],
+    )
+    if not isinstance(gh_issue, dict):
+        raise RuntimeError(f"GitHub issue #{gh_num} not found")
+
+    gh_state = str(gh_issue.get("state") or "").upper()
+    if gh_state != "OPEN":
+        raise RuntimeError(f"GH #{gh_num} is {gh_state}; only OPEN issues can be dependency-blocked")
+
+    gh_labels = {
+        str(l.get("name"))
+        for l in (gh_issue.get("labels") or [])
+        if isinstance(l, dict) and l.get("name")
+    }
+    forbidden_labels = sorted(gh_labels & {"wbs-done", "task-failed", "task-reviewing"})
+    if forbidden_labels:
+        raise RuntimeError(f"GH #{gh_num} has forbidden label(s) for block-deps: {', '.join(forbidden_labels)}")
+
+    gh_comments = list(gh_issue.get("comments") or [])
+    latest_spec = extract_latest_plan_spec(gh_comments)
+    meta = parse_task_metadata(gh_issue)
+    if latest_spec is None or meta["plan_spec_version"] is None or not meta["valid"]:
+        raise RuntimeError(
+            f"GH #{gh_num} requires a valid approved PLAN_SPEC_VERSION with DEPENDS_ON/SHARED_LOCKS before block-deps"
+        )
+    if not meta["depends_on"]:
+        raise RuntimeError(f"GH #{gh_num} has DEPENDS_ON: NONE; cannot mark as dependency-blocked")
+
+    plan_spec_at = parse_iso(str(latest_spec[1].get("createdAt") or latest_spec[1].get("created_at") or ""))
+    gh_other_signals = find_other_block_signals(gh_comments, since_ts=plan_spec_at)
+    if gh_other_signals:
+        raise RuntimeError(
+            f"GH #{gh_num} has non-dependency block signal(s): {', '.join(s['signal'] for s in gh_other_signals)}"
+        )
+
+    gh_issues_by_num: dict[int, dict[str, Any]] = {gh_num: gh_issue}
+    for dep in meta["depends_on"]:
+        try:
+            detail = gh_json(
+                repo,
+                [
+                    "issue",
+                    "view",
+                    str(dep),
+                    "--json",
+                    "number,title,state,stateReason,labels,body,comments,url",
+                ],
+            )
+        except RuntimeError:
+            continue
+        if isinstance(detail, dict):
+            gh_issues_by_num[dep] = detail
+
+    all_prs = gh_json(
+        repo,
+        [
+            "pr",
+            "list",
+            "--state",
+            "all",
+            "--limit",
+            "200",
+            "--json",
+            "number,title,state,baseRefName,headRefName,body,mergedAt,url",
+        ],
+    ) or []
+
+    mc_issues = list_all_project_issues(project_id, include_closed=True)
+    mc_by_gh: dict[int, list[dict[str, Any]]] = {}
+    for mc in mc_issues:
+        linked = extract_gh_issue_number(mc)
+        if linked is not None:
+            mc_by_gh.setdefault(linked, []).append(mc)
+
+    linked_mcs = [mc for mc in (mc_by_gh.get(gh_num) or []) if str(mc.get("status") or "") != "cancelled"]
+    for mc in linked_mcs:
+        mc_id_check = str(mc["id"])
+        active = unwrap_list(multica_json(["issue", "runs", mc_id_check, "--active"]), "runs", "tasks", "items")
+        if active:
+            raise RuntimeError(f"Linked MultiCA {mc.get('identifier') or mc_id_check[:8]} has active run(s)")
+
+    existing_mc = select_primary_mc_issue(linked_mcs)
+    mc_id: str | None = None
+    mc_ident: str | None = None
+    mc_comments: list[dict[str, Any]] = []
+    if existing_mc is not None:
+        mc_id = str(existing_mc["id"])
+        mc_ident = str(existing_mc.get("identifier") or mc_id[:8])
+        ex_status = str(existing_mc.get("status") or "")
+        if ex_status in {"in_review", "done"}:
+            raise RuntimeError(f"Linked MultiCA {mc_ident} is in {ex_status}; cannot dependency-block")
+        mc_comments = unwrap_list(multica_json(["issue", "comment", "list", mc_id]), "comments", "items")
+        mc_other_signals = find_other_block_signals(mc_comments, since_ts=plan_spec_at)
+        if mc_other_signals:
+            raise RuntimeError(
+                f"Linked MultiCA {mc_ident} has non-dependency block signal(s): "
+                f"{', '.join(s['signal'] for s in mc_other_signals)}"
+            )
+
+    dep_results = [
+        evaluate_dependency(
+            dep_num,
+            meta["dependency_gate"],
+            gh_issues_by_num,
+            all_prs,
+            mc_by_gh,
+            base_branch=base_branch,
+        )
+        for dep_num in meta["depends_on"]
+    ]
+    unsatisfied = [d for d in dep_results if not d["satisfied"]]
+    if not unsatisfied:
+        raise RuntimeError(f"All dependencies of GH #{gh_num} are already satisfied; use task-todo instead of block-deps")
+
+    if dry_run:
+        set_exclusive_gh_task_label(repo, gh_num, "task-blocked", gh_labels, dry_run=True)
+        print(f"[dry-run] gh -R {repo} issue comment {gh_num} --body <DEPENDENCY_BLOCK_RECORD>")
+        if mc_id:
+            print(f"[dry-run] multica issue status {mc_id} blocked --no-start")
+            print(f"[dry-run] multica issue comment add {mc_id} --content <DEPENDENCY_BLOCK_RECORD>")
+        return {
+            "dry_run": True,
+            "gh_number": gh_num,
+            "mc_id": mc_id,
+            "mc_identifier": mc_ident,
+            "plan_spec_version": meta["plan_spec_version"],
+            "depends_on": meta["depends_on"],
+            "dependency_gate": meta["dependency_gate"],
+            "unsatisfied_deps": unsatisfied,
+        }
+
+    # Step 1: Set GitHub label `task-blocked` (mutually exclusive, verified)
+    set_exclusive_gh_task_label(repo, gh_num, "task-blocked", gh_labels, dry_run=False, verify_after_write=True)
+
+    # Step 2: Read immutable GitHub `labeled` (`task-blocked`) event ID
+    events = fetch_gh_issue_events(repo, gh_num)
+    block_event, ev_err = extract_latest_task_blocked_event(events)
+    if ev_err or block_event is None:
+        raise RuntimeError(f"Could not confirm task-blocked label event on GH #{gh_num} ({ev_err})")
+    block_event_id = int(block_event["id"])
+
+    record_body = build_dependency_block_comment(
+        block_event_id=block_event_id,
+        plan_spec_version=int(meta["plan_spec_version"]),
+        depends_on=meta["depends_on"],
+        dependency_gate=meta["dependency_gate"],
+        unsatisfied_deps=unsatisfied,
+    )
+
+    # Step 3: Post GitHub DEPENDENCY_BLOCK_RECORD comment (idempotent per block_event_id)
+    existing_gh_rec = extract_latest_dependency_block_record(gh_comments, require_trusted_author=True)
+    gh_rec_already_present = bool(
+        existing_gh_rec
+        and existing_gh_rec["valid"]
+        and existing_gh_rec["trusted"]
+        and existing_gh_rec["block_event_id"] == block_event_id
+        and existing_gh_rec["plan_spec_version"] == meta["plan_spec_version"]
+        and sorted(existing_gh_rec["depends_on"]) == sorted(meta["depends_on"])
+        and existing_gh_rec["dependency_gate"] == meta["dependency_gate"]
+    )
+    if not gh_rec_already_present:
+        proc = run_cmd([gh_bin(), "-R", repo, "issue", "comment", str(gh_num), "--body", record_body])
+        if proc.returncode != 0:
+            raise RuntimeError(
+                f"Failed to post DEPENDENCY_BLOCK_RECORD on GH #{gh_num}: "
+                f"{proc.stderr.strip() or proc.stdout.strip()}"
+            )
+
+    # Step 4: Sync linked MultiCA issue to `blocked --no-start` + matching record (idempotent)
+    if mc_id:
+        if str(existing_mc.get("status") or "") != "blocked":
+            proc = run_cmd(["multica", "issue", "status", mc_id, "blocked", "--no-start"])
+            if proc.returncode != 0:
+                raise RuntimeError(
+                    f"Failed to move MultiCA {mc_ident} ({mc_id}) to blocked: "
+                    f"{proc.stderr.strip() or proc.stdout.strip()}"
+                )
+        existing_mc_rec = extract_latest_dependency_block_record(mc_comments, require_trusted_author=False)
+        mc_rec_already_present = bool(
+            existing_mc_rec
+            and existing_mc_rec["valid"]
+            and existing_mc_rec["block_event_id"] == block_event_id
+            and existing_mc_rec["plan_spec_version"] == meta["plan_spec_version"]
+            and sorted(existing_mc_rec["depends_on"]) == sorted(meta["depends_on"])
+            and existing_mc_rec["dependency_gate"] == meta["dependency_gate"]
+        )
+        if not mc_rec_already_present:
+            proc = run_cmd(["multica", "issue", "comment", "add", mc_id, "--content", record_body])
+            if proc.returncode != 0:
+                raise RuntimeError(
+                    f"Failed to post DEPENDENCY_BLOCK_RECORD on MultiCA {mc_ident} ({mc_id}): "
+                    f"{proc.stderr.strip() or proc.stdout.strip()}"
+                )
+
+    return {
+        "dry_run": False,
+        "gh_number": gh_num,
+        "mc_id": mc_id,
+        "mc_identifier": mc_ident,
+        "block_event_id": block_event_id,
+        "plan_spec_version": meta["plan_spec_version"],
+        "depends_on": meta["depends_on"],
+        "dependency_gate": meta["dependency_gate"],
+        "unsatisfied_deps": unsatisfied,
+        "ok": True,
+    }
+
+
 def apply_plan(
     plan: dict[str, Any],
     *,
@@ -1398,9 +2498,14 @@ def apply_plan(
     gh_issues_by_num: dict[int, dict[str, Any]],
     dry_run: bool,
     event_dir: pathlib.Path | None = None,
+    base_branch: str = DEFAULT_BASE_BRANCH,
+    verify_unblock_fn: Any = None,
+    now_fn: Any = None,
 ) -> list[dict[str, Any]]:
     """Execute planned mutations idempotently with strict 3-step dispatch ordering."""
     results: list[dict[str, Any]] = []
+    reverify_fn = verify_unblock_fn or reverify_unblock_candidate_live
+    get_now = now_fn or utc_now
 
     def labels_for(gh_num: int | None) -> set[str] | None:
         if gh_num is None or gh_num not in gh_issues_by_num:
@@ -1507,7 +2612,129 @@ def apply_plan(
             }
         )
 
-    # 3. 3-step atomic dispatch for ready candidates
+    # 3. Dependency-only unblock restorations (re-read live state before write; restore to task-todo/todo only)
+    for item in plan.get("unblock_actions") or []:
+        gh_num = int(item["gh_number"])
+        mc_id = item.get("mc_id")
+        mc_ident = item.get("mc_identifier")
+        block_event_id = int(item["block_event_id"])
+
+        if dry_run:
+            if mc_id and item.get("mc_needs_transition"):
+                print(f"[dry-run] multica issue status {mc_id} todo --no-start")
+            if mc_id:
+                print(f"[dry-run] multica issue comment add {mc_id} --content <DEPENDENCY_UNBLOCK_RECORD>")
+            set_exclusive_gh_task_label(repo, gh_num, "task-todo", labels_for(gh_num), dry_run=True)
+            print(f"[dry-run] gh -R {repo} issue comment {gh_num} --body <DEPENDENCY_UNBLOCK_RECORD>")
+            results.append(
+                {
+                    "action": item["action"],
+                    "gh_number": gh_num,
+                    "mc_id": mc_id,
+                    "mc_identifier": mc_ident,
+                    "block_event_id": block_event_id,
+                    "ok": True,
+                }
+            )
+            continue
+
+        recheck = reverify_fn(
+            item,
+            repo=repo,
+            project_id=project_id,
+            base_branch=base_branch,
+        )
+        if not recheck.get("eligible"):
+            results.append(
+                {
+                    "action": item["action"],
+                    "gh_number": gh_num,
+                    "mc_id": mc_id,
+                    "mc_identifier": mc_ident,
+                    "block_event_id": block_event_id,
+                    "ok": False,
+                    "aborted": True,
+                    "decision": recheck.get("decision"),
+                    "reason": recheck.get("reason"),
+                }
+            )
+            continue
+
+        fresh_act = recheck["action"]
+        fresh_mc_id = fresh_act.get("mc_id")
+        fresh_mc_ident = fresh_act.get("mc_identifier")
+        fresh_issue = recheck.get("fresh_issue") or {}
+        fresh_gh_labels = {
+            str(l.get("name"))
+            for l in (fresh_issue.get("labels") or [])
+            if isinstance(l, dict) and l.get("name")
+        }
+        fresh_gh_comments = list(fresh_issue.get("comments") or [])
+        fresh_mc_comments = list(recheck.get("fresh_mc_comments") or [])
+
+        unblock_comment = build_dependency_unblock_comment(
+            block_event_id=block_event_id,
+            plan_spec_version=int(fresh_act["plan_spec_version"]),
+            depends_on=list(fresh_act["depends_on"]),
+            dependency_gate=str(fresh_act["dependency_gate"]),
+            dep_results=list(fresh_act["dep_verification"]),
+            now=get_now(),
+        )
+
+        # Write order for safe partial-failure retry:
+        # Step 1: Move linked MultiCA blocked -> todo (--no-start, never starts Worker) + audit comment.
+        # If Step 2 (GitHub) later fails, MultiCA stays safely in `todo` (0 active runs) and retry completes Step 2.
+        if fresh_mc_id:
+            if fresh_act.get("mc_needs_transition"):
+                proc = run_cmd(["multica", "issue", "status", str(fresh_mc_id), "todo", "--no-start"])
+                if proc.returncode != 0:
+                    raise RuntimeError(
+                        f"Failed to move MultiCA {fresh_mc_ident} ({fresh_mc_id}) blocked -> todo: "
+                        f"{proc.stderr.strip() or proc.stdout.strip()}"
+                    )
+                confirmed = multica_json(["issue", "get", str(fresh_mc_id), "--compact"])
+                if not isinstance(confirmed, dict) or str(confirmed.get("status") or "") != "todo":
+                    raise RuntimeError(
+                        f"MultiCA {fresh_mc_ident} ({fresh_mc_id}) status readback after unblock was not todo: "
+                        f"{confirmed!r}"
+                    )
+            if not has_dependency_unblock_record_for_event(fresh_mc_comments, block_event_id):
+                proc = run_cmd(["multica", "issue", "comment", "add", str(fresh_mc_id), "--content", unblock_comment])
+                if proc.returncode != 0:
+                    raise RuntimeError(
+                        f"Failed to post DEPENDENCY_UNBLOCK_RECORD on MultiCA {fresh_mc_ident} ({fresh_mc_id}): "
+                        f"{proc.stderr.strip() or proc.stdout.strip()}"
+                    )
+
+        # Step 2: Mutually-exclusively switch GitHub label task-blocked -> task-todo (verified) + audit comment.
+        set_exclusive_gh_task_label(
+            repo,
+            gh_num,
+            "task-todo",
+            fresh_gh_labels,
+            dry_run=False,
+            verify_after_write=True,
+        )
+        if not has_dependency_unblock_record_for_event(fresh_gh_comments, block_event_id):
+            proc = run_cmd([gh_bin(), "-R", repo, "issue", "comment", str(gh_num), "--body", unblock_comment])
+            if proc.returncode != 0:
+                raise RuntimeError(
+                    f"Failed to post DEPENDENCY_UNBLOCK_RECORD on GH #{gh_num}: "
+                    f"{proc.stderr.strip() or proc.stdout.strip()}"
+                )
+
+        results.append(
+            {
+                "action": item["action"],
+                "gh_number": gh_num,
+                "mc_id": fresh_mc_id,
+                "mc_identifier": fresh_mc_ident,
+                "block_event_id": block_event_id,
+                "ok": True,
+            }
+        )
+
+    # 4. 3-step atomic dispatch for ready candidates
     for item in plan.get("dispatch_actions") or []:
         gh_num = int(item["gh_number"])
         mc_id = item.get("reuse_mc_id")
@@ -1611,6 +2838,19 @@ def format_human_summary(plan: dict[str, Any]) -> str:
         lines.append(
             f"  - [{item['action']}] GH #{item['gh_number']} <-> {item['mc_identifier']} -> {item['gh_target_label']}"
         )
+    unblock_actions = plan.get("unblock_actions") or []
+    lines.append(f"\nDependency unblock actions ({len(unblock_actions)}):")
+    for item in unblock_actions:
+        mc_info = f" <-> {item['mc_identifier']} ({item['mc_status']})" if item.get("mc_identifier") else ""
+        lines.append(
+            f"  - [{item['action']}] GH #{item['gh_number']}{mc_info} "
+            f"(event={item['block_event_id']}, spec=v{item['plan_spec_version']}, "
+            f"gate={item['dependency_gate']}, deps={item['depends_on']}): {item['reason']}"
+        )
+    blocked_candidates = plan.get("blocked_candidates") or []
+    lines.append(f"\nBlocked candidates kept blocked ({len(blocked_candidates)}):")
+    for item in blocked_candidates:
+        lines.append(f"  - [{item['decision']}] GH #{item['gh_number']}: {item['reason']}")
     lines.append(f"\nReady to dispatch ({len(plan['dispatch_actions'])}):")
     for item in plan["dispatch_actions"]:
         lines.append(
@@ -1654,6 +2894,14 @@ def main() -> int:
     p_apply.add_argument("--dry-run", action="store_true", help="Print mutations without executing")
     p_apply.add_argument("--json", action="store_true", dest="as_json", help="Emit machine-readable JSON")
 
+    p_block = sub.add_parser(
+        "block-deps",
+        help="Auditable writer: mark an issue task-blocked solely for unsatisfied approved-plan dependencies",
+    )
+    p_block.add_argument("gh_number", type=int, help="GitHub issue number to mark as dependency-blocked")
+    p_block.add_argument("--dry-run", action="store_true", help="Print mutations without executing")
+    p_block.add_argument("--json", action="store_true", dest="as_json", help="Emit machine-readable JSON")
+
     args = parser.parse_args()
 
     lock_path = pathlib.Path(args.lock_file)
@@ -1675,6 +2923,24 @@ def main() -> int:
             print("Error: multica daemon is not running", file=sys.stderr)
             return 1
 
+        if args.command == "block-deps":
+            try:
+                result = block_issue_for_dependencies(
+                    args.gh_number,
+                    repo=args.repo,
+                    project_arg=args.project,
+                    base_branch=args.base_branch,
+                    dry_run=args.dry_run,
+                )
+            except RuntimeError as exc:
+                print(f"Error: {exc}", file=sys.stderr)
+                return 1
+            if args.as_json:
+                print(json.dumps(result, ensure_ascii=False, indent=2))
+            else:
+                print(f"Dependency block recorded for GH #{args.gh_number} (dry_run={args.dry_run}): {result}")
+            return 0
+
         try:
             snapshot = fetch_live_snapshot(
                 args.repo,
@@ -1693,6 +2959,8 @@ def main() -> int:
                 mc_runs_by_issue=snapshot["mc_runs_by_issue"],
                 mc_comments_by_issue=snapshot["mc_comments_by_issue"],
                 todo_gh_issues=snapshot["todo_gh_issues"],
+                blocked_gh_issues=snapshot["blocked_gh_issues"],
+                gh_events_by_num=snapshot["gh_events_by_num"],
                 gh_issues_by_num=snapshot["gh_issues_by_num"],
                 all_prs=snapshot["all_prs"],
                 repo=args.repo,
@@ -1721,6 +2989,7 @@ def main() -> int:
                 project_id=snapshot["project_id"],
                 gh_issues_by_num=snapshot["gh_issues_by_num"],
                 dry_run=args.dry_run,
+                base_branch=args.base_branch,
             )
         except RuntimeError as exc:
             print(f"Error: {exc}", file=sys.stderr)

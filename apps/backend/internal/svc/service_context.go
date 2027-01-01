@@ -68,8 +68,9 @@ type ResourcePoolSyncService interface {
 type ServiceContext struct {
 	// Config 只是启动时的快照，Nacos 热更新不会改它。
 	// 禁止使用 .Config 读取配置。必须使用 Conf()，否则改了 Nacos 也不生效，必须重启。
-	Config     config.Config
-	liveConfig atomic.Pointer[config.Config]
+	Config        config.Config
+	liveConfig    atomic.Pointer[config.Config]
+	liveConfigRef *atomic.Pointer[config.Config]
 	// DefaultDB GORM；与 ModelStores 共用底层 *sql.DB 连接池。
 	DefaultDB  *gorm.DB
 	McpStatsDB *gorm.DB
@@ -214,13 +215,130 @@ type ServiceContext struct {
 	TranslationStore *transflow.Store
 }
 
+func (s *ServiceContext) liveConfigSlot() *atomic.Pointer[config.Config] {
+	if s.liveConfigRef != nil {
+		return s.liveConfigRef
+	}
+	return &s.liveConfig
+}
+
+// Clone 派生一份可安全替换事务局部仓储/连接的 ServiceContext 副本。
+// 不按值复制 liveConfig（atomic.Pointer 含 noCopy），而是通过 liveConfigRef 共享根实例的热配置槽位，
+// 既消除并发数据竞争与 go vet -copylocks 告警，又保证派生实例持续感知配置热更新。
+func (s *ServiceContext) Clone() *ServiceContext {
+	if s == nil {
+		return nil
+	}
+	return &ServiceContext{
+		Config:                          s.Config,
+		liveConfigRef:                   s.liveConfigSlot(),
+		DefaultDB:                       s.DefaultDB,
+		McpStatsDB:                      s.McpStatsDB,
+		ModelStores:                     s.ModelStores,
+		SpaceRepo:                       s.SpaceRepo,
+		BusinessRepo:                    s.BusinessRepo,
+		BusinessRepositoryBindingRepo:   s.BusinessRepositoryBindingRepo,
+		BusinessModuleRepo:              s.BusinessModuleRepo,
+		ProjectRepo:                     s.ProjectRepo,
+		ProjectRiskRepo:                 s.ProjectRiskRepo,
+		BusinessLinkRepo:                s.BusinessLinkRepo,
+		CaseModuleRepo:                  s.CaseModuleRepo,
+		CaseSetRepo:                     s.CaseSetRepo,
+		CaseRepo:                        s.CaseRepo,
+		AgentMCPCatalog:                 s.AgentMCPCatalog,
+		AuthCenter:                      s.AuthCenter,
+		SSOVerifier:                     s.SSOVerifier,
+		AuthWhitelist:                   s.AuthWhitelist,
+		OAuthStateStore:                 s.OAuthStateStore,
+		GitHubOAuthClient:               s.GitHubOAuthClient,
+		LocalLoginRateLimiter:           s.LocalLoginRateLimiter,
+		UserIdentityRepo:                s.UserIdentityRepo,
+		UserLocalCredentialRepo:         s.UserLocalCredentialRepo,
+		MCPPersonalTokenRepo:            s.MCPPersonalTokenRepo,
+		SystemAdminBootstrapper:         s.SystemAdminBootstrapper,
+		Redis:                           s.Redis,
+		InspectionCredentials:           s.InspectionCredentials,
+		RealtimeHub:                     s.RealtimeHub,
+		SpaceIDQueryRepo:                s.SpaceIDQueryRepo,
+		RoleAssignmentsModel:            s.RoleAssignmentsModel,
+		ProjectRelationsModel:           s.ProjectRelationsModel,
+		UserGroupRepo:                   s.UserGroupRepo,
+		BusinessUserGroupPermissionRepo: s.BusinessUserGroupPermissionRepo,
+		PermissionRepo:                  s.PermissionRepo,
+		RoleAssignmentRepo:              s.RoleAssignmentRepo,
+		BusinessScopeRepo:               s.BusinessScopeRepo,
+		KnowledgeSourceRepo:             s.KnowledgeSourceRepo,
+		KnowledgeDocRepo:                s.KnowledgeDocRepo,
+		KnowledgeTraceRepo:              s.KnowledgeTraceRepo,
+		KnowledgeBaseRepo:               s.KnowledgeBaseRepo,
+		KnowledgeBasePermissionRepo:     s.KnowledgeBasePermissionRepo,
+		KnowledgeBaseIdentityRepo:       s.KnowledgeBaseIdentityRepo,
+		KnowledgeMappingRepo:            s.KnowledgeMappingRepo,
+		TagRepo:                         s.TagRepo,
+		RequirementTagRepo:              s.RequirementTagRepo,
+		BugTagRepo:                      s.BugTagRepo,
+		ProjectTagRepo:                  s.ProjectTagRepo,
+		TagBusinessMappingModel:         s.TagBusinessMappingModel,
+		CrossSpaceCache:                 s.CrossSpaceCache,
+		LarkOpenAPIClient:               s.LarkOpenAPIClient,
+		LarkDocumentOpenAPIClient:       s.LarkDocumentOpenAPIClient,
+		LarkDocEditQueue:                s.LarkDocEditQueue,
+		LarkDocEventInbox:               s.LarkDocEventInbox,
+		LarkAbeeOpenAPIClient:           s.LarkAbeeOpenAPIClient,
+		LarkMcpOpenAPIClient:            s.LarkMcpOpenAPIClient,
+		ResourcePoolSyncService:         s.ResourcePoolSyncService,
+		ResourcePoolPeopleRepo:          s.ResourcePoolPeopleRepo,
+		ResourcePoolPeopleEditorRepo:    s.ResourcePoolPeopleEditorRepo,
+		LarkAvatarClient:                s.LarkAvatarClient,
+		GitLabClient:                    s.GitLabClient,
+		NexusClient:                     s.NexusClient,
+		StorageClient:                   s.StorageClient,
+		ImageBed:                        s.ImageBed,
+		TaskArtifactRepo:                s.TaskArtifactRepo,
+		WebhookRepo:                     s.WebhookRepo,
+		ContextSyncPublisher:            s.ContextSyncPublisher,
+		ContextSyncPublishRepo:          s.ContextSyncPublishRepo,
+		ContextSyncDispatcher:           s.ContextSyncDispatcher,
+		ActivityOutboxRepo:              s.ActivityOutboxRepo,
+		LocalConversationRepo:           s.LocalConversationRepo,
+		LocalConversationEvents:         s.LocalConversationEvents,
+		GatewayDeviceRepo:               s.GatewayDeviceRepo,
+		GatewayDevices:                  s.GatewayDevices,
+		GatewaySetupTickets:             s.GatewaySetupTickets,
+		PlatformGatewayHub:              s.PlatformGatewayHub,
+		FeedbackRepo:                    s.FeedbackRepo,
+		TaskProgress:                    s.TaskProgress,
+		TaskProgressAbeeWorker:          s.TaskProgressAbeeWorker,
+		TaskProgressTriggerWorker:       s.TaskProgressTriggerWorker,
+		BugProgressTriggerWorker:        s.BugProgressTriggerWorker,
+		BugProgressAbeeWorker:           s.BugProgressAbeeWorker,
+		MongoClient:                     s.MongoClient,
+		MongoDB:                         s.MongoDB,
+		TopicHub:                        s.TopicHub,
+		AgentTopicRepo:                  s.AgentTopicRepo,
+		RoomRepo:                        s.RoomRepo,
+		ThreadRepo:                      s.ThreadRepo,
+		TopicMessageRepo:                s.TopicMessageRepo,
+		RoleDefRepo:                     s.RoleDefRepo,
+		TopicDocRepo:                    s.TopicDocRepo,
+		TopicArtifactRepo:               s.TopicArtifactRepo,
+		TopicDevRepo:                    s.TopicDevRepo,
+		TopicRoundRepo:                  s.TopicRoundRepo,
+		MissionRepo:                     s.MissionRepo,
+		MissionEventRepo:                s.MissionEventRepo,
+		CommentRepo:                     s.CommentRepo,
+		TransflowClient:                 s.TransflowClient,
+		TranslationStore:                s.TranslationStore,
+	}
+}
+
 // SetLiveConfig 换成一份新的配置对象。正在处理的请求仍拿着旧指针，不会读到写了一半的结构体。
 func (s *ServiceContext) SetLiveConfig(c *config.Config) {
 	if s == nil || c == nil {
 		return
 	}
 	copied := *c
-	s.liveConfig.Store(&copied)
+	s.liveConfigSlot().Store(&copied)
 }
 
 // Conf 返回当前生效配置的指针。热更新会换成新对象，调用方只读，不要改里面的字段。
@@ -233,7 +351,7 @@ func (s *ServiceContext) ConfPtr() *config.Config {
 	if s == nil {
 		return &config.Config{}
 	}
-	if current := s.liveConfig.Load(); current != nil {
+	if current := s.liveConfigSlot().Load(); current != nil {
 		return current
 	}
 	return &s.Config

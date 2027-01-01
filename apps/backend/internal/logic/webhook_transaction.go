@@ -88,7 +88,7 @@ func (l *LifecycleAPILogic) withAtomicModelTransaction(fn func(*LifecycleAPILogi
 	txConn := sqladapter.ModelConnFromTransaction(sqlTx)
 	txStores := svc.NewModelStores(txConn, txDB)
 
-	txSvc := *l.svcCtx
+	txSvc := l.svcCtx.Clone()
 	txSvc.DefaultDB = txDB
 	txSvc.ModelStores = txStores
 	txSvc.TaskArtifactRepo = repo.NewModelTaskArtifactRepository(txConn, txSvc.StorageObjectsModel, txSvc.TaskArtifactsModel)
@@ -124,7 +124,7 @@ func (l *LifecycleAPILogic) withAtomicModelTransaction(fn func(*LifecycleAPILogi
 	}
 
 	txLogic := *l
-	txLogic.svcCtx = &txSvc
+	txLogic.svcCtx = txSvc
 	txLogic.afterCommit = &afterCommit
 	txLogic.afterRollback = &afterRollback
 	if err = fn(&txLogic); err != nil {
@@ -150,7 +150,7 @@ func withWebhookRepo(ctxSvc *svc.ServiceContext, webhookRepo repo.WebhookReposit
 	if ctxSvc == nil || webhookRepo == nil {
 		return ctxSvc
 	}
-	copy := *ctxSvc
-	copy.WebhookRepo = webhookRepo
-	return &copy
+	cloned := ctxSvc.Clone()
+	cloned.WebhookRepo = webhookRepo
+	return cloned
 }
