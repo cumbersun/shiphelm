@@ -35,7 +35,7 @@ Agent 检索入口：本文件 → 子目录 [`README.md`](./README.md) → 业�
 | 权限 / 角色 | `/api/permission-*`、`/api/roles` | `permission_*`、`role_*` | `admin` |
 | 指标 | `/api/metrics/*` | `metrics_*` | `metrics` |
 | MCP 任务（Inner） | `/internal/v1/tasks/*` | `inner_task_*`、`task_artifact_*` | MCP Server → backend |
-| Limen 代理 | `/api/abee/limen/*` | `limen_proxy_handler.go` | Topic / Agent SSE |
+| Limen 代理与能力状态 | `/api/abee/config`、`/api/abee/limen/*` | `abee_config_handler.go`、`limen_proxy_handler.go` | Abee 运行时启用状态（`limen.enabled`，仅配置判定不出站）与 SSE 代理 |
 
 Web ↔ Backend 契约以实际路由和前端 API 为准：[`internal/handler/routes.go`](./internal/handler/routes.go) 与 [`../frontend/src/api/`](../frontend/src/api/)。
 

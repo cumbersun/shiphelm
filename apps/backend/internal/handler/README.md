@@ -19,7 +19,7 @@ HTTP 层入口：解析请求、调用 Logic、写响应。路由注册集中在
 - [`task_artifact_handler.go`](./task_artifact_handler.go) — 任务产物上传与读取
 - [`permission_handler.go`](./permission_handler.go) / [`role_handler.go`](./role_handler.go) — 权限组、角色、菜单
 - [`workbench_work_items_handler.go`](./workbench_work_items_handler.go) — 工作台工作项查询
-- [`limen_proxy_handler.go`](./limen_proxy_handler.go) — Abee/Limen 反向代理（SSE 长连）
+- [`abee_config_handler.go`](./abee_config_handler.go) / [`limen_proxy_handler.go`](./limen_proxy_handler.go) — Abee 运行时配置（`GET /api/abee/config` 下发 `limen.enabled` 与助手编号，仅基于生效配置判定、不探测上游、不暴露上游地址或凭据）与 Abee/Limen 反向代理（`/api/abee/limen/*`，共用同一有效配置判定，未就绪返回 `503 LIMEN_UNAVAILABLE`，热更新与重启一致）
 - [`lark_callback_handler.go`](./lark_callback_handler.go) — 飞书回调（Inner）
 
 ## 典型业务调用链 / 全栈映射 (Flow / Mapping)

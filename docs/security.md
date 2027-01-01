@@ -12,7 +12,7 @@
 - 用户、空间和资源授权由 Backend 从已验证会话或凭据派生。不得从请求体或未验证 Header 接受调用者身份。
 - 外部集成默认关闭或要求部署方显式配置；自托管默认运行不得请求企业域名或无关第三方服务。
 - Backend 公开自托管默认配置为 [`apps/backend/etc/shiphelm-oss.yaml`](../apps/backend/etc/shiphelm-oss.yaml)（`Profile: oss`、`Mode: pro`）：
-  - 默认关闭 Nacos、OTLP Telemetry 与全部 B 组/深耦合企业集成（`TransFlow`、`Nimbus`、`Lark/ABee`、`Nexus`、`Limen`、`SSO`、`ProductAcceptance`），不初始化外部客户端、不启动企业外呼定时任务；保留能力（`GitLab`、`Meegle`、`Multica`、用例导入）无内部默认地址，仅在显式配置后启用；
+  - 默认关闭 Nacos、OTLP Telemetry 与全部 B 组/深耦合企业集成（`TransFlow`、`Nimbus`、`Lark/ABee`、`Nexus`、`Limen`、`SSO`、`ProductAcceptance`），不初始化外部客户端、不启动企业外呼定时任务；其中登录态 `GET /api/abee/config` 通过 `limen.enabled` 反映当前生效的 Limen 代理配置状态（开源默认、无效或不完整配置恒为 `false`，且仅本地配置判定不向上游发起健康探测、不暴露上游地址或凭据）；保留能力（`GitLab`、`Meegle`、`Multica`、用例导入）无内部默认地址，仅在显式配置后启用；
   - 默认停用管理员历史排期回填后台 Worker 与接口（`/api/admin/requirements/scheduling-backfill-jobs*`），避免访问未纳入公开迁移的历史回填任务表；非管理员访问仍返回 `403`，管理员经既有鉴权与参数校验后返回明确的 `503` 停用提示，不影响日常需求排期与资源日历；
   - Inner 默认仅绑定 `127.0.0.1:9580`；
   - 启动期强制 fail-closed 校验：公开/开源 Profile 或任意非 `dev` 模式下若开启 `Auth.DisableMiddleware: true`、`Auth.SSO.Debug: true` 或 `Auth.AllowDemoUserIDFallback: true`，Backend 将直接报错并拒绝启动；
