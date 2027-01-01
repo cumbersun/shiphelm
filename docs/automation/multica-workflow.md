@@ -363,6 +363,7 @@ sequenceDiagram
 | --- | --- | --- |
 | 缺少验收条件、目标环境或需要外部决策 | `blocked` | `task-blocked`；Worker 或 Dispatcher 均须同步切 GitHub 标签并记录缺失信息，不让 Agent 猜测。 |
 | 缺少 `DEPENDS_ON` / `SHARED_LOCKS` 结构化头或格式非法 | 保持未建单 | 保留 `task-todo`（`dispatch.py` Fail-Closed 输出 `hold_missing_header`），等待补齐元数据，不误标 `task-blocked`、绝不猜测为“无前置依赖”。 |
+| 显式标记为“仅因已批准方案前置依赖未满足”的 `task-blocked`（`dispatch.py block-deps <N>`） | 前置未满足时保持 `blocked`；全部依赖满足且通过实时重读校验后自动恢复为 `todo`（`--no-start`） | 必须存在可信 `DEPENDENCY_BLOCK_RECORD: v1` 且精确绑定当前 `BLOCK_EVENT_ID`、现行 `PLAN_SPEC_VERSION`、`DEPENDS_ON` 与 `DEPENDENCY_GATE`（关联 MultiCA 若为 `blocked` 须同步具备匹配记录），且无人工/安全/审验等其他阻塞信号、无活跃 Run；恢复时先切 MultiCA `todo --no-start` 再切 GitHub `task-todo` 并写 `DEPENDENCY_UNBLOCK_RECORD`，后续由正常 `task-todo` 队列决定派发。缺记录、记录过期、方案版本变化或存在其他阻塞时继续保持 `blocked` / `task-blocked` 等待人工。 |
 | Worker 本地构建/测试失败 | `in_progress` | `task-agent-doing`；Worker 自行修复，不计入打回次数，也不标为 `task-failed`。 |
 | Verifier 阶段 A（静态审查）或阶段 B（动态验证）打回（累计 ≤ 3 次） | `in_progress` | `task-agent-doing`；写入违规规则/文件行号/失败命令与复现证据，回派 Worker 修复并重走完整两阶段。 |
 | Verifier 累计打回超过 3 次 | `blocked` | `task-blocked`；停止自动派单，汇总前 3 轮失败根因与最后 `branch`/`SHA`，**转人工介入**。 |
