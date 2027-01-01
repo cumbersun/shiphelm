@@ -74,7 +74,7 @@ services:
       SHIPHELM_GITHUB_FRONTEND_REDIRECT_URL: ${SHIPHELM_GITHUB_FRONTEND_REDIRECT_URL:-}
     ports:
       - "3460:3460"
-      # Inner :9580 默认不映射到宿主机；本机联调如需访问，仅可显式改为 "127.0.0.1:9580:9580"
+      - "127.0.0.1:9580:9580"
     depends_on:
       postgres:
         condition: service_healthy

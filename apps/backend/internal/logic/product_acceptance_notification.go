@@ -100,6 +100,20 @@ func (s acceptanceNotificationSender) Send(ctx context.Context, d productaccepta
 	}
 	return s.client.SendMessageWithUUID(ctx, recipient, recipientType, prepared.MsgType, prepared.Content, d.ID)
 }
+type acceptanceNotificationStore interface {
+	RefreshAlerts(context.Context, productacceptance.AlertScope) (productacceptance.AlertRefreshResult, error)
+	ProcessDelivery(context.Context, string, productacceptance.DeliverySender) (bool, error)
+	ProcessAlertDelivery(context.Context, string, func() (productacceptance.AlertScope, error), productacceptance.AlertSender) (bool, error)
+}
+
+func productAcceptanceNotificationEnabled(c *config.Config) bool {
+	return c != nil && c.ProductAcceptanceReview.Enabled
+}
+
+func larkDMNotificationEnabled(c *config.Config) bool {
+	return c != nil && c.LarkNotify.Enabled && (c.LarkNotify.DMEnabled == nil || *c.LarkNotify.DMEnabled)
+}
+
 func StartProductAcceptanceNotificationWorker(ctx context.Context, s *svc.ServiceContext) {
 	if s == nil || s.DefaultDB == nil {
 		return
@@ -113,56 +127,75 @@ func runProductAcceptanceNotificationWorker(ctx context.Context, s *svc.ServiceC
 	defer ticker.Stop()
 	var lastAlertRefresh time.Time
 	for {
-		if lastAlertRefresh.IsZero() || time.Since(lastAlertRefresh) >= 15*time.Second {
-			scope, err := acceptanceAlertScope(s)
-			if err == nil {
-				var result productacceptance.AlertRefreshResult
-				refreshCtx, cancel := context.WithTimeout(ctx, 30*time.Second)
-				result, err = store.RefreshAlerts(refreshCtx, scope)
-				cancel()
-				if err == nil && result.Unrouted > 0 {
-					logx.WithContext(ctx).Errorf("product acceptance exceptions await an eligible administrator")
-				}
-			}
-			if err != nil {
-				logx.WithContext(ctx).Errorf("product acceptance alert refresh failed error_type=%T", err)
-			} else {
-				lastAlertRefresh = time.Now()
-			}
-		}
-		current := s.ConfPtr()
-		enabled := current.LarkNotify.Enabled && (current.LarkNotify.DMEnabled == nil || *current.LarkNotify.DMEnabled)
-		if enabled && s.UsersModel != nil && s.LarkOpenAPIClient != nil && s.LarkOpenAPIClient.Ready() {
-			sender := acceptanceNotificationSender{users: s.UsersModel, client: s.LarkOpenAPIClient, config: current}
-			for i := 0; i < 20 && ctx.Err() == nil; i++ {
-				handled, err := store.ProcessDelivery(ctx, owner, sender)
-				if err != nil {
-					logx.WithContext(ctx).Errorf("product acceptance notification delivery: %v", err)
-				}
-				if !handled {
-					break
-				}
-			}
-			alertSender := acceptanceAlertSender{users: s.UsersModel, client: s.LarkOpenAPIClient, config: current}
-			for i := 0; i < 20 && ctx.Err() == nil; i++ {
-				handled, err := store.ProcessAlertDelivery(ctx, owner, func() (productacceptance.AlertScope, error) { return acceptanceAlertScope(s) }, alertSender)
-				if err != nil {
-					var failure *productacceptance.AlertProcessError
-					if errors.As(err, &failure) {
-						logx.WithContext(ctx).Errorf("product acceptance alert delivery failed id=%s stage=%s error_type=%T", failure.DeliveryID, failure.Stage, failure.Err)
-					} else {
-						logx.WithContext(ctx).Errorf("product acceptance alert delivery failed error_type=%T", err)
-					}
-				}
-				if !handled {
-					break
-				}
-			}
-		}
+		runProductAcceptanceNotificationStep(ctx, s, store, owner, &lastAlertRefresh, time.Now)
 		select {
 		case <-ctx.Done():
 			return
 		case <-ticker.C:
+		}
+	}
+}
+
+func runProductAcceptanceNotificationStep(ctx context.Context, s *svc.ServiceContext, store acceptanceNotificationStore, owner string, lastAlertRefresh *time.Time, now func() time.Time) {
+	if s == nil || store == nil {
+		return
+	}
+	current := s.ConfPtr()
+	if !productAcceptanceNotificationEnabled(current) {
+		if lastAlertRefresh != nil {
+			*lastAlertRefresh = time.Time{}
+		}
+		return
+	}
+	if lastAlertRefresh == nil || lastAlertRefresh.IsZero() || now().Sub(*lastAlertRefresh) >= 15*time.Second {
+		scope, err := acceptanceAlertScope(s)
+		if err == nil {
+			var result productacceptance.AlertRefreshResult
+			refreshCtx, cancel := context.WithTimeout(ctx, 30*time.Second)
+			result, err = store.RefreshAlerts(refreshCtx, scope)
+			cancel()
+			if err == nil && result.Unrouted > 0 {
+				logx.WithContext(ctx).Errorf("product acceptance exceptions await an eligible administrator")
+			}
+		}
+		if err != nil {
+			logx.WithContext(ctx).Errorf("product acceptance alert refresh failed error_type=%T", err)
+		} else if lastAlertRefresh != nil {
+			*lastAlertRefresh = now()
+		}
+	}
+	current = s.ConfPtr()
+	if !productAcceptanceNotificationEnabled(current) {
+		if lastAlertRefresh != nil {
+			*lastAlertRefresh = time.Time{}
+		}
+		return
+	}
+	if larkDMNotificationEnabled(current) && s.UsersModel != nil && s.LarkOpenAPIClient != nil && s.LarkOpenAPIClient.Ready() {
+		sender := acceptanceNotificationSender{users: s.UsersModel, client: s.LarkOpenAPIClient, config: current}
+		for i := 0; i < 20 && ctx.Err() == nil; i++ {
+			handled, err := store.ProcessDelivery(ctx, owner, sender)
+			if err != nil {
+				logx.WithContext(ctx).Errorf("product acceptance notification delivery: %v", err)
+			}
+			if !handled {
+				break
+			}
+		}
+		alertSender := acceptanceAlertSender{users: s.UsersModel, client: s.LarkOpenAPIClient, config: current}
+		for i := 0; i < 20 && ctx.Err() == nil; i++ {
+			handled, err := store.ProcessAlertDelivery(ctx, owner, func() (productacceptance.AlertScope, error) { return acceptanceAlertScope(s) }, alertSender)
+			if err != nil {
+				var failure *productacceptance.AlertProcessError
+				if errors.As(err, &failure) {
+					logx.WithContext(ctx).Errorf("product acceptance alert delivery failed id=%s stage=%s error_type=%T", failure.DeliveryID, failure.Stage, failure.Err)
+				} else {
+					logx.WithContext(ctx).Errorf("product acceptance alert delivery failed error_type=%T", err)
+				}
+			}
+			if !handled {
+				break
+			}
 		}
 	}
 }
