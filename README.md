@@ -7,14 +7,16 @@ ShipHelm 是一个可自托管的开源 AI 研发协作与任务编排平台，�
 ## 核心能力（v0.1）
 
 - **全栈自托管**：通过 Docker Compose 一键编排 PostgreSQL 16、Redis 7、自动 SQL 迁移、Go 后端与 Nginx Web 工作台；默认开源 Profile 关闭全部企业内部集成，零非预期外部出站。
-- **独立公开认证**：内置基于 Redis 的会话管理，支持按需启用 **GitHub OAuth** 与 **显式本地账号密码登录**（关闭公开自助注册，支持首位平台管理员显式引导）。
+- **独立公开认证**：内置基于 Redis 的会话管理，支持 **GitHub OAuth** 与 **本地账号密码登录**（禁止公开自助注册、无内置默认管理员凭据；Docker Compose 默认开启本地密码登录并由部署者在 `.env` 自行配置首位管理员，直接运行开源 YAML 时默认全部关闭）。
 - **独立 MCP 服务端（`@shiphelm/mcp-server`）**：无需安装本机网关，即可通过个人 `shmcp_` 凭据在 Cursor、Claude Desktop、Claude Code、Codex 中调用 `platform_*` 任务与技能工具。
 - **跨平台 Local Gateway（`shiphelm-gateway`）**：本机常驻 loopback 守护进程（支持 Linux 与 Windows），使用平台受保护凭据存储（Linux Secret Service / Windows DPAPI）安全调度本地 AI 编码 CLI。
 
 ## 快速开始（Docker Compose）
 
 ```bash
-# 1. 复制并编辑环境变量（至少设置 POSTGRES_PASSWORD 与 SHIPHELM_JWT_SECRET）
+# 1. 复制并编辑环境变量（至少设置 POSTGRES_PASSWORD 与 SHIPHELM_JWT_SECRET；
+#    使用 Compose 默认本地密码登录时，在 .env 中成对填写首位管理员凭据；
+#    仅使用 GitHub OAuth 时可显式设置 SHIPHELM_LOCAL_AUTH_ENABLED=false）
 cp .env.example .env
 
 # 2. 一键构建并启动 PostgreSQL、Redis、自动迁移、Backend 与 Web

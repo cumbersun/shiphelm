@@ -2,7 +2,7 @@
 
 本手册面向首次部署 ShipHelm 的外部用户，提供从零开始的完整步骤：使用 Docker Compose 启动全栈服务、配置 GitHub OAuth 或本地登录并初始化首位平台管理员、独立配置 MCP Server，以及在 Linux / Windows 上安装并绑定 Local Gateway。
 
-> **安全边界提示**：默认开源 Profile（[`apps/backend/etc/shiphelm-oss.yaml`](../apps/backend/etc/shiphelm-oss.yaml)）关闭全部企业内部集成与默认登录方式，不产生非预期外部出站。详细安全模型见 [安全与信任边界](security.md) 与 [认证与会话架构](architecture/auth.md)。
+> **安全边界提示**：默认开源 Profile（[`apps/backend/etc/shiphelm-oss.yaml`](../apps/backend/etc/shiphelm-oss.yaml)）关闭全部企业内部集成与默认登录方式，不产生非预期外部出站；通过根 [`docker-compose.yml`](../docker-compose.yml) 启动时，为简化首次部署，默认开启本地账号密码登录（`SHIPHELM_LOCAL_AUTH_ENABLED` 缺省为 `true`），但**不内置任何默认管理员凭据**，也不会自动生成密码，须由部署者在 `.env` 中自行配置首位管理员凭据（仅使用 GitHub OAuth 时可显式设为 `false`）。详细安全模型见 [安全与信任边界](security.md) 与 [认证与会话架构](architecture/auth.md)。
 
 ## 1. 环境要求
 
@@ -59,20 +59,30 @@ Compose 会按依赖顺序自动完成：
 # 1. Backend 存活检查（预期返回 ok / 200）
 curl -fsS http://127.0.0.1:3460/ping
 
-# 2. 探测当前已启用的登录方式（默认全关，绝不返回密钥）
+# 2. 探测当前已启用的登录方式（绝不返回密钥；Compose 默认 local.enabled=true，github/sso 为 false）
 curl -fsS http://127.0.0.1:3460/api/auth/providers
 
 # 3. 检查 Web 前端首页（预期返回 HTTP 200）
 curl -fsSI http://127.0.0.1/ | head -n 5
 ```
 
-此时浏览器访问 `http://127.0.0.1/` 即可打开 ShipHelm 登录页。因默认关闭所有登录方式，请按第 3 节选择一种认证方式启用。
+此时浏览器访问 `http://127.0.0.1/` 即可打开 ShipHelm 登录页。Compose 默认已开启本地账号密码登录，但不会自动创建默认账号，请按第 3 节配置首位管理员凭据或切换为 GitHub OAuth。
 
 ## 3. 配置登录方式与首位平台管理员
 
-ShipHelm **绝不内置默认管理员账号或弱口令**，也不会把空库首个登录用户隐式提权为管理员。你可以通过以下两种方式之一（或同时）启用认证与首位平台管理员（`SYSTEM_ADMIN`）。
+ShipHelm **绝不内置共享默认管理员凭据或弱口令**，也不会自动生成密码、额外提供试用配置，或把空库首个登录用户隐式提权为管理员。你可以通过以下两种方式之一（或同时）启用认证与首位平台管理员（`SYSTEM_ADMIN`）。
 
-> **说明**：根 [`docker-compose.yml`](../docker-compose.yml) 默认不开启登录开关。推荐在仓库根目录创建本地 `docker-compose.override.yml`（不修改跟踪文件）传入显式开关变量，再执行 `docker compose up -d api` 使配置生效。
+### 两种运行方式的默认值与首次部署分支
+
+| 运行方式 | 本地密码登录（`SHIPHELM_LOCAL_AUTH_ENABLED`） | GitHub OAuth / 企业 SSO | 首次部署操作要点 |
+| --- | --- | --- | --- |
+| **Docker Compose（[`docker-compose.yml`](../docker-compose.yml)）** | **默认开启**（缺省注入 `true`） | 默认关闭 | 使用本地密码登录时，只需在 `.env` 成对配置符合校验的首位管理员凭据；若仅使用 GitHub OAuth，可在 `.env` 中显式设置 `SHIPHELM_LOCAL_AUTH_ENABLED=false` 关闭本地登录。 |
+| **直接运行开源 YAML（[`apps/backend/etc/shiphelm-oss.yaml`](../apps/backend/etc/shiphelm-oss.yaml)）** | **默认关闭**（`Auth.Local.Enabled: false`） | 默认关闭 | 使用本地密码登录时，须显式设置 `SHIPHELM_LOCAL_AUTH_ENABLED=true`（或在自定义 YAML 中启用）并提供成对管理员凭据。 |
+
+- **空凭据不引导默认账号**：当 `SHIPHELM_LOCAL_ADMIN_USERNAME` 与 `SHIPHELM_LOCAL_ADMIN_PASSWORD` **均留空**时，启动期**不会**创建任何默认本地账号；若仅填写其中一项，Backend 启动会 fail-closed 拒绝启动。
+- **已部署用户说明**：若库中已存在管理员账号，沿用既有管理员引导与登录规则即可；重复配置同名本地管理员变量会幂等更新该账号的密码与 `SYSTEM_ADMIN` 角色，引导完成后也可清空环境变量，已创建的本地管理员仍可正常登录。
+
+> **提示**：开启 GitHub OAuth 等附加开关时，推荐在仓库根目录创建本地 `docker-compose.override.yml`（不修改跟踪文件）传入环境变量，再执行 `docker compose up -d api` 使配置生效。
 
 ### 方式 A：GitHub OAuth 登录（推荐用于团队自托管）
 
@@ -84,8 +94,9 @@ ShipHelm **绝不内置默认管理员账号或弱口令**，也不会把空库�
    ```bash
    curl -fsS https://api.github.com/users/<你的GitHub用户名> | grep '"id":'
    ```
-3. 在 `.env` 中填入：
+3. 在 `.env` 中填入（若仅使用 GitHub OAuth、不希望开放本地密码登录，可同时显式停用 Compose 的本地登录开关）：
    ```dotenv
+   SHIPHELM_LOCAL_AUTH_ENABLED=false
    SHIPHELM_GITHUB_CLIENT_ID=<你的Client ID>
    SHIPHELM_GITHUB_CLIENT_SECRET=<你的Client Secret>
    SHIPHELM_GITHUB_REDIRECT_URL=https://<你的域名>/api/auth/github/callback
@@ -99,32 +110,30 @@ ShipHelm **绝不内置默认管理员账号或弱口令**，也不会把空库�
        environment:
          SHIPHELM_GITHUB_OAUTH_ENABLED: "true"
    ```
-5. 重启 `api` 并验证 `/api/auth/providers` 中 `"github":{"enabled":true,...}`：
+5. 重启 `api` 并验证 `/api/auth/providers` 中 `"github":{"enabled":true,...}`（若已显式设置 `SHIPHELM_LOCAL_AUTH_ENABLED=false`，`"local":{"enabled":false}` 且 `POST /api/auth/login/local` 返回 `403`）：
    ```bash
    docker compose up -d api
    curl -fsS http://127.0.0.1:3460/api/auth/providers
    ```
 6. 在浏览器打开 ShipHelm 登录页，点击 **使用 GitHub 登录** 完成授权。当登录用户的 GitHub 数字 ID 匹配 `SHIPHELM_BOOTSTRAP_ADMIN_GITHUB_ID` 时，系统自动幂等授予 `SYSTEM_ADMIN` 角色。
 
-### 方式 B：显式本地账号密码登录（适用于纯内网 / 无 GitHub 环境）
+### 方式 B：本地账号密码登录（适用于纯内网 / 无 GitHub 环境）
 
-本地登录默认关闭且**严禁公开自助注册**。启用时需同时设置 `SHIPHELM_LOCAL_AUTH_ENABLED=true` 以及成对的首位管理员凭据：
+本地登录**严禁公开自助注册**，也不提供共享默认账号或自动生成密码。使用根 Docker Compose 启动时，本地登录开关默认已开启（`SHIPHELM_LOCAL_AUTH_ENABLED` 缺省为 `true`）；直接运行 [`apps/backend/etc/shiphelm-oss.yaml`](../apps/backend/etc/shiphelm-oss.yaml) 时默认关闭，须显式设置 `SHIPHELM_LOCAL_AUTH_ENABLED=true`。
+
+启用首位本地管理员须成对配置满足以下校验规则的凭据（两项均留空时不会创建默认账号）：
 
 - **用户名规则**：3–64 位，仅允许 `[a-z0-9._@-]`；
 - **密码规则**：12–72 字节，至少包含两类字符（小写字母 / 大写字母 / 数字 / 符号），且不得与用户名相同（不满足时 Backend 启动期 fail-closed 拒绝启动）。
 
-1. 在 `.env` 中填入：
+1. 在 `.env` 中填入你自行设定的首位管理员用户名与强密码：
    ```dotenv
-   SHIPHELM_LOCAL_ADMIN_USERNAME=admin
+   SHIPHELM_LOCAL_ADMIN_USERNAME=<你的管理员用户名>
    SHIPHELM_LOCAL_ADMIN_PASSWORD=<12位以上高强度随机密码>
    ```
-2. 在仓库根目录创建 `docker-compose.override.yml` 显式开启本地登录开关：
-   ```yaml
-   services:
-     api:
-       environment:
-         SHIPHELM_LOCAL_AUTH_ENABLED: "true"
-   ```
+2. 按运行方式确认开关：
+   - **Docker Compose**：根 `docker-compose.yml` 缺省已将 `SHIPHELM_LOCAL_AUTH_ENABLED` 设为 `true`，无需额外编写 `docker-compose.override.yml`，直接重启 `api` 即可；
+   - **直接运行开源 YAML**：须在启动 Backend 进程前显式导出 `SHIPHELM_LOCAL_AUTH_ENABLED=true`（或在自定义 YAML 中将 `Auth.Local.Enabled` 设为 `true`）。
 3. 重启 `api` 并验证 `/api/auth/providers` 中 `"local":{"enabled":true}`：
    ```bash
    docker compose up -d api
