@@ -270,6 +270,7 @@ def evaluate_pr(
         "gh_issue_number": int(gh_issue["number"]) if gh_issue and gh_issue.get("number") is not None else None,
         "mc_issue_id": str(mc_issue["id"]) if mc_issue and mc_issue.get("id") else None,
         "mc_identifier": str(mc_issue.get("identifier") or "") if mc_issue else None,
+        "mc_updated_at": str(mc_issue.get("updated_at") or "") if mc_issue else "",
         "issue_labels": sorted(issue_labels),
         "pr": pr,
     }
@@ -604,7 +605,34 @@ def process_pending_dispatch(
                 continue
             entry["comment_posted"] = True
             save_state(state_path, state)
-        ready_by_repo.setdefault(ent_repo, []).append(key)
+        mc_id = str(entry.get("mc_issue_id") or "")
+        if mc_id and not entry.get("mc_sync_complete"):
+            try:
+                issue = multica_json(["issue", "get", mc_id, "--compact"])
+                if not isinstance(issue, dict) or not issue.get("status"):
+                    raise RuntimeError("invalid MultiCA issue response")
+                status = str(issue["status"])
+                if status == "in_review":
+                    original_updated = str(entry.get("mc_updated_at") or "")
+                    if not original_updated or str(issue.get("updated_at") or "") != original_updated:
+                        raise RuntimeError("MultiCA issue changed since merge gate; manual review required")
+                    runs = multica_json(["issue", "runs", mc_id, "--active"])
+                    if not isinstance(runs, list):
+                        raise RuntimeError("invalid active runs response")
+                    if runs:
+                        raise RuntimeError("MultiCA issue has active runs")
+                    _run_checked(["multica", "issue", "status", mc_id, "done", "--no-start"])
+                # Do not overwrite a later human or workflow transition.
+                entry["mc_sync_complete"] = True
+                save_state(state_path, state)
+            except Exception as exc:
+                print(f"pending {key}: MultiCA sync incomplete ({exc}); retain pending", file=sys.stderr)
+        if not entry.get("dispatch_complete"):
+            ready_by_repo.setdefault(ent_repo, []).append(key)
+        elif not mc_id or entry.get("mc_sync_complete"):
+            pending.pop(key, None)
+            completed.append(key)
+            save_state(state_path, state)
 
     for ent_repo, keys in sorted(ready_by_repo.items()):
         ok, detail = run_dispatch_apply(ent_repo, project)
@@ -616,8 +644,11 @@ def process_pending_dispatch(
             save_state(state_path, state)
             continue
         for key in keys:
-            pending.pop(key, None)
-            completed.append(key)
+            entry = pending[key]
+            entry["dispatch_complete"] = True
+            if not entry.get("mc_issue_id") or entry.get("mc_sync_complete"):
+                pending.pop(key, None)
+                completed.append(key)
         save_state(state_path, state)
 
     return completed
@@ -801,6 +832,8 @@ def handle_merge(
         "repo": repo,
         "pr": pr_num,
         "sha": sha,
+        "mc_issue_id": str(ev.get("mc_issue_id") or ""),
+        "mc_updated_at": str(ev.get("mc_updated_at") or ""),
         "merged": False,
         "comment_posted": False,
         "created_at": to_iso(utc_now()),
