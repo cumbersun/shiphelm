@@ -50,8 +50,8 @@ docker compose up --build -d
 Compose 会按依赖顺序自动完成：
 1. 启动 `postgres`（PostgreSQL 16）与 `redis`（Redis 7）；
 2. 运行一次性 `migrate` 服务执行公开有序 SQL 迁移（`scripts/sql/shiphelm/migrate.py`）；
-3. 启动 `api`（Backend Outer `:3460`；Inner `:9580` 仅容器内网可达，默认不暴露宿主机）；
-4. 启动 `web`（Nginx `:80`，自动将 `/api/` 与 `/api/realtime/` 反向代理至 `api:3460`）。
+3. 启动 `api`（Backend Outer `:3460`；Inner `:9580` 仅监听 `api` 容器自身 loopback `127.0.0.1:9580`，默认**不**向宿主机或公网发布端口）；
+4. 启动 `web`（Nginx `:80`，仅将 `/api/` 与 `/api/realtime/` 反向代理至 `api:3460`，绝不转发 `/internal/`）。
 
 等待服务就绪后执行健康检查：
 
@@ -138,19 +138,40 @@ ShipHelm **绝不内置默认管理员账号或弱口令**，也不会把空库�
 
 AI IDE 或命令行智能体（Cursor、Claude Desktop、Claude Code、Codex）可通过标准 stdio MCP 协议直接调用 ShipHelm 任务与技能工具，**无需安装 Local Gateway**。
 
-### 4.1 开放本机或受控内网的 Backend Inner `:9580`
+### 4.1 显式启用同机受控 Inner 入口（`127.0.0.1:9580`）
 
-MCP Server 请求 Backend Inner `:9580` 的 `/internal/v1/tasks/*` 与 `/internal/v1/skills/:skill_id/content` 接口，且强制校验独立 `Authorization: Bearer shmcp_...` 凭据。
+> **适用拓扑与限制（v0.1）**：本节仅支持**同机部署**（Docker 宿主机与你的 IDE MCP 客户端 / Local Gateway 运行在**同一台机器**上）。文中的 `127.0.0.1` / `localhost` 均指 **Docker 宿主机本机**。异机接入与团队内网远程反代不属于本指南当前已支持范围，请勿通过公网或修改 `apps/frontend/nginx.conf` 暴露 Inner。
 
-- **本机使用**：在 `docker-compose.override.yml` 中仅绑定 loopback（**严禁写成 `0.0.0.0:9580:9580` 暴露到公网**）：
-  ```yaml
-  services:
-    api:
-      ports:
-        - "127.0.0.1:9580:9580"
-  ```
-  执行 `docker compose up -d api` 生效。
-- **团队内网使用**：通过 TLS 反向代理仅转发上述四条 `/internal/v1/*` 路径，并限制内网访问来源。
+公开镜像默认使用 [`apps/backend/etc/shiphelm-oss.yaml`](../apps/backend/etc/shiphelm-oss.yaml)，其 Backend Inner 仅监听 **`api` 容器自身**的 `127.0.0.1:9580`。因此**不能**仅在 `api` 上追加 `"127.0.0.1:9580:9580"` 宿主机端口映射（Docker 端口转发会落到容器 `eth0`，无法到达容器内 loopback）。
+
+仓库提供了显式同机接入叠加配置 [`deploy/local-inner/docker-compose.yml`](../deploy/local-inner/docker-compose.yml) 与白名单代理 [`deploy/local-inner/nginx.conf`](../deploy/local-inner/nginx.conf)：
+- `inner-proxy`（`nginx:1.28-alpine`）以 `network_mode: "service:api"` 与 `api` 共享网络命名空间，在容器内 `19580` 端口监听并转发至同命名空间的 `http://127.0.0.1:9580`；
+- 宿主机仅绑定 `127.0.0.1:9580 -> 19580`（不监听任何非 loopback 网卡），并拒绝非 loopback `Host` 请求（包括容器内网直连 `api:19580`）；
+- 白名单代理**仅放行**以下 8 条路由及对应 HTTP 方法，其余所有内部管理/迁移/巡检/回调接口一律返回 `403`：
+  - MCP 四条工具路由（强制校验独立 `Authorization: Bearer shmcp_...`）：`GET /internal/v1/tasks/:task_id`、`POST /internal/v1/tasks/:task_id/status`、`POST /internal/v1/tasks/:task_id/result`、`GET /internal/v1/skills/:skill_id/content`；
+  - Local Gateway 必需路由（强制校验一次性绑定票据或持久设备凭据）：`POST /internal/v1/local-gateways/bind`、`GET /internal/v1/local-gateways/ws`、`GET /internal/v1/gateway/config`、`GET /internal/v1/gateway/version/latest`。
+
+**启用同机受控 Inner 入口**（在仓库根目录执行）：
+
+```bash
+docker compose -f docker-compose.yml -f deploy/local-inner/docker-compose.yml up -d
+```
+
+**关闭并恢复默认隔离状态**（移除 `inner-proxy` 并重建 `api` 以撤回宿主机 `127.0.0.1:9580` 映射）：
+
+```bash
+docker compose -f docker-compose.yml -f deploy/local-inner/docker-compose.yml stop inner-proxy \
+  && docker compose -f docker-compose.yml -f deploy/local-inner/docker-compose.yml rm -f inner-proxy \
+  && docker compose up -d --force-recreate api
+```
+
+如需静态核对默认隔离与叠加配置是否合规，可在仓库根目录执行：
+
+```bash
+python3 deploy/local-inner/check-compose.py
+```
+
+> **凭据边界提醒**：Web 会话 Cookie 仅用于 Outer `:3460`（Web 浏览器）；MCP 个人凭据（`shmcp_`）仅用于上述四条 MCP 工具路由；Gateway 一次性绑定票据（10 分钟单次消费）、Gateway 持久设备凭据与本机 loopback `SharedSecret` 各自独立，严禁混用或明文提交到仓库。
 
 ### 4.2 在 Web 中签发个人 MCP Token（`shmcp_`）
 
@@ -159,6 +180,8 @@ MCP Server 请求 Backend Inner `:9580` 的 `/internal/v1/tasks/*` 与 `/interna
 3. 弹窗仅展示一次完整明文（前缀 `shmcp_...`），请妥善保存。如发生泄露，可随时在页面执行 **轮换** 或 **撤销**，旧 Token 立即失效（返回 `401`）。
 
 ### 4.3 配置本地 AI 客户端
+
+> **注意**：`apps/mcp-server` 客户端内置回退地址为 `http://127.0.0.1:9090`，因此**必须显式设置** `BACKEND_URL="http://127.0.0.1:9580"`（Web 页面的客户端预设模板已默认填充 `http://127.0.0.1:9580`）。
 
 以 Cursor（`~/.cursor/mcp.json` 或 Windows `%APPDATA%\Cursor\mcp.json`）为例：
 
@@ -181,7 +204,7 @@ Claude Code、Claude Desktop 与 Codex 的完整配置片段及工具说明见 [
 
 ## 5. 安装并绑定 Local Gateway（Linux & Windows）
 
-如需从 ShipHelm Web 直接调度本机 AI 编码 CLI（如 Claude Code / Codex）并实时回传执行流，需在本机安装并绑定 `shiphelm-gateway`。
+如需从 ShipHelm Web 直接调度本机 AI 编码 CLI（如 Claude Code / Codex）并实时回传执行流，需在与 Docker 宿主机**同一台机器**上安装并绑定 `shiphelm-gateway`（先按 [4.1 节](#41-显式启用同机受控-inner-入口1270019580) 启用同机受控 Inner 入口）。
 
 ### 5.1 获取二进制与校验完整性
 
@@ -222,9 +245,9 @@ New-Item -ItemType Directory -Force -Path $dir | Out-Null
 参考公开示例 [`apps/local-gateway/etc/gateway.example.yaml`](../apps/local-gateway/etc/gateway.example.yaml)，复制为 `~/.shiphelm-gateway/config.yaml`（Windows 为 `%USERPROFILE%\.shiphelm-gateway\config.yaml`）并显式填写：
 
 - `Host: 127.0.0.1`（强制仅监听 loopback）
-- `BackendURL`：指向你的 ShipHelm Backend Inner 地址（如 `http://127.0.0.1:9580`）
+- `BackendURL`：指向同机受控 Inner 入口 `http://127.0.0.1:9580`（仅当已按 4.1 节启用 `deploy/local-inner/docker-compose.yml` 时可达）
 - `SharedSecret`：高强度随机字符串（也可通过环境变量 `SHIPHELM_SHARED_SECRET` 注入，缺失时启动 fail-closed 拒绝启动）
-- `AllowedOrigins` / `ConversationAllowedOrigins`：精确填写你的 Web 访问源（如 `http://127.0.0.1` 或 `https://shiphelm.example.com`，**严禁使用 `*`**）
+- `AllowedOrigins` / `ConversationAllowedOrigins`：精确填写你在浏览器打开 ShipHelm Web 的 Origin（含 `scheme + host + port`，**严禁使用 `*`**）。默认 Docker Compose 的 `web` 服务监听宿主机 `80` 端口，因此请按实际访问地址填写 `http://127.0.0.1` 与/或 `http://localhost`（若修改了 `web` 映射端口或前端开发模式 `:5173`，须填写对应精确 Origin）
 
 ### 5.4 使用一次性票据绑定设备
 
@@ -252,7 +275,7 @@ shiphelm-gateway.exe status
 
 - [ ] 已为 `POSTGRES_PASSWORD` 与 `SHIPHELM_JWT_SECRET` 设置高强度随机密钥，且 `.env` 权限受限（`chmod 600 .env`）并排除在版本控制之外；
 - [ ] 前端通过 HTTPS 反向代理对外提供服务，`Auth.CookieSecure` 保持为 `true`；
-- [ ] Backend Inner `:9580` **未暴露至公网**，仅对本机 loopback 或受控内网开放必要路径；
+- [ ] Backend Inner `:9580` **未在默认 Compose 发布且未暴露至公网**；同机联调仅通过 `deploy/local-inner/docker-compose.yml` 显式启用，并通过 `127.0.0.1:9580` 白名单代理限制路由与 Host；
 - [ ] Local Gateway 严格监听 `127.0.0.1`，配置了强 `SharedSecret` 与精确 `AllowedOrigins` 白名单；
 - [ ] 已为 PostgreSQL 卷（`postgres_data`）配置定期备份与恢复演练；
 - [ ] 如发现安全隐患，按 [SECURITY.md](../SECURITY.md) 通过私密通道披露。

@@ -52,7 +52,7 @@
 - Backend 与 Frontend 公开认证闭环（GitHub OAuth、显式本地登录开关、首位平台管理员显式引导与开源 Profile 默认关闭 `/api/auth/login/sso`）已由 `S1-4` / `S1-5` / `S2-5` 落地；端到端冷启动验收归属 `S4-3`。
 - Backend 侧独立 MCP 个人凭据签发/轮换/撤销与 Inner 四项路由鉴权隔离（`S3-1`）、MCP Server 客户端独立凭据头与 fail-closed 校验（`S3-2`）以及 Frontend 个人凭据管理页（`S3-6`）均已落地；端到端撤销验收归属 `S4-3`。
 - Backend 侧 Gateway 跨平台绑定与即时断连（`S3-3`）、Gateway 企业默认地址清理与 loopback `SharedSecret` fail-closed（`S3-4`）、Local Gateway Linux/Windows 原生受保护凭据存储与撤销断连停机（`S3-5`）、Frontend 跨平台设备管理页（`S3-6`）及公开构建发行脚本（`S3-7`）均已落地；Linux/Windows 实机绑定、凭据保护与撤销重连验收归属 `S4-3`。
-- 根 Compose 已不再映射 Inner `:9580` 到宿主机（仅容器内网可达），密钥改由 `.env` 显式提供；面向公网部署前仍须按 [自托管部署指南](self-hosting.md) 配置 HTTPS 反向代理与网络隔离。
+- 根 Compose 默认不再映射 Inner `:9580` 到宿主机（`api` 容器内 Inner 仅监听容器自身 `127.0.0.1:9580`），密钥改由 `.env` 显式提供；同机接入 MCP / Local Gateway 时须显式叠加 [`deploy/local-inner/docker-compose.yml`](../deploy/local-inner/docker-compose.yml)（通过共享 `api` 网络命名空间的白名单 Nginx sidecar 仅在宿主机 `127.0.0.1:9580` 放行 4 条 MCP 工具路由与 4 条 Gateway 必需路由，拒绝非 loopback `Host` 与其余内部接口）；面向公网部署前仍须按 [自托管部署指南](self-hosting.md) 配置 HTTPS 反向代理与网络隔离。
 - Backend Dockerfile（`golang:1.24-alpine` / `alpine:3.21`）与 Frontend Dockerfile（`node:22-alpine` / `nginx:1.28-alpine`，且 `apps/frontend/nginx.conf` 已移除 `/internal/` Inner 代理及旧 Console/企业路径、反代上游收口至 `api:3460`）均已公开化；其余未随 v0.1 启用的可选应用（如 `event-consumer` 等）Dockerfile 仍留待后续分批脱敏处理。
 
 修复认证、权限、Gateway loopback、MCP 凭据或默认出站行为时，按根及模块 `AGENTS.md` 的安全门禁补回归验证。安全漏洞请通过 [SECURITY.md](../SECURITY.md) 中声明的私密披露入口报告。
