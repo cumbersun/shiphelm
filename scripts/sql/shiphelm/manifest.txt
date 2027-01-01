@@ -19,3 +19,4 @@
 018 scripts/sql/shiphelm/migrations/018_console_announcements.sql
 019 scripts/sql/shiphelm/migrations/019_project_status_constraint.sql
 020 scripts/sql/shiphelm/migrations/020_role_pmo.sql
+021 scripts/sql/shiphelm/migrations/021_bug_business.sql
