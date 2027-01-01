@@ -79,7 +79,7 @@ description: >-
 2. **生效授权范围明确**：明确列出「允许修改文件/目录（含需同步更新的 `docs/`）」、「涉及高竞争共享文件（无则填无）」与「严禁触碰范围」——该清单将直接作为 Worker 与 Verifier 的生效授权边界；
 3. **基线/CI 前提预检结论**：必须列出最新 `main` 上的基线验证命令与结果、预存失败（如有）、CI 门禁适配结论及前置修复卡。涉及公开候选或安全/卫生门禁时，按第 2 步补齐验收对象、证据状态和问题归属；不得把无关预存失败写成 Worker 在本卡内的修复或验收义务；
 4. **WBS 任务分解完整**：按 `文档编写/更新（按类型）` → `编码与实现` → `自检与回归验证` 清晰拆解，给出精确源码入口与验证命令（Go 测试必须注明 `GOMAXPROCS=2 go test -p 1`，前端可见交互注明真实浏览器 Playwright 验证而非 JSDOM 渲染单测）；自检验证须区分“开工前基线复检/预存失败”与“实现后新增改动验证/无新增回归”；
-5. **验收场景清晰**：写清可供人类复核的正常路径、边界/异常路径与安全负例；
+5. **单列验收要点（必填）**：保留模板的 `## 4. 验收要点`，写清正常路径、边界/异常路径与安全负例的可复核结果。不要将本节并入「WBS 与验收」等只有「验收」字样的标题；Dispatcher 的 `acceptance` 检查不识别该简称。
 6. **不写死过细实现**：聚焦模块边界、接口契约与可验证退出条件，留出 Worker 接单后 review 与局部细化的空间。
 
 ### 第 5 步：确认与发布 Comment
@@ -91,7 +91,35 @@ description: >-
    rm -f /tmp/plan-spec-issue-<N>.md
    ```
 3. 核验评论已成功发布（`gh -R cumbersun/shiphelm issue view <N> --comments`），确认包含完整 6 行机器可读头（置于首个 `#` 标题之前、无代码块包裹）与 `基线/CI 前提预检` 结论，且 `git status -s` 无任何本地污染。
-4. 提示用户复核评论内容并决定是否贴 `task-todo`：
-   - 核对正式验收和局部证据的范围，确认每项已知阻塞均有归属，且须先解决的范围外问题已写入精确依赖。
-   - 若本卡自身方案未澄清、或存在尚未拆出前置修复卡的基线/CI 阻塞 → **暂不贴 `task-todo`**；
-   - 若本卡澄清完备且无未拆卡阻塞（即使 `DEPENDS_ON` 引用了已建好的前置卡 `#<M>`）→ 经用户明确确认后，可执行 `gh -R cumbersun/shiphelm issue edit <N> --add-label task-todo` 进入排队（由 `dispatch.py` 在前置 PR 合入 `main` 后自动解锁），并可运行只读 `python3 scripts/shiphelm/dispatch.py plan --json` 核验该 Issue 未命中 `hold_missing_header` 或 `cycle_detected`。
+4. **派单质量门禁预检（必做）**。方案发布并回读后，按以下命令使用仓库 Dispatcher 的实际检查函数。贴 `task-todo` 前重新检查，每个目标 Issue 都须通过。批量操作时先预检全部目标。此检查直接读取指定 Issue，无需先加标签，不写 GitHub 或 MultiCA 状态。
+
+   ```bash
+   python3 -B - 141 142 <<'PY'
+   import json
+   import os
+   import subprocess
+   import sys
+
+   sys.path.insert(0, "scripts/shiphelm")
+   from dispatch import check_quality_gate
+
+   if len(sys.argv) < 2:
+       raise SystemExit("Provide at least one Issue number")
+   gh = os.environ.get("MULTICA_GH_PATH") or "gh"
+   failed = False
+   for number in sys.argv[1:]:
+       raw = subprocess.check_output(
+           [gh, "-R", "cumbersun/shiphelm", "issue", "view", number,
+            "--json", "body,comments"],
+           text=True,
+       )
+       missing = check_quality_gate(json.loads(raw))
+       print(f"#{number}: " + (f"missing {', '.join(missing)}" if missing else "PASS"))
+       failed |= bool(missing)
+   sys.exit(1 if failed else 0)
+   PY
+   ```
+
+   从仓库根执行，将示例参数替换为真实编号。质量门禁合并检查 Issue 正文和最新 `PLAN_SPEC` 评论中的 `goal`、`scope`、`acceptance`；规范的评论可以满足检查。发现缺项时补齐实质内容后复跑。查询、脚本或格式校验失败时暂停贴标，报告具体原因。仅运行 `dispatch.py plan --json` 无法预检尚未贴标的目标，也可能只显示前置依赖未满足而尚未到达质量门禁。
+
+5. 用户确认后再贴 `task-todo`。确认完整方案头、授权范围和前置依赖有效，无未处理的方案或基线阻塞，且第 4 步对每张目标均通过。已建卡且有明确编号的前置可以保留，Dispatcher 会按依赖门槛等待。贴标后可运行只读 `python3 scripts/shiphelm/dispatch.py plan --json` 核对队列状态，关注 `hold_missing_header`、`cycle_detected`、`need_quality_gate_block` 与 `waiting_deps`。
