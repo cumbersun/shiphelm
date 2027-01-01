@@ -16,7 +16,10 @@ import (
 
 const schedulingJobsTable = "requirement_scheduling_backfill_jobs"
 
-var ErrSchedulingJobConflict = errors.New("补全任务已在执行，或幂等键已用于另一请求")
+var (
+	ErrSchedulingJobConflict      = errors.New("补全任务已在执行，或幂等键已用于另一请求")
+	ErrSchedulingBackfillDisabled = errors.New("开源自托管默认配置下历史排期回填功能已停用")
+)
 
 type SchedulingJob struct {
 	Applied     int             `json:"applied" gorm:"-"`
@@ -47,6 +50,9 @@ func (j *SchedulingJob) setCounts() {
 }
 
 func (l *LifecycleAPILogic) SchedulingJob(id string) (SchedulingJob, error) {
+	if !l.svcCtx.Conf().SchedulingBackfillEnabled() {
+		return SchedulingJob{}, ErrSchedulingBackfillDisabled
+	}
 	var j SchedulingJob
 	err := l.svcCtx.DefaultDB.WithContext(l.ctx).Table(schedulingJobsTable).Where("id=?", id).Take(&j).Error
 	j.setCounts()
@@ -54,6 +60,9 @@ func (l *LifecycleAPILogic) SchedulingJob(id string) (SchedulingJob, error) {
 }
 
 func (l *LifecycleAPILogic) CreateSchedulingJob(mode, key, user string) (SchedulingJob, error) {
+	if !l.svcCtx.Conf().SchedulingBackfillEnabled() {
+		return SchedulingJob{}, ErrSchedulingBackfillDisabled
+	}
 	var j SchedulingJob
 	db := l.svcCtx.DefaultDB.WithContext(l.ctx)
 	err := db.Transaction(func(tx *gorm.DB) error {
@@ -79,6 +88,9 @@ func (l *LifecycleAPILogic) CreateSchedulingJob(mode, key, user string) (Schedul
 // Each claim covers exactly one requirement and its cursor update. Releasing
 // the job row lock on process failure rolls back both, including activity writes.
 func (l *LifecycleAPILogic) stepSchedulingJob() (bool, error) {
+	if !l.svcCtx.Conf().SchedulingBackfillEnabled() {
+		return false, nil
+	}
 	worked := false
 	err := l.withAtomicModelTransaction(func(tx *LifecycleAPILogic) error {
 		db := tx.svcCtx.DefaultDB.WithContext(tx.ctx)
@@ -127,7 +139,7 @@ func (l *LifecycleAPILogic) stepSchedulingJob() (bool, error) {
 }
 
 func StartSchedulingBackfillWorker(ctx context.Context, sc *svc.ServiceContext) {
-	if sc == nil || sc.DefaultDB == nil {
+	if sc == nil || sc.DefaultDB == nil || !sc.Conf().SchedulingBackfillEnabled() {
 		return
 	}
 	go func() {
