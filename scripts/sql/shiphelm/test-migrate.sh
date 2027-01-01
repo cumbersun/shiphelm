@@ -60,6 +60,32 @@ expect_sql_error() {
   fi
 }
 
+expect_reconcile_fail() {
+  local dbname=$1 expected=$2 status=0
+  python3 "$directory/check-schema-reconciliation.py" --docker-container "$container" --database "$dbname" \
+    > "$streams/reconcile_neg.log" 2>&1 || status=$?
+  if [[ "$status" == 0 ]] || ! grep -Fq "$expected" "$streams/reconcile_neg.log"; then
+    cat "$streams/reconcile_neg.log" >&2
+    echo "Expected schema reconciliation failure containing: $expected (exit=$status)" >&2
+    exit 1
+  fi
+}
+
+mapfile -t retained_announcement_tables < <(python3 - "$directory/check-schema-reconciliation.py" <<'PY'
+import runpy
+import sys
+
+mod = runpy.run_path(sys.argv[1])
+for tbl in sorted(mod["RETAINED_ANNOUNCEMENT_TABLES"]):
+    print(tbl)
+PY
+)
+
+if (( ${#retained_announcement_tables[@]} != 4 )); then
+  echo "Expected 4 retained announcement tables, got ${#retained_announcement_tables[@]}" >&2
+  exit 1
+fi
+
 # 1. Full migration on empty PG16 + concurrent startup + idempotent rerun
 python3 "$directory/migrate.py" > "$streams/manifest.sql"
 migrate &
@@ -94,37 +120,39 @@ core_tables=(
   webhook_subscriptions webhook_events webhook_deliveries webhook_delivery_attempts webhook_fanout_offsets
 )
 
-for tbl in "${core_tables[@]}"; do
+for tbl in "${core_tables[@]}" "${retained_announcement_tables[@]}"; do
   found=$(psql_test -Atc "SELECT to_regclass('public.${tbl}')")
   if [[ "$found" != "$tbl" ]]; then
-    echo "Missing expected core table: public.${tbl}" >&2
+    echo "Missing expected core/announcement table: public.${tbl}" >&2
     exit 1
   fi
 done
 
-excluded_count=$(psql_test -Atc "
-  SELECT count(*)
-  FROM pg_tables
-  WHERE schemaname = 'public'
-    AND (
-      tablename LIKE 'competitor_monitor%'
-      OR tablename LIKE 'cosignal%'
-      OR tablename LIKE 'console_%'
-      OR tablename LIKE 'lark_%'
-      OR tablename LIKE 'product_acceptance_%'
-      OR tablename IN (
-        'bug_progress_abee_outbox',
-        'task_progress_abee_outbox',
-        'requirement_translation_orders',
-        'nimbus_release_orders',
-        'knowledge_source_mappings'
-      )
-    )
-")
-test "$excluded_count" = 0
-
 # 2b. Full Backend Go schema reconciliation against fresh PG16
+# (Single source of truth for retained v0.1 tables and excluded Group-A/B/console_* policy)
 python3 "$directory/check-schema-reconciliation.py" --docker-container "$container" --database postgres
+
+# 2c. Negative schema reconciliation checks on a disposable copy of the migrated DB
+psql_test -qc "CREATE DATABASE shiphelm_reconcile_neg_test TEMPLATE postgres;"
+
+# Missing required announcement table must fail reconciliation
+psql_db shiphelm_reconcile_neg_test -qc "DROP TABLE public.console_announcement_operations;"
+expect_reconcile_fail shiphelm_reconcile_neg_test "console_announcement_operations"
+
+# Restoring migration 018 brings the disposable DB back to a valid state
+psql_db shiphelm_reconcile_neg_test -q < "$directory/migrations/018_console_announcements.sql"
+python3 "$directory/check-schema-reconciliation.py" --docker-container "$container" --database shiphelm_reconcile_neg_test
+
+# Non-announcement console_* table must still be rejected as forbidden
+psql_db shiphelm_reconcile_neg_test -qc "CREATE TABLE public.console_members (id integer);"
+expect_reconcile_fail shiphelm_reconcile_neg_test "console_members"
+psql_db shiphelm_reconcile_neg_test -qc "DROP TABLE public.console_members;"
+
+# Other excluded Group-A/B prefix & exact tables must still be rejected as forbidden
+psql_db shiphelm_reconcile_neg_test -qc "CREATE TABLE public.lark_forbidden_probe (id integer); CREATE TABLE public.nimbus_release_orders (id integer);"
+expect_reconcile_fail shiphelm_reconcile_neg_test "lark_forbidden_probe"
+expect_reconcile_fail shiphelm_reconcile_neg_test "nimbus_release_orders"
+psql_test -qc "DROP DATABASE shiphelm_reconcile_neg_test;"
 
 # 3. Incremental upgrade tests: 001~010 -> latest and 001~012 -> latest
 psql_test -qc "CREATE DATABASE shiphelm_upgrade_test;"
@@ -168,6 +196,31 @@ psql_db shiphelm_upgrade_012_test -q < "$streams/manifest.sql"
 test "$(psql_db shiphelm_upgrade_012_test -Atc 'SELECT count(*) FROM shiphelm_schema_migrations')" = "$manifest_count"
 python3 "$directory/check-schema-reconciliation.py" --docker-container "$container" --database shiphelm_upgrade_012_test
 
+# 3b. Incremental upgrade test: 001~017 (pre-018) -> latest verifying all 4 announcement tables
+psql_test -qc "CREATE DATABASE shiphelm_upgrade_017_test;"
+python3 - "$directory/migrate.py" > "$streams/legacy_017.sql" <<'PY'
+import runpy
+import sys
+
+runner = runpy.run_path(sys.argv[1])
+migrations = runner["load_migrations"](runner["DIRECTORY"] / "manifest.txt")[:17]
+print(runner["render"](migrations))
+PY
+
+psql_db shiphelm_upgrade_017_test -q < "$streams/legacy_017.sql"
+test "$(psql_db shiphelm_upgrade_017_test -Atc 'SELECT count(*) FROM shiphelm_schema_migrations')" = 17
+for tbl in "${retained_announcement_tables[@]}"; do
+  test -z "$(psql_db shiphelm_upgrade_017_test -Atc "SELECT to_regclass('public.${tbl}')")"
+done
+
+psql_db shiphelm_upgrade_017_test -q < "$streams/manifest.sql"
+psql_db shiphelm_upgrade_017_test -q < "$streams/manifest.sql"
+test "$(psql_db shiphelm_upgrade_017_test -Atc 'SELECT count(*) FROM shiphelm_schema_migrations')" = "$manifest_count"
+for tbl in "${retained_announcement_tables[@]}"; do
+  test "$(psql_db shiphelm_upgrade_017_test -Atc "SELECT to_regclass('public.${tbl}')")" = "$tbl"
+done
+python3 "$directory/check-schema-reconciliation.py" --docker-container "$container" --database shiphelm_upgrade_017_test
+
 # 4. Transaction rollback, ledger gap detection, and checksum tamper rejection
 python3 - "$directory/migrate.py" > "$streams/failure.sql" <<'PY'
 import runpy
@@ -210,6 +263,30 @@ INSERT INTO public.agent_api_credentials (user_id, name, secret_hash, secret_pre
 VALUES ('34907265-da6d-48c2-9b54-100000000001', 'smoke-mcp-key', 'sha256-dummy', 'sh_smoke');
 INSERT INTO public.local_gateway_devices (id, user_id, device_name, platform, arch, device_token_hash)
 VALUES ('34907265-da6d-48c2-9b54-100000000002', '34907265-da6d-48c2-9b54-100000000001', 'Smoke Linux', 'linux', 'amd64', E'\\xdeadbeef');
+INSERT INTO public.console_announcements (
+  id, title, type, summary, body, audience_mode, recipient_ids,
+  banner_enabled, banner_text, banner_expires_at, status, version,
+  source_version, content_revision, recipient_count,
+  created_by, updated_by, created_at, updated_at, published_at
+) VALUES (
+  '34907265-da6d-48c2-9b54-100000000003', 'Smoke Release', 'release',
+  'Smoke summary', 'Smoke body', 'all', '[]'::jsonb,
+  true, 'Smoke banner text', now() + interval '1 hour', 'published', 2,
+  1, 1, 1,
+  '34907265-da6d-48c2-9b54-100000000001', '34907265-da6d-48c2-9b54-100000000001',
+  now(), now(), now()
+);
+INSERT INTO public.console_announcement_recipients (announcement_id, user_id, published_at)
+VALUES ('34907265-da6d-48c2-9b54-100000000003', '34907265-da6d-48c2-9b54-100000000001', now());
+SELECT a.id, a.title, a.banner_text
+FROM public.console_announcements a
+JOIN public.console_announcement_recipients r
+  ON r.announcement_id = a.id AND r.user_id = '34907265-da6d-48c2-9b54-100000000001'
+JOIN public.users u ON u.id = r.user_id
+WHERE u.deleted_at IS NULL AND (u.status = 'ACTIVE' OR u.status = '')
+  AND a.deleted_at IS NULL AND a.status = 'published'
+  AND a.banner_enabled AND a.banner_stopped_at IS NULL
+  AND a.banner_expires_at > now() AND r.banner_dismissed_at IS NULL;
 SELECT nextval('public.bug_seq'), nextval('public.mission_no_seq');
 ROLLBACK;
 SQL
@@ -241,4 +318,4 @@ test "$(psql_test -Atc "
     AND p.project_no IS NOT NULL
 ")" = "Demo Observatory Space|Stargazing Operations|Edited demo|completed|success"
 
-echo "PASS: ShipHelm PG16 migration suite (${manifest_count} migrations, fresh + 001~010/001~012 upgrade + rollback/checksum + full schema reconciliation + demo-seed)"
+echo "PASS: ShipHelm PG16 migration suite (${manifest_count} migrations, fresh + 001~010/001~012/001~017 upgrade + rollback/checksum + positive/negative schema reconciliation + demo-seed)"

@@ -407,11 +407,16 @@ python3 scripts/shiphelm/dispatch.py apply --dry-run
 # 3. 正式幂等执行（受 /data/home/.local/state/shiphelm-dispatch.lock 排他锁保护）
 python3 scripts/shiphelm/dispatch.py apply --json
 
-# 4. 运行离线单元测试
+# 4. 可审计地将未满足前置依赖的 Issue 标记为纯依赖阻塞（供后续自动恢复）
+python3 scripts/shiphelm/dispatch.py block-deps <Issue编号> --dry-run
+python3 scripts/shiphelm/dispatch.py block-deps <Issue编号> --json
+
+# 5. 运行离线单元测试
 python3 -m unittest discover -s scripts/shiphelm -p 'test_*.py' -v
 ```
 
 - **Fail-Closed 排障**：若某 `task-todo` 候选在 `plan` 中显示 `hold_missing_header`，表示其最新 `PLAN_SPEC_VERSION` 评论（或无 `PLAN_SPEC` 时的正文）缺少必填的 `DEPENDS_ON:` / `SHARED_LOCKS:` 结构化头；补齐后再重跑即可，脚本不会脑补“无前置依赖”也不会误标 `task-blocked`。
+- **纯依赖 `task-blocked` 自动恢复**：`dispatch.py plan` 会同时只读评估 `task-blocked` 工单，在 `unblock_actions` / `blocked_candidates` 中给出证据与拒绝原因；仅当 `DEPENDENCY_BLOCK_RECORD: v1`（由 `block-deps` 写入）精确匹配当前 `BLOCK_EVENT_ID` 与现行 `PLAN_SPEC`、无人工/安全等其他阻塞、无活跃 Run 且全部依赖满足 `merged` / `accepted` 门槛时，`apply` 才会在重读核验后按 `MultiCA todo --no-start → GitHub task-todo` 幂等恢复到待派单队列（不直接启动 Worker）。
 - **互斥分工**：5h 额度/429 失败由本机 `multica-quota-recover.timer` 独占处理，`dispatch.py` 自动跳过（`defer_quota_recover`）；非额度崩溃/超时孤儿由 `dispatch.py` 恢复。
 
 ### 6.5 `multica-quota-recover` 定时守护部署与验证

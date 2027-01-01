@@ -2,14 +2,22 @@ package logic
 
 import (
 	"context"
+	"database/sql"
+	"database/sql/driver"
 	"encoding/json"
+	"errors"
 	"gateai_aicp/apps/backend/internal/config"
 	"gateai_aicp/apps/backend/internal/model"
+	"gateai_aicp/apps/backend/internal/pkg/larkopenapi"
 	"gateai_aicp/apps/backend/internal/productacceptance"
 	"gateai_aicp/apps/backend/internal/svc"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
+
+	"gorm.io/driver/postgres"
+	"gorm.io/gorm"
 )
 
 func TestAcceptanceAlertScopeReadsLiveRecipient(t *testing.T) {
@@ -266,5 +274,188 @@ func TestAcceptanceNotificationLegacyRetryPreservesMessage(t *testing.T) {
 	expectedBody, _ := json.Marshal(map[string]string{"text": expected})
 	if client.kind != "text" || client.key != delivery.ID || client.body != string(expectedBody) {
 		t.Fatalf("legacy retry content/identity changed: %+v", client)
+	}
+}
+
+type fakeAcceptanceNotificationStore struct {
+	refreshCalls       int
+	deliveryCalls      int
+	alertDeliveryCalls int
+	lastScope          productacceptance.AlertScope
+}
+
+func (f *fakeAcceptanceNotificationStore) RefreshAlerts(_ context.Context, scope productacceptance.AlertScope) (productacceptance.AlertRefreshResult, error) {
+	f.refreshCalls++
+	f.lastScope = scope
+	return productacceptance.AlertRefreshResult{}, nil
+}
+
+func (f *fakeAcceptanceNotificationStore) ProcessDelivery(_ context.Context, _ string, _ productacceptance.DeliverySender) (bool, error) {
+	f.deliveryCalls++
+	return false, nil
+}
+
+func (f *fakeAcceptanceNotificationStore) ProcessAlertDelivery(_ context.Context, _ string, scopeFn func() (productacceptance.AlertScope, error), _ productacceptance.AlertSender) (bool, error) {
+	f.alertDeliveryCalls++
+	if scopeFn != nil {
+		if scope, err := scopeFn(); err == nil {
+			f.lastScope = scope
+		}
+	}
+	return false, nil
+}
+
+type forbidQueryConnector struct {
+	queries *atomic.Int64
+}
+
+func (c forbidQueryConnector) Connect(context.Context) (driver.Conn, error) {
+	c.queries.Add(1)
+	return nil, errors.New("unexpected database query while ProductAcceptanceReview is disabled")
+}
+
+func (c forbidQueryConnector) Driver() driver.Driver {
+	return nil
+}
+
+func TestAcceptanceNotificationWorkerDefaultDisabledPerformsZeroDBQueries(t *testing.T) {
+	var queries atomic.Int64
+	sqlDB := sql.OpenDB(forbidQueryConnector{queries: &queries})
+	defer sqlDB.Close()
+
+	gormDB, err := gorm.Open(postgres.New(postgres.Config{
+		Conn:                 sqlDB,
+		PreferSimpleProtocol: true,
+	}), &gorm.Config{
+		SkipDefaultTransaction: true,
+		DisableAutomaticPing:   true,
+	})
+	if err != nil {
+		t.Fatalf("open spy gorm db: %v", err)
+	}
+
+	dmEnabled := true
+	service := &svc.ServiceContext{
+		Config: config.Config{
+			// ProductAcceptanceReview defaults to Enabled=false.
+			LarkNotify: config.LarkNotifyConf{
+				Enabled:   true,
+				DMEnabled: &dmEnabled,
+			},
+		},
+		DefaultDB:         gormDB,
+		LarkOpenAPIClient: larkopenapi.NewClient(larkopenapi.Config{Enabled: true, BaseURL: "https://example.invalid", AppID: "test-app", AppSecret: "test-secret"}),
+	}
+	service.UsersModel = acceptanceNoticeUsers{user: &model.Users{Id: "reviewer", Status: "ACTIVE"}}
+
+	var lastAlertRefresh time.Time
+	now := time.Date(2026, 11, 6, 9, 0, 0, 0, time.UTC)
+	store := productacceptance.NewStore(service.DefaultDB)
+	runProductAcceptanceNotificationStep(context.Background(), service, store, "owner-disabled", &lastAlertRefresh, func() time.Time { return now })
+
+	workerCtx, cancel := context.WithCancel(context.Background())
+	StartProductAcceptanceNotificationWorker(workerCtx, service)
+	time.Sleep(50 * time.Millisecond)
+	cancel()
+
+	if queries.Load() != 0 {
+		t.Fatalf("expected zero DB queries when ProductAcceptanceReview is disabled, got %d", queries.Load())
+	}
+	if !lastAlertRefresh.IsZero() {
+		t.Fatalf("expected lastAlertRefresh to remain zero while disabled, got %v", lastAlertRefresh)
+	}
+}
+
+func TestAcceptanceNotificationWorkerDynamicToggleAndLarkSwitch(t *testing.T) {
+	dmTrue := true
+	dmFalse := false
+
+	service := &svc.ServiceContext{
+		Config: config.Config{
+			LarkNotify: config.LarkNotifyConf{
+				Enabled:   true,
+				DMEnabled: &dmTrue,
+			},
+		},
+		LarkOpenAPIClient: larkopenapi.NewClient(larkopenapi.Config{Enabled: true, BaseURL: "https://example.invalid", AppID: "test-app", AppSecret: "test-secret"}),
+	}
+	service.UsersModel = acceptanceNoticeUsers{user: &model.Users{Id: "reviewer", Status: "ACTIVE"}}
+	store := &fakeAcceptanceNotificationStore{}
+	var lastAlertRefresh time.Time
+	currentTime := time.Date(2026, 11, 6, 9, 0, 0, 0, time.UTC)
+	now := func() time.Time { return currentTime }
+
+	// 1. Default unconfigured (ProductAcceptanceReview.Enabled=false): no refresh, no delivery even if Lark is enabled.
+	runProductAcceptanceNotificationStep(context.Background(), service, store, "owner-1", &lastAlertRefresh, now)
+	if store.refreshCalls != 0 || store.deliveryCalls != 0 || store.alertDeliveryCalls != 0 {
+		t.Fatalf("disabled worker should not query or deliver: %+v", store)
+	}
+
+	// 2. Dynamically enable ProductAcceptanceReview while LarkNotify.Enabled=false: refresh runs, delivery stays off.
+	cfgLarkOff := service.Config
+	cfgLarkOff.ProductAcceptanceReview.Enabled = true
+	cfgLarkOff.ProductAcceptanceReview.AlertRecipientUserKey = "ops-admin"
+	cfgLarkOff.LarkNotify.Enabled = false
+	service.SetLiveConfig(&cfgLarkOff)
+
+	runProductAcceptanceNotificationStep(context.Background(), service, store, "owner-1", &lastAlertRefresh, now)
+	if store.refreshCalls != 1 || store.deliveryCalls != 0 || store.alertDeliveryCalls != 0 {
+		t.Fatalf("enabled with LarkNotify off should refresh alerts only: %+v", store)
+	}
+	if store.lastScope.AlertRecipientUserKey != "ops-admin" {
+		t.Fatalf("unexpected alert scope recipient: %+v", store.lastScope)
+	}
+
+	// 3. LarkNotify.Enabled=true but DMEnabled=false: refresh runs after interval, delivery still blocked by DM switch.
+	cfgDMOff := cfgLarkOff
+	cfgDMOff.LarkNotify.Enabled = true
+	cfgDMOff.LarkNotify.DMEnabled = &dmFalse
+	service.SetLiveConfig(&cfgDMOff)
+	currentTime = currentTime.Add(16 * time.Second)
+
+	runProductAcceptanceNotificationStep(context.Background(), service, store, "owner-1", &lastAlertRefresh, now)
+	if store.refreshCalls != 2 || store.deliveryCalls != 0 || store.alertDeliveryCalls != 0 {
+		t.Fatalf("LarkNotify.DMEnabled=false must still block delivery: %+v", store)
+	}
+
+	// 4. Both ProductAcceptanceReview and LarkNotify DM enabled: deliveries run, refresh obeys 15s throttle.
+	cfgAllOn := cfgDMOff
+	cfgAllOn.LarkNotify.DMEnabled = &dmTrue
+	service.SetLiveConfig(&cfgAllOn)
+	currentTime = currentTime.Add(1 * time.Second)
+
+	runProductAcceptanceNotificationStep(context.Background(), service, store, "owner-1", &lastAlertRefresh, now)
+	if store.refreshCalls != 2 || store.deliveryCalls != 1 || store.alertDeliveryCalls != 1 {
+		t.Fatalf("enabled worker should process deliveries and respect 15s refresh interval: %+v", store)
+	}
+
+	// 5. After 15s, both alert refresh and deliveries execute.
+	currentTime = currentTime.Add(15 * time.Second)
+	runProductAcceptanceNotificationStep(context.Background(), service, store, "owner-1", &lastAlertRefresh, now)
+	if store.refreshCalls != 3 || store.deliveryCalls != 2 || store.alertDeliveryCalls != 2 {
+		t.Fatalf("expected refresh and delivery after 15s interval: %+v", store)
+	}
+
+	// 6. Dynamically disable ProductAcceptanceReview: both alert refresh and deliveries stop immediately.
+	cfgDisabledAgain := cfgAllOn
+	cfgDisabledAgain.ProductAcceptanceReview.Enabled = false
+	service.SetLiveConfig(&cfgDisabledAgain)
+	currentTime = currentTime.Add(20 * time.Second)
+
+	runProductAcceptanceNotificationStep(context.Background(), service, store, "owner-1", &lastAlertRefresh, now)
+	if store.refreshCalls != 3 || store.deliveryCalls != 2 || store.alertDeliveryCalls != 2 {
+		t.Fatalf("dynamically disabled worker must perform zero refresh/delivery: %+v", store)
+	}
+	if !lastAlertRefresh.IsZero() {
+		t.Fatalf("expected lastAlertRefresh reset when disabled, got %v", lastAlertRefresh)
+	}
+
+	// 7. Dynamically re-enable ProductAcceptanceReview: resumes immediately on next poll.
+	service.SetLiveConfig(&cfgAllOn)
+	currentTime = currentTime.Add(1 * time.Second)
+
+	runProductAcceptanceNotificationStep(context.Background(), service, store, "owner-1", &lastAlertRefresh, now)
+	if store.refreshCalls != 4 || store.deliveryCalls != 3 || store.alertDeliveryCalls != 3 {
+		t.Fatalf("re-enabled worker should immediately resume refresh and delivery: %+v", store)
 	}
 }

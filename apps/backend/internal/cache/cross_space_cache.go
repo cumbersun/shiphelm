@@ -20,7 +20,7 @@ type crossSpaceEntry struct {
 
 // CrossSpaceCache 用户跨空间权限缓存（60s TTL）。
 type CrossSpaceCache struct {
-	mu   sync.Mutex
+	mu   sync.RWMutex
 	data map[string]crossSpaceEntry
 	db   *gorm.DB
 }
@@ -34,14 +34,30 @@ func NewCrossSpaceCache(db *gorm.DB) *CrossSpaceCache {
 
 // Get 获取缓存，未命中或过期返回 false。
 func (c *CrossSpaceCache) Get(userID string) ([]string, bool) {
-	c.mu.Lock()
-	defer c.mu.Unlock()
+	c.mu.RLock()
 	entry, ok := c.data[userID]
-	if !ok || time.Now().After(entry.expires) {
-		delete(c.data, userID)
+	if !ok {
+		c.mu.RUnlock()
 		return nil, false
 	}
-	return entry.spaceIDs, true
+	if !time.Now().After(entry.expires) {
+		spaceIDs := entry.spaceIDs
+		c.mu.RUnlock()
+		return spaceIDs, true
+	}
+	c.mu.RUnlock()
+
+	// 过期项释放读锁后升级写锁二次校验并删除，避免 RLock 下写 map 引发并发 panic，
+	// 同时防止并发 Set 刚刷新的新值被误删。
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if latest, exists := c.data[userID]; exists {
+		if !time.Now().After(latest.expires) {
+			return latest.spaceIDs, true
+		}
+		delete(c.data, userID)
+	}
+	return nil, false
 }
 
 // Set 写入缓存（60s TTL）。

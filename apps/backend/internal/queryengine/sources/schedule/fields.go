@@ -31,7 +31,7 @@ var DefaultFields = []*queryengine.Field{
 		Label:    "空间隔离默认条件",
 		DataType: fieldtype.FieldOther,
 		Resolver: queryengine.DirectColumnResolver{
-			Expression: "wi.requirement_id in (select id::text from requirements where deleted_at is null and project_id in (select id from projects where deleted_at is null and space_id = ?))",
+			Expression: "wi.requirement_id in (select id from requirements where deleted_at is null and project_id in (select id from projects where deleted_at is null and space_id = ?))",
 		},
 	},
 }
@@ -146,7 +146,7 @@ func (KeywordResolver) Resolve(ctx queryengine.ResolveContext) (*queryengine.Res
 			SELECT 1 FROM users u_kw
 			WHERE u_kw.deleted_at IS NULL
 			  AND (u_kw.username ILIKE ? OR u_kw.user_key ILIKE ?)
-			  AND u_kw.id::text = wi.assignee_user_id
+			  AND u_kw.id = wi.assignee_user_id
 			UNION ALL
 			SELECT 1 FROM requirements r_kw
 			WHERE r_kw.deleted_at IS NULL

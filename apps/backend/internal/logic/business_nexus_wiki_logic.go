@@ -79,13 +79,13 @@ func (l *LifecycleAPILogic) ensureBusinessNexusWiki(businessID string) (*types.L
 	}, nil
 }
 
-// ensureBusinessNexusWikiOnCreate 兼容未配置 Nexus 的本地测试/旧部署；正式配置了
-// Nexus 时，业务线创建与项目创建一样必须完成 Wiki 创建与绑定。
+// ensureBusinessNexusWikiOnCreate 在未配置 Nexus 客户端时跳过自动创建 Wiki。
+// 知识映射仓储独立装配，客户端启用后仍需完成 Wiki 创建与绑定。
 func (l *LifecycleAPILogic) ensureBusinessNexusWikiOnCreate(businessID, businessName string) (string, error) {
 	if l == nil || l.svcCtx == nil {
 		return "", nil
 	}
-	if l.svcCtx.NexusClient == nil && l.svcCtx.KnowledgeMappingRepo == nil {
+	if l.svcCtx.NexusClient == nil {
 		return "", nil
 	}
 	result, err := l.ensureBusinessNexusWiki(businessID)
