@@ -13,6 +13,7 @@ This migration runner applies the ordered schema baseline in [manifest.txt](mani
   - `015_extended_collaboration_cases_workflows.sql`: Clean, idempotent, single-transaction baseline covering all remaining retained Backend modules: Bugs & progress (`bugs`, `bug_seq`, `bug_work_items`, `bug_documents`, `bug_tags`, `bug_progress_*`), Missions & work-item acceptance reports (`missions`, `mission_no_seq`, `mission_business`, `mission_members`, `mission_acceptance_records`, `acceptance_checklist_templates`, `work_item_acceptance_reports*`, `work_item_environment_acceptances`), Iterations (`iterations`, `iteration_calendars`), Feedback Center (`feedback_*`), Agents/Prompts/Skills extensions & MCP statistics (`agents`, `agent_*`, `prompt_templates`, `skill_favorites`, `skill_usage_events`, `mcp_stat_*`), Workflows & execution runtime (`workflows`, `workflow_*`), Query Views/Navigation/Workbench (`query_views`, `query_view_*`, `user_view_pins`, `navigation_favorites`, `user_workbench_onboarding`, `workbench_message_reads`), Knowledge Bases (`knowledge_bases`, `knowledge_base_permissions`), Requirement Node Members, Multica integration (`user_integration_credentials`, `work_item_multica_bindings`), Task urges/progress, Collaboration assessment, Context Sync outbox, Resource Pool, Vibe Share, and Case Management (29 `cases`/`case_*` tables).
 - **`016`–`020` (incremental v0.1 migrations)**:
   - `016_mcp_personal_tokens.sql`, `V030__create_enum_configs_table.sql`, `018_console_announcements.sql` (the 4 retained v0.1 main-site announcement tables: `console_announcements`, `console_announcement_recipients`, `console_announcement_publish_previews`, `console_announcement_operations`), `019_project_status_constraint.sql`, and `020_role_pmo.sql`.
+- **`021` (Bug collaboration business lines)**: Adds `bug_business`, with a unique UUID pair, foreign keys that cascade on parent hard deletion, and indexes for lookups in both directions. An equivalent historical table keeps its existing relationships and receives a reverse index if needed. An incompatible table stops the migration without recording version 021.
 - **Exclusions & reconciliation single source of truth**: `check-schema-reconciliation.py` is the single source of truth for retained v0.1 tables and excluded modules. Removed Group-A enterprise tables (`competitor_monitor_*`, `cosignal_*`), optional `apps/console` tables (`console_*`, **excluding** the 4 retained v0.1 main-site announcement tables listed above), and disabled-by-default Group-B enterprise tables (`lark_*`, `*_abee_*`, `product_acceptance_*`, `requirement_translation_orders`, `nimbus_release_orders`, `knowledge_source_mappings`) are explicitly excluded and enforced by automated schema reconciliation.
 - **Reconciliation scope**: `check-schema-reconciliation.py` validates tables statically discovered from non-test Go code under `apps/backend/internal/` (GORM `TableName()`, goctl `table:`, GORM `.Table()`, and raw SQL referencing known repo SQL tables) plus the 4 mandatory v0.1 announcement tables against `information_schema.tables`. Runtime-only tables outside that static discovery scope are tracked in their respective issues rather than inferred by this script.
 
@@ -33,6 +34,14 @@ Keep manifest IDs stable and append future migrations in dependency order. Legac
 The runner acquires a session advisory lock before inspecting `public.shiphelm_schema_migrations`. Each migration and its SHA-256 checksum are recorded in the same transaction. Any checksum mismatch or interior gap in the ledger stops execution before applying pending migrations. Keep the ledger table in backups and restores. Use a migration role permitted to create the ledger, temporary tables, extensions (`pgcrypto`, `pg_trgm`), sequences, functions, and schema objects.
 
 ## Verification
+
+Run the Bug collaboration table regression from the repository root with Docker and Python 3 available.
+
+```bash
+bash scripts/sql/shiphelm/test-bug-business.sh
+```
+
+The script uses a disposable PG16 container and covers empty databases, upgrades from 020, repeated runs, existing relationships, foreign keys, uniqueness, hard deletes, and incompatible schema rejection.
 
 Run the isolated PostgreSQL 16 verification suite:
 
