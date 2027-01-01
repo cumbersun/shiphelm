@@ -3,10 +3,20 @@
 
 Scans non-test Go code under apps/backend/internal/ for table declarations and
 references, filters out explicitly excluded modules (Group-A removed enterprise
-integrations, optional apps/console, and disabled-by-default Group-B enterprise
+integrations, optional apps/console tables other than the 4 retained v0.1
+main-site announcement tables, and disabled-by-default Group-B enterprise
 integrations), and asserts against PostgreSQL information_schema.tables that:
-  1. 100% of retained Backend tables exist in schema `public`.
-  2. Zero Group-A, optional console_*, or excluded Group-B tables exist in `public`.
+  1. 100% of retained Backend tables (including the 4 mandatory v0.1
+     announcement tables from migration 018) exist in schema `public`.
+  2. Zero Group-A, excluded optional console_*, or excluded Group-B tables
+     exist in `public`.
+
+Note on scope:
+  This script checks tables statically discovered from non-test Go code under
+  apps/backend/internal/ (GORM TableName(), goctl sqlx `table:`, GORM `.Table()`,
+  and raw SQL referencing known repo SQL tables) plus RETAINED_ANNOUNCEMENT_TABLES.
+  Tables referenced only outside that static discovery scope are tracked
+  separately.
 
 Usage:
   # Standalone (spins up an isolated postgres:16-alpine container, runs migrate.py, reconciles):
@@ -32,9 +42,21 @@ DIRECTORY = Path(__file__).resolve().parent
 ROOT = DIRECTORY.parents[2]
 BACKEND_INTERNAL = ROOT / "apps/backend/internal"
 
+# Retained v0.1 main-site announcement tables created by public migration 018.
+# They carry the legacy `console_` prefix for schema compatibility, but are
+# actively consumed by main-site notifications & top announcement banner and
+# are mandatory in ShipHelm v0.1.
+RETAINED_ANNOUNCEMENT_TABLES = frozenset({
+    "console_announcements",
+    "console_announcement_recipients",
+    "console_announcement_publish_previews",
+    "console_announcement_operations",
+})
+
 # Explicitly excluded table prefixes & exact names (ShipHelm v0.1 OSS boundary):
 # - Group A (physically removed): competitor_monitor*, cosignal*
 # - Optional app (apps/console, not enabled in v0.1): console_*
+#   (except RETAINED_ANNOUNCEMENT_TABLES above)
 # - Group B (disabled by default in OSS profile, zero outbound):
 #     Lark/ABee (lark_*, *_abee_*), TransFlow, Nimbus, Nexus, ProductAcceptance
 EXCLUDED_PREFIXES = (
@@ -55,9 +77,12 @@ EXCLUDED_EXACT = frozenset({
 
 
 def is_excluded(table_name: str) -> bool:
-    if table_name in EXCLUDED_EXACT:
+    name = table_name.lower()
+    if name in RETAINED_ANNOUNCEMENT_TABLES:
+        return False
+    if name in EXCLUDED_EXACT:
         return True
-    return any(table_name.startswith(prefix) for prefix in EXCLUDED_PREFIXES)
+    return any(name.startswith(prefix) for prefix in EXCLUDED_PREFIXES)
 
 
 def collect_known_repo_sql_tables() -> set[str]:
@@ -117,9 +142,18 @@ def discover_backend_tables() -> tuple[set[str], set[str]]:
             if name in known_sql_tables:
                 declared.add(name)
 
-    retained = {t for t in declared if not is_excluded(t)}
+    retained = {t for t in declared if not is_excluded(t)} | set(RETAINED_ANNOUNCEMENT_TABLES)
     excluded = {t for t in declared if is_excluded(t)}
     return retained, excluded
+
+
+def reconcile_tables(retained: set[str], actual: set[str]) -> tuple[list[str], list[str]]:
+    """Return (missing_retained_tables, forbidden_present_tables)."""
+    normalized_retained = {t.lower() for t in retained} | set(RETAINED_ANNOUNCEMENT_TABLES)
+    normalized_actual = {t.lower() for t in actual}
+    missing = sorted(normalized_retained - normalized_actual)
+    forbidden_present = sorted(t for t in normalized_actual if is_excluded(t))
+    return missing, forbidden_present
 
 
 def query_pg_tables(
@@ -194,8 +228,7 @@ def reconcile(docker_container: str | None, database: str, use_pg_env: bool) -> 
     retained, excluded = discover_backend_tables()
     actual = query_pg_tables(docker_container=docker_container, database=database, use_pg_env=use_pg_env)
 
-    missing = sorted(retained - actual)
-    forbidden_present = sorted(t for t in actual if is_excluded(t))
+    missing, forbidden_present = reconcile_tables(retained, actual)
 
     if missing:
         print(f"FAIL: {len(missing)} retained Backend table(s) missing in PG16:", file=sys.stderr)
