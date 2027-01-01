@@ -328,13 +328,8 @@ func (l *BugLogic) create(req *types.CreateBugReq, requireAssignee bool, suppres
 
 	bugNo := fmt.Sprintf("BUG-%d", bugSeq)
 
-	//  watchers -> JSON
-	var watchersJSON sql.NullString
-	if len(req.Watchers) > 0 {
-		if b, err := json.Marshal(req.Watchers); err == nil {
-			watchersJSON = sql.NullString{String: string(b), Valid: true}
-		}
-	}
+	//  watchers -> JSON（bugs.watchers 为 NOT NULL JSONB，省略/空列表统一落库为 []）
+	watchersJSON := marshalBugWatchers(req.Watchers)
 
 	// requirement_id -> null string
 	var reqID sql.NullString
@@ -2083,6 +2078,17 @@ func nullString(s string) sql.NullString {
 		return sql.NullString{}
 	}
 	return sql.NullString{String: s, Valid: true}
+}
+
+func marshalBugWatchers(watchers []string) sql.NullString {
+	if len(watchers) == 0 {
+		return sql.NullString{String: "[]", Valid: true}
+	}
+	b, err := json.Marshal(watchers)
+	if err != nil {
+		return sql.NullString{String: "[]", Valid: true}
+	}
+	return sql.NullString{String: string(b), Valid: true}
 }
 
 func noteString(ns sql.NullString) string {
