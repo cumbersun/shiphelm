@@ -150,6 +150,10 @@ SHARED_LOCKS: NONE 或 <仓库根相对路径列表>
    2. 互斥切换 GitHub `task-todo → task-agent-doing`（失败即中止，不触发 Run）；
    3. MultiCA 置 `in_progress` 触发 `ShipHelm Worker`。
    - 若已存在 `blocked` / `done` 关联工单，拒绝重复建单。
+6. **纯依赖 `task-blocked` 自动恢复（Fail-Closed）**：
+   - 仅当打开的 `task-blocked` Issue 具备可信作者（`OWNER`/`MEMBER`/`COLLABORATOR`）写入的 `DEPENDENCY_BLOCK_RECORD: v1`（由 `dispatch.py block-deps <N>` 写入），且 `BLOCK_REASON: unsatisfied_dependencies_only`、`BLOCK_EVENT_ID` 精确匹配当前最新 `labeled(task-blocked)` 事件 ID、`PLAN_SPEC_VERSION` / `DEPENDS_ON` / `DEPENDENCY_GATE` 与现行已批准方案完全一致、关联 MultiCA 无活跃 Run 且若为 `blocked` 同样具备匹配的 `DEPENDENCY_BLOCK_RECORD`、且 GitHub 与 MultiCA 均无人工/安全/审验/恢复失败等其他阻塞信号、且所有依赖均满足 `evaluate_dependency`（`merged` / `accepted`）门槛时，才允许恢复；
+   - `plan` 只读输出 `unblock_actions` 与保持阻塞的 `blocked_candidates`（含证据与拒绝原因）；
+   - `apply` 写入前重读最新实时状态与依赖门槛，确认无漂移、无活跃 Run 后，按 **MultiCA `blocked → todo --no-start`（回读确认 + 审计评论）→ GitHub `task-blocked → task-todo`（回读确认 + `DEPENDENCY_UNBLOCK_RECORD` 评论）** 幂等恢复到正常待派单队列，不直接启动 Worker，也不对无记录的历史 `task-blocked` 旧卡做无条件批量迁移。
 
 ---
 
@@ -276,6 +280,7 @@ PR 合并后：
 | `PLAN_SPEC` 缺 6 行头或格式非法 | `dispatch.py` | Fail-Closed `hold_missing_header`，不建 MultiCA 工单、不改标签 | 保留 `task-todo` |
 | 依赖成环 | `dispatch.py` | `cycle_detected` 拦截 | 保留 `task-todo` |
 | 前置依赖未完成 | `dispatch.py` | `waiting_deps` 等待；`merged` 看 PR 合入 `main` / Issue 关闭，`accepted` 看 `wbs-done` / 关闭 | 保留 `task-todo` |
+| 显式标记为纯依赖阻塞的 `task-blocked` 且全部前置依赖已满足 | `dispatch.py` | 仅当 `DEPENDENCY_BLOCK_RECORD: v1`（`dispatch.py block-deps <N>`）绑定当前 `BLOCK_EVENT_ID` 与现行 `PLAN_SPEC`、无其他人工/安全阻塞且无活跃 Run 时，`apply` 重读核验后先将 MultiCA 置 `todo --no-start` 再切 GitHub `task-todo` 并写 `DEPENDENCY_UNBLOCK_RECORD`；缺失/过期记录或状态不一致均保持阻塞 | 恢复为 `todo` / `task-todo`，由正常队列择机派发 |
 | 活跃 Worker 已满（2）或 Verifier 已满（1） | `dispatch.py` | 本轮不新增派单；Cloudflare 每 15 分钟检查积压并补推 | 排队在 `task-todo` |
 | 高竞争共享文件锁冲突 | `dispatch.py` | 候选延后；孤儿恢复也服从共享锁 | `waiting_lock` / `defer_orphan_shared_lock` |
 | Worker 本地构建/测试失败 | Worker | 自行修复，不计打回、不标 `task-failed` | 保持 `in_progress` / `task-agent-doing` |
@@ -325,8 +330,9 @@ PR 合并后：
 ## 12. 常用只读预检命令
 
 ```bash
-# 调度预检（只读）与基础单测
+# 调度预检（只读）、依赖阻塞记录演练与基础单测
 python3 scripts/shiphelm/dispatch.py plan --json
+python3 scripts/shiphelm/dispatch.py block-deps <Issue编号> --dry-run
 python3 -m unittest discover -s scripts/shiphelm -p 'test_*.py' -v
 
 # PR 关联检查（只读）

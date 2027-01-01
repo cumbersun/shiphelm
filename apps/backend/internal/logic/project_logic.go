@@ -466,12 +466,17 @@ func (l *LifecycleAPILogic) CreateProject(req *types.CreateLifecycleProjectReque
 			createdTags = tagResp.Tags
 		}
 	}
-	nexusWikiID, err := l.createProjectNexusBusinessWikiMapping(row.ID, name)
-	if err != nil {
-		return nil, err
-	}
-	if err := l.grantProjectNexusWikiWriters(nexusWikiID, businessIDs, projectKnowledgeWriterUserIDs(ownerUserIDs, members)); err != nil {
-		return nil, err
+	var nexusWikiID string
+	if l.svcCtx.NexusClient == nil {
+		logx.WithContext(l.ctx).Infof("[project_nexus] skip project wiki creation for project %s: nexus not configured", row.ID)
+	} else {
+		nexusWikiID, err = l.createProjectNexusBusinessWikiMapping(row.ID, name)
+		if err != nil {
+			return nil, err
+		}
+		if err := l.grantProjectNexusWikiWriters(nexusWikiID, businessIDs, projectKnowledgeWriterUserIDs(ownerUserIDs, members)); err != nil {
+			return nil, err
+		}
 	}
 	projectWebhook, err := l.enrichProjectWithMembers(row)
 	if err != nil {

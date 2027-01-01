@@ -766,5 +766,652 @@ class CommonHelpersTests(unittest.TestCase):
         self.assertEqual(_multica_common.select_primary_mc_issue(items)["id"], "mc-1")
 
 
+def make_block_event(
+    event_id: int = 9001,
+    *,
+    event: str = "labeled",
+    label: str = "task-blocked",
+    created_at: str = "2026-12-24T02:00:00Z",
+    actor: str = "cumbersun",
+) -> dict:
+    return {
+        "id": event_id,
+        "event": event,
+        "label": {"name": label},
+        "created_at": created_at,
+        "actor": {"login": actor},
+    }
+
+
+def make_dep_block_comment(
+    *,
+    block_event_id: int = 9001,
+    plan_spec_version: int = 1,
+    depends_on: str = "#101",
+    dependency_gate: str = "merged",
+    block_reason: str = "unsatisfied_dependencies_only",
+    writer: str = "shiphelm-dispatch/block-deps",
+    author: str = "cumbersun",
+    author_association: str = "OWNER",
+    created_at: str = "2026-12-24T02:01:00Z",
+    comment_id: str = "IC_block_1",
+) -> dict:
+    body = "\n".join(
+        [
+            "DEPENDENCY_BLOCK_RECORD: v1",
+            f"BLOCK_REASON: {block_reason}",
+            f"BLOCK_EVENT_ID: {block_event_id}",
+            f"PLAN_SPEC_VERSION: {plan_spec_version}",
+            f"DEPENDS_ON: {depends_on}",
+            f"DEPENDENCY_GATE: {dependency_gate}",
+            f"WRITER: {writer}",
+            "",
+            "<!-- DEPENDENCY_BLOCK_AUDIT -->",
+            "仅因前置依赖未满足而阻塞。",
+        ]
+    )
+    return {
+        "id": comment_id,
+        "body": body,
+        "content": body,
+        "author": {"login": author},
+        "authorAssociation": author_association,
+        "createdAt": created_at,
+        "created_at": created_at,
+    }
+
+
+class DependencyBlockedAutoUnblockTests(unittest.TestCase):
+    def test_pure_dependency_unblock_when_merged_gate_satisfied(self) -> None:
+        dep101 = make_issue(101, state="OPEN", labels=["task-reviewing"])
+        pr200 = make_pr(200, state="MERGED", base="main", refs_issue=101, mc_ident="SH-40")
+
+        # Case 1: GH #91 without linked MultiCA issue
+        gh91 = make_issue(
+            91,
+            labels=["task-blocked"],
+            comments=[
+                make_spec_comment(1, depends_on="#101", dependency_gate="merged", created_at="2026-12-24T01:00:00Z"),
+                make_dep_block_comment(block_event_id=9001, plan_spec_version=1, depends_on="#101", dependency_gate="merged"),
+            ],
+        )
+        # Case 2: GH #92 with linked MultiCA SH-46 in `blocked` and matching DEPENDENCY_BLOCK_RECORD
+        gh92 = make_issue(
+            92,
+            labels=["task-blocked"],
+            comments=[
+                make_spec_comment(1, depends_on="#101", dependency_gate="merged", created_at="2026-12-24T01:00:00Z"),
+                make_dep_block_comment(block_event_id=9002, plan_spec_version=1, depends_on="#101", dependency_gate="merged"),
+            ],
+        )
+        mc46 = {"id": "mc-46", "identifier": "SH-46", "number": 46, "status": "blocked", "title": "[GH #92] Blocked task"}
+
+        plan = dispatch.compute_dispatch_plan(
+            **base_plan_kwargs(
+                mc_issues=[mc46],
+                mc_active_runs_by_issue={"mc-46": []},
+                mc_comments_by_issue={
+                    "mc-46": [
+                        make_dep_block_comment(
+                            block_event_id=9002,
+                            plan_spec_version=1,
+                            depends_on="#101",
+                            dependency_gate="merged",
+                        )
+                    ]
+                },
+                blocked_gh_issues=[gh91, gh92],
+                gh_events_by_num={
+                    91: [make_block_event(9001)],
+                    92: [make_block_event(9002)],
+                },
+                gh_issues_by_num={91: gh91, 92: gh92, 101: dep101},
+                all_prs=[pr200],
+            )
+        )
+        # Unblock only restores to normal task-todo queue; never dispatches directly
+        self.assertEqual(plan["dispatch_actions"], [])
+        self.assertEqual(plan["blocked_candidates"], [])
+        self.assertEqual([a["gh_number"] for a in plan["unblock_actions"]], [91, 92])
+        self.assertFalse(plan["unblock_actions"][0]["mc_needs_transition"])
+        self.assertTrue(plan["unblock_actions"][1]["mc_needs_transition"])
+        self.assertEqual(plan["unblock_actions"][1]["mc_identifier"], "SH-46")
+
+    def test_unmerged_dep_and_multica_done_only_keep_blocked(self) -> None:
+        dep101 = make_issue(101, state="OPEN", labels=["task-reviewing"])
+        mc101 = {"id": "mc-101", "identifier": "SH-40", "number": 40, "status": "done", "title": "[GH #101] Dep"}
+        gh91 = make_issue(
+            91,
+            labels=["task-blocked"],
+            comments=[
+                make_spec_comment(1, depends_on="#101", dependency_gate="merged", created_at="2026-12-24T01:00:00Z"),
+                make_dep_block_comment(block_event_id=9001, plan_spec_version=1, depends_on="#101", dependency_gate="merged"),
+            ],
+        )
+
+        plan = dispatch.compute_dispatch_plan(
+            **base_plan_kwargs(
+                mc_issues=[mc101],
+                blocked_gh_issues=[gh91],
+                gh_events_by_num={91: [make_block_event(9001)]},
+                gh_issues_by_num={91: gh91, 101: dep101},
+                all_prs=[],
+            )
+        )
+        self.assertEqual(plan["unblock_actions"], [])
+        self.assertEqual(len(plan["blocked_candidates"]), 1)
+        self.assertEqual(plan["blocked_candidates"][0]["decision"], "deps_unsatisfied")
+
+    def test_accepted_gate_keeps_blocked_until_human_uat_closure(self) -> None:
+        dep101_merged_only = make_issue(101, state="OPEN", labels=["task-reviewing"])
+        pr200 = make_pr(200, state="MERGED", base="main", refs_issue=101)
+        gh91 = make_issue(
+            91,
+            labels=["task-blocked"],
+            comments=[
+                make_spec_comment(1, depends_on="#101", dependency_gate="accepted", created_at="2026-12-24T01:00:00Z"),
+                make_dep_block_comment(block_event_id=9001, plan_spec_version=1, depends_on="#101", dependency_gate="accepted"),
+            ],
+        )
+
+        plan_before = dispatch.compute_dispatch_plan(
+            **base_plan_kwargs(
+                blocked_gh_issues=[gh91],
+                gh_events_by_num={91: [make_block_event(9001)]},
+                gh_issues_by_num={91: gh91, 101: dep101_merged_only},
+                all_prs=[pr200],
+            )
+        )
+        self.assertEqual(plan_before["unblock_actions"], [])
+        self.assertEqual(plan_before["blocked_candidates"][0]["decision"], "deps_unsatisfied")
+
+        dep101_accepted = make_issue(101, state="CLOSED", state_reason="COMPLETED", labels=["wbs-done"])
+        plan_after = dispatch.compute_dispatch_plan(
+            **base_plan_kwargs(
+                blocked_gh_issues=[gh91],
+                gh_events_by_num={91: [make_block_event(9001)]},
+                gh_issues_by_num={91: gh91, 101: dep101_accepted},
+                all_prs=[pr200],
+            )
+        )
+        self.assertEqual([a["gh_number"] for a in plan_after["unblock_actions"]], [91])
+
+    def test_manual_and_security_block_signals_keep_blocked(self) -> None:
+        dep101 = make_issue(101, state="CLOSED", state_reason="COMPLETED", labels=["wbs-done"])
+        # GitHub SECURITY_BLOCK after plan
+        gh_sec = make_issue(
+            91,
+            labels=["task-blocked"],
+            comments=[
+                make_spec_comment(1, depends_on="#101", created_at="2026-12-24T01:00:00Z"),
+                make_dep_block_comment(block_event_id=9001, plan_spec_version=1, depends_on="#101"),
+                {"id": "IC_sec", "body": "SECURITY_BLOCK: 疑似凭据暴露，需人工审查", "createdAt": "2026-12-24T02:05:00Z"},
+            ],
+        )
+        # GitHub MANUAL_BLOCK + PLAN_REVIEW_FEEDBACK
+        gh_manual = make_issue(
+            92,
+            labels=["task-blocked"],
+            comments=[
+                make_spec_comment(1, depends_on="#101", created_at="2026-12-24T01:00:00Z"),
+                {"id": "IC_rev", "body": "PLAN_REVIEW_FEEDBACK\n需要扩权", "createdAt": "2026-12-24T01:30:00Z"},
+                make_dep_block_comment(block_event_id=9002, plan_spec_version=1, depends_on="#101"),
+            ],
+        )
+        # MultiCA VERIFIER_RESULT: BLOCKED
+        gh_mc_blk = make_issue(
+            93,
+            labels=["task-blocked"],
+            comments=[
+                make_spec_comment(1, depends_on="#101", created_at="2026-12-24T01:00:00Z"),
+                make_dep_block_comment(block_event_id=9003, plan_spec_version=1, depends_on="#101"),
+            ],
+        )
+        mc93 = {"id": "mc-93", "identifier": "SH-93", "number": 93, "status": "blocked", "title": "[GH #93] Verifier blk"}
+
+        plan = dispatch.compute_dispatch_plan(
+            **base_plan_kwargs(
+                mc_issues=[mc93],
+                mc_active_runs_by_issue={"mc-93": []},
+                mc_comments_by_issue={
+                    "mc-93": [
+                        make_dep_block_comment(block_event_id=9003, plan_spec_version=1, depends_on="#101"),
+                        {"id": "mc_c2", "content": "VERIFIER_RESULT: BLOCKED\n安全红线阻断", "created_at": "2026-12-24T02:10:00Z"},
+                    ]
+                },
+                blocked_gh_issues=[gh_sec, gh_manual, gh_mc_blk],
+                gh_events_by_num={
+                    91: [make_block_event(9001)],
+                    92: [make_block_event(9002)],
+                    93: [make_block_event(9003)],
+                },
+                gh_issues_by_num={91: gh_sec, 92: gh_manual, 93: gh_mc_blk, 101: dep101},
+            )
+        )
+        self.assertEqual(plan["unblock_actions"], [])
+        decisions = {c["gh_number"]: c["decision"] for c in plan["blocked_candidates"]}
+        self.assertEqual(decisions[91], "other_block_signal_present")
+        self.assertEqual(decisions[92], "other_block_signal_present")
+        self.assertEqual(decisions[93], "other_block_signal_present")
+
+    def test_missing_untrusted_spoofed_stale_or_spec_changed_evidence_keeps_blocked(self) -> None:
+        dep101 = make_issue(101, state="CLOSED", state_reason="COMPLETED", labels=["wbs-done"])
+
+        # 1. Missing record (prose only)
+        gh_missing = make_issue(
+            110,
+            labels=["task-blocked"],
+            comments=[
+                make_spec_comment(1, depends_on="#101"),
+                {"id": "IC_prose", "body": "因为前置依赖 #101 未完成，先阻塞", "authorAssociation": "OWNER", "createdAt": "2026-12-24T02:01:00Z"},
+            ],
+        )
+        # 2. Spoofed record inside fenced code block
+        gh_spoof = make_issue(
+            111,
+            labels=["task-blocked"],
+            comments=[
+                make_spec_comment(1, depends_on="#101"),
+                {
+                    "id": "IC_spoof",
+                    "body": "```text\nDEPENDENCY_BLOCK_RECORD: v1\nBLOCK_REASON: unsatisfied_dependencies_only\nBLOCK_EVENT_ID: 9111\nPLAN_SPEC_VERSION: 1\nDEPENDS_ON: #101\nDEPENDENCY_GATE: merged\nWRITER: shiphelm-dispatch/block-deps\n```",
+                    "authorAssociation": "OWNER",
+                    "createdAt": "2026-12-24T02:01:00Z",
+                },
+            ],
+        )
+        # 3. Untrusted authorAssociation
+        gh_untrusted = make_issue(
+            112,
+            labels=["task-blocked"],
+            comments=[
+                make_spec_comment(1, depends_on="#101"),
+                make_dep_block_comment(block_event_id=9112, author="external-user", author_association="NONE"),
+            ],
+        )
+        # 4. Stale BLOCK_EVENT_ID (re-blocked later with a newer event 9999)
+        gh_stale = make_issue(
+            113,
+            labels=["task-blocked"],
+            comments=[
+                make_spec_comment(1, depends_on="#101"),
+                make_dep_block_comment(block_event_id=9113),
+            ],
+        )
+        # 5. PLAN_SPEC_VERSION changed (v1 -> v2)
+        gh_spec_changed = make_issue(
+            114,
+            labels=["task-blocked"],
+            comments=[
+                make_spec_comment(1, depends_on="#101", created_at="2026-12-24T01:00:00Z"),
+                make_dep_block_comment(block_event_id=9114, plan_spec_version=1, created_at="2026-12-24T02:01:00Z"),
+                make_spec_comment(2, depends_on="#101", created_at="2026-12-24T03:00:00Z"),
+            ],
+        )
+        # 6. Missing MultiCA matching record when MultiCA is blocked
+        gh_mc_missing = make_issue(
+            115,
+            labels=["task-blocked"],
+            comments=[
+                make_spec_comment(1, depends_on="#101"),
+                make_dep_block_comment(block_event_id=9115),
+            ],
+        )
+        mc115 = {"id": "mc-115", "identifier": "SH-115", "number": 115, "status": "blocked", "title": "[GH #115] No MC rec"}
+
+        plan = dispatch.compute_dispatch_plan(
+            **base_plan_kwargs(
+                mc_issues=[mc115],
+                mc_active_runs_by_issue={"mc-115": []},
+                mc_comments_by_issue={"mc-115": []},
+                blocked_gh_issues=[gh_missing, gh_spoof, gh_untrusted, gh_stale, gh_spec_changed, gh_mc_missing],
+                gh_events_by_num={
+                    110: [make_block_event(9110)],
+                    111: [make_block_event(9111)],
+                    112: [make_block_event(9112)],
+                    113: [make_block_event(9113, created_at="2026-12-24T02:00:00Z"), make_block_event(9999, created_at="2026-12-24T04:00:00Z")],
+                    114: [make_block_event(9114)],
+                    115: [make_block_event(9115)],
+                },
+                gh_issues_by_num={
+                    101: dep101,
+                    110: gh_missing,
+                    111: gh_spoof,
+                    112: gh_untrusted,
+                    113: gh_stale,
+                    114: gh_spec_changed,
+                    115: gh_mc_missing,
+                },
+            )
+        )
+        self.assertEqual(plan["unblock_actions"], [])
+        decisions = {c["gh_number"]: c["decision"] for c in plan["blocked_candidates"]}
+        self.assertEqual(decisions[110], "missing_block_record")
+        self.assertEqual(decisions[111], "missing_block_record")
+        self.assertEqual(decisions[112], "untrusted_block_record")
+        self.assertEqual(decisions[113], "stale_block_record")
+        self.assertEqual(decisions[114], "plan_spec_version_changed")
+        self.assertEqual(decisions[115], "missing_or_mismatched_mc_block_record")
+
+    def test_active_run_and_inconsistent_states_keep_blocked(self) -> None:
+        dep101 = make_issue(101, state="CLOSED", state_reason="COMPLETED", labels=["wbs-done"])
+
+        # Active run on MultiCA
+        gh_active = make_issue(
+            120,
+            labels=["task-blocked"],
+            comments=[make_spec_comment(1, depends_on="#101"), make_dep_block_comment(block_event_id=9120)],
+        )
+        mc120 = {"id": "mc-120", "identifier": "SH-120", "number": 120, "status": "blocked", "title": "[GH #120] Active"}
+
+        # MultiCA in_review (inconsistent with task-blocked)
+        gh_review = make_issue(
+            121,
+            labels=["task-blocked"],
+            comments=[make_spec_comment(1, depends_on="#101"), make_dep_block_comment(block_event_id=9121)],
+        )
+        mc121 = {"id": "mc-121", "identifier": "SH-121", "number": 121, "status": "in_review", "title": "[GH #121] Review"}
+
+        # Conflicting GitHub labels (task-blocked + task-failed)
+        gh_conflict = make_issue(
+            122,
+            labels=["task-blocked", "task-failed"],
+            comments=[make_spec_comment(1, depends_on="#101"), make_dep_block_comment(block_event_id=9122)],
+        )
+
+        plan = dispatch.compute_dispatch_plan(
+            **base_plan_kwargs(
+                mc_issues=[mc120, mc121],
+                mc_active_runs_by_issue={"mc-120": [{"id": "run-120", "status": "running"}], "mc-121": []},
+                mc_comments_by_issue={"mc-120": [make_dep_block_comment(block_event_id=9120)], "mc-121": []},
+                blocked_gh_issues=[gh_active, gh_review, gh_conflict],
+                gh_events_by_num={
+                    120: [make_block_event(9120)],
+                    121: [make_block_event(9121)],
+                    122: [make_block_event(9122)],
+                },
+                gh_issues_by_num={101: dep101, 120: gh_active, 121: gh_review, 122: gh_conflict},
+            )
+        )
+        self.assertEqual(plan["unblock_actions"], [])
+        decisions = {c["gh_number"]: c["decision"] for c in plan["blocked_candidates"]}
+        self.assertEqual(decisions[120], "active_run_exists")
+        self.assertEqual(decisions[121], "inconsistent_multica_status")
+        self.assertEqual(decisions[122], "conflicting_gh_labels")
+
+    def test_apply_unblock_live_reread_aborts_on_state_change(self) -> None:
+        dep101 = make_issue(101, state="CLOSED", state_reason="COMPLETED", labels=["wbs-done"])
+        gh91 = make_issue(
+            91,
+            labels=["task-blocked"],
+            comments=[make_spec_comment(1, depends_on="#101"), make_dep_block_comment(block_event_id=9001)],
+        )
+        plan = dispatch.compute_dispatch_plan(
+            **base_plan_kwargs(
+                blocked_gh_issues=[gh91],
+                gh_events_by_num={91: [make_block_event(9001)]},
+                gh_issues_by_num={91: gh91, 101: dep101},
+            )
+        )
+        self.assertEqual(len(plan["unblock_actions"]), 1)
+
+        def drifted_reverify(item, **_kw):
+            return {
+                "eligible": False,
+                "decision": "active_run_exists",
+                "reason": "Run started between plan and apply",
+            }
+
+        with mock.patch.object(dispatch, "run_cmd", side_effect=AssertionError("must not mutate on drift")), mock.patch.object(
+            dispatch, "multica_json", side_effect=AssertionError("must not mutate on drift")
+        ):
+            results = dispatch.apply_plan(
+                plan,
+                repo="cumbersun/shiphelm",
+                project_id="proj-1",
+                gh_issues_by_num={91: gh91, 101: dep101},
+                dry_run=False,
+                verify_unblock_fn=drifted_reverify,
+            )
+
+        self.assertEqual(len(results), 1)
+        self.assertFalse(results[0]["ok"])
+        self.assertTrue(results[0]["aborted"])
+        self.assertEqual(results[0]["decision"], "active_run_exists")
+
+    def test_apply_unblock_partial_failure_retry_and_idempotency(self) -> None:
+        dep101 = make_issue(101, state="CLOSED", state_reason="COMPLETED", labels=["wbs-done"])
+        gh92 = make_issue(
+            92,
+            labels=["task-blocked"],
+            comments=[
+                make_spec_comment(1, depends_on="#101", created_at="2026-12-24T01:00:00Z"),
+                make_dep_block_comment(block_event_id=9002, plan_spec_version=1, depends_on="#101"),
+            ],
+        )
+        mc46 = {"id": "mc-46", "identifier": "SH-46", "number": 46, "status": "blocked", "title": "[GH #92] Task"}
+        mc46_comments = [make_dep_block_comment(block_event_id=9002, plan_spec_version=1, depends_on="#101")]
+
+        # --- Attempt 1: MultiCA blocked -> todo succeeds, GitHub label edit fails ---
+        plan1 = dispatch.compute_dispatch_plan(
+            **base_plan_kwargs(
+                mc_issues=[mc46],
+                mc_active_runs_by_issue={"mc-46": []},
+                mc_comments_by_issue={"mc-46": mc46_comments},
+                blocked_gh_issues=[gh92],
+                gh_events_by_num={92: [make_block_event(9002)]},
+                gh_issues_by_num={92: gh92, 101: dep101},
+            )
+        )
+        self.assertEqual(len(plan1["unblock_actions"]), 1)
+
+        calls1: list[list[str]] = []
+        posted_mc_comments: list[str] = []
+
+        def fake_run_cmd_fail_gh(cmd: list[str], **_kw):
+            calls1.append(cmd)
+            if cmd[:4] == ["multica", "issue", "status", "mc-46"]:
+                return subprocess.CompletedProcess(cmd, 0, stdout="ok", stderr="")
+            if cmd[:4] == ["multica", "issue", "comment", "add"]:
+                posted_mc_comments.append(cmd[-1])
+                return subprocess.CompletedProcess(cmd, 0, stdout="ok", stderr="")
+            # Fail GitHub label edit to simulate partial failure
+            return subprocess.CompletedProcess(cmd, 1, stdout="", stderr="gh 502 bad gateway")
+
+        def reverify_attempt1(item, **_kw):
+            return {
+                "eligible": True,
+                "action": item,
+                "fresh_issue": gh92,
+                "fresh_mc_comments": mc46_comments,
+            }
+
+        with mock.patch.object(dispatch, "run_cmd", side_effect=fake_run_cmd_fail_gh), mock.patch.object(
+            dispatch, "multica_json", return_value={"id": "mc-46", "status": "todo"}
+        ):
+            with self.assertRaisesRegex(RuntimeError, "Failed to set label task-todo"):
+                dispatch.apply_plan(
+                    plan1,
+                    repo="cumbersun/shiphelm",
+                    project_id="proj-1",
+                    gh_issues_by_num={92: gh92, 101: dep101},
+                    dry_run=False,
+                    verify_unblock_fn=reverify_attempt1,
+                )
+
+        # Verify MultiCA moved to `todo --no-start` (never `in_progress`) and audit comment posted
+        self.assertEqual(calls1[0], ["multica", "issue", "status", "mc-46", "todo", "--no-start"])
+        self.assertEqual(len(posted_mc_comments), 1)
+        self.assertIn("DEPENDENCY_UNBLOCK_RECORD: v1", posted_mc_comments[0])
+
+        # --- Attempt 2 (Retry): MultiCA is already `todo` + has unblock comment; GitHub still `task-blocked` ---
+        mc46_after_p1 = {**mc46, "status": "todo"}
+        mc46_comments_after_p1 = [
+            *mc46_comments,
+            {"id": "mc-unblk-1", "content": posted_mc_comments[0], "created_at": "2026-12-24T06:00:00Z"},
+        ]
+        plan2 = dispatch.compute_dispatch_plan(
+            **base_plan_kwargs(
+                mc_issues=[mc46_after_p1],
+                mc_active_runs_by_issue={"mc-46": []},
+                mc_comments_by_issue={"mc-46": mc46_comments_after_p1},
+                blocked_gh_issues=[gh92],
+                gh_events_by_num={92: [make_block_event(9002)]},
+                gh_issues_by_num={92: gh92, 101: dep101},
+            )
+        )
+        self.assertEqual(len(plan2["unblock_actions"]), 1)
+        self.assertFalse(plan2["unblock_actions"][0]["mc_needs_transition"])
+
+        calls2: list[list[str]] = []
+
+        def fake_run_cmd_ok(cmd: list[str], **_kw):
+            calls2.append(cmd)
+            return subprocess.CompletedProcess(cmd, 0, stdout="ok", stderr="")
+
+        def reverify_attempt2(item, **_kw):
+            return {
+                "eligible": True,
+                "action": item,
+                "fresh_issue": gh92,
+                "fresh_mc_comments": mc46_comments_after_p1,
+            }
+
+        with mock.patch.object(dispatch, "run_cmd", side_effect=fake_run_cmd_ok), mock.patch.object(
+            dispatch, "gh_json", return_value={"labels": [{"name": "task-todo"}]}
+        ):
+            res2 = dispatch.apply_plan(
+                plan2,
+                repo="cumbersun/shiphelm",
+                project_id="proj-1",
+                gh_issues_by_num={92: gh92, 101: dep101},
+                dry_run=False,
+                verify_unblock_fn=reverify_attempt2,
+            )
+
+        self.assertEqual(len(res2), 1)
+        self.assertTrue(res2[0]["ok"])
+        # MultiCA status and MultiCA comment were NOT repeated; only GitHub label edit + GitHub comment ran
+        self.assertEqual(len(calls2), 2)
+        self.assertIn("edit", calls2[0])
+        self.assertIn("task-todo", calls2[0])
+        self.assertIn("comment", calls2[1])
+
+        # --- Attempt 3 (Next normal tick): GH #92 is now task-todo, SH-46 is todo -> normal queue reuses SH-46 ---
+        gh92_todo = make_issue(92, labels=["task-todo"], comments=gh92["comments"])
+        plan3 = dispatch.compute_dispatch_plan(
+            **base_plan_kwargs(
+                mc_issues=[mc46_after_p1],
+                mc_active_runs_by_issue={"mc-46": []},
+                todo_gh_issues=[gh92_todo],
+                blocked_gh_issues=[],
+                gh_issues_by_num={92: gh92_todo, 101: dep101},
+            )
+        )
+        self.assertEqual(plan3["unblock_actions"], [])
+        self.assertEqual(len(plan3["dispatch_actions"]), 1)
+        self.assertEqual(plan3["dispatch_actions"][0]["action"], "dispatch_resume_todo")
+        self.assertEqual(plan3["dispatch_actions"][0]["reuse_mc_id"], "mc-46")
+
+    def test_apply_unblock_dry_run_performs_zero_mutations(self) -> None:
+        dep101 = make_issue(101, state="CLOSED", state_reason="COMPLETED", labels=["wbs-done"])
+        gh91 = make_issue(
+            91,
+            labels=["task-blocked"],
+            comments=[make_spec_comment(1, depends_on="#101"), make_dep_block_comment(block_event_id=9001)],
+        )
+        plan = dispatch.compute_dispatch_plan(
+            **base_plan_kwargs(
+                blocked_gh_issues=[gh91],
+                gh_events_by_num={91: [make_block_event(9001)]},
+                gh_issues_by_num={91: gh91, 101: dep101},
+            )
+        )
+        with mock.patch.object(dispatch, "run_cmd", side_effect=AssertionError("must not run")), mock.patch.object(
+            dispatch, "multica_json", side_effect=AssertionError("must not run")
+        ), mock.patch.object(dispatch, "gh_json", side_effect=AssertionError("must not run")):
+            res = dispatch.apply_plan(
+                plan,
+                repo="cumbersun/shiphelm",
+                project_id="proj-1",
+                gh_issues_by_num={91: gh91, 101: dep101},
+                dry_run=True,
+            )
+        self.assertEqual(len(res), 1)
+        self.assertTrue(res[0]["ok"])
+
+    def test_block_deps_writer_validates_and_writes_auditable_records(self) -> None:
+        dep101_open = make_issue(101, state="OPEN", labels=["task-agent-doing"])
+        gh95 = make_issue(
+            95,
+            labels=["task-todo"],
+            comments=[make_spec_comment(1, depends_on="#101", dependency_gate="merged")],
+        )
+        mc95 = {"id": "mc-95", "identifier": "SH-95", "number": 95, "status": "todo", "title": "[GH #95] Dep wait"}
+
+        calls: list[list[str]] = []
+
+        def fake_gh_json(_repo: str, args: list[str]):
+            if args[:2] == ["issue", "view"] and args[2] == "95" and "--json" in args and "labels" in args and len(args) == 5:
+                return {"labels": [{"name": "task-blocked"}]}
+            if args[:2] == ["issue", "view"] and args[2] == "95":
+                return gh95
+            if args[:2] == ["issue", "view"] and args[2] == "101":
+                return dep101_open
+            if args[:2] == ["pr", "list"]:
+                return []
+            raise AssertionError(f"Unexpected gh_json args: {args}")
+
+        def fake_multica_json(args: list[str], **_kw):
+            if args[:2] == ["issue", "runs"]:
+                return []
+            if args[:3] == ["issue", "comment", "list"]:
+                return []
+            raise AssertionError(f"Unexpected multica_json args: {args}")
+
+        def fake_run_cmd(cmd: list[str], **_kw):
+            calls.append(cmd)
+            return subprocess.CompletedProcess(cmd, 0, stdout="ok", stderr="")
+
+        with mock.patch.object(dispatch, "resolve_project_id", return_value="proj-1"), mock.patch.object(
+            dispatch, "gh_json", side_effect=fake_gh_json
+        ), mock.patch.object(
+            dispatch, "list_all_project_issues", return_value=[mc95]
+        ), mock.patch.object(
+            dispatch, "multica_json", side_effect=fake_multica_json
+        ), mock.patch.object(
+            dispatch, "fetch_gh_issue_events", return_value=[make_block_event(7777)]
+        ), mock.patch.object(
+            dispatch, "run_cmd", side_effect=fake_run_cmd
+        ):
+            out = dispatch.block_issue_for_dependencies(
+                95,
+                repo="cumbersun/shiphelm",
+                project_arg="ShipHelm",
+                dry_run=False,
+            )
+
+        self.assertTrue(out["ok"])
+        self.assertEqual(out["block_event_id"], 7777)
+        self.assertEqual(len(calls), 4)
+        # 1) GH label -> task-blocked, 2) GH DEPENDENCY_BLOCK_RECORD comment, 3) MC status -> blocked --no-start, 4) MC comment
+        self.assertIn("task-blocked", calls[0])
+        self.assertIn("comment", calls[1])
+        self.assertIn("BLOCK_EVENT_ID: 7777", calls[1][-1])
+        self.assertEqual(calls[2], ["multica", "issue", "status", "mc-95", "blocked", "--no-start"])
+        self.assertEqual(calls[3][:4], ["multica", "issue", "comment", "add"])
+        self.assertIn("BLOCK_EVENT_ID: 7777", calls[3][-1])
+
+        # Refuse block-deps if all dependencies are already satisfied
+        dep101_done = make_issue(101, state="CLOSED", state_reason="COMPLETED", labels=["wbs-done"])
+        with mock.patch.object(dispatch, "resolve_project_id", return_value="proj-1"), mock.patch.object(
+            dispatch,
+            "gh_json",
+            side_effect=lambda _r, a: gh95 if a[:3] == ["issue", "view", "95"] else (dep101_done if a[:3] == ["issue", "view", "101"] else []),
+        ), mock.patch.object(dispatch, "list_all_project_issues", return_value=[]):
+            with self.assertRaisesRegex(RuntimeError, "already satisfied"):
+                dispatch.block_issue_for_dependencies(95, repo="cumbersun/shiphelm", project_arg="ShipHelm", dry_run=False)
+
+
 if __name__ == "__main__":
     unittest.main()
