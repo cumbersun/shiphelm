@@ -37,9 +37,9 @@ Local Gateway 作为用户机器上的常驻进程，只应监听 loopback。它
 - PostgreSQL 是核心业务库；Backend 当前使用单主库配置，生成模型与 GORM 共用底层连接池。入口见 [`PGConf`](../../apps/backend/internal/config/pgconf.go)。
 - Redis 支持会话、缓存和分布式协作。MongoDB 由 Backend 配置按需启用，不是当前根 Compose 启动的服务。
 - 根 [`docker-compose.yml`](../../docker-compose.yml) 是本地开发/自托管组合，默认 `docker compose up -d` 即可启动全部 5 个服务（`postgres`、`redis`、`migrate`、`api`、`web`）。`api` 与 `web` 镜像均已基于官方公开基础镜像构建，`migrate` 一次性服务在 PostgreSQL healthy 后自动执行迁移，`web`（`80:80`）经 nginx 将 `/api/` 与 `/api/realtime/` 反代至 `api:3460`，Inner `:9580` 仅监听 `api` 容器自身 `127.0.0.1:9580` 且默认不发布到宿主机；同机运行独立 MCP Server 或 Local Gateway 时，可显式叠加 [`deploy/local-inner/docker-compose.yml`](../../deploy/local-inner/docker-compose.yml)（与 `api` 共享网络命名空间的白名单 Nginx sidecar，宿主机仅绑定 `127.0.0.1:9580 -> 19580`）；它仍不是面向公网的生产部署方案。
-- [公开 PostgreSQL 16 迁移](../../scripts/sql/shiphelm/README.md)通过清单保留历史迁移校验和。迁移 `021` 补齐 `bug_business`，存储缺陷与协作业务线的关系。
+- [公开 PostgreSQL 16 迁移](../../scripts/sql/shiphelm/README.md)通过清单保留历史迁移校验和。迁移 `021` 补齐 `bug_business`，存储缺陷与协作业务线的关系；迁移 `022` 为内置默认产品模板（`prd-rnd` v1，`START` 阶段）补齐预完成起点节点 `start_1`（`skip_task_generation = true`，保留 `P1`/`P2`/`P3` 且不覆盖自定义模板或已实例化需求），使 Backend 创建产品需求时能将唯一的 `REQUIREMENT_INFO_REVIEW` 审查工作项挂载于 `start_1`（见 [`review/constants.go`](../../apps/backend/internal/review/constants.go) 与 [`requirement_review_integration.go`](../../apps/backend/internal/logic/requirement_review_integration.go)）。
 - Bug 列表按 `bugs.space_id` 判定显式归属。历史 Bug 的 `space_id` 为空时，列表根据主业务线、协作业务线或关联需求的业务线匹配空间。该空间条件与调用者权限范围共同生效，见 [Backend 查询模型](../../apps/backend/internal/model/bugs_model.go)。
-- [公开迁移与对账说明](../../scripts/sql/shiphelm/README.md#verification)提供 Bug 协作表的定向验收和发布级全库对账入口。
+- [公开迁移与对账说明](../../scripts/sql/shiphelm/README.md#verification)提供默认产品模板 `start_1` 回归、Bug 协作表定向验收和发布级全库对账入口。
 
 ## 契约修改入口
 
