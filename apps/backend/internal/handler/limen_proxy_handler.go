@@ -2,8 +2,11 @@ package handler
 
 import (
 	"net/http"
+	"net/url"
 	"strings"
+	"sync"
 
+	"gateai_aicp/apps/backend/internal/config"
 	"gateai_aicp/apps/backend/internal/ctxkey"
 	"gateai_aicp/apps/backend/internal/lifecyclehttp"
 	"gateai_aicp/apps/backend/internal/metrics"
@@ -14,25 +17,118 @@ import (
 	"github.com/google/uuid"
 )
 
+type limenReverseProxy interface {
+	http.Handler
+	OnResponse(fn func(*http.Response)) http.Handler
+}
+
+// effectiveLimenProxyConfig 是 /api/abee/config 与 /api/abee/limen/* 共享的生效配置视图。
+// 两者共用同一份判定逻辑，避免能力状态与实际代理是否返回 LIMEN_UNAVAILABLE 随配置变更产生分歧。
+type effectiveLimenProxyConfig struct {
+	enabled            bool
+	baseURL            string
+	assistantID        string
+	legacyAssistantIDs []string
+	businessToken      string
+	sandboxBaseURL     string
+}
+
+func resolveEffectiveLimenProxyConfig(limen config.LimenConf) effectiveLimenProxyConfig {
+	if limen.Web != nil {
+		assistantID := strings.TrimSpace(limen.Web.AssistantID)
+		legacy := normalizeLegacyAssistantIDs(limen.Web.LegacyAssistantIDs, assistantID)
+		webToken := strings.TrimSpace(limen.Web.Token)
+		baseURL, validURL := normalizeLimenProxyBaseURL(limen.Web.BaseURL)
+		enabled := validURL && webToken != "" && assistantID != ""
+		if !enabled {
+			baseURL = ""
+		}
+		return effectiveLimenProxyConfig{
+			enabled:            enabled,
+			baseURL:            baseURL,
+			assistantID:        assistantID,
+			legacyAssistantIDs: legacy,
+			businessToken:      webToken,
+			sandboxBaseURL:     "",
+		}
+	}
+	assistantID := strings.TrimSpace(limen.AssistantID)
+	legacy := normalizeLegacyAssistantIDs(limen.LegacyAssistantIDs, assistantID)
+	baseURL, validURL := normalizeLimenProxyBaseURL(limen.BaseURL)
+	return effectiveLimenProxyConfig{
+		enabled:            validURL,
+		baseURL:            baseURL,
+		assistantID:        assistantID,
+		legacyAssistantIDs: legacy,
+		businessToken:      strings.TrimSpace(limen.Token),
+		sandboxBaseURL:     limen.SandboxBaseURL,
+	}
+}
+
+func normalizeLimenProxyBaseURL(raw string) (string, bool) {
+	trimmed := strings.TrimRight(strings.TrimSpace(raw), "/")
+	if trimmed == "" {
+		return "", false
+	}
+	parsed, err := url.Parse(trimmed)
+	if err != nil {
+		return "", false
+	}
+	scheme := strings.ToLower(parsed.Scheme)
+	if (scheme != "http" && scheme != "https") || strings.TrimSpace(parsed.Hostname()) == "" {
+		return "", false
+	}
+	return trimmed, true
+}
+
 // LimenProxyHandler 把 /api/abee/limen/* 转发给 limen 助手 API：登录校验后取 codrive
 // userId，每请求注入 x-limen-codrive-token / x-gate-user-id / x-gate-ai-source /
 // x-request-id 四个头（并剥掉客户端可伪造的 LLM 身份头 source/app-id/gate-uid），
 // 协议原样透传（不改写 body）。路由白名单在 routes.go 里用显式的
 // method+path 逐条登记，本 handler 不做通配转发。
 func LimenProxyHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
-	limen := svcCtx.Conf().Limen
-	baseURL := limen.BaseURL
-	webToken := ""
-	if limen.Web != nil {
-		baseURL = limen.Web.BaseURL
-		webToken = strings.TrimSpace(limen.Web.Token)
-		if webToken == "" || strings.TrimSpace(limen.Web.AssistantID) == "" {
-			baseURL = ""
+	var (
+		proxyMu       sync.RWMutex
+		cachedBaseURL string
+		cachedProxy   limenReverseProxy
+	)
+	resolveProxy := func(baseURL string) (limenReverseProxy, error) {
+		if baseURL == "" {
+			return nil, nil
 		}
+		proxyMu.RLock()
+		if cachedProxy != nil && cachedBaseURL == baseURL {
+			proxy := cachedProxy
+			proxyMu.RUnlock()
+			return proxy, nil
+		}
+		proxyMu.RUnlock()
+
+		proxyMu.Lock()
+		defer proxyMu.Unlock()
+		if cachedProxy != nil && cachedBaseURL == baseURL {
+			return cachedProxy, nil
+		}
+		proxy, err := limenproxy.New(baseURL)
+		if err != nil {
+			return nil, err
+		}
+		cachedBaseURL = baseURL
+		cachedProxy = proxy
+		return proxy, nil
 	}
-	proxy, proxyErr := limenproxy.New(baseURL)
+
 	return func(w http.ResponseWriter, r *http.Request) {
-		if proxyErr != nil || proxy == nil {
+		conf := svcCtx.Conf()
+		effective := resolveEffectiveLimenProxyConfig(conf.Limen)
+		var (
+			proxy    limenReverseProxy
+			proxyErr error
+		)
+		if effective.enabled {
+			proxy, proxyErr = resolveProxy(effective.baseURL)
+		}
+		if !effective.enabled || proxyErr != nil || proxy == nil {
 			metrics.IncAbeeProxyReject(limenproxy.RouteLabel(r.URL.Path), "unconfigured")
 			lifecyclehttp.WriteErrorWithStringCode(w, r, http.StatusServiceUnavailable, "LIMEN_UNAVAILABLE", "limen proxy is not configured")
 			return
@@ -44,7 +140,7 @@ func LimenProxyHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
 			lifecyclehttp.WriteErrorWithStringCode(w, r, http.StatusUnauthorized, "AUTH_REQUIRED", "login required")
 			return
 		}
-		token := limenproxy.ResolveCodriveToken(r, svcCtx.Config.Limen.DebugToken, svcCtx.Config.Auth.CookieName)
+		token := limenproxy.ResolveCodriveToken(r, conf.Limen.DebugToken, conf.Auth.CookieName)
 		if token == "" {
 			metrics.IncAbeeProxyReject(limenproxy.RouteLabel(r.URL.Path), "unauthorized")
 			lifecyclehttp.WriteErrorWithStringCode(w, r, http.StatusUnauthorized, "AUTH_REQUIRED", "no session token")
@@ -84,17 +180,10 @@ func LimenProxyHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
 		// Add：这里先 Set 一个，复制时再 Add 一个，客户端会收到同名两值。
 		// 统一放在 limenproxy 的 ModifyResponse 里覆盖，保证只有一个值。
 		// GA-1887：业务接入令牌。先无条件剥掉客户端自带的，再按配置决定发不发——
-		// 令牌只能来自 Nacos，浏览器端不许自带一把冒充别的业务。
+		// 令牌只能来自配置，浏览器端不许自带一把冒充别的业务。
 		r.Header.Del("X-Limen-Token")
-		businessToken := webToken
-		sandboxBaseURL := ""
-		if limen.Web == nil {
-			settings := svcCtx.Conf().Limen
-			businessToken = strings.TrimSpace(settings.Token)
-			sandboxBaseURL = settings.SandboxBaseURL
-		}
-		if businessToken != "" {
-			r.Header.Set("X-Limen-Token", businessToken)
+		if effective.businessToken != "" {
+			r.Header.Set("X-Limen-Token", effective.businessToken)
 		}
 		// P1a：当前空间头做一次规范化后放行——它是**上下文提示**，不是身份/权限凭据。
 		//
@@ -113,7 +202,7 @@ func LimenProxyHandler(svcCtx *svc.ServiceContext) http.HandlerFunc {
 			}
 		}
 		// 回收由业务代理发起，不能依赖专家提示词主动调用，否则容易漏掉预热 Pod。
-		cleanup := sandboxRunCleanup(r, sandboxBaseURL)
+		cleanup := sandboxRunCleanup(r, effective.sandboxBaseURL)
 		// 只有 Limen 接受本轮 run 才能回收；403/404 不能据客户端提供的线程 ID
 		// 发起删除，否则可能绕过 Limen 的线程归属校验。
 		accepted := false

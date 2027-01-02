@@ -14,7 +14,8 @@ This migration runner applies the ordered schema baseline in [manifest.txt](mani
 - **`016`–`020` (incremental v0.1 migrations)**:
   - `016_mcp_personal_tokens.sql`, `V030__create_enum_configs_table.sql`, `018_console_announcements.sql` (the 4 retained v0.1 main-site announcement tables: `console_announcements`, `console_announcement_recipients`, `console_announcement_publish_previews`, `console_announcement_operations`), `019_project_status_constraint.sql`, and `020_role_pmo.sql`.
 - **`021` (Bug collaboration business lines)**: Adds `bug_business`, with a unique UUID pair, foreign keys that cascade on parent hard deletion, and indexes for lookups in both directions. An equivalent historical table keeps its existing relationships and receives a reverse index if needed. An incompatible table stops the migration without recording version 021.
-- **`022` (Default product template `start_1` anchor)**: Adds the pre-completed `start_1` node (`新建`, role `PD`, `can_skip = false`, `skip_task_generation = true`, `sort_order = 1`, `status_text = '新建'`) to the built-in `V004` default product template (`prd-rnd` v1 `START` phase) and shifts `P1`/`P2`/`P3` to `sort_order` 2/3/4 so Backend requirement creation can uniquely mount `REQUIREMENT_INFO_REVIEW` on `start_1` (`apps/backend/internal/review/constants.go`, `apps/backend/internal/logic/requirement_review_integration.go`). Strictly scoped to the built-in `prd-rnd` v1 seed; pre-existing `start_1` nodes, user-customized templates (including custom default templates), `quick-demand`, and already-instantiated requirements remain untouched.
+- **`022` (Query view space associations)**: Appended after `021` in `manifest.txt`. Adds `view_spaces` (`view_id`, `space_id`, `created_at`) matching `query_views(id)` and `spaces(id)` UUID primary keys, with `PRIMARY KEY (view_id, space_id)` deduplication, cascading foreign keys on hard deletion of either parent, and a reverse index on `space_id`. Upgrading from `020` applies `021` and `022` in order; an equivalent historical `view_spaces` table keeps its valid rows and receives a reverse index if missing, while an incompatible schema aborts without recording version 022.
+- **`023` (Default product template `start_1` anchor)**: Adds the pre-completed `start_1` node (`新建`, role `PD`, `can_skip = false`, `skip_task_generation = true`, `sort_order = 1`, `status_text = '新建'`) to the built-in `V004` default product template (`prd-rnd` v1 `START` phase) and shifts `P1`/`P2`/`P3` to `sort_order` 2/3/4 so Backend requirement creation can uniquely mount `REQUIREMENT_INFO_REVIEW` on `start_1` (`apps/backend/internal/review/constants.go`, `apps/backend/internal/logic/requirement_review_integration.go`). Strictly scoped to the built-in `prd-rnd` v1 seed; pre-existing `start_1` nodes, user-customized templates (including custom default templates), `quick-demand`, and already-instantiated requirements remain untouched.
 - **Exclusions & reconciliation single source of truth**: `check-schema-reconciliation.py` is the single source of truth for retained v0.1 tables and excluded modules. Removed Group-A enterprise tables (`competitor_monitor_*`, `cosignal_*`), optional `apps/console` tables (`console_*`, **excluding** the 4 retained v0.1 main-site announcement tables listed above), and disabled-by-default Group-B enterprise tables (`lark_*`, `*_abee_*`, `product_acceptance_*`, `requirement_translation_orders`, `nimbus_release_orders`, `knowledge_source_mappings`) are explicitly excluded and enforced by automated schema reconciliation.
 - **Reconciliation scope**: `check-schema-reconciliation.py` validates tables statically discovered from non-test Go code under `apps/backend/internal/` (GORM `TableName()`, goctl `table:`, GORM `.Table()`, and raw SQL referencing known repo SQL tables) plus the 4 mandatory v0.1 announcement tables against `information_schema.tables`. Runtime-only tables outside that static discovery scope are tracked in their respective issues rather than inferred by this script.
 
@@ -42,7 +43,7 @@ Run the default product template `start_1` regression from the repository root w
 bash scripts/sql/shiphelm/test-default-product-template-start-node.sh
 ```
 
-The script uses a disposable PG16 container and covers empty databases, upgrades from `020` and `021`, idempotent re-runs, `P1`/`P2`/`P3` preservation, pre-existing `start_1` preservation, user custom default templates, and existing instantiated requirements.
+The script uses a disposable PG16 container and covers empty databases, upgrades from `020` and `022`, idempotent re-runs, `P1`/`P2`/`P3` preservation, pre-existing `start_1` preservation, user custom default templates, and existing instantiated requirements.
 
 Run the Bug collaboration table regression from the repository root with Docker and Python 3 available.
 
@@ -51,6 +52,14 @@ bash scripts/sql/shiphelm/test-bug-business.sh
 ```
 
 The script uses a disposable PG16 container and covers empty databases, upgrades from 020, repeated runs, existing relationships, foreign keys, uniqueness, hard deletes, and incompatible schema rejection.
+
+Run the Query View space association regression from the repository root with Docker and Python 3 available:
+
+```bash
+bash scripts/sql/shiphelm/test-view-spaces.sh
+```
+
+The script uses a disposable PG16 container and covers empty databases, upgrades from `020` and `021`, repeated runs, preservation of existing valid rows, space-scoped read/write isolation, `(view_id, space_id)` uniqueness, cascading foreign keys, and incompatible schema rejection.
 
 Run the isolated PostgreSQL 16 verification suite:
 

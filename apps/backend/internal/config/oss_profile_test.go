@@ -112,6 +112,9 @@ func TestShipHelmOSSProfileLoadsWithAllBGroupDisabledAndValidatorsPassing(t *tes
 	if cfg.ProductAcceptanceReview.Enabled || cfg.ProductAcceptanceReview.TestBenchEnabled {
 		t.Fatalf("ProductAcceptanceReview must be disabled in OSS profile: %+v", cfg.ProductAcceptanceReview)
 	}
+	if cfg.SchedulingBackfillEnabled() {
+		t.Fatal("SchedulingBackfillEnabled() must be false in OSS profile")
+	}
 	if cfg.DesktopRelease.Enabled || cfg.ObjectStorageEnabled() || cfg.ImageBedEnabled() || cfg.MongoEnabled() ||
 		cfg.TopicEnabled() || cfg.ContextSync.Enabled || cfg.TaskProgress.Enabled || cfg.TaskProgress.BugEnabled ||
 		cfg.AgentMCPPublicBaseURL() != "" || cfg.AgentMCPCatalogBaseURL() != "" {
@@ -196,6 +199,15 @@ func TestOSSProfileZeroValueDefaultsAreFailClosed(t *testing.T) {
 	}
 	if cfg.SSOEnabled() {
 		t.Fatal("OSS profile must default SSOEnabled() to false when VerifyBaseURL is empty")
+	}
+	if cfg.SchedulingBackfillEnabled() {
+		t.Fatal("OSS profile must disable SchedulingBackfillEnabled() by default")
+	}
+	if !(&Config{}).SchedulingBackfillEnabled() {
+		t.Fatal("non-OSS profile must preserve SchedulingBackfillEnabled() == true")
+	}
+	if (*Config)(nil).SchedulingBackfillEnabled() {
+		t.Fatal("nil config must report SchedulingBackfillEnabled() == false")
 	}
 	if got := cfg.CaseQCInfraBaseURL(); got != "" {
 		t.Fatalf("CaseQCInfraBaseURL() = %q, want empty string", got)

@@ -31,7 +31,7 @@ PY
 psql_db postgres <<'SQL'
 CREATE DATABASE fresh;
 CREATE DATABASE upgrade_020;
-CREATE DATABASE upgrade_021;
+CREATE DATABASE upgrade_022;
 CREATE DATABASE existing_start;
 CREATE DATABASE custom_default;
 SQL
@@ -39,7 +39,7 @@ SQL
 for db in upgrade_020 existing_start custom_default; do
     render_through 20 | psql_db "$db" >/dev/null
 done
-render_through 21 | psql_db upgrade_021 >/dev/null
+render_through 22 | psql_db upgrade_022 >/dev/null
 
 # Case A: Existing DB already has a valid custom start_1 on prd-rnd + an instantiated requirement.
 psql_db existing_start <<'SQL'
@@ -134,14 +134,14 @@ LIMIT 1;
 SQL
 
 # Apply full migration twice (first + idempotent repeat) across all scenarios.
-for db in fresh upgrade_020 upgrade_021 existing_start custom_default; do
+for db in fresh upgrade_020 upgrade_022 existing_start custom_default; do
     for run in first repeat; do
         python3 "$directory/migrate.py" | psql_db "$db" >/dev/null
     done
 done
 
-# Verify fresh, upgrade_020, upgrade_021 have start_1 + preserved P1/P2/P3 without duplicates.
-for db in fresh upgrade_020 upgrade_021; do
+# Verify fresh, upgrade_020, upgrade_022 have start_1 + preserved P1/P2/P3 without duplicates.
+for db in fresh upgrade_020 upgrade_022; do
     psql_db "$db" <<'SQL'
 DO $assert$
 DECLARE
@@ -149,8 +149,8 @@ DECLARE
     start_attrs text;
     quick_start_count integer;
 BEGIN
-    IF NOT EXISTS (SELECT 1 FROM public.shiphelm_schema_migrations WHERE version = 22) THEN
-        RAISE EXCEPTION 'expected migration 022 in ledger';
+    IF NOT EXISTS (SELECT 1 FROM public.shiphelm_schema_migrations WHERE version = 23) THEN
+        RAISE EXCEPTION 'expected migration 023 in ledger';
     END IF;
 
     SELECT string_agg(n.node_code || ':' || n.sort_order::text, ',' ORDER BY n.sort_order)

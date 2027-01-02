@@ -10,6 +10,10 @@ type AbeeConfigResponse struct {
 
 // AbeeLimenConfig Abee 走 limen 链路的前端可见配置。
 type AbeeLimenConfig struct {
+	// Enabled 表示当前生效配置下 /api/abee/limen/* 代理是否已配置就绪。
+	// 仅基于当前生效配置判定，不向上游 Limen 发起网络探测；true 不代表上游实时健康。
+	// 默认、无效或不完整配置下为 false，响应不暴露任何上游地址或凭据。
+	Enabled bool `json:"enabled"`
 	// AssistantID Codrive 自己的 limen 助手 id。limen 按它隔离会话历史，必须是
 	// Codrive 专用助手，不能借用别的业务的助手（会双向污染）。未配置时为空串，
 	// 前端会打 error 日志并退回"不带助手过滤"的旧行为。
