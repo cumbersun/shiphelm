@@ -98,7 +98,7 @@ func (l *LifecycleAPILogic) ensureRequirementReviewWorkItemsInTx(requirementID, 
 				id, requirement_id, requirement_node_id, work_item_type, title,
 				assignee_user_id, status, extra, created_at, updated_at, created_by, updated_by
 			)
-			SELECT ?, ?, ?, 'review', ?, NULLIF(?, ''), 'pending', ?::jsonb, ?, ?, NULLIF(?, ''), NULLIF(?, '')
+			SELECT ?, ?, ?, 'review', ?, NULLIF(?, '')::uuid, 'pending', ?::jsonb, ?, ?, NULLIF(?, '')::uuid, NULLIF(?, '')::uuid
 			WHERE NOT EXISTS (
 				SELECT 1 FROM work_items
 				WHERE requirement_id = ? AND work_item_type = 'review' AND deleted_at IS NULL
@@ -188,7 +188,7 @@ func (l *LifecycleAPILogic) handleCompletedNodeReviewInTx(node *model.Requiremen
 	if !l.svcCtx.Conf().RequirementReviewAI.Enabled {
 		if err := l.svcCtx.DefaultDB.WithContext(l.ctx).Exec(`
 			UPDATE work_items
-			SET status = 'completed', completed_at = ?, updated_at = ?, updated_by = NULLIF(?, '')
+			SET status = 'completed', completed_at = ?, updated_at = ?, updated_by = NULLIF(?, '')::uuid
 			WHERE id = ? AND work_item_type = 'review' AND deleted_at IS NULL
 		`, completedAt, completedAt, actorID, item.ID).Error; err != nil {
 			return err
@@ -230,7 +230,7 @@ func (l *LifecycleAPILogic) handleCompletedNodeReviewInTx(node *model.Requiremen
 	if err := l.svcCtx.DefaultDB.WithContext(l.ctx).Exec(`
 		UPDATE work_items
 		SET status = 'in_progress', started_at = COALESCE(started_at, ?), completed_at = NULL,
-		    updated_at = ?, updated_by = NULLIF(?, '')
+		    updated_at = ?, updated_by = NULLIF(?, '')::uuid
 		WHERE id = ? AND work_item_type = 'review' AND deleted_at IS NULL
 	`, completedAt, completedAt, actorID, item.ID).Error; err != nil {
 		return err
@@ -285,7 +285,7 @@ func (l *LifecycleAPILogic) resetNodeReviewForRollbackInTx(nodeID, actorID strin
 	if err := l.svcCtx.DefaultDB.WithContext(l.ctx).Exec(`
 		UPDATE work_items
 		SET status = 'pending', started_at = NULL, completed_at = NULL,
-		    updated_at = ?, updated_by = NULLIF(?, '')
+		    updated_at = ?, updated_by = NULLIF(?, '')::uuid
 		WHERE id = ? AND work_item_type = 'review' AND deleted_at IS NULL
 	`, now, actorID, item.ID).Error; err != nil {
 		return err

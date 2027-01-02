@@ -21,3 +21,4 @@
 020 scripts/sql/shiphelm/migrations/020_role_pmo.sql
 021 scripts/sql/shiphelm/migrations/021_bug_business.sql
 022 scripts/sql/shiphelm/migrations/022_view_spaces.sql
+023 scripts/sql/shiphelm/migrations/023_default_product_template_start_node.sql
